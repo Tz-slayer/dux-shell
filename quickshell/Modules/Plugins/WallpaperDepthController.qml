@@ -7,6 +7,7 @@ QtObject {
 
     required property var screen
     required property string wallpaperPath
+    required property string fillMode
     required property bool enabled
 
     property string maskPath: ""
@@ -20,7 +21,7 @@ QtObject {
     readonly property real feather: Math.max(0, Math.min(0.5, Number(settings["feather_" + output] ?? settings.feather ?? 8) / 100))
     readonly property string model: settings.modelType ?? "small"
     readonly property bool effectEnabled: (settings["effect_enabled_" + output] ?? settings["effectEnabled_" + output] ?? settings.effectEnabled ?? true) !== false
-    readonly property bool canAnalyze: available && enabled && effectEnabled && !modelBusy && settings.autoGenerate !== false && output !== "" && wallpaperPath.startsWith("/")
+    readonly property bool canAnalyze: available && enabled && fillMode === "Fill" && effectEnabled && !modelBusy && settings.autoGenerate !== false && output !== "" && wallpaperPath.startsWith("/")
     readonly property string requestKey: JSON.stringify([canAnalyze, output, wallpaperPath, threshold, feather, model])
 
     onRequestKeyChanged: {

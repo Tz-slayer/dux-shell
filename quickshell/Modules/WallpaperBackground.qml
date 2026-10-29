@@ -1241,6 +1241,7 @@ Variants {
                 id: wallpaperDepth
                 screen: modelData
                 wallpaperPath: root.source
+                fillMode: SessionData.getMonitorWallpaperFillMode(modelData.name)
                 enabled: wallpaperWidgets.needsMask
             }
 

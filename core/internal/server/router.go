@@ -150,7 +150,9 @@ func newRequestMux(readiness *systemd.Readiness) *ipc.Mux {
 
 	mux.HandlePrefix("dgop.", requestHandler(serverDgop.HandleRequest))
 
-	mux.HandlePrefix("lyrics.", requestHandler(serverLyrics.HandleRequest))
+	mux.HandlePrefix("lyrics.", func(ctx context.Context, conn *ipc.ConnWriter, req ipc.Request, _ *ipc.Subscriber) {
+		serverLyrics.HandleRequest(ctx, conn, req)
+	})
 
 	appPickerHandler := requestHandler(func(conn *ipc.ConnWriter, req ipc.Request) {
 		if appPickerManager == nil {

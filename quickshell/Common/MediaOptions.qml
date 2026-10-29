@@ -44,28 +44,44 @@ Singleton {
 
     readonly property var builtinLyricsProviders: [
         {
+            id: "qq",
+            text: I18n.tr("QQ Music"),
+            defaultEnabled: true
+        },
+        {
+            id: "netease",
+            text: I18n.tr("NetEase Cloud Music"),
+            defaultEnabled: true
+        },
+        {
             id: "betterlyrics",
-            text: "Better Lyrics"
+            text: "Better Lyrics",
+            defaultEnabled: true
         },
         {
             id: "unison",
-            text: "Unison"
+            text: "Unison",
+            defaultEnabled: true
         },
         {
             id: "lyricsplus",
-            text: "LyricsPlus"
+            text: "LyricsPlus",
+            defaultEnabled: true
         },
         {
             id: "kugou",
-            text: "KuGou"
+            text: "KuGou",
+            defaultEnabled: true
         },
         {
             id: "lrclib",
-            text: "LRCLIB"
+            text: "LRCLIB",
+            defaultEnabled: true
         },
         {
             id: "youtubemusic",
-            text: "YouTube Music"
+            text: "YouTube Music",
+            defaultEnabled: true
         }
     ]
     readonly property var pluginLyricsProviders: {
@@ -74,6 +90,9 @@ Singleton {
         const loaded = PluginService.loadedPlugins;
         const providers = [];
         for (const pluginId in loaded) {
+            // LyricFlow has been migrated to native lyrics; don't expose its legacy adapter.
+            if (pluginId === "lyricflow")
+                continue;
             const plugin = loaded[pluginId];
             if (!plugin.lyrics?.command)
                 continue;
@@ -97,7 +116,7 @@ Singleton {
             rows.push({
                 id: provider.id,
                 text: provider.text,
-                enabled: entry.enabled === true
+                enabled: entry ? entry.enabled === true : provider.defaultEnabled === true
             });
         }
         for (const provider of lyricsProviderCatalog) {
@@ -105,7 +124,7 @@ Singleton {
                 rows.push({
                     id: provider.id,
                     text: provider.text,
-                    enabled: false
+                    enabled: provider.defaultEnabled === true
                 });
         }
         return rows;

@@ -17,7 +17,7 @@ Variants {
         for (const inst of instances) {
             if (!inst.enabled)
                 continue;
-            if (inst.widgetType === "desktopClock" || inst.widgetType === "systemMonitor")
+            if (DesktopWidgetRegistry.getWidget(inst.widgetType)?.type === "builtin")
                 continue;
             pluginTypes.add(inst.widgetType);
         }
@@ -67,7 +67,7 @@ Variants {
             for (const inst of instances) {
                 if (!inst.enabled)
                     continue;
-                if (inst.widgetType === "desktopClock" || inst.widgetType === "systemMonitor")
+                if (DesktopWidgetRegistry.getWidget(inst.widgetType)?.type === "builtin")
                     continue;
                 key += inst.widgetType + (comps[inst.widgetType] ? ":1" : ":0") + ",";
             }

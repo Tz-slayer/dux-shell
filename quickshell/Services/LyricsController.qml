@@ -4,6 +4,7 @@ import QtQuick
 import qs.Common
 import qs.Services
 import qs.Modules.DDash
+import "./LyricsModel.js" as LyricsModel
 
 QtObject {
     id: root
@@ -26,6 +27,8 @@ QtObject {
     readonly property int duration: Math.round(track?.length ?? 0)
     readonly property real position: player?.position ?? 0
     readonly property string busName: player?.dbusName ?? ""
+    property bool showTranslation: true
+    property bool showPronunciation: false
 
     property var lines: []
     property var plainLines: []
@@ -281,21 +284,22 @@ QtObject {
     }
 
     function prepareLines(source, voices) {
-        const parts = source.filter(line => Number.isFinite(line.t) && line.t >= 0 && typeof line.x === "string").map(line => ({
+        const parts = LyricsModel.withSecondaryLines(source).filter(line => Number.isFinite(line.t) && line.t >= 0 && typeof line.x === "string").map(line => ({
                     t: line.t,
                     e: Number.isFinite(line.e) && line.e > line.t ? line.e : 0,
                     x: line.x,
                     w: wordsFor(line),
                     voice: typeof line.voice === "string" ? line.voice : "",
+                    secondaryRole: LyricsModel.secondaryRole(line),
                     background: line.background === true,
                     group: Number.isInteger(line.group) && line.group > 0 ? line.group : 0
                 })).sort((a, b) => a.t - b.t);
-        const singers = [...new Set(parts.filter(part => part.voice && !part.background && voices[part.voice]?.type !== "group").map(part => part.voice))];
+        const singers = [...new Set(parts.filter(part => !part.secondaryRole && part.voice && !part.background && voices[part.voice]?.type !== "group").map(part => part.voice))];
         const nextStarts = new Map();
         const events = new Set();
         for (let i = parts.length - 1; i >= 0; i--) {
             const part = parts[i];
-            const lane = part.voice + "\u0000" + part.background;
+            const lane = part.secondaryRole + "\u0000" + part.voice + "\u0000" + part.background;
             const following = nextStarts.get(lane);
             const next = following?.t === part.t ? following.next : following?.t ?? Infinity;
             const cues = part.w.slice().sort((a, b) => a.t - b.t);
@@ -319,11 +323,13 @@ QtObject {
             part.chorus = singers.length > 1 && singerIndex < 0 && voice?.type === "group";
             part.side = singers.length > 1 && singerIndex >= 0 ? (singerIndex % 2 === 0 ? -1 : 1) : 0;
             part.voiceName = typeof voice?.name === "string" ? voice.name : "";
-            events.add(part.t);
-            if (Number.isFinite(part.e))
-                events.add(part.e);
-            for (const word of cues)
-                events.add(word.t);
+            if (!part.secondaryRole) {
+                events.add(part.t);
+                if (Number.isFinite(part.e))
+                    events.add(part.e);
+                for (const word of cues)
+                    events.add(word.t);
+            }
         }
         const groups = new Map();
         for (const part of parts) {
@@ -343,9 +349,10 @@ QtObject {
             group.parts.push(part);
         }
         const prepared = [...groups.values()].sort((a, b) => a.t - b.t);
+        const secondaryOrder = part => part.secondaryRole === "translation" ? 0 : part.secondaryRole === "pronunciation" ? 1 : -1;
         for (const group of prepared) {
-            group.parts.sort((a, b) => Number(a.background) - Number(b.background) || a.t - b.t);
-            group.x = group.parts.map(part => part.x).join("\n");
+            group.parts.sort((a, b) => Number(a.background) - Number(b.background) || Number(!!a.secondaryRole) - Number(!!b.secondaryRole) || secondaryOrder(a) - secondaryOrder(b) || a.t - b.t);
+            group.x = group.parts.filter(part => !part.secondaryRole).map(part => part.x).join("\n");
         }
         cueTimes = [...events].sort((a, b) => a - b).map(t => ({
                     t
@@ -481,7 +488,7 @@ QtObject {
             focusedGroups = focused;
         activeIndex = nextIndex;
         const parts = lines[activeIndex]?.parts ?? [];
-        const lead = parts.find(part => !part.background && part.t <= at);
+        const lead = parts.find(part => !part.secondaryRole && !part.background && part.t <= at);
         const timing = wordTiming(lead ?? lines[activeIndex]?.parts[0], at);
         wordTime = timing.t;
         wordEnd = timing.e;

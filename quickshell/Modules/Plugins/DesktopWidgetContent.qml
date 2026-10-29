@@ -23,6 +23,8 @@ Loader {
             return clockComponent;
         case "systemMonitor":
             return systemMonitorComponent;
+        case "desktopLyrics":
+            return desktopLyricsComponent;
         case "lockDate":
             return lockDateComponent;
         case "lockAuth":
@@ -52,6 +54,10 @@ Loader {
 
     property Component systemMonitorComponent: Component {
         SystemMonitorWidget {}
+    }
+
+    property Component desktopLyricsComponent: Component {
+        DesktopLyricsWidget {}
     }
 
     property Component lockDateComponent: Component {

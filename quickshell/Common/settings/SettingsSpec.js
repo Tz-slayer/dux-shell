@@ -697,6 +697,14 @@ var LOCAL_SPEC = {
     mediaLyricsProviders: {
         def: [
             {
+                id: "qq",
+                enabled: true
+            },
+            {
+                id: "netease",
+                enabled: true
+            },
+            {
                 id: "betterlyrics",
                 enabled: true
             },

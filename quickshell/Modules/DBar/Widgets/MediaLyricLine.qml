@@ -15,6 +15,8 @@ Item {
 
     readonly property int revision: controller.wordRevision
     readonly property string fontKey: measure.font.family + "/" + measure.font.pixelSize + "/" + measure.font.weight
+    readonly property bool translationVisible: controller.showTranslation
+    readonly property bool pronunciationVisible: controller.showPronunciation
     property string pagedKey: ""
     property string pageKey: ""
     property var pages: []
@@ -27,6 +29,8 @@ Item {
     onVisibleChanged: place()
     onWidthChanged: place()
     onFontKeyChanged: place()
+    onTranslationVisibleChanged: place()
+    onPronunciationVisibleChanged: place()
     Component.onCompleted: place()
 
     function flat(value) {
@@ -41,12 +45,15 @@ Item {
     function place() {
         const parts = visible ? (controller.lines[controller.activeIndex]?.parts ?? []) : [];
         const at = controller.currentTime();
-        const next = parts.find(candidate => !candidate.background && at >= candidate.t && at < candidate.e) ?? parts.find(candidate => !candidate.background) ?? parts[0] ?? null;
+        const primary = parts.find(candidate => !candidate.secondaryRole && !candidate.background && at >= candidate.t && at < candidate.e) ?? parts.find(candidate => !candidate.secondaryRole && !candidate.background);
+        const secondary = parts.find(candidate => candidate.secondaryRole === "translation" && root.translationVisible)
+            ?? parts.find(candidate => candidate.secondaryRole === "pronunciation" && root.pronunciationVisible);
+        const next = secondary ?? primary ?? parts[0] ?? null;
         if (!next) {
             clearLine();
             return;
         }
-        const key = controller.activeIndex + "/" + next.t + "/" + next.voice;
+        const key = controller.activeIndex + "/" + next.t + "/" + next.voice + "/" + (next.secondaryRole ?? "");
         const paged = key + "/" + width + "/" + fontKey;
         if (paged !== pagedKey) {
             pagedKey = paged;

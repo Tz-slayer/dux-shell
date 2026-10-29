@@ -226,6 +226,28 @@ Singleton {
     readonly property real lyricsLineHeight: 1.25
     readonly property real lyricsLeadHeightDivisor: 12
     readonly property real lyricsLeadWidthDivisor: 11
+    readonly property real lyricsSecondaryFontScale: 0.62
+    readonly property real lyricsSecondaryOpacity: 0.78
+    readonly property real lyricsSecondaryAccentMix: 0.28
+    readonly property real lyricsSecondarySpacing: Theme.spacingXXS
+    readonly property real desktopLyricsFontWidthFactor: 42
+    readonly property int desktopLyricsMinFontSize: 16
+    readonly property int desktopLyricsMaxFontSize: 96
+    readonly property int desktopLyricsTransitionDuration: 350
+    readonly property real desktopLyricsFarScale: 0.7
+    readonly property real desktopLyricsPreviousOpacity: 0.48
+    readonly property real desktopLyricsNextOpacity: 0.76
+    readonly property real desktopLyricsBlur: 0.16
+    readonly property int desktopLyricsBlurMax: 16
+    readonly property real desktopLyricsEdgeFadeMin: 28
+    readonly property real desktopLyricsEdgeFadeMax: 72
+    readonly property real desktopLyricsEdgeFadeHeightRatio: 0.22
+    readonly property real desktopLyricsTranslationScale: 0.5
+    readonly property real desktopLyricsPronunciationScale: 0.44
+    readonly property real desktopLyricsSecondaryOpacity: 0.72
+    readonly property real desktopLyricsSecondaryBaseOpacity: 0.55
+    readonly property real desktopLyricsFallbackBaseOpacity: 0.45
+    readonly property real desktopLyricsOutlineOpacity: 0.55
     readonly property int wheelNotch: 120
 
     readonly property int dailyVisibleCount: 7

@@ -88,6 +88,24 @@ Singleton {
                 height: 480
             }
         });
+
+        registerWidget({
+            id: "desktopLyrics",
+            name: I18n.tr("Desktop lyrics"),
+            icon: "lyrics",
+            description: I18n.tr("Show synchronized lyrics on the desktop", "Desktop lyrics widget description"),
+            type: "builtin",
+            component: "qs.Modules.BuiltinDesktopPlugins.DesktopLyricsWidget",
+            defaultConfig: {
+                showOnOverlay: true,
+                clickThrough: true,
+                displayPreferences: ["all"]
+            },
+            defaultSize: {
+                width: 880,
+                height: 220
+            }
+        });
     }
 
     function registerLockBuiltins() {

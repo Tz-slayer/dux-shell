@@ -12,8 +12,9 @@ Item {
 
     required property var player
 
-    readonly property var focusTargets: [volumeButton, deviceChip, deviceIcon]
+    readonly property var focusTargets: [volumeButton, desktopLyricsButton, deviceChip, deviceIcon]
     readonly property var panelButtons: [volumeButton, deviceChip, deviceIcon]
+    readonly property var desktopLyricsInstance: (SettingsData.desktopWidgetInstances || []).find(instance => instance.widgetType === "desktopLyrics") ?? null
     readonly property string devicesLabel: I18n.tr("Devices", "Media player output device picker")
     readonly property string sinkName: AudioService.displayName(AudioService.sink)
     readonly property string deviceTooltip: devicesLabel + ": " + sinkName
@@ -21,6 +22,17 @@ Item {
     readonly property string volumeLabel: root.player.usePlayerVolume ? I18n.tr("Media volume") : I18n.tr("Volume")
     readonly property bool muted: player.usePlayerVolume ? player.currentVolume === 0 : AudioService.sinkSilent
     readonly property real volumeRatio: player.maxVolumePercent > 0 ? player.currentVolume * 100 / player.maxVolumePercent : 0
+
+    function toggleDesktopLyrics() {
+        const instance = desktopLyricsInstance;
+        if (instance) {
+            SettingsData.updateDesktopWidgetInstance(instance.id, {
+                enabled: !instance.enabled
+            });
+            return;
+        }
+        SettingsData.createDesktopWidgetInstance("desktopLyrics", I18n.tr("Desktop lyrics"), DesktopWidgetRegistry.getDefaultConfig("desktopLyrics"));
+    }
 
     implicitHeight: volumeRing.height
 
@@ -61,6 +73,23 @@ Item {
                 button: volumeButton
             }
         }
+    }
+
+    DIconButton {
+        id: desktopLyricsButton
+        anchors.left: volumeRing.right
+        anchors.leftMargin: Theme.spacingXS
+        anchors.verticalCenter: parent.verticalCenter
+        variant: "outlined"
+        checkable: true
+        checked: root.desktopLyricsInstance?.enabled ?? false
+        containerColor: MediaAccentService.accentContainer
+        contentColor: MediaAccentService.onAccentContainer
+        iconName: "lyrics"
+        visible: !!root.player.presentation
+        enabled: !!root.player.presentation
+        tooltipText: I18n.tr("Desktop lyrics")
+        onClicked: root.toggleDesktopLyrics()
     }
 
     DButton {

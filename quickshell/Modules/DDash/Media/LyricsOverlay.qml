@@ -1,11 +1,13 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import qs.Common
 import qs.DCommon.Widgets
 import qs.Widgets
 import qs.Services
 import qs.Modules.DDash
+import "../../../Common/QmlUtils.js" as QmlUtils
 
 FocusScope {
     id: root
@@ -26,6 +28,9 @@ FocusScope {
     readonly property var controller: root.lyrics ?? LyricsService.controller
     readonly property bool ready: controller.state === "ready"
     readonly property bool unsynced: ready && !controller.synced
+    readonly property bool hasTranslation: ready && controller.lines.some(line => (line.parts ?? []).some(part => part.secondaryRole === "translation"))
+    readonly property bool hasPronunciation: ready && controller.lines.some(line => (line.parts ?? []).some(part => part.secondaryRole === "pronunciation"))
+    readonly property bool hasSecondaryLyrics: hasTranslation || hasPronunciation
     readonly property bool showFollow: ready && controller.synced && !following
     readonly property bool animationsEnabled: !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
     readonly property int activeIndex: controller.activeIndex
@@ -143,6 +148,16 @@ FocusScope {
         transcript.contentY = Math.max(transcript.originY, Math.min(transcript.maximumContentY, transcript.contentY + amount));
     }
 
+    function openDisplayMenu(anchor) {
+        const window = root.QsWindow.window;
+        const pos = QmlUtils.screenPointOf(window, anchor, 0, 0);
+        if (!pos)
+            return;
+        const above = pos.y - displayMenu.effectiveMenuHeight - Theme.spacingS;
+        const y = above >= Theme.spacingS ? above : pos.y + anchor.height + Theme.spacingS;
+        displayMenu.open(window.screen, pos.x, y, false);
+    }
+
     Keys.onPressed: event => {
         switch (event.key) {
         case Qt.Key_Up:
@@ -221,6 +236,11 @@ FocusScope {
         id: content
         anchors.fill: parent
         anchors.margins: Math.max(0, Math.max(root.shapeInset, root.contentInset) - Theme.spacingM)
+
+        HoverHandler {
+            id: displayHover
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        }
 
         StyledText {
             id: heading
@@ -378,6 +398,68 @@ FocusScope {
                 root.forceActiveFocus(Qt.OtherFocusReason);
                 root.followCurrent();
             }
+        }
+
+        DActionButton {
+            id: displayButton
+            objectName: "lyricsDisplayOptions"
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: Theme.spacingM
+            anchors.bottomMargin: Theme.spacingM
+            buttonSize: Theme.buttonHeightXS
+            visible: root.ready && root.hasSecondaryLyrics
+            opacity: displayHover.hovered || activeFocus ? 1 : 0
+            iconName: "translate"
+            backgroundColor: root.controller.showTranslation || root.controller.showPronunciation ? MediaAccentService.accentContainer : Theme.chipSurface
+            iconColor: root.controller.showTranslation || root.controller.showPronunciation ? MediaAccentService.onAccentContainer : Theme.onSurface
+            tooltipText: I18n.tr("Lyrics display options")
+            Accessible.name: tooltipText
+
+            Behavior on opacity {
+                enabled: root.animationsEnabled
+                NumberAnimation {
+                    duration: Theme.expressiveDurations.expressiveEffects
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
+                }
+            }
+
+            onClicked: root.openDisplayMenu(this)
+        }
+
+        DContextMenu {
+            id: displayMenu
+            layerNamespace: "dms:lyrics-display-options"
+            keyboardNavigable: true
+            menuItems: [
+                root.hasTranslation ? {
+                    type: "item",
+                    icon: "translate",
+                    text: root.controller.showTranslation ? I18n.tr("Hide translation") : I18n.tr("Show translation"),
+                    trailingIcon: root.controller.showTranslation ? "check" : "",
+                    keepOpen: true,
+                    action: () => {
+                        const show = !root.controller.showTranslation;
+                        root.controller.showTranslation = show;
+                        if (show)
+                            root.controller.showPronunciation = false;
+                    }
+                } : null,
+                root.hasPronunciation ? {
+                    type: "item",
+                    icon: "record_voice_over",
+                    text: root.controller.showPronunciation ? I18n.tr("Hide pronunciation") : I18n.tr("Show pronunciation"),
+                    trailingIcon: root.controller.showPronunciation ? "check" : "",
+                    keepOpen: true,
+                    action: () => {
+                        const show = !root.controller.showPronunciation;
+                        root.controller.showPronunciation = show;
+                        if (show)
+                            root.controller.showTranslation = false;
+                    }
+                } : null
+            ].filter(item => item !== null)
         }
 
         Loader {

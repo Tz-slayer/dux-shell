@@ -135,7 +135,7 @@ Item {
         SettingsCard {
             title: I18n.tr("Lyrics providers", "Lyrics source priority settings")
             settingKey: "mediaLyricsProviders"
-            tags: ["lyrics", "provider", "priority", "order", "source", "lrclib", "better lyrics", "unison", "lyricsplus", "kugou", "youtube music"]
+            tags: ["lyrics", "provider", "priority", "order", "source", "lrclib", "qq music", "netease", "better lyrics", "unison", "lyricsplus", "kugou", "youtube music"]
 
             headerActions: DActionButton {
                 iconName: "restart_alt"

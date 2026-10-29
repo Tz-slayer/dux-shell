@@ -12,8 +12,20 @@ Row {
     required property var player
     required property var presentation
 
-    readonly property var focusTargets: [lyricsButton, volumeButton, devicesButton, playersButton]
+    readonly property var focusTargets: [lyricsButton, volumeButton, desktopLyricsButton, devicesButton, playersButton]
     readonly property var panelButtons: [volumeButton, devicesButton, playersButton]
+    readonly property var desktopLyricsInstance: (SettingsData.desktopWidgetInstances || []).find(instance => instance.widgetType === "desktopLyrics") ?? null
+
+    function toggleDesktopLyrics() {
+        const instance = desktopLyricsInstance;
+        if (instance) {
+            SettingsData.updateDesktopWidgetInstance(instance.id, {
+                enabled: !instance.enabled
+            });
+            return;
+        }
+        SettingsData.createDesktopWidgetInstance("desktopLyrics", I18n.tr("Desktop lyrics"), DesktopWidgetRegistry.getDefaultConfig("desktopLyrics"));
+    }
 
     height: Theme.buttonHeightS
     spacing: Theme.spacingXS
@@ -45,6 +57,20 @@ Row {
             player: root.player
             button: volumeButton
         }
+    }
+
+    DIconButton {
+        id: desktopLyricsButton
+        variant: "outlined"
+        checkable: true
+        checked: root.desktopLyricsInstance?.enabled ?? false
+        containerColor: MediaAccentService.accentContainer
+        contentColor: MediaAccentService.onAccentContainer
+        iconName: "lyrics"
+        visible: !!root.presentation
+        enabled: !!root.presentation
+        tooltipText: I18n.tr("Desktop lyrics")
+        onClicked: root.toggleDesktopLyrics()
     }
 
     GroupButton {

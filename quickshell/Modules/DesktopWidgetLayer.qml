@@ -55,7 +55,7 @@ Variants {
             for (const inst of instances) {
                 const prefs = inst.config?.displayPreferences ?? ["all"];
                 const prefsKey = Array.isArray(prefs) ? prefs.join(",") : "all";
-                sig += inst.id + ":" + (inst.enabled ? "1" : "0") + ":" + prefsKey + "|";
+                sig += inst.id + ":" + (inst.enabled ? "1" : "0") + ":" + prefsKey + ":" + (inst.config?.layer ?? "desktop") + "|";
             }
             return sig;
         }
@@ -100,7 +100,8 @@ Variants {
                     if (screenDelegate.rebuilding)
                         return [];
                     const instances = SettingsData.desktopWidgetInstances || [];
-                    return instances.filter(inst => inst.enabled && DesktopWidgetRegistry.showsOnScreen(inst.config?.displayPreferences ?? ["all"], screenDelegate.screen)).reverse();
+                    const hasWallpaper = SettingsData.getFilteredScreens("wallpaper").some(screen => screen.name === screenDelegate.screen.name);
+                    return instances.filter(inst => inst.enabled && (inst.config?.layer !== "wallpaper" || !hasWallpaper) && DesktopWidgetRegistry.showsOnScreen(inst.config?.displayPreferences ?? ["all"], screenDelegate.screen)).reverse();
                 }
             }
 

@@ -12,6 +12,7 @@ import (
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/clipboard"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/cups"
 	serverDbus "github.com/duxlabs-dev/dux-shell/core/internal/server/dbus"
+	"github.com/duxlabs-dev/dux-shell/core/internal/server/depthscape"
 	serverDgop "github.com/duxlabs-dev/dux-shell/core/internal/server/dgop"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/evdev"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/freedesktop"
@@ -105,6 +106,14 @@ func newRequestMux(readiness *systemd.Readiness) *ipc.Mux {
 		}
 		wallpaper.HandleRequest(conn, req, wallpaperManager)
 	}))
+
+	mux.HandlePrefix("depthscape.", func(ctx context.Context, conn *ipc.ConnWriter, req ipc.Request, _ *ipc.Subscriber) {
+		if depthscapeManager == nil {
+			conn.RespondError(req.ID, "depthscape manager not initialized")
+			return
+		}
+		depthscape.HandleRequest(ctx, conn, req, depthscapeManager)
+	})
 
 	mux.HandlePrefix("loginctl.", requestHandler(func(conn *ipc.ConnWriter, req ipc.Request) {
 		if loginctlManager == nil {

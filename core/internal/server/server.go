@@ -21,6 +21,7 @@ import (
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/clipboard"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/cups"
 	serverDbus "github.com/duxlabs-dev/dux-shell/core/internal/server/dbus"
+	"github.com/duxlabs-dev/dux-shell/core/internal/server/depthscape"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/evdev"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/freedesktop"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/location"
@@ -76,6 +77,7 @@ var dbusManager *serverDbus.Manager
 var wlContext *wlcontext.SharedContext
 var themeModeManager *thememode.Manager
 var wallpaperManager *wallpaper.Manager
+var depthscapeManager *depthscape.Manager
 var trayRecoveryManager *trayrecovery.Manager
 var locationManager *location.Manager
 var sysUpdateManager *sysupdate.Manager
@@ -350,6 +352,7 @@ func InitializeThemeModeManager() error {
 
 func InitializeWallpaperManager() error {
 	wallpaperManager = wallpaper.NewManager()
+	depthscapeManager = depthscape.NewManager()
 
 	log.Info("Wallpaper rotation scheduler initialized")
 	return nil
@@ -497,6 +500,9 @@ func getCapabilities() Capabilities {
 
 	if wallpaperManager != nil {
 		caps = append(caps, "wallpaper")
+	}
+	if depthscapeManager != nil {
+		caps = append(caps, "depthscape")
 	}
 
 	if locationManager != nil {
@@ -659,6 +665,13 @@ func handleSubscribe(ctx context.Context, conn *ipc.ConnWriter, req ipc.Request)
 		source := mgr.Subscribe(id)
 		forwardSubscription(&wg, eventChan, stopChan, "wallpaper", source, func() {
 			mgr.Unsubscribe(id)
+		}, mgr.GetState)
+	}
+	if shouldSubscribe("depthscape") && depthscapeManager != nil {
+		mgr := depthscapeManager
+		source := mgr.Subscribe()
+		forwardSubscription(&wg, eventChan, stopChan, "depthscape", source, func() {
+			mgr.Unsubscribe(source)
 		}, mgr.GetState)
 	}
 
@@ -904,6 +917,9 @@ func cleanupManagers() {
 	}
 	if wallpaperManager != nil {
 		wallpaperManager.Close()
+	}
+	if depthscapeManager != nil {
+		depthscapeManager.Close()
 	}
 	if trayRecoveryManager != nil {
 		trayRecoveryManager.Close()

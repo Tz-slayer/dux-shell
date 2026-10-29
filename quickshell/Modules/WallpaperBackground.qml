@@ -7,6 +7,7 @@ import qs.Common
 import qs.Widgets
 import qs.Services
 import qs.Modules.Lock
+import qs.Modules.Plugins
 import "../Common/WorkspaceModel.js" as WorkspaceModel
 
 Variants {
@@ -52,7 +53,7 @@ Variants {
             z: 1
             enabled: variants.desktopMenuOnWallpaper
             acceptedButtons: Qt.RightButton
-            onClicked: mouse => PopoutService.desktopContextMenu?.open(wallpaperWindow.screen, mouse.x, mouse.y, false)
+            onClicked: mouse => wallpaperWindow.openContextMenu(mouse.x, mouse.y)
         }
 
         Loader {
@@ -74,9 +75,17 @@ Variants {
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.RightButton
-                    onClicked: mouse => PopoutService.desktopContextMenu?.open(wallpaperWindow.screen, mouse.x, mouse.y, false)
+                    onClicked: mouse => wallpaperWindow.openContextMenu(mouse.x, mouse.y)
                 }
             }
+        }
+
+        function openContextMenu(x, y) {
+            const instanceId = wallpaperWidgets.widgetAt(x, y);
+            if (instanceId)
+                PopoutService.desktopContextMenu?.openForWidget(screen, x, y, instanceId);
+            else
+                PopoutService.desktopContextMenu?.open(screen, x, y, false);
         }
 
         Item {
@@ -178,7 +187,7 @@ Variants {
             readonly property var backingWindow: Window.window
             readonly property bool showsBackdrop: !source || isColorSource || currentWallpaper.status === Image.Error
             readonly property bool backdropBusy: showsBackdrop && !(backdropLoader.item?.ready ?? false)
-            readonly property bool renderActive: backdropBusy || effectActive || overviewBlurActive || pendingWallpaper !== "" || _deferredSource !== "" || changePending || _freezeWaitFrames > 0 || frameAnim.running || currentWallpaper.status === Image.Loading || nextWallpaper.status === Image.Loading || parallaxImage.status === Image.Loading || lockScrollSampler.busy
+            readonly property bool renderActive: wallpaperWidgets.hasVisibleWidgets || backdropBusy || effectActive || overviewBlurActive || pendingWallpaper !== "" || _deferredSource !== "" || changePending || _freezeWaitFrames > 0 || frameAnim.running || currentWallpaper.status === Image.Loading || nextWallpaper.status === Image.Loading || parallaxImage.status === Image.Loading || lockScrollSampler.busy
             property int _settleFrames: 3
 
             function invalidate() {
@@ -1226,6 +1235,25 @@ Variants {
                     blurMax: 75
                     autoPaddingEnabled: false
                 }
+            }
+
+            WallpaperDepthController {
+                id: wallpaperDepth
+                screen: modelData
+                wallpaperPath: root.source
+                enabled: wallpaperWidgets.needsMask
+            }
+
+            WallpaperWidgetLayer {
+                id: wallpaperWidgets
+                anchors.fill: parent
+                screen: modelData
+                wallpaperPath: root.source
+                maskPath: wallpaperDepth.maskPath
+                maskWallpaperPath: wallpaperDepth.maskWallpaperPath
+                fillMode: SessionData.getMonitorWallpaperFillMode(modelData.name)
+                transitioning: root.effectActive || root.changePending || root.transitioning
+                scrolling: root.effectiveScrolling
             }
         }
     }

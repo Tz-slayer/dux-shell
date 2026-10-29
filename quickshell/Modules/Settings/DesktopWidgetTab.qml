@@ -23,6 +23,7 @@ Item {
     readonly property string widgetName: instanceData?.name || widgetDef?.name || widgetType
     readonly property bool fixed: widgetType === "lockAuth"
     readonly property var cfg: instanceData?.config ?? {}
+    readonly property bool desktopLayer: cfg.layer !== "wallpaper"
     readonly property string overlayCommand: "dms ipc call desktopWidget toggleOverlay " + instanceId
     readonly property var groupOptions: [
         {
@@ -95,7 +96,7 @@ Item {
             title: I18n.tr("Behavior")
 
             SettingsToggleRow {
-                visible: !root.lockScreenInstance
+                visible: !root.lockScreenInstance && root.desktopLayer
                 text: I18n.tr("Show on overlay")
                 description: I18n.tr("Keeps the widget above windows instead of below them", "desktop widget show on overlay toggle description")
                 checked: root.cfg.showOnOverlay ?? false
@@ -103,21 +104,21 @@ Item {
             }
 
             SettingsToggleRow {
-                visible: CompositorService.isNiri && !root.lockScreenInstance
+                visible: CompositorService.isNiri && !root.lockScreenInstance && root.desktopLayer
                 text: I18n.tr("Show on overview")
                 checked: root.cfg.showOnOverview ?? false
                 onToggled: checked => root.updateConfig("showOnOverview", checked)
             }
 
             SettingsToggleRow {
-                visible: CompositorService.isNiri && !root.lockScreenInstance
+                visible: CompositorService.isNiri && !root.lockScreenInstance && root.desktopLayer
                 text: I18n.tr("Show on overview only")
                 checked: root.cfg.showOnOverviewOnly ?? false
                 onToggled: checked => root.updateConfig("showOnOverviewOnly", checked)
             }
 
             SettingsToggleRow {
-                visible: !root.lockScreenInstance
+                visible: !root.lockScreenInstance && root.desktopLayer
                 text: I18n.tr("Click through")
                 checked: root.cfg.clickThrough ?? false
                 onToggled: checked => root.updateConfig("clickThrough", checked)
@@ -135,7 +136,7 @@ Item {
         }
 
         SettingsCard {
-            visible: !root.lockScreenInstance
+            visible: !root.lockScreenInstance && root.desktopLayer
             title: I18n.tr("Command")
 
             SettingsRow {

@@ -14,14 +14,14 @@ QtObject {
     property string maskWallpaperPath: ""
     property string lastError: ""
     readonly property string output: screen?.name ?? ""
-    readonly property var settings: SettingsData.pluginSettings.depthscape ?? ({})
+    readonly property string settingsScreen: SessionData.perMonitorWallpaper ? output : ""
     readonly property bool modelBusy: PluginService.pluginDaemonInstances.depthscape?.modelBusy ?? false
     readonly property bool available: DMSService.isConnected && DMSService.capabilities.includes("depthscape")
-    readonly property real threshold: Math.max(0, Math.min(1, Number(settings["threshold_" + output] ?? settings.threshold ?? 30) / 100))
-    readonly property real feather: Math.max(0, Math.min(0.5, Number(settings["feather_" + output] ?? settings.feather ?? 8) / 100))
-    readonly property string model: settings.modelType ?? "small"
-    readonly property bool effectEnabled: (settings["effect_enabled_" + output] ?? settings["effectEnabled_" + output] ?? settings.effectEnabled ?? true) !== false
-    readonly property bool canAnalyze: available && enabled && fillMode === "Fill" && effectEnabled && !modelBusy && settings.autoGenerate !== false && output !== "" && wallpaperPath.startsWith("/")
+    readonly property real threshold: Math.max(0, Math.min(1, Number(DepthscapeSettings.getSetting(settingsScreen, "threshold", 30)) / 100))
+    readonly property real feather: Math.max(0, Math.min(0.5, Number(DepthscapeSettings.getSetting(settingsScreen, "feather", 8)) / 100))
+    readonly property string model: DepthscapeSettings.getSetting("", "modelType", "small")
+    readonly property bool effectEnabled: DepthscapeSettings.getSetting(settingsScreen, "effectEnabled", true) !== false
+    readonly property bool canAnalyze: available && enabled && fillMode === "Fill" && effectEnabled && !modelBusy && DepthscapeSettings.getSetting("", "autoGenerate", true) !== false && output !== "" && wallpaperPath.startsWith("/")
     readonly property string requestKey: JSON.stringify([canAnalyze, output, wallpaperPath, threshold, feather, model])
 
     onRequestKeyChanged: {

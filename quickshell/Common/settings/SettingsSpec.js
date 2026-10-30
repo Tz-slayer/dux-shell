@@ -1110,6 +1110,12 @@ var LOCAL_SPEC = {
     batteryChargeLimit: {
         def: 100
     },
+    batteryScaleToChargeLimit: {
+        def: false
+    },
+    batteryScaleAlertThresholds: {
+        def: false
+    },
     batteryNotifyChargeLimit: {
         def: false
     },
@@ -1615,6 +1621,7 @@ var LOCAL_SPEC = {
                 popupGapsManual: 4,
                 maximizeDetection: true,
                 useOverlayLayer: false,
+                hideOnFullscreen: false,
                 scrollEnabled: true,
                 scrollXBehavior: "focusWindow",
                 scrollYBehavior: "workspace",

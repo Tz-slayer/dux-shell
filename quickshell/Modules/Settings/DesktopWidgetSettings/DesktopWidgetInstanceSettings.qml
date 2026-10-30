@@ -72,7 +72,7 @@ Column {
             text: I18n.tr("Depth occlusion")
             description: DMSService.capabilities.includes("depthscape")
                 ? I18n.tr("Allow the wallpaper subject to cover this widget in Fill mode")
-                : I18n.tr("Depthscape backend is unavailable; the widget will be shown without occlusion")
+                : I18n.tr("Depth occlusion is unavailable; the widget will be shown without occlusion")
             checked: root.cfg.depthOcclusion ?? true
             onToggled: checked => root.updateConfig("depthOcclusion", checked)
         }

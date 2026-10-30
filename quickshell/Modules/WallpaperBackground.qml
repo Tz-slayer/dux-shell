@@ -1245,16 +1245,117 @@ Variants {
                 enabled: wallpaperWidgets.needsMask
             }
 
+            WallpaperSpatialInput {
+                id: spatialInput
+                targetScreen: modelData
+                active: wallpaperDepth.hasSpatial && !root.overviewBlurActive && !root.effectActive && !root.changePending && !root.transitioning && !root.effectiveScrolling
+            }
+
+            // Loaded by URL so a missing Quick3D native module degrades to the
+            // shader scene instead of failing the whole configuration.
+            Loader {
+                id: spatial3dLoader
+                anchors.fill: parent
+                active: wallpaperDepth.hasSpatial && root.source !== ""
+                source: active ? "WallpaperSpatial3DScene.qml" : ""
+                visible: opacity > 0.001
+                opacity: spatialInput.active ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                onLoaded: {
+                    item.active = true;
+                    item.sceneLayer = "background";
+                    item.sourcePath = Qt.binding(() => root.source);
+                    item.backgroundPath = Qt.binding(() => wallpaperDepth.spatialBackgroundPath);
+                    item.mattePath = Qt.binding(() => wallpaperDepth.spatialMattePath);
+                    item.depthPath = Qt.binding(() => wallpaperDepth.spatialDepthPath);
+                    item.pointerX = Qt.binding(() => WallpaperDepth.spatialPointerFor(modelData.name).x);
+                    item.pointerY = Qt.binding(() => WallpaperDepth.spatialPointerFor(modelData.name).y);
+                    item.travel = Qt.binding(() => wallpaperDepth.spatialTravel);
+                }
+            }
+
+            Loader {
+                id: spatialShaderLoader
+                anchors.fill: parent
+                active: wallpaperDepth.hasSpatial && spatial3dLoader.status === Loader.Error
+                visible: opacity > 0.001
+                opacity: spatialInput.active ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                sourceComponent: Component {
+                    WallpaperSpatialScene {
+                        active: true
+                        sceneLayer: "background"
+                        sourcePath: root.source
+                        backgroundPath: wallpaperDepth.spatialBackgroundPath
+                        foregroundPath: wallpaperDepth.spatialForegroundPath
+                        mattePath: wallpaperDepth.spatialMattePath
+                        influencePath: wallpaperDepth.spatialInfluencePath
+                        depthPath: wallpaperDepth.spatialDepthPath
+                        pointerX: WallpaperDepth.spatialPointerFor(modelData.name).x
+                        pointerY: WallpaperDepth.spatialPointerFor(modelData.name).y
+                        travel: wallpaperDepth.spatialTravel
+                    }
+                }
+            }
+
             WallpaperWidgetLayer {
                 id: wallpaperWidgets
                 anchors.fill: parent
                 screen: modelData
-                wallpaperPath: root.source
                 maskPath: wallpaperDepth.maskPath
-                maskWallpaperPath: wallpaperDepth.maskWallpaperPath
                 fillMode: SessionData.getMonitorWallpaperFillMode(modelData.name)
                 transitioning: root.effectActive || root.changePending || root.transitioning
                 scrolling: root.effectiveScrolling
+            }
+
+            // The subject plate stays in this wallpaper surface, above the
+            // wallpaper-layer widgets, so it never leaves the background layer.
+            Loader {
+                id: spatialSubject3dLoader
+                anchors.fill: parent
+                active: wallpaperDepth.hasSpatial && root.source !== ""
+                source: active ? "WallpaperSpatial3DScene.qml" : ""
+                visible: opacity > 0.001
+                opacity: spatialInput.active ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                onLoaded: {
+                    item.active = true;
+                    item.sceneLayer = "foreground";
+                    item.sourcePath = Qt.binding(() => root.source);
+                    item.backgroundPath = Qt.binding(() => wallpaperDepth.spatialBackgroundPath);
+                    item.mattePath = Qt.binding(() => wallpaperDepth.spatialMattePath);
+                    item.depthPath = Qt.binding(() => wallpaperDepth.spatialDepthPath);
+                    item.pointerX = Qt.binding(() => WallpaperDepth.spatialPointerFor(modelData.name).x);
+                    item.pointerY = Qt.binding(() => WallpaperDepth.spatialPointerFor(modelData.name).y);
+                    item.travel = Qt.binding(() => wallpaperDepth.spatialTravel);
+                }
+            }
+
+            Loader {
+                anchors.fill: parent
+                active: wallpaperDepth.hasSpatial && spatialSubject3dLoader.status === Loader.Error
+                visible: opacity > 0.001
+                opacity: spatialInput.active ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                sourceComponent: Component {
+                    WallpaperSpatialScene {
+                        active: true
+                        sceneLayer: "foreground"
+                        sourcePath: root.source
+                        backgroundPath: wallpaperDepth.spatialBackgroundPath
+                        foregroundPath: wallpaperDepth.spatialForegroundPath
+                        mattePath: wallpaperDepth.spatialMattePath
+                        influencePath: wallpaperDepth.spatialInfluencePath
+                        depthPath: wallpaperDepth.spatialDepthPath
+                        pointerX: WallpaperDepth.spatialPointerFor(modelData.name).x
+                        pointerY: WallpaperDepth.spatialPointerFor(modelData.name).y
+                        travel: wallpaperDepth.spatialTravel
+                    }
+                }
             }
         }
     }

@@ -15,7 +15,7 @@ func HandleRequest(ctx context.Context, conn *ipc.ConnWriter, req ipc.Request, m
 	}
 	switch req.Method {
 	case "depthscape.analyze":
-		request := Request{Output: params.StringOpt(req.Params, "output", ""), Wallpaper: params.StringOpt(req.Params, "wallpaper", ""), Threshold: params.FloatOpt(req.Params, "threshold", 0.3), Feather: params.FloatOpt(req.Params, "feather", 0.08), Model: params.StringOpt(req.Params, "model", "small"), Spatial: params.BoolOpt(req.Params, "spatial", false)}
+		request := Request{Output: params.StringOpt(req.Params, "output", ""), Wallpaper: params.StringOpt(req.Params, "wallpaper", ""), Threshold: params.FloatOpt(req.Params, "threshold", 0.3), Feather: params.FloatOpt(req.Params, "feather", 0.08), Model: params.StringOpt(req.Params, "model", "small"), Spatial: params.BoolOpt(req.Params, "spatial", false), SpatialModel: params.StringOpt(req.Params, "spatialModel", defaultSpatialModel)}
 		if err := manager.Submit(request); err != nil {
 			conn.RespondError(req.ID, err.Error())
 			return

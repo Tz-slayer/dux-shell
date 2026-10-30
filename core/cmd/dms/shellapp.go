@@ -111,8 +111,17 @@ func wantsSimpleAnimationDriver(settings []byte) bool {
 	return parsed.WallpaperFillMode == "Scrolling"
 }
 
-func dmsExtraEnv(string) []string {
+func dmsExtraEnv(configPath string) []string {
 	var env []string
+	// Quickshell refuses C++ QML plugins imported by path from the config tree,
+	// so native modules are resolved as regular modules from this root.
+	if native := filepath.Join(configPath, "native"); dirExists(native) {
+		importPath := native
+		if existing := os.Getenv("QML_IMPORT_PATH"); existing != "" {
+			importPath += string(os.PathListSeparator) + existing
+		}
+		env = append(env, "QML_IMPORT_PATH="+importPath)
+	}
 	if selfPath, err := os.Executable(); err == nil {
 		env = append(env, "DMS_EXECUTABLE="+selfPath)
 	}
@@ -136,4 +145,9 @@ func dmsExtraEnv(string) []string {
 		}
 	}
 	return env
+}
+
+func dirExists(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
 }

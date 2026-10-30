@@ -5,6 +5,7 @@ import QtQuick.Effects
 import Quickshell
 import qs.Common
 import qs.Services
+import qs.Modules.Plugins
 
 // Widget contents live in the wallpaper window so the mask and the widget
 // are composited together. The regular editor supplies the edit overlay.
@@ -13,8 +14,6 @@ Item {
 
     required property var screen
     property string maskPath: ""
-    property string wallpaperPath: ""
-    property string maskWallpaperPath: ""
     property string fillMode: "Fill"
     property bool transitioning: false
     property bool scrolling: false
@@ -24,8 +23,7 @@ Item {
         DesktopWidgetRegistry.showsOnScreen(inst.config?.displayPreferences ?? ["all"], root.screen)).reverse()
     readonly property bool hasVisibleWidgets: instances.length > 0 && !DesktopWidgetRegistry.editing
     readonly property bool needsMask: instances.some(inst => inst.config?.depthOcclusion !== false)
-    readonly property bool maskMatches: maskPath !== "" && wallpaperPath !== "" &&
-        maskWallpaperPath === wallpaperPath && fillMode === "Fill" && !transitioning && !scrolling
+    readonly property bool maskMatches: maskPath !== "" && fillMode === "Fill" && !transitioning && !scrolling
 
     visible: !DesktopWidgetRegistry.editing
 

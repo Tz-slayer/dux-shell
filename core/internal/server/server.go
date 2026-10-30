@@ -501,8 +501,11 @@ func getCapabilities() Capabilities {
 	if wallpaperManager != nil {
 		caps = append(caps, "wallpaper")
 	}
-	if depthscapeManager != nil {
+	if depthscapeManager != nil && depthscape.EngineAvailable() {
 		caps = append(caps, "depthscape")
+		if depthscape.SpatialAvailable() {
+			caps = append(caps, "depthscape.spatial")
+		}
 	}
 
 	if locationManager != nil {

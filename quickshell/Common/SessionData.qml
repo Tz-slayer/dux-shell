@@ -183,6 +183,7 @@ Singleton {
     property var monitorWallpapersLight: ({})
     property var monitorWallpapersDark: ({})
     property var monitorWallpaperFillModes: ({})
+    property var monitorDepthSettings: ({})
 
     // Map: screenName -> { scrollX, scrollY } (0-100 range, like workspace percentage)
     property var monitorScrollPositions: ({})
@@ -1828,6 +1829,66 @@ Singleton {
 
         newModes[identifier] = mode;
         monitorWallpaperFillModes = newModes;
+        saveSettings();
+    }
+
+    function getMonitorDepthSetting(screenName, key) {
+        if (!perMonitorWallpaper)
+            return undefined;
+        var settings = _findMonitorValue(monitorDepthSettings, screenName);
+        return settings !== undefined ? settings[key] : undefined;
+    }
+
+    function setMonitorDepthSetting(screenName, key, value) {
+        var patch = {};
+        patch[key] = value;
+        setMonitorDepthSettings(screenName, patch);
+    }
+
+    function setMonitorDepthSettings(screenName, patch) {
+        if (!screenName)
+            return;
+
+        var screen = _screenByName(screenName);
+        var identifier = screen && typeof SettingsData !== "undefined" ? SettingsData.getScreenDisplayName(screen) : screenName;
+
+        var updated = {};
+        for (var other in monitorDepthSettings) {
+            var isThisScreen = other === screenName || other === identifier || (screen && screen.model && other === screen.model);
+            if (!isThisScreen)
+                updated[other] = monitorDepthSettings[other];
+        }
+
+        updated[identifier] = Object.assign({}, _findMonitorValue(monitorDepthSettings, screenName) ?? {}, patch);
+        monitorDepthSettings = updated;
+        saveSettings();
+    }
+
+    function clearMonitorDepthSetting(screenName, key) {
+        if (!screenName)
+            return;
+
+        var screen = _screenByName(screenName);
+        var identifier = screen && typeof SettingsData !== "undefined" ? SettingsData.getScreenDisplayName(screen) : screenName;
+
+        var updated = {};
+        var changed = false;
+        for (var other in monitorDepthSettings) {
+            var isThisScreen = other === screenName || other === identifier || (screen && screen.model && other === screen.model);
+            if (!isThisScreen) {
+                updated[other] = monitorDepthSettings[other];
+                continue;
+            }
+            changed = true;
+            var next = Object.assign({}, monitorDepthSettings[other]);
+            delete next[key];
+            if (Object.keys(next).length > 0)
+                updated[other] = next;
+        }
+
+        if (!changed)
+            return;
+        monitorDepthSettings = updated;
         saveSettings();
     }
 

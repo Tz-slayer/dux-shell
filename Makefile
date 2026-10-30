@@ -39,6 +39,13 @@ clean:
 	@$(MAKE) -C $(CORE_DIR) clean
 	@echo "Clean complete"
 
+spatial3d:
+	@echo "Building the spatial Quick3D module..."
+	@cmake -S $(SHELL_DIR)/native/Depthscape/Spatial3D -B $(BUILD_DIR)/spatial3d -DCMAKE_BUILD_TYPE=Release
+	@cmake --build $(BUILD_DIR)/spatial3d -j
+	@echo "Spatial module ready"
+
+.PHONY: spatial3d
 lint-qml:
 	@./quickshell/scripts/qmllint-entrypoints.sh
 

@@ -17,12 +17,13 @@ import (
 
 // Request describes the wallpaper and the depth parameters for one output.
 type Request struct {
-	Output    string  `json:"output"`
-	Wallpaper string  `json:"wallpaper"`
-	Threshold float64 `json:"threshold"`
-	Feather   float64 `json:"feather"`
-	Model     string  `json:"model"`
-	Spatial   bool    `json:"spatial"`
+	Output       string  `json:"output"`
+	Wallpaper    string  `json:"wallpaper"`
+	Threshold    float64 `json:"threshold"`
+	Feather      float64 `json:"feather"`
+	Model        string  `json:"model"`
+	Spatial      bool    `json:"spatial"`
+	SpatialModel string  `json:"spatialModel"`
 }
 
 type OutputState struct {
@@ -63,6 +64,16 @@ func newManager(run runner) *Manager {
 
 var modelName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$`)
 
+// Spatial foreground models the engine can cut a subject with.
+var spatialModels = map[string]bool{
+	"isnet-anime":         true,
+	"spatial-isnet-anime": true,
+	"birefnet-lite":       true,
+	"birefnet":            true,
+}
+
+const defaultSpatialModel = "isnet-anime"
+
 func validate(req Request) error {
 	if req.Output == "" || len(req.Output) > 256 {
 		return errors.New("invalid output")
@@ -77,6 +88,9 @@ func validate(req Request) error {
 	if !modelName.MatchString(req.Model) {
 		return errors.New("invalid model")
 	}
+	if req.Spatial && !spatialModels[req.SpatialModel] {
+		return errors.New("invalid spatial model")
+	}
 	if math.IsNaN(req.Threshold) || math.IsInf(req.Threshold, 0) || req.Threshold < 0 || req.Threshold > 1 {
 		return errors.New("threshold must be between 0 and 1")
 	}
@@ -88,6 +102,9 @@ func validate(req Request) error {
 
 // Submit replaces an older pending or active request for the same output.
 func (m *Manager) Submit(req Request) error {
+	if req.SpatialModel == "" {
+		req.SpatialModel = defaultSpatialModel
+	}
 	if err := validate(req); err != nil {
 		return err
 	}
@@ -252,19 +269,69 @@ func (m *Manager) loop() {
 	}
 }
 
+// EngineAvailable reports whether an engine binary can be resolved right now.
+func EngineAvailable() bool {
+	_, err := resolveEngine()
+	return err == nil
+}
+
+// SpatialAvailable reports whether the engine and the spatial asset helper it
+// shells out to can both be resolved.
+func SpatialAvailable() bool {
+	if path := os.Getenv("DEPTHSCAPE_SPATIAL_HELPER"); path != "" {
+		return isExecutable(path)
+	}
+	engine, err := resolveEngine()
+	if err != nil {
+		return false
+	}
+	return isExecutable(filepath.Join(filepath.Dir(engine), "depthscape-spatial-assets"))
+}
+
 func resolveEngine() (string, error) {
 	if path := os.Getenv("DEPTHSCAPE_ENGINE"); path != "" {
-		return path, nil
+		if isExecutable(path) {
+			return path, nil
+		}
+		return "", fmt.Errorf("DEPTHSCAPE_ENGINE is not an executable file: %s", path)
 	}
-	if config, err := os.UserConfigDir(); err == nil {
-		for _, build := range []string{"release", "debug"} {
-			path := filepath.Join(config, "dms", "plugins", "depthscape", "engine", "target", build, "depthscape-engine")
-			if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() && info.Mode()&0111 != 0 {
-				return path, nil
-			}
+	dataHome := os.Getenv("XDG_DATA_HOME")
+	if dataHome == "" {
+		if home, err := os.UserHomeDir(); err == nil {
+			dataHome = filepath.Join(home, ".local", "share")
 		}
 	}
-	return exec.LookPath("depthscape-engine")
+	configHome, _ := os.UserConfigDir()
+	for _, candidate := range engineCandidates(dataHome, configHome, exec.LookPath) {
+		if isExecutable(candidate) {
+			return candidate, nil
+		}
+	}
+	return "", errors.New("depthscape-engine not found on PATH or in the DMS data directory")
+}
+
+func engineCandidates(dataHome, configHome string, pathLookup func(string) (string, error)) []string {
+	var candidates []string
+	if dataHome != "" {
+		candidates = append(candidates, filepath.Join(dataHome, "dms", "depthscape", "bin", "depthscape-engine"))
+	}
+	if pathLookup != nil {
+		if path, err := pathLookup("depthscape-engine"); err == nil && path != "" {
+			candidates = append(candidates, path)
+		}
+	}
+	// Installs that predate the native data path keep the engine inside the plugin tree.
+	if configHome != "" {
+		for _, build := range []string{"release", "debug"} {
+			candidates = append(candidates, filepath.Join(configHome, "dms", "plugins", "depthscape", "engine", "target", build, "depthscape-engine"))
+		}
+	}
+	return candidates
+}
+
+func isExecutable(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular() && info.Mode()&0111 != 0
 }
 
 func runEngine(ctx context.Context, req Request) (json.RawMessage, error) {
@@ -274,7 +341,7 @@ func runEngine(ctx context.Context, req Request) (json.RawMessage, error) {
 	}
 	args := []string{"analyze", "--wallpaper", req.Wallpaper, "--threshold", strconv.FormatFloat(req.Threshold, 'f', -1, 64), "--feather", strconv.FormatFloat(req.Feather, 'f', -1, 64), "--model", req.Model}
 	if req.Spatial {
-		args = append(args, "--spatial")
+		args = append(args, "--spatial", "--spatial-model", req.SpatialModel)
 	}
 	return execute(ctx, engine, args)
 }

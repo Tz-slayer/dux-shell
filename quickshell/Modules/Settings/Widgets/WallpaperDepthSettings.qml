@@ -5,7 +5,7 @@ import Quickshell
 import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
-import qs.DCommon.Widgets
+import "../../../Common/WallpaperDepth.js" as Models
 
 Column {
     id: root
@@ -17,40 +17,40 @@ Column {
     property bool wallpaperIsImage: false
 
     readonly property string target: perMonitor ? screenName : ""
-    readonly property bool enabledEffect: DepthscapeSettings.getSetting(target, "effectEnabled", true)
+    readonly property bool perScreen: target !== ""
+    readonly property bool depthEnabled: WallpaperDepth.occlusionFor(target)
+    readonly property bool spatialEnabled: WallpaperDepth.spatialFor(target)
     readonly property bool usableWallpaper: wallpaperIsImage && fillMode === "Fill"
-    readonly property var state: DepthscapeSettings.stateFor(target) ?? ({})
-    readonly property bool stateMatchesWallpaper: !perMonitor || state.request?.wallpaper === wallpaperPath
+    readonly property var depthState: WallpaperDepth.stateFor(target) ?? ({})
+    readonly property bool stateMatchesWallpaper: !perMonitor || depthState.request?.wallpaper === wallpaperPath
     readonly property var screen: Quickshell.screens.find(s => s.name === screenName) ?? null
     readonly property bool hasWidgets: (SettingsData.desktopWidgetInstances || []).some(inst =>
         inst.enabled && inst.config?.layer === "wallpaper" && inst.config?.depthOcclusion !== false &&
         (!perMonitor || (screen && DesktopWidgetRegistry.showsOnScreen(inst.config?.displayPreferences ?? ["all"], screen))))
     readonly property string statusText: {
-        if (!DepthscapeSettings.backendAvailable)
-            return I18n.tr("Depthscape backend is unavailable");
+        if (!WallpaperDepth.backendAvailable)
+            return I18n.tr("Depth analysis is unavailable");
         if (!wallpaperIsImage)
-            return I18n.tr("Choose an image wallpaper");
+            return I18n.tr("Select an image wallpaper");
         if (fillMode !== "Fill")
-            return I18n.tr("Select Fill mode to enable depth effects");
-        if (!enabledEffect)
+            return I18n.tr("Select Fill mode to enable depth occlusion");
+        if (!depthEnabled && !spatialEnabled)
             return I18n.tr("Off");
-        if (!DepthscapeSettings.getSetting("", "autoGenerate", true))
-            return I18n.tr("Automatic analysis is disabled");
-        if (!hasWidgets)
-            return I18n.tr("Add a wallpaper-layer widget to use depth occlusion");
+        if (depthEnabled && !spatialEnabled && !hasWidgets)
+            return I18n.tr("Add a wallpaper-layer widget to enable depth occlusion");
         if (!stateMatchesWallpaper)
-            return I18n.tr("Waiting for analysis");
-        switch (state.status) {
+            return I18n.tr("Waiting for the wallpaper to be analyzed");
+        switch (depthState.status) {
         case "pending":
-            return I18n.tr("Waiting for analysis");
+            return I18n.tr("Waiting for the wallpaper to be analyzed");
         case "processing":
             return I18n.tr("Analyzing wallpaper");
         case "ready":
             return I18n.tr("Ready");
         case "error":
-            return state.error || I18n.tr("Wallpaper analysis failed");
+            return depthState.error || I18n.tr("Failed to analyze the wallpaper");
         default:
-            return I18n.tr("Waiting for analysis");
+            return I18n.tr("Waiting for the wallpaper to be analyzed");
         }
     }
 
@@ -59,26 +59,24 @@ Column {
 
     SettingsCard {
         tab: "wallpaper"
-        settingKey: "depthscapeEffects"
+        settingKey: "wallpaperDepthOcclusion"
         tags: ["depth", "spatial", "wallpaper", "occlusion", "parallax"]
-        title: I18n.tr("Depth and spatial effects")
+        title: I18n.tr("Depth & Spatial")
 
         SettingsToggleRow {
+            settingKey: "wallpaperDepthOcclusion"
+            resetKeys: root.perScreen ? [] : ["wallpaperDepthOcclusion"]
+            modified: root.perScreen ? WallpaperDepth.hasOverride(root.target, "occlusion") : !SettingsData.isDefault(["wallpaperDepthOcclusion"])
+            resetByKeys: !root.perScreen
+            onResetRequested: {
+                if (root.perScreen)
+                    WallpaperDepth.clearValue(root.target, "occlusion");
+            }
             text: I18n.tr("Depth occlusion")
             description: I18n.tr("Allow the wallpaper subject to cover wallpaper-layer widgets")
-            enabled: root.usableWallpaper && DepthscapeSettings.backendAvailable
-            checked: root.enabledEffect
-            onToggled: value => DepthscapeSettings.setSetting(root.target, "effectEnabled", value)
-        }
-
-        SettingsToggleRow {
-            text: I18n.tr("Spatial wallpaper")
-            description: DepthscapeSettings.spatialSupported
-                ? I18n.tr("Move the wallpaper scene with the pointer")
-                : I18n.tr("Spatial wallpaper is not yet available in the native wallpaper layer")
-            enabled: root.usableWallpaper && DepthscapeSettings.backendAvailable && DepthscapeSettings.spatialSupported
-            checked: DepthscapeSettings.spatialSupported && DepthscapeSettings.getSetting(root.target, "spatialEnabled", false)
-            onToggled: value => DepthscapeSettings.setSetting(root.target, "spatialEnabled", value)
+            enabled: root.usableWallpaper && WallpaperDepth.backendAvailable
+            checked: root.depthEnabled
+            onToggled: value => WallpaperDepth.setValue(root.target, "occlusion", value)
         }
 
         SettingsRow {
@@ -86,64 +84,123 @@ Column {
             subtitle: root.statusText
 
             DButton {
-                visible: root.stateMatchesWallpaper && root.state.status === "error" && root.enabledEffect && root.usableWallpaper && root.hasWidgets && DepthscapeSettings.backendAvailable && DepthscapeSettings.getSetting("", "autoGenerate", true)
+                visible: root.stateMatchesWallpaper && root.depthState.status === "error" && (root.depthEnabled || root.spatialEnabled) && root.usableWallpaper && WallpaperDepth.backendAvailable && (root.spatialEnabled || root.hasWidgets)
                 text: I18n.tr("Retry")
-                onClicked: DepthscapeSettings.retry(root.target)
+                onClicked: WallpaperDepth.retry(root.target)
             }
         }
-    }
-
-    SettingsCard {
-        tab: "wallpaper"
-        settingKey: "depthscapeModel"
-        tags: ["depth", "model", "threshold", "feather"]
-        title: I18n.tr("Depth model and advanced settings")
-        collapsible: true
-        expanded: false
 
         SettingsDropdownRow {
-            id: modelRow
-            readonly property var values: ["small", "base", "large", "v3-small", "v3-base", "v3-large", "birefnet-lite", "birefnet"]
-            readonly property var labels: ["Depth Anything V2 Small", "Depth Anything V2 Base", "Depth Anything V2 Large", "Depth Anything V3 Small", "Depth Anything V3 Base", "Depth Anything V3 Large", "BiRefNet Lite", "BiRefNet"]
-            readonly property string selectedModel: DepthscapeSettings.getSetting("", "modelType", "small")
+            readonly property var models: Models.modelsFor("depth")
+            readonly property var values: models.map(model => model.id)
+            readonly property var labels: models.map(model => model.label)
+            readonly property string selectedModel: WallpaperDepth.modelName()
+            settingKey: "wallpaperDepthModel"
             text: I18n.tr("Depth model")
             description: I18n.tr("The selected model is downloaded when needed")
-            enabled: DepthscapeSettings.backendAvailable
+            enabled: WallpaperDepth.backendAvailable
             options: labels
             currentValue: values.indexOf(selectedModel) >= 0 ? labels[values.indexOf(selectedModel)] : selectedModel
             onValueChanged: value => {
                 const index = labels.indexOf(value);
                 if (index >= 0)
-                    DepthscapeSettings.setSetting("", "modelType", values[index]);
+                    WallpaperDepth.setModel(values[index]);
             }
         }
 
-        SettingsToggleRow {
-            text: I18n.tr("Automatic analysis")
-            description: I18n.tr("Analyze the wallpaper when it changes")
-            enabled: DepthscapeSettings.backendAvailable
-            checked: DepthscapeSettings.getSetting("", "autoGenerate", true)
-            onToggled: value => DepthscapeSettings.setSetting("", "autoGenerate", value)
-        }
-
         SettingsSliderRow {
+            visible: root.depthEnabled
+            settingKey: "wallpaperDepthThreshold"
+            resetKeys: root.perScreen ? [] : ["wallpaperDepthThreshold"]
+            modified: root.perScreen ? WallpaperDepth.hasOverride(root.target, "threshold") : !SettingsData.isDefault(["wallpaperDepthThreshold"])
+            resetByKeys: !root.perScreen
+            onResetRequested: {
+                if (root.perScreen)
+                    WallpaperDepth.clearValue(root.target, "threshold");
+            }
             text: I18n.tr("Foreground threshold")
-            enabled: root.usableWallpaper && DepthscapeSettings.backendAvailable && root.enabledEffect
+            description: I18n.tr("Share of the frame treated as foreground")
+            enabled: root.usableWallpaper && WallpaperDepth.backendAvailable
             minimum: 0
             maximum: 100
             unit: "%"
-            value: DepthscapeSettings.getSetting(root.target, "threshold", 30)
-            onSliderValueChanged: value => DepthscapeSettings.setSetting(root.target, "threshold", value)
+            value: WallpaperDepth.thresholdFor(root.target)
+            onSliderValueChanged: value => WallpaperDepth.setValue(root.target, "threshold", value)
         }
 
         SettingsSliderRow {
+            visible: root.depthEnabled
+            settingKey: "wallpaperDepthFeather"
+            resetKeys: root.perScreen ? [] : ["wallpaperDepthFeather"]
+            modified: root.perScreen ? WallpaperDepth.hasOverride(root.target, "feather") : !SettingsData.isDefault(["wallpaperDepthFeather"])
+            resetByKeys: !root.perScreen
+            onResetRequested: {
+                if (root.perScreen)
+                    WallpaperDepth.clearValue(root.target, "feather");
+            }
             text: I18n.tr("Edge feather")
-            enabled: root.usableWallpaper && DepthscapeSettings.backendAvailable && root.enabledEffect
+            enabled: root.usableWallpaper && WallpaperDepth.backendAvailable
             minimum: 0
             maximum: 50
             unit: "%"
-            value: DepthscapeSettings.getSetting(root.target, "feather", 8)
-            onSliderValueChanged: value => DepthscapeSettings.setSetting(root.target, "feather", value)
+            value: WallpaperDepth.featherFor(root.target)
+            onSliderValueChanged: value => WallpaperDepth.setValue(root.target, "feather", value)
+        }
+
+        SettingsToggleRow {
+            settingKey: "wallpaperDepthSpatial"
+            resetKeys: root.perScreen ? [] : ["wallpaperDepthSpatial"]
+            modified: root.perScreen ? WallpaperDepth.hasOverride(root.target, "spatial") : !SettingsData.isDefault(["wallpaperDepthSpatial"])
+            resetByKeys: !root.perScreen
+            onResetRequested: {
+                if (root.perScreen)
+                    WallpaperDepth.clearValue(root.target, "spatial");
+            }
+            text: I18n.tr("Spatial wallpaper")
+            description: WallpaperDepth.spatialSupported
+                ? I18n.tr("Move the wallpaper scene with the pointer")
+                : I18n.tr("Spatial assets need the depthscape-spatial-assets helper next to the engine")
+            enabled: root.usableWallpaper && WallpaperDepth.spatialSupported
+            checked: root.spatialEnabled
+            onToggled: value => WallpaperDepth.setValue(root.target, "spatial", value)
+        }
+
+        SettingsDropdownRow {
+            readonly property var models: Models.modelsFor("subject")
+            readonly property var values: models.map(model => model.id)
+            readonly property var labels: models.map(model => model.label)
+            readonly property string selectedModel: WallpaperDepth.spatialModel()
+            visible: root.spatialEnabled
+            settingKey: "wallpaperDepthSpatialModel"
+            text: I18n.tr("Foreground model")
+            description: I18n.tr("Cuts the subject that moves in front of the background")
+            enabled: WallpaperDepth.spatialSupported
+            options: labels
+            currentValue: values.indexOf(selectedModel) >= 0 ? labels[values.indexOf(selectedModel)] : selectedModel
+            onValueChanged: value => {
+                const index = labels.indexOf(value);
+                if (index >= 0)
+                    WallpaperDepth.setValue("", "spatialModel", values[index]);
+            }
+        }
+
+        SettingsSliderRow {
+            visible: root.spatialEnabled
+            settingKey: "wallpaperDepthSpatialTravel"
+            resetKeys: root.perScreen ? [] : ["wallpaperDepthSpatialTravel"]
+            modified: root.perScreen ? WallpaperDepth.hasOverride(root.target, "spatialTravel") : !SettingsData.isDefault(["wallpaperDepthSpatialTravel"])
+            resetByKeys: !root.perScreen
+            onResetRequested: {
+                if (root.perScreen)
+                    WallpaperDepth.clearValue(root.target, "spatialTravel");
+            }
+            text: I18n.tr("Motion amplitude")
+            enabled: root.usableWallpaper && WallpaperDepth.spatialSupported
+            minimum: 0
+            maximum: 10
+            unit: "%"
+            value: WallpaperDepth.spatialTravelFor(root.target)
+            onSliderValueChanged: value => WallpaperDepth.setValue(root.target, "spatialTravel", value)
         }
     }
 }

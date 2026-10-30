@@ -542,6 +542,27 @@ var LOCAL_SPEC = {
     blurWallpaperOnOverview: {
         def: false
     },
+    wallpaperDepthOcclusion: {
+        def: true
+    },
+    wallpaperDepthModel: {
+        def: "small"
+    },
+    wallpaperDepthSpatial: {
+        def: false
+    },
+    wallpaperDepthSpatialModel: {
+        def: "isnet-anime"
+    },
+    wallpaperDepthSpatialTravel: {
+        def: 3
+    },
+    wallpaperDepthThreshold: {
+        def: 30
+    },
+    wallpaperDepthFeather: {
+        def: 8
+    },
     systemTrayIconTintMode: {
         def: "none"
     },

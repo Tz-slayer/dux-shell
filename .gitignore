@@ -133,3 +133,6 @@ core/dms
 core/duxinstall
 
 core/internal/shellembed/dist
+
+# Spatial Quick3D module build artifact
+quickshell/native/**/*.so

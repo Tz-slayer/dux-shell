@@ -566,6 +566,18 @@ Column {
                     return I18n.tr("Disc", "wallpaper transition option");
                 case "stripes":
                     return I18n.tr("Stripes", "wallpaper transition option");
+                case "crosswarp":
+                    return I18n.tr("Crosswarp", "wallpaper transition option");
+                case "flyeye":
+                    return I18n.tr("Flyeye", "wallpaper transition option");
+                case "glass warp":
+                    return I18n.tr("Glass warp", "wallpaper transition option");
+                case "heat melt":
+                    return I18n.tr("Heat melt", "wallpaper transition option");
+                case "morph":
+                    return I18n.tr("Morph", "wallpaper transition option");
+                case "wave warp":
+                    return I18n.tr("Wave warp", "wallpaper transition option");
                 case "crosshatch":
                     return I18n.tr("Crosshatch", "wallpaper transition option");
                 case "polka dots curtain":

@@ -40,6 +40,18 @@ Item {
                 return pixelateComp;
             case "portal":
                 return portalComp;
+            case "crosswarp":
+                return crosswarpComp;
+            case "flyeye":
+                return flyeyeComp;
+            case "glass warp":
+                return glasswarpComp;
+            case "heat melt":
+                return heatmeltComp;
+            case "morph":
+                return morphComp;
+            case "wave warp":
+                return wavewarpComp;
             case "crosshatch":
                 return crosshatchComp;
             case "polka dots curtain":
@@ -265,6 +277,120 @@ Item {
             property real screenWidth: root.screenWidth
             property real screenHeight: root.screenHeight
             fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_random-squares.frag.qsb")
+        }
+    }
+
+    Component {
+        id: crosswarpComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_crosswarp.frag.qsb")
+        }
+    }
+
+    Component {
+        id: flyeyeComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_flyeye.frag.qsb")
+        }
+    }
+
+    Component {
+        id: glasswarpComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_glass-warp.frag.qsb")
+        }
+    }
+
+    Component {
+        id: heatmeltComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_heat-melt.frag.qsb")
+        }
+    }
+
+    Component {
+        id: morphComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_morph.frag.qsb")
+        }
+    }
+
+    Component {
+        id: wavewarpComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_wave-warp.frag.qsb")
         }
     }
 }

@@ -213,7 +213,7 @@ Singleton {
 
     property string wallpaperTransition: "fade"
     property int wallpaperTransitionDuration: 1000
-    readonly property var availableWallpaperTransitions: ["none", "fade", "wipe", "disc", "stripes", "iris bloom", "pixelate", "portal", "crosshatch", "polka dots curtain", "random squares"]
+    readonly property var availableWallpaperTransitions: ["none", "fade", "wipe", "disc", "stripes", "iris bloom", "pixelate", "portal", "crosshatch", "polka dots curtain", "random squares", "crosswarp", "flyeye", "glass warp", "heat melt", "morph", "wave warp"]
     property var includedTransitions: availableWallpaperTransitions.filter(t => t !== "none")
 
     property bool wallpaperCyclingEnabled: false

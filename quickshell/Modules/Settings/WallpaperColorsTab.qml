@@ -592,6 +592,26 @@ Column {
                     return I18n.tr("Soft warp fade", "wallpaper transition option");
                 case "static fade":
                     return I18n.tr("Static fade", "wallpaper transition option");
+                case "bounce":
+                    return I18n.tr("Bounce", "wallpaper transition option");
+                case "polar function":
+                    return I18n.tr("Polar function", "wallpaper transition option");
+                case "ripple":
+                    return I18n.tr("Ripple", "wallpaper transition option");
+                case "snap":
+                    return I18n.tr("Snap", "wallpaper transition option");
+                case "inkwell drop":
+                    return I18n.tr("Inkwell drop", "wallpaper transition option");
+                case "plasma flow":
+                    return I18n.tr("Plasma flow", "wallpaper transition option");
+                case "voronoi shatter":
+                    return I18n.tr("Voronoi shatter", "wallpaper transition option");
+                case "ink splash":
+                    return I18n.tr("Ink splash", "wallpaper transition option");
+                case "glitch":
+                    return I18n.tr("Glitch", "wallpaper transition option");
+                case "smoke":
+                    return I18n.tr("Smoke", "wallpaper transition option");
                 case "crosshatch":
                     return I18n.tr("Crosshatch", "wallpaper transition option");
                 case "polka dots curtain":

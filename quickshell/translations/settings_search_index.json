@@ -2881,6 +2881,37 @@
     "icon": "restore"
   },
   {
+    "section": "cursorWarpOnMonitorChange",
+    "label": "Warp on display change",
+    "tabIndex": -1,
+    "category": "Wallpaper & colors",
+    "keywords": [
+      "background",
+      "bg",
+      "change",
+      "colors",
+      "colour",
+      "colours",
+      "cursor",
+      "desktop",
+      "display",
+      "focus",
+      "hue",
+      "image",
+      "monitor",
+      "output",
+      "palette",
+      "picture",
+      "screen",
+      "tint",
+      "wallpaper",
+      "warp",
+      "warp_on_monitor_change"
+    ],
+    "page": "personalization",
+    "conditionKey": "isHyprland"
+  },
+  {
     "section": "blurXrayLink",
     "label": "Xray options are in Compositor → Layout",
     "tabIndex": -1,
@@ -3570,6 +3601,31 @@
       "topbar"
     ],
     "parentLabel": "Bar",
+    "conditionKey": "islandEnabled"
+  },
+  {
+    "section": "islandDashTabs",
+    "label": "Dashboard tabs",
+    "tabIndex": 3,
+    "category": "General",
+    "keywords": [
+      "bar",
+      "dash",
+      "dashboard",
+      "general",
+      "handle",
+      "island",
+      "navigation",
+      "panel",
+      "sheet",
+      "shows",
+      "statusbar",
+      "tabs",
+      "taskbar",
+      "topbar"
+    ],
+    "parentLabel": "Bar",
+    "description": "Shows the dashboard tab bar instead of the sheet handle",
     "conditionKey": "islandEnabled"
   },
   {
@@ -8852,6 +8908,21 @@
     ]
   },
   {
+    "section": "osdKeyboardLayoutEnabled",
+    "label": "Keyboard layout",
+    "tabIndex": 18,
+    "category": "On-screen displays",
+    "keywords": [
+      "displays",
+      "indicator",
+      "keyboard",
+      "layout",
+      "osd",
+      "popup",
+      "screen"
+    ]
+  },
+  {
     "section": "osdMediaPlaybackEnabled",
     "label": "Media playback",
     "tabIndex": 18,
@@ -8917,6 +8988,21 @@
       "sound",
       "speaker",
       "volume"
+    ]
+  },
+  {
+    "section": "osdNumLockEnabled",
+    "label": "Num lock",
+    "tabIndex": 18,
+    "category": "On-screen displays",
+    "keywords": [
+      "displays",
+      "indicator",
+      "lock",
+      "num",
+      "osd",
+      "popup",
+      "screen"
     ]
   },
   {
@@ -10108,7 +10194,7 @@
     "optionFile": "PrivacyOptions.qml"
   },
   {
-    "section": "barWidgetOption:IslandOptions.qml:28",
+    "section": "barWidgetOption:IslandOptions.qml:29",
     "label": "Charging",
     "tabIndex": 22,
     "keywords": [],
@@ -10116,12 +10202,20 @@
     "optionFile": "IslandOptions.qml"
   },
   {
-    "section": "barWidgetOption:IslandOptions.qml:30",
+    "section": "barWidgetOption:IslandOptions.qml:31",
     "label": "Clear badge on open",
     "tabIndex": 22,
     "keywords": [],
     "runtimeType": "barWidgetOption",
     "optionFile": "IslandOptions.qml"
+  },
+  {
+    "section": "barWidgetOption:ClockOptions.qml:4",
+    "label": "Click action",
+    "tabIndex": 22,
+    "keywords": [],
+    "runtimeType": "barWidgetOption",
+    "optionFile": "ClockOptions.qml"
   },
   {
     "section": "barWidgetOption:IslandOptions.qml:12",
@@ -10300,8 +10394,24 @@
     "optionFile": "AppsDockOptions.qml"
   },
   {
+    "section": "barWidgetOption:ClockOptions.qml:5",
+    "label": "Custom command",
+    "tabIndex": 22,
+    "keywords": [],
+    "runtimeType": "barWidgetOption",
+    "optionFile": "ClockOptions.qml"
+  },
+  {
     "section": "barWidgetOption:IslandOptions.qml:14",
     "label": "Dashboard",
+    "tabIndex": 22,
+    "keywords": [],
+    "runtimeType": "barWidgetOption",
+    "optionFile": "IslandOptions.qml"
+  },
+  {
+    "section": "barWidgetOption:IslandOptions.qml:22",
+    "label": "Dashboard tabs",
     "tabIndex": 22,
     "keywords": [],
     "runtimeType": "barWidgetOption",
@@ -10332,7 +10442,7 @@
     "optionFile": "WorkspaceSwitcherOptions.qml"
   },
   {
-    "section": "barWidgetOption:IslandOptions.qml:29",
+    "section": "barWidgetOption:IslandOptions.qml:30",
     "label": "Expand by default",
     "tabIndex": 22,
     "keywords": [],
@@ -10524,7 +10634,7 @@
     "optionFile": "ControlCenterOptions.qml"
   },
   {
-    "section": "barWidgetOption:IslandOptions.qml:22",
+    "section": "barWidgetOption:IslandOptions.qml:23",
     "label": "Keep clock with media",
     "tabIndex": 22,
     "keywords": [],
@@ -10556,7 +10666,7 @@
     "optionFile": "AppsDockOptions.qml"
   },
   {
-    "section": "barWidgetOption:IslandOptions.qml:23",
+    "section": "barWidgetOption:IslandOptions.qml:24",
     "label": "Lyrics",
     "tabIndex": 22,
     "keywords": [],
@@ -10644,7 +10754,7 @@
     "optionFile": "WorkspaceSwitcherOptions.qml"
   },
   {
-    "section": "barWidgetOption:IslandOptions.qml:31",
+    "section": "barWidgetOption:IslandOptions.qml:32",
     "label": "Motion",
     "tabIndex": 22,
     "keywords": [],
@@ -10692,7 +10802,7 @@
     "optionFile": "ClockOptions.qml"
   },
   {
-    "section": "barWidgetOption:IslandOptions.qml:25",
+    "section": "barWidgetOption:IslandOptions.qml:26",
     "label": "Notifications",
     "tabIndex": 22,
     "keywords": [],
@@ -10972,7 +11082,7 @@
     "optionFile": "AppsDockOptions.qml"
   },
   {
-    "section": "barWidgetOption:IslandOptions.qml:33",
+    "section": "barWidgetOption:IslandOptions.qml:34",
     "label": "Spring damping",
     "tabIndex": 22,
     "keywords": [],
@@ -10980,7 +11090,7 @@
     "optionFile": "IslandOptions.qml"
   },
   {
-    "section": "barWidgetOption:IslandOptions.qml:34",
+    "section": "barWidgetOption:IslandOptions.qml:35",
     "label": "Spring mass",
     "tabIndex": 22,
     "keywords": [],
@@ -10988,7 +11098,7 @@
     "optionFile": "IslandOptions.qml"
   },
   {
-    "section": "barWidgetOption:IslandOptions.qml:32",
+    "section": "barWidgetOption:IslandOptions.qml:33",
     "label": "Spring stiffness",
     "tabIndex": 22,
     "keywords": [],
@@ -11020,7 +11130,7 @@
     "optionFile": "WorkspaceSwitcherOptions.qml"
   },
   {
-    "section": "barWidgetOption:IslandOptions.qml:24",
+    "section": "barWidgetOption:IslandOptions.qml:25",
     "label": "Switch to media when playback starts",
     "tabIndex": 22,
     "keywords": [],
@@ -11028,7 +11138,7 @@
     "optionFile": "IslandOptions.qml"
   },
   {
-    "section": "barWidgetOption:ClockOptions.qml:4",
+    "section": "barWidgetOption:ClockOptions.qml:6",
     "label": "Time & weather",
     "tabIndex": 22,
     "keywords": [],
@@ -11076,7 +11186,7 @@
     "optionFile": "SystemTrayOptions.qml"
   },
   {
-    "section": "barWidgetOption:IslandOptions.qml:27",
+    "section": "barWidgetOption:IslandOptions.qml:28",
     "label": "Use standard OSDs",
     "tabIndex": 22,
     "keywords": [],
@@ -11084,7 +11194,7 @@
     "optionFile": "IslandOptions.qml"
   },
   {
-    "section": "barWidgetOption:IslandOptions.qml:26",
+    "section": "barWidgetOption:IslandOptions.qml:27",
     "label": "Use standard popups",
     "tabIndex": 22,
     "keywords": [],
@@ -12715,6 +12825,25 @@
     "conditionKey": "layoutCapable"
   },
   {
+    "section": "hyprlandBehavior",
+    "label": "Behavior",
+    "tabIndex": 37,
+    "category": "System & integrations",
+    "keywords": [
+      "behavior",
+      "bell",
+      "binds",
+      "fullscreen",
+      "hyprland",
+      "integrations",
+      "misc",
+      "system",
+      "workspace"
+    ],
+    "icon": "tune",
+    "conditionKey": "isHyprland"
+  },
+  {
     "section": "hyprlandBlurVariant",
     "label": "Blur",
     "tabIndex": 37,
@@ -12736,6 +12865,54 @@
       "variant"
     ],
     "description": "Styles outside of Default use more GPU",
+    "conditionKey": "layoutCapable"
+  },
+  {
+    "section": "hyprlandBlurProportional",
+    "label": "Blur follows opacity",
+    "tabIndex": 37,
+    "category": "System & integrations",
+    "keywords": [
+      "areas",
+      "blur",
+      "follows",
+      "hyprland",
+      "integrations",
+      "less",
+      "more",
+      "opacity",
+      "proportional",
+      "system",
+      "transparency",
+      "transparent"
+    ],
+    "description": "More transparent areas get less blur",
+    "conditionKey": "layoutCapable"
+  },
+  {
+    "section": "hyprlandDragCenterWindow",
+    "label": "Center dragged windows",
+    "tabIndex": 37,
+    "category": "System & integrations",
+    "keywords": [
+      "center",
+      "centers",
+      "cursor",
+      "drag",
+      "drag_center_window",
+      "dragged",
+      "float",
+      "floating",
+      "fullscreen",
+      "hyprland",
+      "integrations",
+      "mouse",
+      "system",
+      "tiled",
+      "window",
+      "windows"
+    ],
+    "description": "A tiled or fullscreen window dragged into floating centers on the cursor",
     "conditionKey": "layoutCapable"
   },
   {
@@ -12812,8 +12989,10 @@
     "tabIndex": 37,
     "category": "System & integrations",
     "keywords": [
+      "click",
       "focus",
       "follow",
+      "follow_focus",
       "hyprland",
       "integrations",
       "scroll",
@@ -13117,6 +13296,25 @@
       "hyprland",
       "integrations",
       "iridescence",
+      "system"
+    ],
+    "conditionKey": "layoutCapable"
+  },
+  {
+    "section": "hyprlandExitWindowRetainsFullscreen",
+    "label": "Keep fullscreen on close",
+    "tabIndex": 37,
+    "category": "System & integrations",
+    "keywords": [
+      "close",
+      "exit",
+      "exit_window_retains_fullscreen",
+      "fullscreen",
+      "group",
+      "hyprland",
+      "integrations",
+      "keep",
+      "retain",
       "system"
     ],
     "conditionKey": "layoutCapable"
@@ -13540,6 +13738,70 @@
     "conditionKey": "layoutCapable"
   },
   {
+    "section": "hyprlandBlurDropsSpeed",
+    "label": "Speed",
+    "tabIndex": 37,
+    "category": "System & integrations",
+    "keywords": [
+      "animate",
+      "animation",
+      "animations",
+      "blur",
+      "drops",
+      "hyprland",
+      "integrations",
+      "motion",
+      "saves",
+      "speed",
+      "stops",
+      "system",
+      "transition"
+    ],
+    "description": "0 stops the animation and saves GPU",
+    "conditionKey": "layoutCapable"
+  },
+  {
+    "section": "hyprlandBlurHeatShimmerSpeed",
+    "label": "Speed",
+    "tabIndex": 37,
+    "category": "System & integrations",
+    "keywords": [
+      "animate",
+      "animation",
+      "animations",
+      "blur",
+      "heat",
+      "hyprland",
+      "integrations",
+      "motion",
+      "saves",
+      "shimmer",
+      "speed",
+      "stops",
+      "system",
+      "transition"
+    ],
+    "description": "0 stops the animation and saves GPU",
+    "conditionKey": "layoutCapable"
+  },
+  {
+    "section": "hyprlandBellSound",
+    "label": "System bell",
+    "tabIndex": 37,
+    "category": "System & integrations",
+    "keywords": [
+      "beep",
+      "bell",
+      "bell_sound",
+      "hyprland",
+      "integrations",
+      "mute",
+      "sound",
+      "system"
+    ],
+    "conditionKey": "layoutCapable"
+  },
+  {
     "section": "hyprlandTilingLayout",
     "label": "Tiling layout",
     "tabIndex": 37,
@@ -13672,6 +13934,30 @@
       "wobble",
       "wobbly"
     ],
+    "conditionKey": "layoutCapable"
+  },
+  {
+    "section": "hyprlandWorkspaceBackAndForth",
+    "label": "Workspace back and forth",
+    "tabIndex": 37,
+    "category": "System & integrations",
+    "keywords": [
+      "back",
+      "current",
+      "desktop",
+      "forth",
+      "hyprland",
+      "integrations",
+      "previous",
+      "returns",
+      "switching",
+      "system",
+      "toggle",
+      "virtual",
+      "workspace",
+      "workspace_back_and_forth"
+    ],
+    "description": "Switching to the current workspace returns to the previous one",
     "conditionKey": "layoutCapable"
   },
   {
@@ -14866,6 +15152,65 @@
       "mouse",
       "scroll",
       "speed",
+      "touchpad"
+    ],
+    "parentLabel": "Input",
+    "conditionKey": "pointerCapable"
+  },
+  {
+    "section": "hyprlandSwallowFocusClick",
+    "label": "Swallow focus click",
+    "tabIndex": 44,
+    "category": "Mouse & touchpad",
+    "keywords": [
+      "click",
+      "does",
+      "focus",
+      "focuses",
+      "input",
+      "mouse",
+      "reach",
+      "swallow",
+      "swallow_focus_click",
+      "touchpad",
+      "window"
+    ],
+    "parentLabel": "Input",
+    "description": "The click that focuses a window does not reach the app",
+    "conditionKey": "isHyprland"
+  },
+  {
+    "section": "tabletSettings",
+    "label": "Tablet",
+    "tabIndex": 44,
+    "category": "Mouse & touchpad",
+    "keywords": [
+      "drawing",
+      "input",
+      "mouse",
+      "pen",
+      "stylus",
+      "tablet",
+      "touchpad"
+    ],
+    "parentLabel": "Input",
+    "icon": "stylus",
+    "conditionKey": "isHyprland"
+  },
+  {
+    "section": "hyprlandTabletEnabled",
+    "label": "Tablet input",
+    "tabIndex": 44,
+    "category": "Mouse & touchpad",
+    "keywords": [
+      "disable",
+      "drawing",
+      "enable",
+      "input",
+      "mouse",
+      "pen",
+      "stylus",
+      "tablet",
       "touchpad"
     ],
     "parentLabel": "Input",
@@ -17958,6 +18303,31 @@
       "topbar"
     ],
     "parentLabel": "Bar",
+    "conditionKey": "dotEnabled"
+  },
+  {
+    "section": "dotDashTabs",
+    "label": "Dashboard tabs",
+    "tabIndex": 65,
+    "category": "Dot",
+    "keywords": [
+      "bar",
+      "dash",
+      "dashboard",
+      "dot",
+      "handle",
+      "island",
+      "navigation",
+      "panel",
+      "sheet",
+      "shows",
+      "statusbar",
+      "tabs",
+      "taskbar",
+      "topbar"
+    ],
+    "parentLabel": "Bar",
+    "description": "Shows the dashboard tab bar instead of the sheet handle",
     "conditionKey": "dotEnabled"
   },
   {

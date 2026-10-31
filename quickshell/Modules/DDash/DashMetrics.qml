@@ -26,7 +26,6 @@ Singleton {
     // Card pills overhang their card by half their height and must stay inside the pages clip.
     readonly property real islandPillOverhang: PopoutMetrics.chromeButtonSize / 2
     readonly property real islandEditChromeHeight: islandEditHeaderInset + editHeaderHeight + contentPadding + islandPillOverhang + islandEditBottomInset
-    readonly property real islandEditRoom: islandEditChromeHeight - islandHandleChromeHeight
     readonly property real spinnerSize: Theme.iconButtonSize
     readonly property real triggerWidth: CcMetrics.triggerWidth
     readonly property int transitionDuration: CcMetrics.transitionDuration
@@ -35,6 +34,10 @@ Singleton {
     readonly property int openReadyDeadline: 250
     readonly property int overlayZ: CcMetrics.overlayZ
     readonly property bool animationsEnabled: CcMetrics.animationsEnabled
+
+    function islandChromeHeight(tabBarHeight) {
+        return tabBarHeight > 0 ? contentPadding * 2 + tabBarHeight + contentGap : islandHandleChromeHeight;
+    }
 
     function widthFor(weekNumbers, screenWidth, columns = gridColumns) {
         // The floor is sized at comfortable spacing, so it carries the density offsets.
@@ -221,6 +224,8 @@ Singleton {
     readonly property int mediaLyricsPositionProbeInterval: 5000
     readonly property real mediaLyricsPositionProbeDrift: 1.5
     readonly property real mediaLyricsPositionProbeThreshold: 1
+    readonly property int mediaLyricsPositionSettleInterval: 1000
+    readonly property real mediaLyricsTrackStartSlack: 5
     readonly property real lyricsNearOpacity: 0.55
     readonly property real lyricsFarOpacity: 0.3
     readonly property real lyricsLineHeight: 1.25

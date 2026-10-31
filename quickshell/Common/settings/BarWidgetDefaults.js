@@ -36,6 +36,7 @@ var ISLAND_DEFAULTS = {
     islandHoverCloseDelay: 150,
     islandPalette: "default",
     islandHighContrast: false,
+    islandDashTabs: false,
     islandMediaClockVisible: true,
     islandMediaLyrics: false,
     islandMediaAutoSwitch: false,
@@ -131,7 +132,9 @@ var DEFAULTS = {
     clock: {
         clockCompactMode: false,
         clockDateOrder: "timeFirst",
-        clockNotificationBadge: false
+        clockNotificationBadge: false,
+        clockClickAction: "dash",
+        clockClickCommand: ""
     },
     music: {
         mediaStyle: "controls",

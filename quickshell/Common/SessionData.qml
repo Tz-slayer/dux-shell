@@ -213,7 +213,7 @@ Singleton {
 
     property string wallpaperTransition: "fade"
     property int wallpaperTransitionDuration: 1000
-    readonly property var availableWallpaperTransitions: ["none", "fade", "wipe", "disc", "stripes", "iris bloom", "pixelate", "portal", "crosshatch", "polka dots curtain", "random squares", "crosswarp", "flyeye", "glass warp", "heat melt", "morph", "wave warp", "colour distance", "dissolve", "overexposure", "perlin", "pixel fade wave", "soft warp fade", "static fade", "bounce", "polar function", "ripple", "snap", "inkwell drop", "plasma flow", "voronoi shatter", "ink splash", "glitch", "smoke"]
+    readonly property var availableWallpaperTransitions: ["none", "fade", "wipe", "disc", "stripes", "iris bloom", "pixelate", "portal", "crosshatch", "polka dots curtain", "random squares", "crosswarp", "flyeye", "glass warp", "heat melt", "morph", "wave warp", "colour distance", "dissolve", "overexposure", "perlin", "pixel fade wave", "soft warp fade", "static fade", "bounce", "polar function", "ripple", "snap", "inkwell drop", "plasma flow", "voronoi shatter", "ink splash", "glitch", "smoke", "chromatic bloom", "directional scaled", "fade color", "glitch displace", "mosaic tumble", "parametric glitch", "puzzle right", "zoom blur pull"]
     property var includedTransitions: availableWallpaperTransitions.filter(t => t !== "none")
 
     property bool wallpaperCyclingEnabled: false

@@ -625,6 +625,22 @@ Column {
                     return I18n.tr("Pixelate", "wallpaper transition option");
                 case "portal":
                     return I18n.tr("Portal", "wallpaper transition option");
+                case "chromatic bloom":
+                    return I18n.tr("Chromatic bloom", "wallpaper transition option");
+                case "directional scaled":
+                    return I18n.tr("Directional scaled", "wallpaper transition option");
+                case "fade color":
+                    return I18n.tr("Fade color", "wallpaper transition option");
+                case "glitch displace":
+                    return I18n.tr("Glitch displace", "wallpaper transition option");
+                case "mosaic tumble":
+                    return I18n.tr("Mosaic tumble", "wallpaper transition option");
+                case "parametric glitch":
+                    return I18n.tr("Parametric glitch", "wallpaper transition option");
+                case "puzzle right":
+                    return I18n.tr("Puzzle right", "wallpaper transition option");
+                case "zoom blur pull":
+                    return I18n.tr("Zoom blur pull", "wallpaper transition option");
                 default:
                     return t.charAt(0).toUpperCase() + t.slice(1);
                 }

@@ -86,6 +86,22 @@ Item {
                 return glitchComp;
             case "smoke":
                 return smokeComp;
+            case "chromatic bloom":
+                return chromaticbloomComp;
+            case "directional scaled":
+                return directionalscaledComp;
+            case "fade color":
+                return fadecolorComp;
+            case "glitch displace":
+                return glitchdisplaceComp;
+            case "mosaic tumble":
+                return mosaictumbleComp;
+            case "parametric glitch":
+                return parametricglitchComp;
+            case "puzzle right":
+                return puzzlerightComp;
+            case "zoom blur pull":
+                return zoomblurpullComp;
             case "crosshatch":
                 return crosshatchComp;
             case "polka dots curtain":
@@ -748,6 +764,158 @@ Item {
             property real screenWidth: root.screenWidth
             property real screenHeight: root.screenHeight
             fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_smoke.frag.qsb")
+        }
+    }
+
+    Component {
+        id: chromaticbloomComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_chromatic-bloom.frag.qsb")
+        }
+    }
+
+    Component {
+        id: directionalscaledComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_directional-scaled.frag.qsb")
+        }
+    }
+
+    Component {
+        id: fadecolorComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_fade-color.frag.qsb")
+        }
+    }
+
+    Component {
+        id: glitchdisplaceComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_glitch-displace.frag.qsb")
+        }
+    }
+
+    Component {
+        id: mosaictumbleComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_mosaic-tumble.frag.qsb")
+        }
+    }
+
+    Component {
+        id: parametricglitchComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_parametric-glitch.frag.qsb")
+        }
+    }
+
+    Component {
+        id: puzzlerightComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_puzzle-right.frag.qsb")
+        }
+    }
+
+    Component {
+        id: zoomblurpullComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_zoom-blur-pull.frag.qsb")
         }
     }
 }

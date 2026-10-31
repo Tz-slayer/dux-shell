@@ -37,13 +37,6 @@ Singleton {
                     "hint": I18n.tr("Schedule, sunset, wallpaper brightness")
                 },
                 {
-                    "id": "wallpaper_settings",
-                    "text": I18n.tr("Wallpaper"),
-                    "icon": "wallpaper",
-                    "tabIndex": 49,
-                    "hint": I18n.tr("Fill, cycling, transitions, depth")
-                },
-                {
                     "id": "wallpaper_cycling",
                     "hidden": true,
                     "text": I18n.tr("Automatic cycling"),

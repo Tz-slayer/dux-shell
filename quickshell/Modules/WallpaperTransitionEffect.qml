@@ -1,0 +1,207 @@
+import QtQuick
+
+// Shared wallpaper transition renderer. The live wallpaper window and the
+// settings preview both drive this, so the preview cannot drift from the real
+// transition.
+Item {
+    id: root
+
+    property string transitionType: "fade"
+    property var sourceA: null
+    property var sourceB: null
+    property real progress: 0
+    property real smoothness: 0.1
+    property real direction: 0
+    property real centerX: 0.5
+    property real centerY: 0.5
+    property real stripesCount: 16
+    property real stripesAngle: 0
+    property real fillMode: 0
+    property vector4d fillColor: Qt.vector4d(0, 0, 0, 1)
+    property real imageWidth: width
+    property real imageHeight: height
+    property real screenWidth: width
+    property real screenHeight: height
+    readonly property real aspectRatio: width / Math.max(1, height)
+
+    Loader {
+        anchors.fill: parent
+        sourceComponent: {
+            switch (root.transitionType) {
+            case "wipe":
+                return wipeComp;
+            case "disc":
+                return discComp;
+            case "stripes":
+                return stripesComp;
+            case "iris bloom":
+                return irisComp;
+            case "pixelate":
+                return pixelateComp;
+            case "portal":
+                return portalComp;
+            case "fade":
+                return fadeComp;
+            default:
+                return null;
+            }
+        }
+    }
+
+    Component {
+        id: fadeComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            property real scrollX: 50
+            property real scrollY: 50
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_fade.frag.qsb")
+        }
+    }
+
+    Component {
+        id: wipeComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real smoothness: root.smoothness
+            property real direction: root.direction
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_wipe.frag.qsb")
+        }
+    }
+
+    Component {
+        id: discComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real smoothness: root.smoothness
+            property real aspectRatio: root.aspectRatio
+            property real centerX: root.centerX
+            property real centerY: root.centerY
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_disc.frag.qsb")
+        }
+    }
+
+    Component {
+        id: stripesComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real smoothness: root.smoothness
+            property real aspectRatio: root.aspectRatio
+            property real stripeCount: root.stripesCount
+            property real angle: root.stripesAngle
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_stripes.frag.qsb")
+        }
+    }
+
+    Component {
+        id: irisComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real smoothness: root.smoothness
+            property real centerX: root.centerX
+            property real centerY: root.centerY
+            property real aspectRatio: root.aspectRatio
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_iris_bloom.frag.qsb")
+        }
+    }
+
+    Component {
+        id: pixelateComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real smoothness: root.smoothness
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            property real centerX: root.centerX
+            property real centerY: root.centerY
+            property real aspectRatio: root.aspectRatio
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_pixelate.frag.qsb")
+        }
+    }
+
+    Component {
+        id: portalComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real smoothness: root.smoothness
+            property real aspectRatio: root.aspectRatio
+            property real centerX: root.centerX
+            property real centerY: root.centerY
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_portal.frag.qsb")
+        }
+    }
+}

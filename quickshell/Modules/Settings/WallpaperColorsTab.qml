@@ -623,6 +623,30 @@ Column {
             }
         }
 
+        SettingsSliderRow {
+            tab: "wallpaper"
+            tags: ["transition", "duration", "speed", "animation"]
+            settingKey: "wallpaperTransitionDuration"
+            resetStore: SessionData
+            resetKeys: ["wallpaperTransitionDuration"]
+            visible: SessionData.wallpaperTransition !== "none"
+            text: I18n.tr("Transition duration")
+            minimum: 200
+            maximum: 4000
+            step: 100
+            unit: "ms"
+            value: SessionData.wallpaperTransitionDuration
+            onSliderValueChanged: value => SessionData.setWallpaperTransitionDuration(value)
+        }
+
+        SettingsRow {
+            visible: SessionData.wallpaperTransition !== "none"
+            body: WallpaperTransitionPreview {
+                width: parent.width
+                height: width * 9 / 16
+            }
+        }
+
         SettingsNavRow {
             tab: "wallpaper"
             tags: ["lock", "screen", "background"]

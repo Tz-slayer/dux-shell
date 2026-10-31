@@ -212,6 +212,7 @@ Singleton {
     }
 
     property string wallpaperTransition: "fade"
+    property int wallpaperTransitionDuration: 1000
     readonly property var availableWallpaperTransitions: ["none", "fade", "wipe", "disc", "stripes", "iris bloom", "pixelate", "portal"]
     property var includedTransitions: availableWallpaperTransitions.filter(t => t !== "none")
 
@@ -1197,6 +1198,11 @@ Singleton {
 
     function setWallpaperTransition(transition) {
         wallpaperTransition = transition;
+        saveSettings();
+    }
+
+    function setWallpaperTransitionDuration(duration) {
+        wallpaperTransitionDuration = Math.max(200, Math.min(4000, Math.round(duration / 100) * 100));
         saveSettings();
     }
 

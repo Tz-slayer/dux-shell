@@ -54,6 +54,9 @@ var LOCAL_SPEC = {
     wallpaperTransition: {
         def: "fade"
     },
+    wallpaperTransitionDuration: {
+        def: 1000
+    },
     includedTransitions: {
         def: ["fade", "wipe", "disc", "stripes", "iris bloom", "pixelate", "portal"]
     },

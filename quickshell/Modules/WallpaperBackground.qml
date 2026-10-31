@@ -1022,184 +1022,26 @@ Variants {
                 anchors.fill: parent
                 active: root.effectActive
 
-                function getTransitionComponent(type) {
-                    switch (type) {
-                    case "fade":
-                        return fadeComp;
-                    case "wipe":
-                        return wipeComp;
-                    case "disc":
-                        return discComp;
-                    case "stripes":
-                        return stripesComp;
-                    case "iris bloom":
-                        return irisComp;
-                    case "pixelate":
-                        return pixelateComp;
-                    case "portal":
-                        return portalComp;
-                    default:
-                        return null;
+                sourceComponent: Component {
+                    WallpaperTransitionEffect {
+                        anchors.fill: parent
+                        transitionType: root.actualTransitionType
+                        sourceA: srcCurrent
+                        sourceB: root.useNextForEffect ? srcNext : srcDummy
+                        progress: root.transitionProgress
+                        smoothness: root.edgeSmoothness
+                        direction: root.wipeDirection
+                        centerX: root.discCenterX
+                        centerY: root.discCenterY
+                        stripesCount: root.stripesCount
+                        stripesAngle: root.stripesAngle
+                        fillMode: root.shaderFillMode
+                        fillColor: root.fillColor
+                        imageWidth: modelData.width
+                        imageHeight: modelData.height
+                        screenWidth: modelData.width
+                        screenHeight: modelData.height
                     }
-                }
-
-                sourceComponent: getTransitionComponent(root.actualTransitionType)
-            }
-
-            Component {
-                id: fadeComp
-                ShaderEffect {
-                    anchors.fill: parent
-                    property variant source1: srcCurrent
-                    property variant source2: root.useNextForEffect ? srcNext : srcDummy
-                    property real progress: root.transitionProgress
-                    property real fillMode: root.shaderFillMode
-                    property vector4d fillColor: root.fillColor
-                    property real imageWidth1: modelData.width
-                    property real imageHeight1: modelData.height
-                    property real imageWidth2: modelData.width
-                    property real imageHeight2: modelData.height
-                    property real screenWidth: modelData.width
-                    property real screenHeight: modelData.height
-                    property real scrollX: 50
-                    property real scrollY: 50
-                    fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_fade.frag.qsb")
-                }
-            }
-
-            Component {
-                id: wipeComp
-                ShaderEffect {
-                    anchors.fill: parent
-                    property variant source1: srcCurrent
-                    property variant source2: root.useNextForEffect ? srcNext : srcDummy
-                    property real progress: root.transitionProgress
-                    property real smoothness: root.edgeSmoothness
-                    property real direction: root.wipeDirection
-                    property real fillMode: root.shaderFillMode
-                    property vector4d fillColor: root.fillColor
-                    property real imageWidth1: modelData.width
-                    property real imageHeight1: modelData.height
-                    property real imageWidth2: modelData.width
-                    property real imageHeight2: modelData.height
-                    property real screenWidth: modelData.width
-                    property real screenHeight: modelData.height
-                    fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_wipe.frag.qsb")
-                }
-            }
-
-            Component {
-                id: discComp
-                ShaderEffect {
-                    anchors.fill: parent
-                    property variant source1: srcCurrent
-                    property variant source2: root.useNextForEffect ? srcNext : srcDummy
-                    property real progress: root.transitionProgress
-                    property real smoothness: root.edgeSmoothness
-                    property real aspectRatio: root.width / root.height
-                    property real centerX: root.discCenterX
-                    property real centerY: root.discCenterY
-                    property real fillMode: root.shaderFillMode
-                    property vector4d fillColor: root.fillColor
-                    property real imageWidth1: modelData.width
-                    property real imageHeight1: modelData.height
-                    property real imageWidth2: modelData.width
-                    property real imageHeight2: modelData.height
-                    property real screenWidth: modelData.width
-                    property real screenHeight: modelData.height
-                    fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_disc.frag.qsb")
-                }
-            }
-
-            Component {
-                id: stripesComp
-                ShaderEffect {
-                    anchors.fill: parent
-                    property variant source1: srcCurrent
-                    property variant source2: root.useNextForEffect ? srcNext : srcDummy
-                    property real progress: root.transitionProgress
-                    property real smoothness: root.edgeSmoothness
-                    property real aspectRatio: root.width / root.height
-                    property real stripeCount: root.stripesCount
-                    property real angle: root.stripesAngle
-                    property real fillMode: root.shaderFillMode
-                    property vector4d fillColor: root.fillColor
-                    property real imageWidth1: modelData.width
-                    property real imageHeight1: modelData.height
-                    property real imageWidth2: modelData.width
-                    property real imageHeight2: modelData.height
-                    property real screenWidth: modelData.width
-                    property real screenHeight: modelData.height
-                    fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_stripes.frag.qsb")
-                }
-            }
-
-            Component {
-                id: irisComp
-                ShaderEffect {
-                    anchors.fill: parent
-                    property variant source1: srcCurrent
-                    property variant source2: root.useNextForEffect ? srcNext : srcDummy
-                    property real progress: root.transitionProgress
-                    property real smoothness: root.edgeSmoothness
-                    property real centerX: 0.5
-                    property real centerY: 0.5
-                    property real aspectRatio: root.width / root.height
-                    property real fillMode: root.shaderFillMode
-                    property vector4d fillColor: root.fillColor
-                    property real imageWidth1: modelData.width
-                    property real imageHeight1: modelData.height
-                    property real imageWidth2: modelData.width
-                    property real imageHeight2: modelData.height
-                    property real screenWidth: modelData.width
-                    property real screenHeight: modelData.height
-                    fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_iris_bloom.frag.qsb")
-                }
-            }
-
-            Component {
-                id: pixelateComp
-                ShaderEffect {
-                    anchors.fill: parent
-                    property variant source1: srcCurrent
-                    property variant source2: root.useNextForEffect ? srcNext : srcDummy
-                    property real progress: root.transitionProgress
-                    property real smoothness: root.edgeSmoothness
-                    property real fillMode: root.shaderFillMode
-                    property vector4d fillColor: root.fillColor
-                    property real imageWidth1: modelData.width
-                    property real imageHeight1: modelData.height
-                    property real imageWidth2: modelData.width
-                    property real imageHeight2: modelData.height
-                    property real screenWidth: modelData.width
-                    property real screenHeight: modelData.height
-                    property real centerX: root.discCenterX
-                    property real centerY: root.discCenterY
-                    property real aspectRatio: root.width / root.height
-                    fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_pixelate.frag.qsb")
-                }
-            }
-
-            Component {
-                id: portalComp
-                ShaderEffect {
-                    anchors.fill: parent
-                    property variant source1: srcCurrent
-                    property variant source2: root.useNextForEffect ? srcNext : srcDummy
-                    property real progress: root.transitionProgress
-                    property real smoothness: root.edgeSmoothness
-                    property real aspectRatio: root.width / root.height
-                    property real centerX: root.discCenterX
-                    property real centerY: root.discCenterY
-                    property real fillMode: root.shaderFillMode
-                    property vector4d fillColor: root.fillColor
-                    property real imageWidth1: modelData.width
-                    property real imageHeight1: modelData.height
-                    property real imageWidth2: modelData.width
-                    property real imageHeight2: modelData.height
-                    property real screenWidth: modelData.width
-                    property real screenHeight: modelData.height
-                    fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_portal.frag.qsb")
                 }
             }
 
@@ -1209,7 +1051,7 @@ Variants {
                 property: "transitionProgress"
                 from: 0.0
                 to: 1.0
-                duration: root.actualTransitionType === "none" ? 0 : 1000
+                duration: root.actualTransitionType === "none" ? 0 : SessionData.wallpaperTransitionDuration
                 easing.type: Easing.InOutCubic
                 onFinished: {
                     if (!nextWallpaper.source || nextWallpaper.status !== Image.Ready) {

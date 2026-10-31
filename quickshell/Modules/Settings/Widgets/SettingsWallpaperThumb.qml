@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Widgets
 import qs.Common
+import qs.Modules
 import qs.DCommon.Widgets
 import qs.Widgets
 
@@ -13,6 +14,15 @@ Rectangle {
     property bool showMaterial: false
     property var materialComposition: null
     property bool allowColor: true
+    // Non-empty plays the wallpaper change transition over this thumbnail
+    // while the pointer hovers it.
+    property string transitionType: ""
+    property int transitionDuration: 1000
+    property real transitionProgress: 0
+    property string activeTransition: "fade"
+
+    readonly property bool transitionPlaying: root.isImage && root.transitionType !== ""
+        && hoverArea.containsMouse && imageLoader.item?.status === Image.Ready
 
     readonly property bool isColor: path.startsWith("#")
     readonly property bool isImage: path !== "" && !isColor
@@ -52,6 +62,53 @@ Rectangle {
                 animate: false
             }
         }
+
+        Item {
+            id: tintedCopy
+            anchors.fill: parent
+            visible: root.isImage
+
+            Image {
+                anchors.fill: parent
+                source: root.path ? Paths.toFileUrl(root.path) : ""
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: true
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                color: Theme.primary
+                opacity: 0.55
+            }
+        }
+
+        ShaderEffectSource {
+            id: tintedSource
+            sourceItem: tintedCopy
+            live: root.transitionPlaying
+            hideSource: true
+            visible: false
+        }
+
+        WallpaperTransitionEffect {
+            anchors.fill: parent
+            visible: root.transitionPlaying && root.transitionProgress > 0
+            transitionType: root.activeTransition
+            sourceA: imageLoader.item
+            sourceB: tintedSource
+            progress: root.transitionProgress
+            smoothness: 0.1
+            centerX: 0.5
+            centerY: 0.5
+            stripesCount: 16
+            stripesAngle: 20
+            fillMode: Image.PreserveAspectCrop
+            imageWidth: width
+            imageHeight: height
+            screenWidth: width
+            screenHeight: height
+        }
     }
 
     DIcon {
@@ -71,7 +128,8 @@ Rectangle {
         anchors.fill: parent
         radius: root.radius
         color: Theme.withAlpha(Theme.scrimColor, Theme.scrimAlpha)
-        opacity: hoverArea.containsMouse ? 1 : 0
+        // Keep the controls readable without hiding the transition preview.
+        opacity: hoverArea.containsMouse ? (root.transitionPlaying ? 0.3 : 1) : 0
         visible: opacity > 0
 
         Behavior on opacity {
@@ -150,6 +208,41 @@ Rectangle {
             elide: Text.ElideMiddle
             maximumLineCount: 1
             verticalAlignment: Text.AlignVCenter
+        }
+    }
+
+    function pickTransition() {
+        if (root.transitionType !== "random") {
+            root.activeTransition = root.transitionType;
+            return;
+        }
+        const options = SessionData.includedTransitions.filter(t => t !== "none");
+        root.activeTransition = options.length > 0 ? options[Math.floor(Math.random() * options.length)] : "fade";
+    }
+
+    onTransitionPlayingChanged: {
+        root.transitionProgress = 0;
+        if (root.transitionPlaying)
+            root.pickTransition();
+    }
+
+    SequentialAnimation {
+        running: root.transitionPlaying
+        loops: Animation.Infinite
+
+        NumberAnimation {
+            target: root
+            property: "transitionProgress"
+            from: 0
+            to: 1
+            duration: Math.max(200, root.transitionDuration)
+            easing.type: Easing.InOutCubic
+        }
+        PauseAnimation {
+            duration: 650
+        }
+        ScriptAction {
+            script: root.pickTransition()
         }
     }
 

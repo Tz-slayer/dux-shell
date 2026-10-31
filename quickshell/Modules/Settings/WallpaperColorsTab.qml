@@ -273,6 +273,8 @@ Column {
                     id: thumb
                     width: hero.thumbWidth
                     path: root.currentWallpaper
+                    transitionType: SessionData.wallpaperTransition === "none" ? "" : SessionData.wallpaperTransition
+                    transitionDuration: SessionData.wallpaperTransitionDuration
                     height: width / root.displayAspectRatio
                     showMaterial: true
                     materialComposition: SessionData.getMonitorMaterialWallpaper(root.selectedScreen)
@@ -637,14 +639,6 @@ Column {
             unit: "ms"
             value: SessionData.wallpaperTransitionDuration
             onSliderValueChanged: value => SessionData.setWallpaperTransitionDuration(value)
-        }
-
-        SettingsRow {
-            visible: SessionData.wallpaperTransition !== "none"
-            body: WallpaperTransitionPreview {
-                width: parent.width
-                height: width * 9 / 16
-            }
         }
 
         SettingsNavRow {

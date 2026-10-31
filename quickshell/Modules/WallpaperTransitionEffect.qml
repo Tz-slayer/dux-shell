@@ -40,6 +40,12 @@ Item {
                 return pixelateComp;
             case "portal":
                 return portalComp;
+            case "crosshatch":
+                return crosshatchComp;
+            case "polka dots curtain":
+                return polkaComp;
+            case "random squares":
+                return randomSquaresComp;
             case "fade":
                 return fadeComp;
             default:
@@ -202,6 +208,63 @@ Item {
             property real screenWidth: root.screenWidth
             property real screenHeight: root.screenHeight
             fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_portal.frag.qsb")
+        }
+    }
+
+    Component {
+        id: crosshatchComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_crosshatch.frag.qsb")
+        }
+    }
+
+    Component {
+        id: polkaComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_polka-dots-curtain.frag.qsb")
+        }
+    }
+
+    Component {
+        id: randomSquaresComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_random-squares.frag.qsb")
         }
     }
 }

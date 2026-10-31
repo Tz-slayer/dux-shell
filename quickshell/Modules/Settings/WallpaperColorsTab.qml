@@ -566,6 +566,12 @@ Column {
                     return I18n.tr("Disc", "wallpaper transition option");
                 case "stripes":
                     return I18n.tr("Stripes", "wallpaper transition option");
+                case "crosshatch":
+                    return I18n.tr("Crosshatch", "wallpaper transition option");
+                case "polka dots curtain":
+                    return I18n.tr("Polka dots", "wallpaper transition option");
+                case "random squares":
+                    return I18n.tr("Random squares", "wallpaper transition option");
                 case "iris bloom":
                     return I18n.tr("Iris Bloom", "wallpaper transition option");
                 case "pixelate":

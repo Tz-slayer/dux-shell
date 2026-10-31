@@ -578,6 +578,20 @@ Column {
                     return I18n.tr("Morph", "wallpaper transition option");
                 case "wave warp":
                     return I18n.tr("Wave warp", "wallpaper transition option");
+                case "colour distance":
+                    return I18n.tr("Colour distance", "wallpaper transition option");
+                case "dissolve":
+                    return I18n.tr("Dissolve", "wallpaper transition option");
+                case "overexposure":
+                    return I18n.tr("Overexposure", "wallpaper transition option");
+                case "perlin":
+                    return I18n.tr("Perlin", "wallpaper transition option");
+                case "pixel fade wave":
+                    return I18n.tr("Pixel fade wave", "wallpaper transition option");
+                case "soft warp fade":
+                    return I18n.tr("Soft warp fade", "wallpaper transition option");
+                case "static fade":
+                    return I18n.tr("Static fade", "wallpaper transition option");
                 case "crosshatch":
                     return I18n.tr("Crosshatch", "wallpaper transition option");
                 case "polka dots curtain":

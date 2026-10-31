@@ -52,6 +52,20 @@ Item {
                 return morphComp;
             case "wave warp":
                 return wavewarpComp;
+            case "colour distance":
+                return colourdistanceComp;
+            case "dissolve":
+                return dissolveComp;
+            case "overexposure":
+                return overexposureComp;
+            case "perlin":
+                return perlinComp;
+            case "pixel fade wave":
+                return pixelfadewaveComp;
+            case "soft warp fade":
+                return softwarpfadeComp;
+            case "static fade":
+                return staticfadeComp;
             case "crosshatch":
                 return crosshatchComp;
             case "polka dots curtain":
@@ -391,6 +405,139 @@ Item {
             property real screenWidth: root.screenWidth
             property real screenHeight: root.screenHeight
             fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_wave-warp.frag.qsb")
+        }
+    }
+
+    Component {
+        id: colourdistanceComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_colour-distance.frag.qsb")
+        }
+    }
+
+    Component {
+        id: dissolveComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_dissolve.frag.qsb")
+        }
+    }
+
+    Component {
+        id: overexposureComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_overexposure.frag.qsb")
+        }
+    }
+
+    Component {
+        id: perlinComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_perlin.frag.qsb")
+        }
+    }
+
+    Component {
+        id: pixelfadewaveComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_pixel-fade-wave.frag.qsb")
+        }
+    }
+
+    Component {
+        id: softwarpfadeComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_soft-warp-fade.frag.qsb")
+        }
+    }
+
+    Component {
+        id: staticfadeComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root.sourceA
+            property variant source2: root.sourceB
+            property real progress: root.progress
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_static-fade.frag.qsb")
         }
     }
 }

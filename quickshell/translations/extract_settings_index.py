@@ -116,6 +116,7 @@ TAB_INDEX_MAP = {
     "NetworkVpnTab.qml": 41,
     "NetworkCellularTab.qml": 47,
     "PrinterTab.qml": 8,
+    "WallpaperSettingsTab.qml": 49,
     "LauncherTab.qml": 9,
     "ThemeColorsTab.qml": 10,
     "ThemeAppsTab.qml": 50,

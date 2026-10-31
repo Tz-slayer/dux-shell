@@ -911,7 +911,7 @@ Item {
                 const payload = url.replace("dms://wallpaper/install/", "").split(/[?#]/)[0];
                 if (payload) {
                     PopoutService.pendingWallpaperInstall = payload;
-                    PopoutService.openSettingsWithTab("wallpaper");
+                    PopoutService.openSettingsWithTab("wallpaper_settings");
                 }
                 return;
             }

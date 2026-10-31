@@ -550,6 +550,7 @@ Column {
             settingKey: "wallpaperTransition"
             resetStore: SessionData
             resetKeys: ["wallpaperTransition"]
+            enableFuzzySearch: true
             text: I18n.tr("Transition", "noun, wallpaper change animation setting label")
 
             function getTransitionLabel(t) {

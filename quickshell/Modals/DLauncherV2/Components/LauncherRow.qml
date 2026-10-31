@@ -104,16 +104,33 @@ DListItem {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            text: root.item?._hName ?? root.item?.name ?? ""
+            text: root.item?._hRich ? HtmlElide.elideRichText(root.item?._hName ?? "", textColumn._nameRichBudget) : (root.item?.name ?? "")
             textFormat: root.item?._hRich ? Text.RichText : Text.PlainText
             font.pixelSize: Theme.fontSizeLarge
             font.weight: (root.item?.type === "dmenu" && root.item?.data?.urgent) ? Theme.fontWeightBold : Theme.fontWeightMedium
             font.family: Theme.fontFamily
             color: (root.item?.type === "dmenu" && root.item?.data?.urgent) ? Theme.error : root.item?.data?.active ? Theme.primary : root.contentColor
-            wrapMode: Text.WordWrap
+            // Qt ignores maximumLineCount for rich text, so the row relies on a
+            // character budget plus NoWrap to stay on one line.
+            wrapMode: Text.NoWrap
             maximumLineCount: 1
             elide: Text.ElideRight
             horizontalAlignment: Text.AlignLeft
+        }
+
+        StyledTextMetrics {
+            id: nameProbe
+            font.pixelSize: Theme.fontSizeLarge
+            elide: Qt.ElideRight
+            elideWidth: textColumn.width
+            text: root.item?._hRich ? HtmlElide.stripHtmlTags(root.item?._hName ?? "") : ""
+        }
+
+        readonly property int _nameRichBudget: {
+            if (!nameProbe.text)
+                return 0;
+            var e = nameProbe.elidedText;
+            return e.endsWith("…") ? e.length - 1 : e.length;
         }
 
         StyledTextMetrics {
@@ -142,7 +159,7 @@ DListItem {
             font.pixelSize: Theme.fontSizeSmall
             font.family: Theme.fontFamily
             color: root.supportingContentColor
-            wrapMode: Text.WordWrap
+            wrapMode: Text.NoWrap
             maximumLineCount: 1
             elide: Text.ElideRight
             visible: root.showDescription && (root.item?.subtitle ?? "").length > 0

@@ -4,6 +4,7 @@ import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
 import qs.Modals.DLauncherV2
+import "../../../Common/htmlElide.js" as HtmlElide
 
 Rectangle {
     id: root
@@ -129,11 +130,31 @@ Rectangle {
                     materialIconSizeAdjustment: root.iconMaterialSizeAdjustment
                 }
 
+                StyledTextMetrics {
+                    id: labelProbe
+                    font.pixelSize: Theme.fontSizeSmall
+                    font.weight: Theme.fontWeightMedium
+                    elide: Qt.ElideRight
+                    elideWidth: labelText.width
+                    text: root.item?._hRich ? HtmlElide.stripHtmlTags(root.item?._hName ?? "") : ""
+                }
+
+                readonly property int labelRichBudget: {
+                    if (!labelProbe.text)
+                        return 0;
+                    var e = labelProbe.elidedText;
+                    var oneLine = e.endsWith("…") ? e.length - 1 : e.length;
+                    return Math.max(0, oneLine * 2 - 1);
+                }
+
                 StyledText {
+                    id: labelText
                     width: parent.width
                     height: LauncherMetrics.tileLabelBlockHeight
                     verticalAlignment: Text.AlignTop
-                    text: root.item?._hName ?? root.item?.name ?? ""
+                    // Rich text ignores maximumLineCount, so the visible text is
+                    // budgeted to two lines and clipped to the label block.
+                    text: root.item?._hRich ? HtmlElide.elideRichText(root.item?._hName ?? "", parent.labelRichBudget) : (root.item?.name ?? "")
                     textFormat: root.item?._hRich ? Text.RichText : Text.PlainText
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Theme.fontWeightMedium
@@ -143,6 +164,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignHCenter
                     maximumLineCount: 2
                     wrapMode: Text.Wrap
+                    clip: true
                 }
             }
         }

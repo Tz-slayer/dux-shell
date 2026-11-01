@@ -54,6 +54,27 @@ Singleton {
     readonly property real lineHeight: 1.2
     readonly property real estimatedCardHeight: cardPadding * 2 + controlSize + contentSpacing * 3 + summarySize * lineHeight + bodySize * lineHeight * collapsedLines + actionHeight
     readonly property bool animationsEnabled: !SettingsData.reduceMotion && Theme.notificationAnimationBaseDuration > 0
+    // Edge glow: nested rim layers breathing in from each screen side edge.
+    // Each layer is narrower inward and shorter along the edge than the one
+    // below it, and brighter, which stacks into a two-axis falloff.
+    readonly property var edgeGlowLayerWidth: [1.0, 0.7, 0.48, 0.3, 0.16]
+    readonly property var edgeGlowLayerHeight: [1.0, 0.86, 0.68, 0.46, 0.26]
+    readonly property var edgeGlowLayerAlpha: [0.05, 0.09, 0.18, 0.36, 0.8]
+    // Widest layer, as a fraction of screen width.
+    readonly property real edgeGlowSpreadRatio: 0.16
+    // Brightest row along the edge, as a fraction of screen height: the island
+    // sits up there, so the light is strongest beside it and decays downward.
+    readonly property real edgeGlowOriginRatio: 0.2
+    // How much the rim widens as it peaks, so brightness and reach move together.
+    readonly property real edgeGlowSwell: 0.25
+    readonly property int edgeGlowMaxPulses: 3
+    readonly property int edgeGlowMinIntervalMs: 420
+    // A glow the user is meant to notice keeps a floor even when animation speed is zero.
+    readonly property int edgeGlowStaticMs: 1100
+    readonly property int edgeGlowInhaleMs: Math.round(Theme.notificationAnimationBaseDuration * 1.1)
+    readonly property int edgeGlowHoldMs: Math.round(Theme.notificationAnimationBaseDuration * 0.5)
+    // Slower than the inhale: the soft release is what reads as breathing.
+    readonly property int edgeGlowExhaleMs: Math.round(Theme.notificationAnimationBaseDuration * 2.2)
     readonly property var heightCurve: Theme.expressiveCurves.standard
     readonly property var enterCurve: Theme.expressiveCurves.emphasizedDecel
     readonly property var exitCurve: Theme.expressiveCurves.standardAccel

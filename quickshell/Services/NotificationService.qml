@@ -57,6 +57,10 @@ Singleton {
     property var _recentDedupKeys: []
 
     signal notificationDeduplicated(var wrapper)
+    // Fires when a wrapper is promoted from the queue onto the screen, so
+    // display surfaces react to what the user actually sees instead of
+    // diffing visibleNotifications for the newest seq.
+    signal notificationPresented(var wrapper)
 
     property var _dismissQueue: []
     property int _dismissBatchSize: 8
@@ -1215,6 +1219,8 @@ Singleton {
 
         if (next.timer.interval > 0)
             next.timer.start();
+
+        notificationPresented(next);
 
         addGateBusy = true;
         addGate.restart();

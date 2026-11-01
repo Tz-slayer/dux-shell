@@ -462,5 +462,27 @@ Column {
             unit: "ms"
             onSliderValueChanged: newValue => SettingsData.set("notificationAnimationDuration", newValue)
         }
+
+        SettingsToggleRow {
+            settingKey: "notificationEdgeGlowEnabled"
+            tags: ["notification", "edge", "glow", "light", "band", "sweep", "island"]
+            text: I18n.tr("Edge glow")
+            description: I18n.tr("Lights the screen edges when a notification arrives", "notification edge glow setting description")
+            checked: SettingsData.notificationEdgeGlowEnabled
+            onToggled: checked => SettingsData.set("notificationEdgeGlowEnabled", checked)
+        }
+
+        SettingsSliderRow {
+            settingKey: "notificationEdgeGlowIntensity"
+            tags: ["notification", "edge", "glow", "intensity", "brightness"]
+            text: I18n.tr("Intensity")
+            visible: SettingsData.notificationEdgeGlowEnabled
+            minimum: 15
+            maximum: 100
+            step: 5
+            value: Math.round((SettingsData.notificationEdgeGlowIntensity ?? 0.6) * 100)
+            unit: "%"
+            onSliderValueChanged: newValue => SettingsData.set("notificationEdgeGlowIntensity", newValue / 100)
+        }
     }
 }

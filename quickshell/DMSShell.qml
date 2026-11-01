@@ -18,6 +18,7 @@ import qs.Modules.Dock
 import qs.Modules.Lock
 import qs.Modules.Notepad
 import qs.Modules.Notifications.Center
+import qs.Modules.Notifications.EdgeGlow
 import qs.Widgets
 import qs.Modules.Notifications.Popup
 import qs.Modules.OSD
@@ -434,6 +435,8 @@ Item {
 
         delegate: NotificationPopupManager {}
     }
+
+    EdgeGlow {}
 
     LazyLoader {
         id: controlCenterLoader

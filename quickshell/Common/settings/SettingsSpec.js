@@ -1335,6 +1335,13 @@ var LOCAL_SPEC = {
     matugenTemplateNeovimSetBackground: {
         def: true
     },
+    notificationEdgeGlowEnabled: {
+        def: false
+    },
+    notificationEdgeGlowIntensity: {
+        def: 0.6,
+        coerce: Util.percentToUnit
+    },
     notificationOverlayEnabled: {
         def: false
     },

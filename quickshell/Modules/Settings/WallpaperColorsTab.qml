@@ -641,6 +641,24 @@ Column {
                     return I18n.tr("Puzzle right", "wallpaper transition option");
                 case "zoom blur pull":
                     return I18n.tr("Zoom blur pull", "wallpaper transition option");
+                case "sand bloom":
+                    return I18n.tr("Sand bloom", "wallpaper transition option");
+                case "sand maelstrom":
+                    return I18n.tr("Sand maelstrom", "wallpaper transition option");
+                case "sand murmuration":
+                    return I18n.tr("Sand murmuration", "wallpaper transition option");
+                case "sand donut":
+                    return I18n.tr("Sand donut", "wallpaper transition option");
+                case "sand globe":
+                    return I18n.tr("Sand globe", "wallpaper transition option");
+                case "sand helix":
+                    return I18n.tr("Sand helix", "wallpaper transition option");
+                case "sand galaxy":
+                    return I18n.tr("Sand galaxy", "wallpaper transition option");
+                case "sand mobius":
+                    return I18n.tr("Sand Möbius", "wallpaper transition option");
+                case "sand tornado":
+                    return I18n.tr("Sand tornado", "wallpaper transition option");
                 default:
                     return t.charAt(0).toUpperCase() + t.slice(1);
                 }

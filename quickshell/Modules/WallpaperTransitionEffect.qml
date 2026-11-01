@@ -24,6 +24,31 @@ Item {
     property real screenHeight: height
     readonly property real aspectRatio: width / Math.max(1, height)
 
+    function sandStyleFor(type) {
+        switch (type) {
+        case "sand bloom":
+            return 0;
+        case "sand maelstrom":
+            return 4;
+        case "sand murmuration":
+            return 7;
+        case "sand donut":
+            return 8;
+        case "sand globe":
+            return 10;
+        case "sand helix":
+            return 11;
+        case "sand galaxy":
+            return 12;
+        case "sand mobius":
+            return 13;
+        case "sand tornado":
+            return 14;
+        default:
+            return 0;
+        }
+    }
+
     Loader {
         anchors.fill: parent
         sourceComponent: {
@@ -102,6 +127,16 @@ Item {
                 return puzzlerightComp;
             case "zoom blur pull":
                 return zoomblurpullComp;
+            case "sand bloom":
+            case "sand maelstrom":
+            case "sand murmuration":
+            case "sand donut":
+            case "sand globe":
+            case "sand helix":
+            case "sand galaxy":
+            case "sand mobius":
+            case "sand tornado":
+                return sandComp;
             case "crosshatch":
                 return crosshatchComp;
             case "polka dots curtain":
@@ -916,6 +951,37 @@ Item {
             property real screenWidth: root.screenWidth
             property real screenHeight: root.screenHeight
             fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_zoom-blur-pull.frag.qsb")
+        }
+    }
+
+    Component {
+        id: sandComp
+        Item {
+            id: sandHost
+
+            anchors.fill: parent
+
+            // The settings window cannot compile a custom vertex shader, so the
+            // preview keeps its crossfade until the grain pass reports ready.
+            readonly property bool sandReady: sandLoader.item?.status === ShaderEffect.Compiled
+
+            Loader {
+                id: sandLoader
+
+                anchors.fill: parent
+                visible: sandHost.sandReady
+                source: Qt.resolvedUrl("WallpaperSandTransition.qml")
+                onLoaded: {
+                    item.transitionRoot = root;
+                    item.anchors.fill = sandLoader;
+                }
+            }
+
+            Loader {
+                anchors.fill: parent
+                active: !sandHost.sandReady
+                sourceComponent: fadeComp
+            }
         }
     }
 }

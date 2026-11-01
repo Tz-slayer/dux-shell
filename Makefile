@@ -45,7 +45,15 @@ spatial3d:
 	@cmake --build $(BUILD_DIR)/spatial3d -j
 	@echo "Spatial module ready"
 
-.PHONY: spatial3d
+sandtransition:
+	@echo "Building the sand transition mesh module..."
+	@cmake -S $(SHELL_DIR)/native/Depthscape/SandTransition -B $(BUILD_DIR)/sandtransition -DCMAKE_BUILD_TYPE=Release
+	@cmake --build $(BUILD_DIR)/sandtransition -j
+	@echo "Sand transition module ready"
+
+native: spatial3d sandtransition
+
+.PHONY: spatial3d sandtransition native
 lint-qml:
 	@./quickshell/scripts/qmllint-entrypoints.sh
 

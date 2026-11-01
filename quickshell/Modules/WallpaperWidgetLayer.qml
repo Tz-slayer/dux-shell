@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import qs.Common
 import qs.Services
@@ -78,21 +77,23 @@ Item {
                 screen: root.screen
                 geometry: widgetGeometry
                 layer.enabled: widget.masked
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskInverted: true
-                    maskSource: maskCanvas
-                    autoPaddingEnabled: false
+                layer.effect: ShaderEffect {
+                    property variant mask: maskCanvas
+                    fragmentShader: Qt.resolvedUrl("../Shaders/qsb/widget_mask.frag.qsb")
                 }
             }
 
             // Crop the screen-sized mask to this widget's rectangle, keeping
             // the same PreserveAspectCrop mapping as the Fill wallpaper.
+            // Held at zero opacity rather than `visible: false`: a hidden item
+            // stops refreshing its layer, and the mask has to follow wallpaper
+            // changes. Offscreen parking would draw the mask over the desktop,
+            // because this item is only widget-sized.
             Item {
                 id: maskCanvas
                 width: widget.width
                 height: widget.height
-                visible: false
+                opacity: 0
                 layer.enabled: root.maskMatches
 
                 Image {

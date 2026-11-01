@@ -7,6 +7,7 @@ layout(location = 0) out vec2 v_uv;
 layout(location = 1) out float v_alpha;
 layout(location = 2) out float v_bright;
 layout(location = 3) out float v_mix;
+layout(location = 4) out vec2 v_local;
 
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
@@ -85,6 +86,7 @@ void main() {
         float raw8 = (u_progress - start) / 0.40;
         if (raw8 <= 0.0 || raw8 >= 1.0) {
             v_uv = uvp;
+            v_local = off;
             v_mix = 0.0;
             v_alpha = 0.0;
             v_bright = 1.0;
@@ -137,9 +139,10 @@ void main() {
         v_mix = smoothstep(0.34, 0.58, local + (h - 0.5) * 0.05);
         v_alpha = 1.0;
         v_bright = 1.0 + mid8 * 0.45;
-        vec2 size8 = u_res / vec2(float(GW), float(GH)) * 1.15;
+        vec2 size8 = u_res / vec2(float(GW), float(GH)) * 1.25;
         vec2 world8 = p8 + off * size8;
         v_uv = uvp + off * (1.15 / vec2(float(GW), float(GH)));
+        v_local = off;
         gl_Position = ubuf.qt_Matrix * vec4(world8, 0.0, 1.0);
         return;
     }
@@ -153,6 +156,7 @@ void main() {
             : (u_progress - start) / 0.40;
         if (rawN <= 0.0 || rawN >= 1.0) {
             v_uv = uvp;
+            v_local = off;
             v_mix = 0.0;
             v_alpha = 0.0;
             v_bright = 1.0;
@@ -281,9 +285,10 @@ void main() {
             : smoothstep(0.34, 0.58, local + (h - 0.5) * 0.05);
         v_bright = mix(1.0, mix(0.4, 1.25, depth01) * glow, form) + mid * 0.12;
         v_alpha = 1.0;
-        vec2 sizeN = u_res / vec2(float(GW), float(GH)) * 1.15 * mix(1.0, psize, form);
+        vec2 sizeN = u_res / vec2(float(GW), float(GH)) * 1.25 * mix(1.0, psize, form);
         vec2 worldN = p + off * sizeN;
         v_uv = uvp + off * (1.15 / vec2(float(GW), float(GH)));
+        v_local = off;
         gl_Position = ubuf.qt_Matrix * vec4(worldN, 0.0, 1.0);
         return;
     }
@@ -359,9 +364,10 @@ void main() {
         float la = ease * TAU * (1.0 + sh3 * 1.2) + h * TAU;
         p += vec2(cos(la), sin(la)) * lr;
     }
-    vec2 size = u_res / vec2(float(GW), float(GH)) * 1.15;
+    vec2 size = u_res / vec2(float(GW), float(GH)) * 1.25;
     vec2 world = p + off * size;
     v_uv = uvp + off * (1.15 / vec2(float(GW), float(GH)));
+        v_local = off;
     v_bright = 1.0 + mid * 0.35;
     v_mix = smoothstep(0.34, 0.58, ease + (h - 0.5) * 0.05);
     gl_Position = ubuf.qt_Matrix * vec4(world, 0.0, 1.0);

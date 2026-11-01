@@ -5,6 +5,7 @@ layout(location = 0) in vec2 v_uv;
 layout(location = 1) in float v_alpha;
 layout(location = 2) in float v_bright;
 layout(location = 3) in float v_mix;
+layout(location = 4) in vec2 v_local;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -85,7 +86,9 @@ vec4 sampleWithFillMode(sampler2D tex, vec2 uv, float imgWidth, float imgHeight)
 }
 
 void main() {
-    float alpha = clamp(v_alpha, 0.0, 1.0) * ubuf.qt_Opacity;
+    // Grains are round: the upstream 1 px grid hides the square quad, ours does not.
+    float grain = smoothstep(1.0, 0.86, length(v_local) * 2.0);
+    float alpha = clamp(v_alpha, 0.0, 1.0) * grain * ubuf.qt_Opacity;
     if (alpha <= 0.0)
         discard;
 

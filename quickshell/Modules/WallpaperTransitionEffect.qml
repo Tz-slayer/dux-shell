@@ -957,19 +957,12 @@ Item {
     Component {
         id: sandComp
         Item {
-            id: sandHost
-
             anchors.fill: parent
-
-            // The settings window cannot compile a custom vertex shader, so the
-            // preview keeps its crossfade until the grain pass reports ready.
-            readonly property bool sandReady: sandLoader.item?.status === ShaderEffect.Compiled
 
             Loader {
                 id: sandLoader
 
                 anchors.fill: parent
-                visible: sandHost.sandReady
                 source: Qt.resolvedUrl("WallpaperSandTransition.qml")
                 onLoaded: {
                     item.transitionRoot = root;
@@ -977,9 +970,11 @@ Item {
                 }
             }
 
+            // The grain pass needs a native mesh module; without it the base
+            // dissolve still plays, and a failed load falls back to a crossfade.
             Loader {
                 anchors.fill: parent
-                active: !sandHost.sandReady
+                active: sandLoader.status === Loader.Error
                 sourceComponent: fadeComp
             }
         }

@@ -9,7 +9,7 @@ Item {
     property string screenName: ""
     property real blur: 0
     property int blurMax: Theme.wallpaperBlurMax
-    readonly property string source: SessionData.getMonitorWallpaper(screenName)
+    readonly property string source: SessionData.getMonitorWallpaperImage(screenName)
     readonly property bool isColorWallpaper: source.startsWith("#")
     readonly property var composition: SessionData.getMonitorMaterialWallpaper(screenName)
     readonly property var palette: Theme.wallpaperPalette()

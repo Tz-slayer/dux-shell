@@ -1068,14 +1068,45 @@ Variants {
                 id: overviewBlurLoader
                 anchors.fill: parent
                 active: root.overviewBlurActive
+                // Stacks above the widget layer: it blurs those widgets and has
+                // to cover the sharp copies underneath.
+                z: 1
 
-                sourceComponent: MultiEffect {
-                    anchors.fill: parent
-                    source: root.showsBackdrop ? backdropLoader.item : (effectLoader.active ? effectLoader.item : (parallaxLoader.active ? parallaxLoader.item : srcCurrent))
-                    blurEnabled: true
-                    blur: 0.8
-                    blurMax: 75
-                    autoPaddingEnabled: false
+                sourceComponent: Item {
+                    // Wallpaper and widgets share one blur pass. Blurring the
+                    // widget layer alone would ramp its edges into its own
+                    // transparent pixels instead of into the wallpaper behind.
+                    Item {
+                        id: overviewPreBlur
+                        anchors.fill: parent
+                        visible: false
+                        layer.enabled: true
+
+                        ShaderEffectSource {
+                            anchors.fill: parent
+                            sourceItem: root.showsBackdrop ? backdropLoader.item : (effectLoader.active ? effectLoader.item : (parallaxLoader.active ? parallaxLoader.item : srcCurrent))
+                            hideSource: false
+                            live: true
+                            textureSize: Qt.size(root.textureWidth, root.textureHeight)
+                        }
+
+                        ShaderEffectSource {
+                            anchors.fill: parent
+                            sourceItem: wallpaperWidgets.hasVisibleWidgets ? wallpaperWidgets : null
+                            hideSource: false
+                            live: true
+                            textureSize: Qt.size(root.textureWidth, root.textureHeight)
+                        }
+                    }
+
+                    MultiEffect {
+                        anchors.fill: parent
+                        source: overviewPreBlur
+                        blurEnabled: true
+                        blur: 0.8
+                        blurMax: 75
+                        autoPaddingEnabled: false
+                    }
                 }
             }
 

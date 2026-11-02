@@ -5,6 +5,7 @@ import Quickshell
 import qs.Common
 import qs.Services
 import "../Common/WallpaperDepth.js" as Models
+import "../Common/WallpaperFormats.js" as WallpaperFormats
 
 Singleton {
     id: root
@@ -23,7 +24,15 @@ Singleton {
     property var spatialPointers: ({})
     property bool _migrating: false
 
+    // Depth and spatial read pixels that must not move, so a video wallpaper
+    // never qualifies; its stored flags read back as off until an image returns.
+    function allowsDepth(screenName) {
+        return !WallpaperFormats.isVideo(SessionData.getMonitorWallpaper(screenName));
+    }
+
     function occlusionFor(screenName) {
+        if (!allowsDepth(screenName))
+            return false;
         const value = SessionData.getMonitorDepthSetting(screenName, "occlusion");
         return value !== undefined ? value : SettingsData.wallpaperDepthOcclusion;
     }
@@ -47,7 +56,7 @@ Singleton {
     }
 
     function spatialFor(screenName) {
-        if (!spatialSupported)
+        if (!spatialSupported || !allowsDepth(screenName))
             return false;
         const value = SessionData.getMonitorDepthSetting(screenName, "spatial");
         return value !== undefined ? value : SettingsData.wallpaperDepthSpatial;

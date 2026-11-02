@@ -6,6 +6,7 @@ import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
 import "../../../Common/WallpaperDepth.js" as Models
+import "../../../Common/WallpaperFormats.js" as WallpaperFormats
 
 Column {
     id: root
@@ -20,7 +21,8 @@ Column {
     readonly property bool perScreen: target !== ""
     readonly property bool depthEnabled: WallpaperDepth.occlusionFor(target)
     readonly property bool spatialEnabled: WallpaperDepth.spatialFor(target)
-    readonly property bool usableWallpaper: wallpaperIsImage && fillMode === "Fill"
+    readonly property bool wallpaperIsVideo: WallpaperFormats.isVideo(wallpaperPath)
+    readonly property bool usableWallpaper: wallpaperIsImage && !wallpaperIsVideo && fillMode === "Fill"
     readonly property var depthState: WallpaperDepth.stateFor(target) ?? ({})
     readonly property bool stateMatchesWallpaper: !perMonitor || depthState.request?.wallpaper === wallpaperPath
     readonly property var screen: Quickshell.screens.find(s => s.name === screenName) ?? null
@@ -30,7 +32,7 @@ Column {
     readonly property string statusText: {
         if (!WallpaperDepth.backendAvailable)
             return I18n.tr("Depth analysis is unavailable");
-        if (!wallpaperIsImage)
+        if (!wallpaperIsImage || wallpaperIsVideo)
             return I18n.tr("Select an image wallpaper");
         if (fillMode !== "Fill")
             return I18n.tr("Select Fill mode to enable depth occlusion");

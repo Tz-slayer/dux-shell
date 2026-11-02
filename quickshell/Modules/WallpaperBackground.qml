@@ -9,6 +9,7 @@ import qs.Services
 import qs.Modules.Lock
 import qs.Modules.Plugins
 import "../Common/WorkspaceModel.js" as WorkspaceModel
+import "../Common/WallpaperFormats.js" as WallpaperFormats
 
 Variants {
     id: variants
@@ -103,7 +104,13 @@ Variants {
                 return "file://" + path.split('/').map(s => encodeURIComponent(s)).join('/');
             }
 
-            property string source: SessionData.getMonitorWallpaper(modelData.name) || ""
+            property string wallpaperSource: SessionData.getMonitorWallpaper(modelData.name) || ""
+            readonly property bool isVideoSource: WallpaperFormats.isVideo(wallpaperSource)
+            // A video drives the image pipeline below with its still frame.
+            readonly property string resolvedSource: VideoWallpaperService.imageFor(wallpaperSource)
+            readonly property bool framePending: VideoWallpaperService.framePending(wallpaperSource)
+            // Holds the previous wallpaper while a new video's frame is still being extracted.
+            property string source: ""
             property bool isColorSource: source.startsWith("#")
             property string transitionType: SessionData.wallpaperTransition
             property string actualTransitionType: transitionType
@@ -126,8 +133,8 @@ Variants {
 
                 function onIsLightModeChanged() {
                     const newSource = SessionData.getMonitorWallpaper(modelData.name) || "";
-                    if (newSource !== root.source)
-                        root.source = newSource;
+                    if (newSource !== root.wallpaperSource)
+                        root.wallpaperSource = newSource;
                 }
             }
 
@@ -187,8 +194,13 @@ Variants {
             readonly property var backingWindow: Window.window
             readonly property bool showsBackdrop: !source || isColorSource || currentWallpaper.status === Image.Error
             readonly property bool backdropBusy: showsBackdrop && !(backdropLoader.item?.ready ?? false)
-            readonly property bool renderActive: wallpaperWidgets.hasVisibleWidgets || backdropBusy || effectActive || overviewBlurActive || pendingWallpaper !== "" || _deferredSource !== "" || changePending || _freezeWaitFrames > 0 || frameAnim.running || currentWallpaper.status === Image.Loading || nextWallpaper.status === Image.Loading || parallaxImage.status === Image.Loading || lockScrollSampler.busy
+            readonly property bool renderActive: wallpaperWidgets.hasVisibleWidgets || backdropBusy || effectActive || overviewBlurActive || pendingWallpaper !== "" || _deferredSource !== "" || changePending || _freezeWaitFrames > 0 || frameAnim.running || currentWallpaper.status === Image.Loading || nextWallpaper.status === Image.Loading || parallaxImage.status === Image.Loading || lockScrollSampler.busy || videoRendering
             property int _settleFrames: 3
+
+            readonly property bool fullscreenOnScreen: isVideoSource && CompositorService.fullscreenToplevelOnScreen(modelData)
+            // Nothing decodes while the video cannot be seen.
+            readonly property bool videoShouldPlay: isVideoSource && wallpaperWindow.visible && !IdleService.isShellLocked && !IdleService.monitorsOff && !overviewBlurActive && !fullscreenOnScreen
+            readonly property bool videoRendering: videoLoader.item?.rendering ?? false
 
             function invalidate() {
                 _settleFrames = 3;
@@ -584,7 +596,17 @@ Variants {
                 }
             }
 
+            // Switches once the frame exists, or once it never will (extraction failed, no ffmpeg).
+            function syncSource() {
+                if (resolvedSource || !framePending)
+                    source = resolvedSource;
+            }
+
+            onResolvedSourceChanged: syncSource()
+            onFramePendingChanged: syncSource()
+
             Component.onCompleted: {
+                source = resolvedSource;
                 isInitialized = true;
                 if (!source || isColorSource) {
                     contentReady = true;
@@ -1061,6 +1083,54 @@ Variants {
                     currentWallpaper.source = nextWallpaper.source;
                     if (root._freezeWaitFrames === 0 && currentWallpaper.status !== Image.Loading)
                         root.finishTransition();
+                }
+            }
+
+            Loader {
+                id: videoLoader
+                anchors.fill: parent
+                // Stays loaded until the outgoing video has faded off the still frame below.
+                active: root.isVideoSource || (item?.opacity ?? 0) > 0
+                // By url, so without QtMultimedia only this layer fails and the still frame stays.
+                source: "VideoWallpaperLayer.qml"
+                onStatusChanged: {
+                    if (status === Loader.Error)
+                        log.warn("QtMultimedia not available, video wallpapers show their still frame");
+                }
+
+                Binding {
+                    target: videoLoader.item
+                    property: "screenName"
+                    value: modelData.name
+                    when: videoLoader.item !== null
+                }
+
+                Binding {
+                    target: videoLoader.item
+                    property: "wantedSource"
+                    value: root.wallpaperSource
+                    when: videoLoader.item !== null
+                }
+
+                Binding {
+                    target: videoLoader.item
+                    property: "fillMode"
+                    value: SessionData.getMonitorWallpaperFillMode(modelData.name)
+                    when: videoLoader.item !== null
+                }
+
+                Binding {
+                    target: videoLoader.item
+                    property: "settled"
+                    value: !root.transitioning && !root.effectActive && !root.changePending
+                    when: videoLoader.item !== null
+                }
+
+                Binding {
+                    target: videoLoader.item
+                    property: "shouldPlay"
+                    value: root.videoShouldPlay
+                    when: videoLoader.item !== null
                 }
             }
 

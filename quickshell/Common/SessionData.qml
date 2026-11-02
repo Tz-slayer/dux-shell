@@ -223,6 +223,7 @@ Singleton {
     property int wallpaperCyclingInterval: 300
     property string wallpaperCyclingTime: "06:00"
     property string wallpaperCyclingFolderPath: ""
+    property bool wallpaperCyclingVideoEnd: false
     property var monitorCyclingSettings: ({})
 
     property bool nightModeEnabled: false
@@ -1236,6 +1237,11 @@ Singleton {
         saveSettings();
     }
 
+    function setWallpaperCyclingVideoEnd(enabled) {
+        wallpaperCyclingVideoEnd = enabled;
+        saveSettings();
+    }
+
     function updateMonitorCyclingSetting(screenName, key, value) {
         const screen = _screenByName(screenName);
         if (!screen) {
@@ -1283,6 +1289,10 @@ Singleton {
 
     function setMonitorCyclingFolderPath(screenName, folderPath) {
         updateMonitorCyclingSetting(screenName, "folderPath", folderPath);
+    }
+
+    function setMonitorCyclingVideoEnd(screenName, enabled) {
+        updateMonitorCyclingSetting(screenName, "videoEnd", enabled);
     }
 
     function setNightModeEnabled(enabled) {
@@ -1802,6 +1812,11 @@ Singleton {
             return wallpaperPath;
         var value = _findMonitorValue(monitorWallpapers, screenName);
         return value !== undefined ? value : wallpaperPath;
+    }
+
+    // Still-image surfaces (lock screen, blur) show a video wallpaper through its extracted frame.
+    function getMonitorWallpaperImage(screenName) {
+        return VideoWallpaperService.imageFor(getMonitorWallpaper(screenName));
     }
 
     function getMonitorWallpaperFillMode(screenName) {

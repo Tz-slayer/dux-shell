@@ -14,6 +14,7 @@ import (
 	serverDbus "github.com/duxlabs-dev/dux-shell/core/internal/server/dbus"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/depthscape"
 	serverDgop "github.com/duxlabs-dev/dux-shell/core/internal/server/dgop"
+	serverDrives "github.com/duxlabs-dev/dux-shell/core/internal/server/drives"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/evdev"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/freedesktop"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/location"
@@ -158,6 +159,8 @@ func newRequestMux(readiness *systemd.Readiness) *ipc.Mux {
 	})
 
 	mux.HandlePrefix("dgop.", requestHandler(serverDgop.HandleRequest))
+
+	mux.HandlePrefix("drives.", requestHandler(serverDrives.HandleRequest))
 
 	mux.HandlePrefix("lyrics.", func(ctx context.Context, conn *ipc.ConnWriter, req ipc.Request, _ *ipc.Subscriber) {
 		serverLyrics.HandleRequest(ctx, conn, req)

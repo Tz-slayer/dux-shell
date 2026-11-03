@@ -177,6 +177,8 @@ QtObject {
         return "";
     }
 
+    readonly property bool dashFaceExpanded: expanded && activeActivity !== "" && dashActivityFor(dashEntryIdFor(activeActivity)) === activeActivity
+
     function dashTabsShownFor(activityId) {
         return dashTabIds.length > 1 && dashTabIds.indexOf(dashEntryIdFor(activityId)) >= 0;
     }
@@ -714,6 +716,16 @@ QtObject {
             return true;
         }
         return requestCollapse();
+    }
+
+    // A press inside a hover-opened sheet takes the keyboard; a notification keeps its click-to-center path.
+    function promoteHoverToActive() {
+        if (!hoverExpanded || !expanded || notificationActive)
+            return false;
+        hoverExpanded = false;
+        hoverCloseTimer.stop();
+        keyboardDismissRequested = true;
+        return true;
     }
 
     function requestExpand(requestKeyboardFocus) {

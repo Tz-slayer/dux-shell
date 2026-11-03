@@ -88,6 +88,7 @@ func (u *UbuntuDistribution) DetectDependenciesWithTerminal(ctx context.Context,
 	dependencies = append(dependencies, u.detectMatugen())
 	dependencies = append(dependencies, u.detectDanksearch())
 	dependencies = append(dependencies, u.detectCalendarPackage(u.packageInstalled))
+	dependencies = append(dependencies, u.detectFilesPackage(u.packageInstalled))
 
 	return dependencies, nil
 }
@@ -133,6 +134,11 @@ func (u *UbuntuDistribution) ApplyRepoMoves(ctx context.Context, moves []RepoMov
 			return err
 		}
 	}
+	if renames := aptRenames(moves, ppaDeps, u.packageInstalled); len(renames) > 0 {
+		if err := u.installAPTPackages(ctx, renames, sudoPassword, progressChan); err != nil {
+			return fmt.Errorf("failed to install the renamed packages %s: %w", strings.Join(renames, ", "), err)
+		}
+	}
 	removes := repoMoveRemoves(moves)
 	for _, move := range removes {
 		command := "add-apt-repository -r -y " + move.Old
@@ -154,9 +160,16 @@ func (u *UbuntuDistribution) ApplyRepoMoves(ctx context.Context, moves []RepoMov
 }
 
 func (u *UbuntuDistribution) RepoMoveCommands(moves []RepoMove) []string {
+	return ubuntuRepoMoveCommands(moves, aptRenames(moves, ppaDeps, u.packageInstalled))
+}
+
+func ubuntuRepoMoveCommands(moves []RepoMove, renames []string) []string {
 	var commands []string
 	for _, add := range repoMoveAdds(moves) {
 		commands = append(commands, "sudo add-apt-repository -y "+add.RepoURL)
+	}
+	if len(renames) > 0 {
+		commands = append(commands, "sudo apt-get install -y "+strings.Join(renames, " "))
 	}
 	removes := repoMoveRemoves(moves)
 	for _, move := range removes {
@@ -184,11 +197,12 @@ func (u *UbuntuDistribution) GetPackageMappingWithVariants(wm deps.WindowManager
 		// DMS packages from PPAs
 		"dms (Dux Shell)": u.getDmsMapping(variants["dms (Dux Shell)"]),
 		"quickshell":      u.getQuickshellMapping(variants["quickshell"]),
-		"dms-greeter":     variantMapping("dux-greeter", variants["dms-greeter"], RepoTypePPA, ppaDeps),
+		"dux-greeter":     variantMapping("dux-greeter", variants["dux-greeter"], RepoTypePPA, ppaDeps),
 		"matugen":         {Name: "matugen", Repository: RepoTypePPA, RepoURL: ppaDeps},
 		"ghostty":         {Name: "ghostty", Repository: RepoTypePPA, RepoURL: ppaDeps},
-		"danksearch":      {Name: "dux-search", Repository: RepoTypePPA, RepoURL: ppaDeps},
-		"dankcalendar":    variantMapping("dux-calendar", variants["dankcalendar"], RepoTypePPA, ppaDeps),
+		"dux-search":      {Name: "dux-search", Repository: RepoTypePPA, RepoURL: ppaDeps},
+		"dux-calendar":    variantMapping("dux-calendar", variants["dux-calendar"], RepoTypePPA, ppaDeps),
+		"dux-files":       variantMapping("dux-files", variants["dux-files"], RepoTypePPA, ppaDeps),
 	}
 
 	switch wm {

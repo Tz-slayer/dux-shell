@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import QtQuick.Layouts
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -60,6 +61,120 @@ Column {
         if (!SessionData.themeModeNextTransition)
             return label;
         return label + " · " + Format.formatIsoTime(SessionData.themeModeNextTransition);
+    }
+
+    readonly property var transitionChoices: SessionData.availableWallpaperTransitions.filter(t => t !== "none")
+    readonly property int includedTransitionCount: (SessionData.includedTransitions || []).filter(t => t !== "none").length
+
+    function getTransitionLabel(t) {
+        switch (t) {
+        case "random":
+            return I18n.tr("Random", "wallpaper transition option");
+        case "none":
+            return I18n.tr("None", "wallpaper transition option");
+        case "fade":
+            return I18n.tr("Fade", "wallpaper transition option");
+        case "wipe":
+            return I18n.tr("Wipe", "wallpaper transition option");
+        case "disc":
+            return I18n.tr("Disc", "wallpaper transition option");
+        case "stripes":
+            return I18n.tr("Stripes", "wallpaper transition option");
+        case "crosswarp":
+            return I18n.tr("Crosswarp", "wallpaper transition option");
+        case "flyeye":
+            return I18n.tr("Flyeye", "wallpaper transition option");
+        case "glass warp":
+            return I18n.tr("Glass warp", "wallpaper transition option");
+        case "heat melt":
+            return I18n.tr("Heat melt", "wallpaper transition option");
+        case "morph":
+            return I18n.tr("Morph", "wallpaper transition option");
+        case "wave warp":
+            return I18n.tr("Wave warp", "wallpaper transition option");
+        case "colour distance":
+            return I18n.tr("Colour distance", "wallpaper transition option");
+        case "dissolve":
+            return I18n.tr("Dissolve", "wallpaper transition option");
+        case "overexposure":
+            return I18n.tr("Overexposure", "wallpaper transition option");
+        case "perlin":
+            return I18n.tr("Perlin", "wallpaper transition option");
+        case "pixel fade wave":
+            return I18n.tr("Pixel fade wave", "wallpaper transition option");
+        case "soft warp fade":
+            return I18n.tr("Soft warp fade", "wallpaper transition option");
+        case "static fade":
+            return I18n.tr("Static fade", "wallpaper transition option");
+        case "bounce":
+            return I18n.tr("Bounce", "wallpaper transition option");
+        case "polar function":
+            return I18n.tr("Polar function", "wallpaper transition option");
+        case "ripple":
+            return I18n.tr("Ripple", "wallpaper transition option");
+        case "snap":
+            return I18n.tr("Snap", "wallpaper transition option");
+        case "inkwell drop":
+            return I18n.tr("Inkwell drop", "wallpaper transition option");
+        case "plasma flow":
+            return I18n.tr("Plasma flow", "wallpaper transition option");
+        case "voronoi shatter":
+            return I18n.tr("Voronoi shatter", "wallpaper transition option");
+        case "ink splash":
+            return I18n.tr("Ink splash", "wallpaper transition option");
+        case "glitch":
+            return I18n.tr("Glitch", "wallpaper transition option");
+        case "smoke":
+            return I18n.tr("Smoke", "wallpaper transition option");
+        case "crosshatch":
+            return I18n.tr("Crosshatch", "wallpaper transition option");
+        case "polka dots curtain":
+            return I18n.tr("Polka dots", "wallpaper transition option");
+        case "random squares":
+            return I18n.tr("Random squares", "wallpaper transition option");
+        case "iris bloom":
+            return I18n.tr("Iris Bloom", "wallpaper transition option");
+        case "pixelate":
+            return I18n.tr("Pixelate", "wallpaper transition option");
+        case "portal":
+            return I18n.tr("Portal", "wallpaper transition option");
+        case "chromatic bloom":
+            return I18n.tr("Chromatic bloom", "wallpaper transition option");
+        case "directional scaled":
+            return I18n.tr("Directional scaled", "wallpaper transition option");
+        case "fade color":
+            return I18n.tr("Fade color", "wallpaper transition option");
+        case "glitch displace":
+            return I18n.tr("Glitch displace", "wallpaper transition option");
+        case "mosaic tumble":
+            return I18n.tr("Mosaic tumble", "wallpaper transition option");
+        case "parametric glitch":
+            return I18n.tr("Parametric glitch", "wallpaper transition option");
+        case "puzzle right":
+            return I18n.tr("Puzzle right", "wallpaper transition option");
+        case "zoom blur pull":
+            return I18n.tr("Zoom blur pull", "wallpaper transition option");
+        case "sand bloom":
+            return I18n.tr("Sand bloom", "wallpaper transition option");
+        case "sand maelstrom":
+            return I18n.tr("Sand maelstrom", "wallpaper transition option");
+        case "sand murmuration":
+            return I18n.tr("Sand murmuration", "wallpaper transition option");
+        case "sand donut":
+            return I18n.tr("Sand donut", "wallpaper transition option");
+        case "sand globe":
+            return I18n.tr("Sand globe", "wallpaper transition option");
+        case "sand helix":
+            return I18n.tr("Sand helix", "wallpaper transition option");
+        case "sand galaxy":
+            return I18n.tr("Sand galaxy", "wallpaper transition option");
+        case "sand mobius":
+            return I18n.tr("Sand Möbius", "wallpaper transition option");
+        case "sand tornado":
+            return I18n.tr("Sand tornado", "wallpaper transition option");
+        default:
+            return t.charAt(0).toUpperCase() + t.slice(1);
+        }
     }
 
     width: parent?.width ?? 0
@@ -554,159 +669,64 @@ Column {
             enableFuzzySearch: true
             text: I18n.tr("Transition", "noun, wallpaper change animation setting label")
 
-            function getTransitionLabel(t) {
-                switch (t) {
-                case "random":
-                    return I18n.tr("Random", "wallpaper transition option");
-                case "none":
-                    return I18n.tr("None", "wallpaper transition option");
-                case "fade":
-                    return I18n.tr("Fade", "wallpaper transition option");
-                case "wipe":
-                    return I18n.tr("Wipe", "wallpaper transition option");
-                case "disc":
-                    return I18n.tr("Disc", "wallpaper transition option");
-                case "stripes":
-                    return I18n.tr("Stripes", "wallpaper transition option");
-                case "crosswarp":
-                    return I18n.tr("Crosswarp", "wallpaper transition option");
-                case "flyeye":
-                    return I18n.tr("Flyeye", "wallpaper transition option");
-                case "glass warp":
-                    return I18n.tr("Glass warp", "wallpaper transition option");
-                case "heat melt":
-                    return I18n.tr("Heat melt", "wallpaper transition option");
-                case "morph":
-                    return I18n.tr("Morph", "wallpaper transition option");
-                case "wave warp":
-                    return I18n.tr("Wave warp", "wallpaper transition option");
-                case "colour distance":
-                    return I18n.tr("Colour distance", "wallpaper transition option");
-                case "dissolve":
-                    return I18n.tr("Dissolve", "wallpaper transition option");
-                case "overexposure":
-                    return I18n.tr("Overexposure", "wallpaper transition option");
-                case "perlin":
-                    return I18n.tr("Perlin", "wallpaper transition option");
-                case "pixel fade wave":
-                    return I18n.tr("Pixel fade wave", "wallpaper transition option");
-                case "soft warp fade":
-                    return I18n.tr("Soft warp fade", "wallpaper transition option");
-                case "static fade":
-                    return I18n.tr("Static fade", "wallpaper transition option");
-                case "bounce":
-                    return I18n.tr("Bounce", "wallpaper transition option");
-                case "polar function":
-                    return I18n.tr("Polar function", "wallpaper transition option");
-                case "ripple":
-                    return I18n.tr("Ripple", "wallpaper transition option");
-                case "snap":
-                    return I18n.tr("Snap", "wallpaper transition option");
-                case "inkwell drop":
-                    return I18n.tr("Inkwell drop", "wallpaper transition option");
-                case "plasma flow":
-                    return I18n.tr("Plasma flow", "wallpaper transition option");
-                case "voronoi shatter":
-                    return I18n.tr("Voronoi shatter", "wallpaper transition option");
-                case "ink splash":
-                    return I18n.tr("Ink splash", "wallpaper transition option");
-                case "glitch":
-                    return I18n.tr("Glitch", "wallpaper transition option");
-                case "smoke":
-                    return I18n.tr("Smoke", "wallpaper transition option");
-                case "crosshatch":
-                    return I18n.tr("Crosshatch", "wallpaper transition option");
-                case "polka dots curtain":
-                    return I18n.tr("Polka dots", "wallpaper transition option");
-                case "random squares":
-                    return I18n.tr("Random squares", "wallpaper transition option");
-                case "iris bloom":
-                    return I18n.tr("Iris Bloom", "wallpaper transition option");
-                case "pixelate":
-                    return I18n.tr("Pixelate", "wallpaper transition option");
-                case "portal":
-                    return I18n.tr("Portal", "wallpaper transition option");
-                case "chromatic bloom":
-                    return I18n.tr("Chromatic bloom", "wallpaper transition option");
-                case "directional scaled":
-                    return I18n.tr("Directional scaled", "wallpaper transition option");
-                case "fade color":
-                    return I18n.tr("Fade color", "wallpaper transition option");
-                case "glitch displace":
-                    return I18n.tr("Glitch displace", "wallpaper transition option");
-                case "mosaic tumble":
-                    return I18n.tr("Mosaic tumble", "wallpaper transition option");
-                case "parametric glitch":
-                    return I18n.tr("Parametric glitch", "wallpaper transition option");
-                case "puzzle right":
-                    return I18n.tr("Puzzle right", "wallpaper transition option");
-                case "zoom blur pull":
-                    return I18n.tr("Zoom blur pull", "wallpaper transition option");
-                case "sand bloom":
-                    return I18n.tr("Sand bloom", "wallpaper transition option");
-                case "sand maelstrom":
-                    return I18n.tr("Sand maelstrom", "wallpaper transition option");
-                case "sand murmuration":
-                    return I18n.tr("Sand murmuration", "wallpaper transition option");
-                case "sand donut":
-                    return I18n.tr("Sand donut", "wallpaper transition option");
-                case "sand globe":
-                    return I18n.tr("Sand globe", "wallpaper transition option");
-                case "sand helix":
-                    return I18n.tr("Sand helix", "wallpaper transition option");
-                case "sand galaxy":
-                    return I18n.tr("Sand galaxy", "wallpaper transition option");
-                case "sand mobius":
-                    return I18n.tr("Sand Möbius", "wallpaper transition option");
-                case "sand tornado":
-                    return I18n.tr("Sand tornado", "wallpaper transition option");
-                default:
-                    return t.charAt(0).toUpperCase() + t.slice(1);
-                }
-            }
-
-            currentValue: getTransitionLabel(SessionData.wallpaperTransition)
-            options: [I18n.tr("Random", "wallpaper transition option")].concat(SessionData.availableWallpaperTransitions.map(t => getTransitionLabel(t)))
+            currentValue: root.getTransitionLabel(SessionData.wallpaperTransition)
+            options: [I18n.tr("Random", "wallpaper transition option")].concat(SessionData.availableWallpaperTransitions.map(t => root.getTransitionLabel(t)))
             onValueChanged: value => {
                 const transitionMap = {};
                 transitionMap[I18n.tr("Random", "wallpaper transition option")] = "random";
                 SessionData.availableWallpaperTransitions.forEach(t => {
-                    transitionMap[getTransitionLabel(t)] = t;
+                    transitionMap[root.getTransitionLabel(t)] = t;
                 });
                 SessionData.setWallpaperTransition(transitionMap[value] || value.toLowerCase());
             }
         }
 
-        SettingsRow {
+        DCollapsibleSection {
+            id: transitionIncludeSection
             visible: SessionData.wallpaperTransition === "random"
-            body: Column {
-                width: parent.width
+            title: I18n.tr("Include transitions") + " · " + root.includedTransitionCount + " / " + root.transitionChoices.length
+            description: I18n.tr("Random picks from the checked transitions")
+
+            DSearchField {
+                id: transitionSearch
+                Layout.fillWidth: true
+                placeholderText: I18n.tr("Search transitions...")
+            }
+
+            Row {
+                Layout.fillWidth: true
                 spacing: Theme.spacingS
 
-                StyledText {
-                    text: I18n.tr("Include transitions")
-                    font.pixelSize: Theme.fontSizeMedium
-                    font.weight: Theme.fontWeightMedium
-                    color: Theme.surfaceText
+                DButton {
+                    text: I18n.tr("All")
+                    onClicked: SessionData.includedTransitions = root.transitionChoices.slice()
                 }
 
-                DFilterChips {
-                    width: parent.width
-                    multiSelect: true
-                    model: SessionData.availableWallpaperTransitions.filter(t => t !== "none").map(t => ({
-                                "value": t,
-                                "label": t.replace(/\b\w/g, c => c.toUpperCase())
-                            }))
-                    selectedValues: SessionData.includedTransitions
-                    onSelectionToggled: (index, selected) => {
-                        const transition = model[index].value;
-                        let included = SessionData.includedTransitions.slice();
-                        if (selected && !included.includes(transition))
-                            included.push(transition);
-                        else if (!selected)
-                            included = included.filter(t => t !== transition);
-                        SessionData.includedTransitions = included;
-                    }
+                DButton {
+                    text: I18n.tr("None")
+                    onClicked: SessionData.includedTransitions = []
+                }
+            }
+
+            DFilterChips {
+                Layout.fillWidth: true
+                multiSelect: true
+                model: root.transitionChoices.filter(t => {
+                    const needle = transitionSearch.text.trim().toLowerCase();
+                    return needle === "" || root.getTransitionLabel(t).toLowerCase().includes(needle);
+                }).map(t => ({
+                            "value": t,
+                            "label": root.getTransitionLabel(t)
+                        }))
+                selectedValues: SessionData.includedTransitions
+                onSelectionToggled: (index, selected) => {
+                    const transition = model[index].value;
+                    let included = SessionData.includedTransitions.slice();
+                    if (selected && !included.includes(transition))
+                        included.push(transition);
+                    else if (!selected)
+                        included = included.filter(t => t !== transition);
+                    SessionData.includedTransitions = included;
                 }
             }
         }
@@ -730,7 +750,9 @@ Column {
         SettingsRow {
             visible: SessionData.wallpaperTransition !== "none"
             body: WallpaperTransitionPreview {
-                width: parent.width
+                // Fixed slot at the preview's own size instead of the full card
+                // width, which used to eat half the page.
+                width: Math.min(parent.width, implicitWidth)
                 height: width * 9 / 16
             }
         }

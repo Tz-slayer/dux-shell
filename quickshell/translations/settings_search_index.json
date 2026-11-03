@@ -2955,6 +2955,7 @@
     "keywords": [
       "background",
       "bg",
+      "checked",
       "colors",
       "colour",
       "colours",
@@ -2966,13 +2967,17 @@
       "image",
       "monitor",
       "palette",
+      "picks",
       "picture",
+      "random",
       "tint",
       "transition",
+      "transitions",
       "wallpaper"
     ],
     "page": "personalization",
-    "icon": "restore"
+    "icon": "restore",
+    "description": "Random picks from the checked transitions"
   },
   {
     "section": "cursorWarpOnMonitorChange",

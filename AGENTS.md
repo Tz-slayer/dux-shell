@@ -24,6 +24,7 @@ DMS is an open-source desktop shell for Wayland compositors on linux, built to w
 - Comment only what the code cannot say: a non-obvious why, a trap, a workaround. Never narrate what the code does or restate a name. Keep it to a line or two, and delete useless or paragraph comments you come across.
 - Do not edit generated code. Mocks come from mockery.
 - No library for a simple problem. Use a modern one for a complex, common problem.
+- Test in a workspace seat, never on the host desktop. See Test workspace.
 
 ## Tests
 
@@ -31,6 +32,30 @@ DMS is an open-source desktop shell for Wayland compositors on linux, built to w
 - No useless tests: "main.go contains func main()", defaults, "it instantiates", behavior the change didn't touch.
 - QML tests must be fast. Call logic directly, load the smallest component, no fixed delays or animation waits, few meaningful assertions over a matrix.
 - Tests cover `.js` modules, functions of `Services/` and `Common/` singletons, and IPC handlers. Never load, slice or mock anything under `Modules/`, `Modals/` or `Widgets/`, and never spawn a compositor, display server or shell. Those tests only ever broke on UI tweaks.
+
+## Test workspace
+
+The host desktop is the daily driver and the shell runs 24/7. Do not test on it: no `systemctl --user restart dms.service`, no `dms-switch` flip, no edit of `~/.local/state/dms/session.json`, no shell restart just to observe behaviour.
+
+Develop each feature in its own worktree and run that worktree in a nested compositor seat with private state. The seat is a nested niri — the same compositor the host runs, so the niri integration paths stay under test. Drive it with the seat script; do not hand-assemble the commands:
+
+~~~bash
+~/dms-seat/dms-seat.sh new <feat>        # worktree + submodule + make native, then start the seat
+~/dms-seat/dms-seat.sh start <worktree>  # seat for an existing worktree
+~/dms-seat/dms-seat.sh status | shot verify | log | stop | clean
+~~~
+
+- The seat (`~/dms-seat`) starts niri windowed (`--session` is never passed), `nohup` so it outlives the command that launched it, and the shell under test as `core/bin/dms run -c <worktree>/quickshell` with `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME` all inside the seat.
+- The seat resolves its own `WAYLAND_DISPLAY` and `NIRI_SOCKET` from its niri log and refuses to start without them. Never inherit those from a caller's environment: doing so wires the seat to the host compositor's IPC, and one click in the seat then operates the real desktop.
+- Isolate `XDG_CONFIG_HOME` too: `SettingsData` persists to `<config>/dms/settings.json`, so a seat sharing the real config dir writes its test toggles into the host's settings.
+- `dms` needs the `run` subcommand; bare `dms -c <dir>` only prints the CLI help. The CLI dials `dms-<pid>.sock` by scanning the runtime dir without display scoping, so never use it against a seat — send the request to the seat's own socket instead.
+- `-c` / `DMS_SHELL_DIR` selects the UI tree and `QML_IMPORT_PATH` is injected by the launcher, so a worktree needs no install and no sudo. The instance lock is scoped by `WAYLAND_DISPLAY`, the quickshell IPC socket by PID, and the niri socket by display and PID (`niri.<display>.<pid>.sock`), so the test instance coexists with the running shell.
+- A worktree is not runnable until the submodule init and `make native`: the Depthscape `.so` modules are untracked build outputs. The script checks and builds both.
+- Headless gates come first on every change: `make`, `make test-qml`, per-file `qmllint`, and `qsb` shader compilation. The seat is only for what needs pixels.
+- Capture pixels with `dms-seat.sh shot <tag>` (niri's own capture, no screenshot tool installed). A still frame cannot prove motion: measure pointer-driven effects by sweeping the value in a worktree-only probe and diffing frames, not by looking at one capture.
+- The seat cannot prove: real GPU frame cost, fractional scaling, HDR, multi-monitor behaviour, exclusive zones against the real panel layout, and anything systemd owns. When a change genuinely needs the host desktop, state what to check, why the seat cannot show it, and get an explicit go-ahead first; restore whatever was flipped.
+- Close the seat with `stop` when the check ends and never leave a second shell running. Only ever kill processes matching `core/bin/dms run -c` — the host runs `/usr/bin/dms`, and a broad pattern can match its `qs` process.
+- Temporary probes (extra windows, `IpcHandler` hooks, forced settings, sweep timers) belong in the worktree, are env-gated, and are reverted before committing.
 
 ## Connections vs bound properties
 

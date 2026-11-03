@@ -24,7 +24,6 @@ DMS is an open-source desktop shell for Wayland compositors on linux, built to w
 - Comment only what the code cannot say: a non-obvious why, a trap, a workaround. Never narrate what the code does or restate a name. Keep it to a line or two, and delete useless or paragraph comments you come across.
 - Do not edit generated code. Mocks come from mockery.
 - No library for a simple problem. Use a modern one for a complex, common problem.
-- Test in a workspace seat, never on the host desktop. See Test workspace.
 
 ## Tests
 
@@ -33,11 +32,61 @@ DMS is an open-source desktop shell for Wayland compositors on linux, built to w
 - QML tests must be fast. Call logic directly, load the smallest component, no fixed delays or animation waits, few meaningful assertions over a matrix.
 - Tests cover `.js` modules, functions of `Services/` and `Common/` singletons, and IPC handlers. Never load, slice or mock anything under `Modules/`, `Modals/` or `Widgets/`, and never spawn a compositor, display server or shell. Those tests only ever broke on UI tweaks.
 
-## Test workspace
+## Connections vs bound properties
 
-The host desktop is the daily driver and the shell runs 24/7. Do not test on it: no `systemctl --user restart dms.service`, no `dms-switch` flip, no edit of `~/.local/state/dms/session.json`, no shell restart just to observe behaviour.
+- In per-item or per-screen components (delegates, bar widgets, popout and modal hosts, OSDs), no `Connections` for `on<Prop>Changed` handlers.
+- Source in the same file: put the handler on it.
+- Source outside (singleton, loader item, delegate parent): bind to a typed readonly property, never `var`, and handle that.
+- Keep `Connections` for plain signals, hand-emitted change signals (`SettingsData.barConfigsChanged()`), constant-pointer targets, reassignable targets, and per-frame `var` sources.
+- A bound handler fires once at creation if the initial value differs from the type default, and never on a same-value write. Convert only idempotent bodies. `enabled:` conditions become a guard inside the handler.
+- Singletons under Services/ and Common/ keep their `Connections`.
 
-Develop each feature in its own worktree and run that worktree in a nested compositor seat with private state. The seat is a nested niri — the same compositor the host runs, so the niri integration paths stay under test. Drive it with the seat script; do not hand-assemble the commands:
+## Commit Messages
+
+`area: short lowercase explanation`, for example `network: report wifi state from the associated adapter`. Description only if required, in simple language.
+
+---
+
+Everything below this marker is local to the `custom` branch of this checkout.
+Upstream's sections above stay verbatim, so a merge conflicts only in this
+trailing block.
+
+## Local branch (custom)
+
+### Where testing happens
+
+Upstream's `## Tests` keeps the automated suite away from compositors, display
+servers and the shell, and that still holds. Manual checking is a different
+thing: it runs in a nested seat, never on the host desktop. The host is the daily
+driver and the shell runs 24/7, so no `systemctl --user restart dms.service`, no
+`dms-switch` flip, no edit of `~/.local/state/dms/session.json`, and no shell
+restart just to observe behaviour.
+
+### Gates
+
+Pass these before anything needs pixels; the seat is only for what pixels can
+prove.
+
+~~~bash
+make                  # build, and refresh the embedded UI copy
+make lint-qml         # QML lint over the shell entrypoints
+make test-qml         # qmltestrunner suites plus the node .test.mjs logic suite
+make -C core test     # Go tests
+~~~
+
+Two checks the Makefile does not cover, both local habits worth keeping: lint each
+touched QML file on its own (`qmllint --ignore-settings -W 2 -I <tooling VFS> -I
+/usr/lib/qt6/qml <file>`, since the entrypoint lint never reaches it), and compile
+shaders with `qsb` when a `.glsl`/`.frag` changed. Settings QML also needs
+`python3 quickshell/translations/extract_settings_index.py`, whose output is
+committed.
+
+### Test workspace
+
+Develop each feature in its own worktree and run that worktree in a nested
+compositor seat with private state. The seat is a nested niri — the same
+compositor the host runs, so the niri integration paths stay under test. Drive it
+with the seat script; do not hand-assemble the commands:
 
 ~~~bash
 quickshell/scripts/dms-seat.sh new <feat>        # worktree + submodule + make native, then start the seat
@@ -52,28 +101,11 @@ quickshell/scripts/dms-seat.sh status | shot | call | log | stop | clean
 - `dms` needs the `run` subcommand; bare `dms -c <dir>` only prints the CLI help. The CLI dials `dms-<pid>.sock` by scanning the runtime dir without display scoping, so never use it against a seat — send the request to the seat's own socket instead.
 - `-c` / `DMS_SHELL_DIR` selects the UI tree and `QML_IMPORT_PATH` is injected by the launcher, so a worktree needs no install and no sudo. The instance lock is scoped by `WAYLAND_DISPLAY`, the quickshell IPC socket by PID, and the niri socket by display and PID (`niri.<display>.<pid>.sock`), so the test instance coexists with the running shell.
 - A worktree is not runnable until the submodule init and `make native`: the Depthscape `.so` modules are untracked build outputs. The script checks and builds both.
-- Headless gates come first on every change: `make`, `make test-qml`, per-file `qmllint`, and `qsb` shader compilation. The seat is only for what needs pixels.
 - Capture pixels with `dms-seat.sh shot <tag>` (niri's own capture, no screenshot tool installed). A still frame cannot prove motion: measure pointer-driven effects by sweeping the value in a worktree-only probe and diffing frames, not by looking at one capture.
 - Drive the seat UI with `dms-seat.sh call <target> <fn> [args]`, e.g. `call settings openWith wallpaper`. It dials the seat's own `qs` pid; `qs -p <path>` reads stale registrations and reports "no running instances".
 - The seat cannot prove: real GPU frame cost, fractional scaling, HDR, multi-monitor behaviour, exclusive zones against the real panel layout, and anything systemd owns. When a change genuinely needs the host desktop, state what to check, why the seat cannot show it, and get an explicit go-ahead first; restore whatever was flipped.
 - Close the seat with `stop` when the check ends and never leave a second shell running. Only ever kill processes matching `core/bin/dms run -c` — the host runs `/usr/bin/dms`, and a broad pattern can match its `qs` process.
 - Temporary probes (extra windows, `IpcHandler` hooks, forced settings, sweep timers) belong in the worktree, are env-gated, and are reverted before committing.
-
-## Connections vs bound properties
-
-- In per-item or per-screen components (delegates, bar widgets, popout and modal hosts, OSDs), no `Connections` for `on<Prop>Changed` handlers.
-- Source in the same file: put the handler on it.
-- Source outside (singleton, loader item, delegate parent): bind to a typed readonly property, never `var`, and handle that.
-- Keep `Connections` for plain signals, hand-emitted change signals (`SettingsData.barConfigsChanged()`), constant-pointer targets, reassignable targets, and per-frame `var` sources.
-- A bound handler fires once at creation if the initial value differs from the type default, and never on a same-value write. Convert only idempotent bodies. `enabled:` conditions become a guard inside the handler.
-- Singletons under Services/ and Common/ keep their `Connections`.
-
-## Commit Messages
-
-`area: short lowercase explanation`, for example `network: report wifi state from the associated adapter`. Description only if required, in simple language.
-## Local custom branch workflow
-
-This repository is maintained locally with a custom Dux Shell branch. Keep the official repository as the upstream source and keep local changes on the custom branch.
 
 ### Repository and branches
 
@@ -100,7 +132,7 @@ git switch --create custom <official tag or commit>
 
 - Make and commit local changes only on custom.
 - Keep commits small and focused so upstream updates are easier to merge.
-- Use the repository's existing commit-message convention: area: short lowercase explanation.
+- Message format is upstream's `## Commit Messages` rule above; nothing local is added to it.
 - Never commit or push unless the user explicitly asks.
 
 Recommended Git helpers:
@@ -138,14 +170,7 @@ git merge --abort
 
 ### Verification before switching
 
-Before applying the custom branch to the live desktop:
-
-~~~bash
-make
-make lint-qml
-~~~
-
-Run relevant tests when available. Also verify that Dux Shell starts, the bar/widgets/keybindings work, and the local customization still works. If the change affects the Go backend or another compiled component, build and install the custom package/binary; DMS_SHELL_DIR only switches the QML/UI source tree.
+Run the Gates above, then check on the live desktop that Dux Shell starts, the bar/widgets/keybindings work, and the local customization still works. `CHANGELOG.MD` records which upstream commits are merged and how each conflict was resolved — read it before merging, and add to it after. If the change affects the Go backend or another compiled component, build and install the custom package/binary; `DMS_SHELL_DIR` only switches the QML/UI source tree.
 
 ### dms-switch
 

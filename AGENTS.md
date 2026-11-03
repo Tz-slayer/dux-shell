@@ -42,7 +42,7 @@ Develop each feature in its own worktree and run that worktree in a nested compo
 ~~~bash
 quickshell/scripts/dms-seat.sh new <feat>        # worktree + submodule + make native, then start the seat
 quickshell/scripts/dms-seat.sh start [worktree]  # seat for a tree; defaults to this checkout
-quickshell/scripts/dms-seat.sh status | shot verify | log | stop | clean
+quickshell/scripts/dms-seat.sh status | shot | call | log | stop | clean
 ~~~
 
 - The script is versioned here; its runtime data (state, config, cache, logs, screenshots, pid) goes to `~/.local/state/dms-seat`, never into the repo, so a seat leaves no dirty worktree and cannot clobber the host's `~/.config/dms`. `DMS_SEAT_DIR` overrides it.
@@ -54,6 +54,7 @@ quickshell/scripts/dms-seat.sh status | shot verify | log | stop | clean
 - A worktree is not runnable until the submodule init and `make native`: the Depthscape `.so` modules are untracked build outputs. The script checks and builds both.
 - Headless gates come first on every change: `make`, `make test-qml`, per-file `qmllint`, and `qsb` shader compilation. The seat is only for what needs pixels.
 - Capture pixels with `dms-seat.sh shot <tag>` (niri's own capture, no screenshot tool installed). A still frame cannot prove motion: measure pointer-driven effects by sweeping the value in a worktree-only probe and diffing frames, not by looking at one capture.
+- Drive the seat UI with `dms-seat.sh call <target> <fn> [args]`, e.g. `call settings openWith wallpaper`. It dials the seat's own `qs` pid; `qs -p <path>` reads stale registrations and reports "no running instances".
 - The seat cannot prove: real GPU frame cost, fractional scaling, HDR, multi-monitor behaviour, exclusive zones against the real panel layout, and anything systemd owns. When a change genuinely needs the host desktop, state what to check, why the seat cannot show it, and get an explicit go-ahead first; restore whatever was flipped.
 - Close the seat with `stop` when the check ends and never leave a second shell running. Only ever kill processes matching `core/bin/dms run -c` — the host runs `/usr/bin/dms`, and a broad pattern can match its `qs` process.
 - Temporary probes (extra windows, `IpcHandler` hooks, forced settings, sweep timers) belong in the worktree, are env-gated, and are reverted before committing.

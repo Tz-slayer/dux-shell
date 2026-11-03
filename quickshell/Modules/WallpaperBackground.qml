@@ -1180,6 +1180,12 @@ Variants {
                 }
             }
 
+            // The render loop pauses when nothing else animates, and a pointer move
+            // marks no damage of its own: without this the spatial scene updates its
+            // transforms but the surface never repaints.
+            readonly property point spatialPointer: WallpaperDepth.spatialPointerFor(modelData.name)
+            onSpatialPointerChanged: invalidate()
+
             WallpaperDepthController {
                 id: wallpaperDepth
                 screen: modelData

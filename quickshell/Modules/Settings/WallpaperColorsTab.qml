@@ -749,11 +749,18 @@ Column {
 
         SettingsRow {
             visible: SessionData.wallpaperTransition !== "none"
-            body: WallpaperTransitionPreview {
-                // Fixed slot at the preview's own size instead of the full card
-                // width, which used to eat half the page.
-                width: Math.min(parent.width, implicitWidth)
-                height: width * 9 / 16
+            body: Item {
+                // The body slot is a Column, so centring needs a full-width
+                // wrapper; the preview keeps its own smaller size.
+                width: parent.width
+                height: transitionPreview.height
+
+                WallpaperTransitionPreview {
+                    id: transitionPreview
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width, implicitWidth)
+                    height: width * 9 / 16
+                }
             }
         }
 

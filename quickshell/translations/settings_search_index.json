@@ -668,6 +668,24 @@
     "page": "theme_surfaces"
   },
   {
+    "section": "surfaceControls",
+    "label": "Controls",
+    "tabIndex": -1,
+    "category": "Interface style",
+    "keywords": [
+      "controls",
+      "focus",
+      "interface",
+      "keyboard",
+      "ring",
+      "scrollbar",
+      "scrollbars",
+      "style"
+    ],
+    "page": "theme_surfaces",
+    "icon": "center_focus_strong"
+  },
+  {
     "section": "fixedRadius",
     "label": "Corner radius",
     "tabIndex": -1,
@@ -1078,6 +1096,36 @@
     ],
     "page": "dankbar",
     "icon": "blur_on"
+  },
+  {
+    "section": "notificationEdgeGlowEnabled",
+    "label": "Edge glow",
+    "tabIndex": -1,
+    "category": "Notifications",
+    "keywords": [
+      "alert",
+      "alerts",
+      "arrives",
+      "band",
+      "day",
+      "edge",
+      "edges",
+      "glow",
+      "island",
+      "light",
+      "light mode",
+      "lights",
+      "messages",
+      "notif",
+      "notification",
+      "notifications",
+      "notifs",
+      "screen",
+      "sweep",
+      "toast"
+    ],
+    "page": "notifications",
+    "description": "Lights the screen edges when a notification arrives"
   },
   {
     "section": "wallpaperFillMode",
@@ -1503,6 +1551,27 @@
     ],
     "icon": "keyboard",
     "description": "Shortcuts, keyboard, mouse"
+  },
+  {
+    "section": "notificationEdgeGlowIntensity",
+    "label": "Intensity",
+    "tabIndex": -1,
+    "category": "Notifications",
+    "keywords": [
+      "alert",
+      "alerts",
+      "brightness",
+      "edge",
+      "glow",
+      "intensity",
+      "messages",
+      "notif",
+      "notification",
+      "notifications",
+      "notifs",
+      "toast"
+    ],
+    "page": "notifications"
   },
   {
     "section": "density",
@@ -17533,6 +17602,31 @@
       "weather"
     ],
     "parentLabel": "Date, time & region"
+  },
+  {
+    "section": "weatherProviders",
+    "label": "Weather providers",
+    "tabIndex": 56,
+    "category": "Weather",
+    "keywords": [
+      "climate",
+      "date,",
+      "fallback",
+      "forecast",
+      "met norway",
+      "open-meteo",
+      "order",
+      "priority",
+      "provider",
+      "providers",
+      "region",
+      "source",
+      "temperature",
+      "time",
+      "weather"
+    ],
+    "parentLabel": "Date, time & region",
+    "icon": "restart_alt"
   },
   {
     "section": "windSpeedUnit",

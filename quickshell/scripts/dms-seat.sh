@@ -6,6 +6,8 @@
 #   dms-seat.sh stop               关座位（带走座位里的 shell）
 #   dms-seat.sh status             谁在跑、连的是哪个 socket、后端能力、有没有加载错误
 #   dms-seat.sh shot [tag]         在座位里截一张图，打印路径
+#   dms-seat.sh call <目标> <函数> [参数...]   给座位里的 shell 发 quickshell IPC
+#                                例：dms-seat.sh call settings openWith wallpaper
 #   dms-seat.sh log [n]            尾随座位里 shell 的日志
 #   dms-seat.sh new <feat>         建 worktree + 子模块 + make native，然后起座位
 #   dms-seat.sh clean              删掉座位的运行时目录
@@ -30,6 +32,13 @@ seat_pid() {
 
 seat_sock() { grep -o 'IPC listening on: [^ ]*\.sock' "$SEAT/niri.log" 2>/dev/null | tail -1 | awk '{print $NF}'; }
 seat_display() { grep -o 'listening on Wayland socket: wayland-[0-9]*' "$SEAT/niri.log" 2>/dev/null | tail -1 | awk '{print $NF}'; }
+
+# 座位里 qs 的 pid：IPC 按 pid 找，按 -p 路径找会撞上历史残留注册而报"没有实例"。
+seat_qs_pid() {
+    local repo=$(sed -n 's/^REPO=//p' "$ENVFILE" 2>/dev/null | tail -1)
+    [[ -n "$repo" ]] || return 1
+    pgrep -f "qs -p $repo/quickshell" | head -1
+}
 
 # 座位隔离了 config，而深度引擎和空间资产助手装在真实 config 下，得显式指过去。
 # 按这里的顺序取第一个存在的（release 优先）：不能用 ls 的输出顺序，它会按字母排序。
@@ -151,9 +160,15 @@ cmd_stop() {
     kill -0 "$pid" 2>/dev/null && kill "$pid" 2>/dev/null
     rm -f "$SEAT/niri.pid"
     # 只匹配座位里起的 shell：宿主跑的是 /usr/bin/dms，宽模式会误报宿主的 qs。
+    # niri 退出时座位 shell 偶尔会留下后端的锁，锁按 WAYLAND_DISPLAY 判定，
+    # 不杀干净下一个座位就会拒绝启动（"dms already running for this session"）。
     local stray=$(pgrep -f 'core/bin/dms run -c' | tr '\n' ' ')
     if [[ -n "$stray" ]]; then
-        say "座位已关，但座位 shell 还活着：$stray（要清就 kill 这几个 pid）"
+        say "座位 shell 还在，收掉：$stray"
+        kill $stray 2>/dev/null
+        sleep 2
+        stray=$(pgrep -f 'core/bin/dms run -c' | tr '\n' ' ')
+        [[ -n "$stray" ]] && say "还活着，要清就 kill 这几个 pid：$stray" || say "座位已关，无残留。"
     else
         say "座位已关，无残留。"
     fi
@@ -179,15 +194,24 @@ cmd_status() {
 }
 
 cmd_shot() {
-    local tag=${1:-shot} sock f
+    local tag=${1:-shot} sock f out
     sock=$(seat_sock)
     [[ -n "$sock" && -S "$sock" ]] || die "座位没在跑"
     NIRI_SOCKET="$sock" niri msg action screenshot-screen -d true >/dev/null 2>&1 || die "截图失败"
     sleep 1
     f=$(ls -t "$SEAT"/seat-*.png 2>/dev/null | head -1)
     [[ -n "$f" ]] || die "没找到截图文件"
-    mv -f "$f" "$SEAT/$tag-$(date +%H%M%S).png"
-    printf '%s\n' "$SEAT/$tag-$(date +%H%M%S).png"
+    out="$SEAT/$tag-$(date +%H%M%S).png"
+    mv -f "$f" "$out"
+    printf '%s\n' "$out"
+}
+
+# 对座位里的 shell 发 quickshell IPC，只走座位自己的 qs pid，绝不碰宿主的实例。
+# 例：dms-seat.sh call settings openWith wallpaper
+cmd_call() {
+    local pid=$(seat_qs_pid)
+    [[ -n "$pid" ]] || die "座位没在跑"
+    qs ipc --pid "$pid" call "$@"
 }
 
 cmd_new() {
@@ -208,9 +232,10 @@ case "${1:-}" in
     stop) cmd_stop ;;
     status) cmd_status ;;
     shot) shift; cmd_shot "${1:-shot}" ;;
+    call) shift; cmd_call "$@" ;;
     log) shift; tail -n "${1:-40}" -f "$SEAT/shell.log" ;;
     new) shift; cmd_new "${1:-}" ;;
     clean) cmd_clean ;;
     shell) cmd_shell ;;
-    *) sed -n '3,15p' "$SCRIPT"; exit 1 ;;
+    *) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print } /^set / { exit }' "$SCRIPT"; exit 1 ;;
 esac

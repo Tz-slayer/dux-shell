@@ -40,12 +40,13 @@ The host desktop is the daily driver and the shell runs 24/7. Do not test on it:
 Develop each feature in its own worktree and run that worktree in a nested compositor seat with private state. The seat is a nested niri — the same compositor the host runs, so the niri integration paths stay under test. Drive it with the seat script; do not hand-assemble the commands:
 
 ~~~bash
-~/dms-seat/dms-seat.sh new <feat>        # worktree + submodule + make native, then start the seat
-~/dms-seat/dms-seat.sh start <worktree>  # seat for an existing worktree
-~/dms-seat/dms-seat.sh status | shot verify | log | stop | clean
+quickshell/scripts/dms-seat.sh new <feat>        # worktree + submodule + make native, then start the seat
+quickshell/scripts/dms-seat.sh start [worktree]  # seat for a tree; defaults to this checkout
+quickshell/scripts/dms-seat.sh status | shot verify | log | stop | clean
 ~~~
 
-- The seat (`~/dms-seat`) starts niri windowed (`--session` is never passed), `nohup` so it outlives the command that launched it, and the shell under test as `core/bin/dms run -c <worktree>/quickshell` with `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME` all inside the seat.
+- The script is versioned here; its runtime data (state, config, cache, logs, screenshots, pid) goes to `~/.local/state/dms-seat`, never into the repo, so a seat leaves no dirty worktree and cannot clobber the host's `~/.config/dms`. `DMS_SEAT_DIR` overrides it.
+- The seat starts niri windowed (`--session` is never passed), under `nohup` so it outlives the command that launched it, and runs the shell under test as `core/bin/dms run -c <worktree>/quickshell`.
 - The seat resolves its own `WAYLAND_DISPLAY` and `NIRI_SOCKET` from its niri log and refuses to start without them. Never inherit those from a caller's environment: doing so wires the seat to the host compositor's IPC, and one click in the seat then operates the real desktop.
 - Isolate `XDG_CONFIG_HOME` too: `SettingsData` persists to `<config>/dms/settings.json`, so a seat sharing the real config dir writes its test toggles into the host's settings.
 - `dms` needs the `run` subcommand; bare `dms -c <dir>` only prints the CLI help. The CLI dials `dms-<pid>.sock` by scanning the runtime dir without display scoping, so never use it against a seat — send the request to the seat's own socket instead.

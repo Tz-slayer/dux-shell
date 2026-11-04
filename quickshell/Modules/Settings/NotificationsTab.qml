@@ -484,5 +484,36 @@ Column {
             unit: "%"
             onSliderValueChanged: newValue => SettingsData.set("notificationEdgeGlowIntensity", newValue / 100)
         }
+
+        SettingsButtonGroupRow {
+            settingKey: "notificationEdgeGlowStyle"
+            tags: ["notification", "edge", "glow", "style", "shimmer", "sweep", "stardust", "iridescent", "neon", "preset"]
+            text: I18n.tr("Glow style")
+            description: I18n.tr("How the edge light behaves while it breathes", "notification edge glow style description")
+            visible: SettingsData.notificationEdgeGlowEnabled
+            model: [I18n.tr("Shimmer"), I18n.tr("Sweep"), I18n.tr("Stardust"), I18n.tr("Iridescent"), I18n.tr("Neon")]
+            values: ["shimmer", "sweep", "particles", "iridescent", "neon"]
+            value: SettingsData.notificationEdgeGlowStyle
+            fallbackValue: "shimmer"
+            onValueSelected: value => SettingsData.set("notificationEdgeGlowStyle", value)
+        }
+
+        SettingsRow {
+            title: I18n.tr("Preview")
+            subtitle: I18n.tr("The selected style, looping on a miniature screen", "notification edge glow preview description")
+            visible: SettingsData.notificationEdgeGlowEnabled
+
+            body: Item {
+                width: parent.width
+                height: glowPreview.height
+
+                EdgeGlowStylePreview {
+                    id: glowPreview
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width, implicitWidth)
+                    height: width * 9 / 16
+                }
+            }
+        }
     }
 }

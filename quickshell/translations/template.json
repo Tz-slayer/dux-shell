@@ -826,6 +826,13 @@
     "comment": "hint in the notification rule editor, all match conditions must apply"
   },
   {
+    "term": "A plugin file was added or renamed while the shell was running. Restart DMS to load it. If the plugin was not updated, check that its imports match the file name capitalization.",
+    "translation": "",
+    "context": "A plugin file was added or renamed while the shell was running. Restart DMS to load it. If the plugin was not updated, check that its imports match the file name capitalization.",
+    "reference": "",
+    "comment": "plugin load error hint shown under Qt's 'File name case mismatch' error"
+  },
+  {
     "term": "A tiled or fullscreen window dragged into floating centers on the cursor",
     "translation": "",
     "context": "A tiled or fullscreen window dragged into floating centers on the cursor",
@@ -1132,6 +1139,13 @@
     "context": "Add a task...",
     "reference": "",
     "comment": "placeholder in the new-task input field"
+  },
+  {
+    "term": "Add a wallpaper-layer widget to enable depth occlusion",
+    "translation": "",
+    "context": "Add a wallpaper-layer widget to enable depth occlusion",
+    "reference": "",
+    "comment": ""
   },
   {
     "term": "Add by address",
@@ -1477,6 +1491,20 @@
     "comment": ""
   },
   {
+    "term": "Allow the wallpaper subject to cover this widget in Fill mode",
+    "translation": "",
+    "context": "Allow the wallpaper subject to cover this widget in Fill mode",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Allow the wallpaper subject to cover wallpaper-layer widgets",
+    "translation": "",
+    "context": "Allow the wallpaper subject to cover wallpaper-layer widgets",
+    "reference": "",
+    "comment": ""
+  },
+  {
     "term": "Allowed cores",
     "translation": "",
     "context": "Allowed cores",
@@ -1636,6 +1664,13 @@
     "context": "Analyzing configuration...",
     "reference": "",
     "comment": "greeter doctor page loading text"
+  },
+  {
+    "term": "Analyzing wallpaper",
+    "translation": "",
+    "context": "Analyzing wallpaper",
+    "reference": "",
+    "comment": ""
   },
   {
     "term": "Anchor",
@@ -2786,6 +2821,13 @@
     "comment": "island settings: behavior card title"
   },
   {
+    "term": "Bento style only",
+    "translation": "",
+    "context": "Bento style only",
+    "reference": "",
+    "comment": "Hint under a media player option that only affects the Bento player style"
+  },
+  {
     "term": "Bind the %1 IPC action in your compositor config.",
     "translation": "",
     "context": "Bind the %1 IPC action in your compositor config.",
@@ -3071,6 +3113,13 @@
     "context": "Bottom section",
     "reference": "",
     "comment": ""
+  },
+  {
+    "term": "Bounce",
+    "translation": "",
+    "context": "Bounce",
+    "reference": "",
+    "comment": "wallpaper transition option"
   },
   {
     "term": "Bright",
@@ -3444,6 +3493,13 @@
     "comment": "island system face: caps lock title"
   },
   {
+    "term": "Card backgrounds",
+    "translation": "",
+    "context": "Card backgrounds",
+    "reference": "",
+    "comment": "Media player option that draws the title and controls on filled cards"
+  },
+  {
     "term": "Cards",
     "translation": "",
     "context": "Cards",
@@ -3785,6 +3841,13 @@
     "context": "Choose which displays show this widget",
     "reference": "",
     "comment": ""
+  },
+  {
+    "term": "Chromatic bloom",
+    "translation": "",
+    "context": "Chromatic bloom",
+    "reference": "",
+    "comment": "wallpaper transition option"
   },
   {
     "term": "Cipher",
@@ -4268,6 +4331,13 @@
     "context": "Colors from wallpaper",
     "reference": "",
     "comment": "greeter feature card description"
+  },
+  {
+    "term": "Colour distance",
+    "translation": "",
+    "context": "Colour distance",
+    "reference": "",
+    "comment": "wallpaper transition option"
   },
   {
     "term": "Column Display",
@@ -5026,6 +5096,20 @@
     "comment": "SSD health: critical warning flags"
   },
   {
+    "term": "Crosshatch",
+    "translation": "",
+    "context": "Crosshatch",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
+    "term": "Crosswarp",
+    "translation": "",
+    "context": "Crosswarp",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
     "term": "Ctrl+%1 is used for password editing",
     "translation": "",
     "context": "Ctrl+%1 is used for password editing",
@@ -5274,6 +5358,13 @@
     "term": "Customizable empty space",
     "translation": "",
     "context": "Customizable empty space",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Cuts the subject that moves in front of the background",
+    "translation": "",
+    "context": "Cuts the subject that moves in front of the background",
     "reference": "",
     "comment": ""
   },
@@ -5824,6 +5915,41 @@
     "comment": "noun, panel motion effect option"
   },
   {
+    "term": "Depth & Spatial",
+    "translation": "",
+    "context": "Depth & Spatial",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Depth analysis is unavailable",
+    "translation": "",
+    "context": "Depth analysis is unavailable",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Depth model",
+    "translation": "",
+    "context": "Depth model",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Depth occlusion",
+    "translation": "",
+    "context": "Depth occlusion",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Depth occlusion is unavailable; the widget will be shown without occlusion",
+    "translation": "",
+    "context": "Depth occlusion is unavailable; the widget will be shown without occlusion",
+    "reference": "",
+    "comment": ""
+  },
+  {
     "term": "Derived color",
     "translation": "",
     "context": "Derived color",
@@ -5869,6 +5995,13 @@
     "term": "Desktop app",
     "translation": "",
     "context": "Desktop app",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Desktop lyrics",
+    "translation": "",
+    "context": "Desktop lyrics",
     "reference": "",
     "comment": ""
   },
@@ -6004,6 +6137,13 @@
     "context": "Directional",
     "reference": "",
     "comment": "adjective, panel motion effect option"
+  },
+  {
+    "term": "Directional scaled",
+    "translation": "",
+    "context": "Directional scaled",
+    "reference": "",
+    "comment": "wallpaper transition option"
   },
   {
     "term": "Directory",
@@ -6382,6 +6522,13 @@
     "context": "Displays, taskbar, auto-hide",
     "reference": "",
     "comment": ""
+  },
+  {
+    "term": "Dissolve",
+    "translation": "",
+    "context": "Dissolve",
+    "reference": "",
+    "comment": "wallpaper transition option"
   },
   {
     "term": "Distribution",
@@ -6809,6 +6956,20 @@
     "context": "Edge around popups and modals",
     "reference": "",
     "comment": "surface border toggle description"
+  },
+  {
+    "term": "Edge feather",
+    "translation": "",
+    "context": "Edge feather",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Edge glow",
+    "translation": "",
+    "context": "Edge glow",
+    "reference": "",
+    "comment": ""
   },
   {
     "term": "Edge hover reveal",
@@ -7441,6 +7602,13 @@
     "comment": "wallpaper transition option"
   },
   {
+    "term": "Fade color",
+    "translation": "",
+    "context": "Fade color",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
     "term": "Fade to display off",
     "translation": "",
     "context": "Fade to display off",
@@ -7472,6 +7640,13 @@
     "term": "Failed to add binds include",
     "translation": "",
     "context": "Failed to add binds include",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Failed to analyze the wallpaper",
+    "translation": "",
+    "context": "Failed to analyze the wallpaper",
     "reference": "",
     "comment": ""
   },
@@ -8477,6 +8652,13 @@
     "comment": "bar corner style option"
   },
   {
+    "term": "Flyeye",
+    "translation": "",
+    "context": "Flyeye",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
     "term": "Focus",
     "translation": "",
     "context": "Focus",
@@ -8788,6 +8970,20 @@
     "term": "Foreground layers",
     "translation": "",
     "context": "Foreground layers",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Foreground model",
+    "translation": "",
+    "context": "Foreground model",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Foreground threshold",
+    "translation": "",
+    "context": "Foreground threshold",
     "reference": "",
     "comment": ""
   },
@@ -9205,6 +9401,27 @@
     "comment": "release channel that follows the master branch"
   },
   {
+    "term": "Glass warp",
+    "translation": "",
+    "context": "Glass warp",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
+    "term": "Glitch",
+    "translation": "",
+    "context": "Glitch",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
+    "term": "Glitch displace",
+    "translation": "",
+    "context": "Glitch displace",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
     "term": "Global fonts can be configured in Settings → Personalization",
     "translation": "",
     "context": "Global fonts can be configured in Settings → Personalization",
@@ -9231,6 +9448,13 @@
     "context": "Glow falloff",
     "reference": "",
     "comment": "Hyprland slider, higher values fade the glow faster"
+  },
+  {
+    "term": "Glow style",
+    "translation": "",
+    "context": "Glow style",
+    "reference": "",
+    "comment": ""
   },
   {
     "term": "Golden Hour",
@@ -9492,6 +9716,13 @@
     "comment": "drive health"
   },
   {
+    "term": "Heat melt",
+    "translation": "",
+    "context": "Heat melt",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
     "term": "Heat shimmer",
     "translation": "",
     "context": "Heat shimmer",
@@ -9670,6 +9901,20 @@
     "term": "Hide password",
     "translation": "",
     "context": "Hide password",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Hide pronunciation",
+    "translation": "",
+    "context": "Hide pronunciation",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Hide translation",
+    "translation": "",
+    "context": "Hide translation",
     "reference": "",
     "comment": ""
   },
@@ -9959,6 +10204,13 @@
     "context": "How far terminal colors shift toward the wallpaper color",
     "reference": "",
     "comment": "terminal wallpaper colors intensity description"
+  },
+  {
+    "term": "How the edge light behaves while it breathes",
+    "translation": "",
+    "context": "How the edge light behaves while it breathes",
+    "reference": "",
+    "comment": "notification edge glow style description"
   },
   {
     "term": "Hue",
@@ -10514,6 +10766,20 @@
     "comment": "settings page title, external palette commands merged into matugen"
   },
   {
+    "term": "Ink splash",
+    "translation": "",
+    "context": "Ink splash",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
+    "term": "Inkwell drop",
+    "translation": "",
+    "context": "Inkwell drop",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
     "term": "Inline",
     "translation": "",
     "context": "Inline",
@@ -10841,6 +11107,13 @@
     "context": "Iridescence",
     "reference": "",
     "comment": "Hyprland haze blur slider, strength of the pearlescent color shift"
+  },
+  {
+    "term": "Iridescent",
+    "translation": "",
+    "context": "Iridescent",
+    "reference": "",
+    "comment": ""
   },
   {
     "term": "Iris Bloom",
@@ -11319,6 +11592,13 @@
     "comment": "launcher settings card about how apps are launched"
   },
   {
+    "term": "Layer",
+    "translation": "",
+    "context": "Layer",
+    "reference": "",
+    "comment": ""
+  },
+  {
     "term": "Layer namespace %1, needs a niri blur rule",
     "translation": "",
     "context": "Layer namespace %1, needs a niri blur rule",
@@ -11534,6 +11814,13 @@
     "context": "Lightest",
     "reference": "",
     "comment": "matugen source color option"
+  },
+  {
+    "term": "Lights the screen edges when a notification arrives",
+    "translation": "",
+    "context": "Lights the screen edges when a notification arrives",
+    "reference": "",
+    "comment": "notification edge glow setting description"
   },
   {
     "term": "Like your plugins",
@@ -11926,6 +12213,13 @@
     "context": "Lyrics",
     "reference": "",
     "comment": "Media player lyrics button"
+  },
+  {
+    "term": "Lyrics display options",
+    "translation": "",
+    "context": "Lyrics display options",
+    "reference": "",
+    "comment": ""
   },
   {
     "term": "Lyrics providers",
@@ -12866,6 +13160,20 @@
     "comment": "time of day period name in weather view"
   },
   {
+    "term": "Morph",
+    "translation": "",
+    "context": "Morph",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
+    "term": "Mosaic tumble",
+    "translation": "",
+    "context": "Mosaic tumble",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
     "term": "Most Saturated",
     "translation": "",
     "context": "Most Saturated",
@@ -12892,6 +13200,13 @@
     "context": "Motion",
     "reference": "",
     "comment": "island settings: spring motion card title"
+  },
+  {
+    "term": "Motion amplitude",
+    "translation": "",
+    "context": "Motion amplitude",
+    "reference": "",
+    "comment": ""
   },
   {
     "term": "Motion blur",
@@ -12934,6 +13249,13 @@
     "context": "Move out of scratchpad",
     "reference": "",
     "comment": "window context menu action, brings the window back from the special workspace"
+  },
+  {
+    "term": "Move the wallpaper scene with the pointer",
+    "translation": "",
+    "context": "Move the wallpaper scene with the pointer",
+    "reference": "",
+    "comment": ""
   },
   {
     "term": "Move to scratchpad",
@@ -13160,11 +13482,25 @@
     "comment": "plugin detail section, introduces the programs a plugin depends on"
   },
   {
+    "term": "Neon",
+    "translation": "",
+    "context": "Neon",
+    "reference": "",
+    "comment": ""
+  },
+  {
     "term": "Nested chip",
     "translation": "",
     "context": "Nested chip",
     "reference": "",
     "comment": "surface role"
+  },
+  {
+    "term": "NetEase Cloud Music",
+    "translation": "",
+    "context": "NetEase Cloud Music",
+    "reference": "",
+    "comment": ""
   },
   {
     "term": "Network",
@@ -15155,6 +15491,13 @@
     "comment": "weather condition name"
   },
   {
+    "term": "Overexposure",
+    "translation": "",
+    "context": "Overexposure",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
     "term": "Overflow",
     "translation": "",
     "context": "Overflow",
@@ -15442,6 +15785,13 @@
     "comment": "magnification animation profile"
   },
   {
+    "term": "Parametric glitch",
+    "translation": "",
+    "context": "Parametric glitch",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
     "term": "Parent",
     "translation": "",
     "context": "Parent",
@@ -15680,6 +16030,13 @@
     "comment": "power profile option"
   },
   {
+    "term": "Perlin",
+    "translation": "",
+    "context": "Perlin",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
     "term": "Permanently delete %1 item(s)? This cannot be undone.",
     "translation": "",
     "context": "Permanently delete %1 item(s)? This cannot be undone.",
@@ -15813,6 +16170,13 @@
     "comment": ""
   },
   {
+    "term": "Pixel fade wave",
+    "translation": "",
+    "context": "Pixel fade wave",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
     "term": "Pixelate",
     "translation": "",
     "context": "Pixelate",
@@ -15832,6 +16196,13 @@
     "context": "Placement",
     "reference": "",
     "comment": "island settings: docked, overlay or floating placement row"
+  },
+  {
+    "term": "Plasma flow",
+    "translation": "",
+    "context": "Plasma flow",
+    "reference": "",
+    "comment": "wallpaper transition option"
   },
   {
     "term": "Play",
@@ -16056,6 +16427,20 @@
     "context": "Pointer speed",
     "reference": "",
     "comment": ""
+  },
+  {
+    "term": "Polar function",
+    "translation": "",
+    "context": "Polar function",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
+    "term": "Polka dots",
+    "translation": "",
+    "context": "Polka dots",
+    "reference": "",
+    "comment": "wallpaper transition option"
   },
   {
     "term": "Polkit integration is disabled. User management requires Polkit to elevate privileges.",
@@ -16758,6 +17143,13 @@
     "comment": "card title for display configuration profiles"
   },
   {
+    "term": "Pronunciation",
+    "translation": "",
+    "context": "Pronunciation",
+    "reference": "",
+    "comment": ""
+  },
+  {
     "term": "Protection",
     "translation": "",
     "context": "Protection",
@@ -16791,6 +17183,20 @@
     "context": "Push neighboring icons",
     "reference": "",
     "comment": "dock setting: shift adjacent icons and expand dock to avoid overlap"
+  },
+  {
+    "term": "Puzzle right",
+    "translation": "",
+    "context": "Puzzle right",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
+    "term": "QQ Music",
+    "translation": "",
+    "context": "QQ Music",
+    "reference": "",
+    "comment": ""
   },
   {
     "term": "QR Generator",
@@ -16938,6 +17344,20 @@
     "context": "Random order",
     "reference": "",
     "comment": ""
+  },
+  {
+    "term": "Random picks from the checked transitions",
+    "translation": "",
+    "context": "Random picks from the checked transitions",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Random squares",
+    "translation": "",
+    "context": "Random squares",
+    "reference": "",
+    "comment": "wallpaper transition option"
   },
   {
     "term": "Rate",
@@ -17882,7 +18302,7 @@
     "translation": "",
     "context": "Ripple",
     "reference": "",
-    "comment": "Hyprland blur variant"
+    "comment": "Hyprland blur variant | wallpaper transition option"
   },
   {
     "term": "Ripple effects",
@@ -18149,6 +18569,69 @@
     "context": "Same as workspace change",
     "reference": "",
     "comment": "Hyprland cursor warp option, follow the workspace change warp setting"
+  },
+  {
+    "term": "Sand Möbius",
+    "translation": "",
+    "context": "Sand Möbius",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
+    "term": "Sand bloom",
+    "translation": "",
+    "context": "Sand bloom",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
+    "term": "Sand donut",
+    "translation": "",
+    "context": "Sand donut",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
+    "term": "Sand galaxy",
+    "translation": "",
+    "context": "Sand galaxy",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
+    "term": "Sand globe",
+    "translation": "",
+    "context": "Sand globe",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
+    "term": "Sand helix",
+    "translation": "",
+    "context": "Sand helix",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
+    "term": "Sand maelstrom",
+    "translation": "",
+    "context": "Sand maelstrom",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
+    "term": "Sand murmuration",
+    "translation": "",
+    "context": "Sand murmuration",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
+    "term": "Sand tornado",
+    "translation": "",
+    "context": "Sand tornado",
+    "reference": "",
+    "comment": "wallpaper transition option"
   },
   {
     "term": "Satellites",
@@ -18564,6 +19047,13 @@
     "comment": "theme search placeholder"
   },
   {
+    "term": "Search transitions...",
+    "translation": "",
+    "context": "Search transitions...",
+    "reference": "",
+    "comment": ""
+  },
+  {
     "term": "Search widgets...",
     "translation": "",
     "context": "Search widgets...",
@@ -18746,6 +19236,13 @@
     "comment": "default file browser window title"
   },
   {
+    "term": "Select Fill mode to enable depth occlusion",
+    "translation": "",
+    "context": "Select Fill mode to enable depth occlusion",
+    "reference": "",
+    "comment": ""
+  },
+  {
     "term": "Select ICC Profile",
     "translation": "",
     "context": "Select ICC Profile",
@@ -18812,6 +19309,13 @@
     "term": "Select an image file...",
     "translation": "",
     "context": "Select an image file...",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Select an image wallpaper",
+    "translation": "",
+    "context": "Select an image wallpaper",
     "reference": "",
     "comment": ""
   },
@@ -19131,6 +19635,13 @@
     "comment": ""
   },
   {
+    "term": "Share of the frame treated as foreground",
+    "translation": "",
+    "context": "Share of the frame treated as foreground",
+    "reference": "",
+    "comment": ""
+  },
+  {
     "term": "Shared",
     "translation": "",
     "context": "Shared",
@@ -19169,6 +19680,13 @@
     "term": "Shift+Enter to paste",
     "translation": "",
     "context": "Shift+Enter to paste",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Shimmer",
+    "translation": "",
+    "context": "Shimmer",
     "reference": "",
     "comment": ""
   },
@@ -19530,6 +20048,13 @@
     "comment": ""
   },
   {
+    "term": "Show pronunciation",
+    "translation": "",
+    "context": "Show pronunciation",
+    "reference": "",
+    "comment": ""
+  },
+  {
     "term": "Show readings",
     "translation": "",
     "context": "Show readings",
@@ -19607,6 +20132,13 @@
     "comment": ""
   },
   {
+    "term": "Show synchronized lyrics on the desktop",
+    "translation": "",
+    "context": "Show synchronized lyrics on the desktop",
+    "reference": "",
+    "comment": "Desktop lyrics widget description"
+  },
+  {
     "term": "Show temperature",
     "translation": "",
     "context": "Show temperature",
@@ -19619,6 +20151,13 @@
     "context": "Show the battery briefly when power is connected or removed",
     "reference": "",
     "comment": "island settings: charging pulse toggle description"
+  },
+  {
+    "term": "Show translation",
+    "translation": "",
+    "context": "Show translation",
+    "reference": "",
+    "comment": ""
   },
   {
     "term": "Show trend",
@@ -19901,6 +20440,13 @@
     "comment": ""
   },
   {
+    "term": "Smoke",
+    "translation": "",
+    "context": "Smoke",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
     "term": "Smooth",
     "translation": "",
     "context": "Smooth",
@@ -19919,7 +20465,7 @@
     "translation": "",
     "context": "Snap",
     "reference": "",
-    "comment": "verb, toggle to snap monitors to edges when arranging"
+    "comment": "verb, toggle to snap monitors to edges when arranging | wallpaper transition option"
   },
   {
     "term": "Snow",
@@ -19948,6 +20494,13 @@
     "context": "Soft square",
     "reference": "",
     "comment": "Album artwork shape"
+  },
+  {
+    "term": "Soft warp fade",
+    "translation": "",
+    "context": "Soft warp fade",
+    "reference": "",
+    "comment": "wallpaper transition option"
   },
   {
     "term": "Software dimming",
@@ -20083,6 +20636,20 @@
     "comment": "SSD health: share of spare blocks still available"
   },
   {
+    "term": "Spatial assets need the depthscape-spatial-assets helper next to the engine",
+    "translation": "",
+    "context": "Spatial assets need the depthscape-spatial-assets helper next to the engine",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Spatial wallpaper",
+    "translation": "",
+    "context": "Spatial wallpaper",
+    "reference": "",
+    "comment": ""
+  },
+  {
     "term": "Speaker settings",
     "translation": "",
     "context": "Speaker settings",
@@ -20116,6 +20683,13 @@
     "context": "Spin-up time",
     "reference": "",
     "comment": "HDD health: time to spin the platters up"
+  },
+  {
+    "term": "Spinning Record",
+    "translation": "",
+    "context": "Spinning Record",
+    "reference": "",
+    "comment": "Album artwork shape that turns like a vinyl record"
   },
   {
     "term": "Split direction follows the cursor position in the window",
@@ -20230,6 +20804,13 @@
     "comment": "adjective, panel motion option and bar layout mode option"
   },
   {
+    "term": "Stardust",
+    "translation": "",
+    "context": "Stardust",
+    "reference": "",
+    "comment": ""
+  },
+  {
     "term": "Start",
     "translation": "",
     "context": "Start",
@@ -20305,6 +20886,13 @@
     "context": "State",
     "reference": "",
     "comment": "noun, detail label for printer or network device status"
+  },
+  {
+    "term": "Static fade",
+    "translation": "",
+    "context": "Static fade",
+    "reference": "",
+    "comment": "wallpaper transition option"
   },
   {
     "term": "Status",
@@ -20604,6 +21192,20 @@
     "term": "Sway website",
     "translation": "",
     "context": "Sway website",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Swaying Square",
+    "translation": "",
+    "context": "Swaying Square",
+    "reference": "",
+    "comment": "Album artwork shape"
+  },
+  {
+    "term": "Sweep",
+    "translation": "",
+    "context": "Sweep",
     "reference": "",
     "comment": ""
   },
@@ -21280,6 +21882,13 @@
     "comment": "Aqueous keyboard shortcut editor, explaining a conflict or comparing an unsaved edit with current bindings"
   },
   {
+    "term": "The next enabled provider is used when one fails.",
+    "translation": "",
+    "context": "The next enabled provider is used when one fails.",
+    "reference": "",
+    "comment": "weather providers fallback hint"
+  },
+  {
     "term": "The original shortcut changed. Refresh and review your edit.",
     "translation": "",
     "context": "The original shortcut changed. Refresh and review your edit.",
@@ -21341,6 +21950,20 @@
     "context": "The selected action is no longer available.",
     "reference": "",
     "comment": "Aqueous keyboard shortcut editor, explaining a conflict or comparing an unsaved edit with current bindings"
+  },
+  {
+    "term": "The selected model is downloaded when needed",
+    "translation": "",
+    "context": "The selected model is downloaded when needed",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "The selected style, looping on a miniature screen",
+    "translation": "",
+    "context": "The selected style, looping on a miniature screen",
+    "reference": "",
+    "comment": "notification edge glow preview description"
   },
   {
     "term": "The server certificate has changed since it was last trusted. Only continue if you recognize the new fingerprint.",
@@ -22046,6 +22669,13 @@
     "term": "Transition duration",
     "translation": "",
     "context": "Transition duration",
+    "reference": "",
+    "comment": ""
+  },
+  {
+    "term": "Translation",
+    "translation": "",
+    "context": "Translation",
     "reference": "",
     "comment": ""
   },
@@ -23289,6 +23919,13 @@
     "comment": "settings sidebar hint for the on-screen displays page"
   },
   {
+    "term": "Voronoi shatter",
+    "translation": "",
+    "context": "Voronoi shatter",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
     "term": "Votes",
     "translation": "",
     "context": "Votes",
@@ -23322,6 +23959,13 @@
     "context": "Waiting",
     "reference": "",
     "comment": "process state: uninterruptible wait, usually for disk"
+  },
+  {
+    "term": "Waiting for the wallpaper to be analyzed",
+    "translation": "",
+    "context": "Waiting for the wallpaper to be analyzed",
+    "reference": "",
+    "comment": ""
   },
   {
     "term": "Wallpaper",
@@ -23408,6 +24052,13 @@
     "comment": ""
   },
   {
+    "term": "Wave warp",
+    "translation": "",
+    "context": "Wave warp",
+    "reference": "",
+    "comment": "wallpaper transition option"
+  },
+  {
     "term": "Wear",
     "translation": "",
     "context": "Wear",
@@ -23420,6 +24071,13 @@
     "context": "Weather",
     "reference": "",
     "comment": "island compact face: weather label | island settings: weather slot row"
+  },
+  {
+    "term": "Weather providers",
+    "translation": "",
+    "context": "Weather providers",
+    "reference": "",
+    "comment": "Weather data source priority settings"
   },
   {
     "term": "Web browser",
@@ -24127,6 +24785,13 @@
     "context": "Zombie",
     "reference": "",
     "comment": "process state: exited, not yet reaped by its parent"
+  },
+  {
+    "term": "Zoom blur pull",
+    "translation": "",
+    "context": "Zoom blur pull",
+    "reference": "",
+    "comment": "wallpaper transition option"
   },
   {
     "term": "admin",

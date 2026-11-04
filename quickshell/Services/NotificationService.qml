@@ -62,6 +62,12 @@ Singleton {
     // diffing visibleNotifications for the newest seq.
     signal notificationPresented(var wrapper)
 
+    // screenName -> {cx, cy, h} of the corner popup, published by each
+    // NotificationPopupManager for the edge glow. Popups regrow from the same
+    // corner, so the last anchor stays valid after the stack empties; consumers
+    // read it imperatively at fire time, nothing binds to it.
+    property var popupIslandAnchors: ({})
+
     property var _dismissQueue: []
     property int _dismissBatchSize: 8
     property int _dismissTickMs: 8
@@ -808,6 +814,30 @@ Singleton {
             return true;
         const focused = CompositorService.getFocusedScreen();
         return !!focused && !!screen && focused.name === screen.name;
+    }
+
+    function setPopupIslandAnchor(screenName, cx, cy, w, h) {
+        if (!screenName)
+            return;
+        const prev = popupIslandAnchors[screenName];
+        if (prev && prev.cx === cx && prev.cy === cy && prev.w === w && prev.h === h)
+            return;
+        popupIslandAnchors = Object.assign({}, popupIslandAnchors, {
+            [screenName]: {
+                "cx": cx,
+                "cy": cy,
+                "w": w,
+                "h": h
+            }
+        });
+    }
+
+    function clearPopupIslandAnchor(screenName) {
+        if (!screenName || !popupIslandAnchors[screenName])
+            return;
+        const next = Object.assign({}, popupIslandAnchors);
+        delete next[screenName];
+        popupIslandAnchors = next;
     }
 
     function notificationIconFromImage(image) {

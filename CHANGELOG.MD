@@ -17,6 +17,11 @@ in this one block and nowhere else.
 - media: yrc/sub-line synced lyrics with translation and pronunciation. The dash
   card takes upstream's `LyricsLine`; the desktop widget keeps `LyricsVocal`
 - notifications: edge glow light when a popup presents - `3c68dcbae`
+- notifications: edge glow reworked as five per-style shaders (shimmer, sweep,
+  stardust, iridescent, neon) on the side edges with island-following
+  placement, published island anchors, and a live settings preview over a
+  blurred material wallpaper - `Modules/Notifications/EdgeGlow/`,
+  `Modules/Settings/Widgets/EdgeGlowStylePreview.qml`
 - wallpaper: wallpaper and its widgets blurred in one pass - `285ca38e9`
 - launcher: long highlighted names stay inside their row and tile - `66a05141e`
 - testing: nested niri seat per worktree, private state and config -

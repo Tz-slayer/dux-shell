@@ -1370,6 +1370,9 @@ var LOCAL_SPEC = {
         def: 0.6,
         coerce: Util.percentToUnit
     },
+    notificationEdgeGlowStyle: {
+        def: "shimmer"
+    },
     notificationOverlayEnabled: {
         def: false
     },

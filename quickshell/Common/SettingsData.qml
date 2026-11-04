@@ -823,6 +823,7 @@ Singleton {
 
     property bool notificationEdgeGlowEnabled: Spec.SPEC.notificationEdgeGlowEnabled.def
     property real notificationEdgeGlowIntensity: Spec.SPEC.notificationEdgeGlowIntensity.def
+    property string notificationEdgeGlowStyle: Spec.SPEC.notificationEdgeGlowStyle.def
     property bool notificationOverlayEnabled: Spec.SPEC.notificationOverlayEnabled.def
     property bool notificationPopupShadowEnabled: Spec.SPEC.notificationPopupShadowEnabled.def
     property bool notificationPopupPrivacyMode: Spec.SPEC.notificationPopupPrivacyMode.def

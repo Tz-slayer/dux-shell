@@ -68,3 +68,71 @@ test("alpha rises with intensity and stays bounded", () => {
     assert.equal(over, 1);
     assert.equal(junk, dark);
 });
+
+const geo = {
+    screenH: 1080,
+    sigmaMinPx: 140,
+    sigmaIslandMul: 1.2,
+    sigmaScreenCap: 0.45
+};
+
+test("the light pool centres beside the island's y", () => {
+    const plan = plain(glow.edgePlan({ ...geo, island: { cx: 960, cy: 900, w: 400, h: 200 } }));
+    assert.equal(plan.originY, 900);
+});
+
+test("the vertical falloff scales with the island height, floored and capped", () => {
+    const at = h => plain(glow.edgePlan({ ...geo, island: { cx: 960, cy: 900, w: 400, h } })).sigmaAlongPx;
+    assert.ok(at(50) < at(200));
+    assert.equal(Math.round(at(200)), 240);
+    assert.equal(Math.round(at(50)), 140);
+    assert.equal(Math.round(at(1000)), 486);
+});
+
+test("no island falls back to the screen centre height", () => {
+    const plan = plain(glow.edgePlan({ ...geo, island: null }));
+    assert.equal(plan.originY, 540);
+    assert.equal(plan.sigmaAlongPx, 140);
+});
+
+test("a stale anchor never pushes the light off-screen", () => {
+    const low = plain(glow.edgePlan({ ...geo, island: { cx: 960, cy: -50, w: 400, h: 200 } }));
+    const high = plain(glow.edgePlan({ ...geo, island: { cx: 960, cy: 2000, w: 400, h: 200 } }));
+    assert.equal(low.originY, 0);
+    assert.equal(high.originY, 1080);
+});
+
+test("shimmer rides animated bursts only", () => {
+    assert.equal(plain(glow.plan({ ...timed, shimmerAmp: 0.07 })).shimmerAmp, 0.07);
+    assert.equal(plain(glow.plan({ ...timed, shimmerAmp: 0.07, animated: false })).shimmerAmp, 0);
+    assert.equal(plain(glow.plan({ ...timed, shimmerAmp: -1 })).shimmerAmp, 0);
+});
+
+test("five styles, each a distinct shader mechanism", () => {
+    assert.deepEqual(plain(glow.styleIds()), ["shimmer", "sweep", "particles", "iridescent", "neon"]);
+    for (const id of glow.styleIds()) {
+        const st = plain(glow.style(id));
+        assert.ok(st.file.endsWith(".frag.qsb"), id + " carries a shader file");
+        assert.equal(typeof st.inhaleMul, "number");
+        assert.equal(typeof st.holdMul, "number");
+        assert.equal(typeof st.exhaleMul, "number");
+        assert.equal(st.needsTime, true);
+    }
+    assert.ok(plain(glow.style("sweep")).file !== plain(glow.style("neon")).file);
+});
+
+test("an unknown style falls back to shimmer", () => {
+    assert.deepEqual(plain(glow.style("junk")), plain(glow.style("shimmer")));
+    assert.deepEqual(plain(glow.style(undefined)), plain(glow.style("shimmer")));
+});
+
+test("style timing multipliers reshape the animated burst only", () => {
+    const swept = glow.plan({ ...timed, inhaleMul: 0.8, holdMul: 0.4, exhaleMul: 1.4 });
+    assert.equal(swept.inhaleMs, Math.round(timed.inhaleMs * 0.8));
+    assert.equal(swept.holdMs, Math.round(timed.holdMs * 0.4));
+    assert.equal(swept.exhaleMs, Math.round(timed.exhaleMs * 1.4));
+
+    const static_ = glow.plan({ ...timed, animated: false, exhaleMul: 2.4 });
+    assert.equal(static_.inhaleMs, timed.staticMs);
+    assert.equal(static_.exhaleMs, timed.staticMs);
+});

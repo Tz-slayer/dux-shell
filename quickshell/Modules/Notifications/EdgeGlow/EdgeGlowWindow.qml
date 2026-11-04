@@ -9,9 +9,10 @@ import qs.Modules.Notifications
 import qs.Services
 import "../../../Common/EdgeGlowPolicy.js" as EdgeGlowPolicy
 
-// One physical screen edge's notification light: nested layers of soft rim
-// light breathing in from the edge. Unmapped between bursts, so an idle desktop
-// pays nothing for it.
+// One physical screen side edge's notification light. The selected style is a
+// self-contained fragment shader (look constants baked in); this window only
+// feeds the shared uniform block and swaps the shader per style. Unmapped
+// between bursts, so an idle desktop pays nothing for it.
 PanelWindow {
     id: root
 
@@ -29,13 +30,18 @@ PanelWindow {
     property real lastFiredMs: 0
     property bool critical: false
 
+    // Per-burst geometry and tint inputs; the shader owns the look.
+    property real originY: 0
+    property real sigmaAlongPx: NotificationMetrics.edgeGlowSigmaMinPx
+    property real time: 0
+
     readonly property color glowColor: critical ? Theme.error : Theme.primary
     readonly property real screenWidth: targetScreen?.width ?? 0
     readonly property real screenHeight: targetScreen?.height ?? 0
-    readonly property int layerCount: NotificationMetrics.edgeGlowLayerAlpha.length
-    // The rim is brightest alongside the island, then decays down the edge.
-    readonly property real originY: root.screenHeight * NotificationMetrics.edgeGlowOriginRatio
-    readonly property real swell: NotificationMetrics.edgeGlowSwell
+    readonly property var style: EdgeGlowPolicy.style(SettingsData.notificationEdgeGlowStyle)
+    // Reduced motion degrades every style to the gentle static shimmer breath:
+    // a frozen comet or parked particles would just look broken.
+    readonly property var effectiveStyle: NotificationMetrics.animationsEnabled ? root.style : EdgeGlowPolicy.style("shimmer")
 
     function fire(wrapper) {
         const now = Date.now();
@@ -55,7 +61,17 @@ PanelWindow {
             "inhaleMs": NotificationMetrics.edgeGlowInhaleMs,
             "holdMs": NotificationMetrics.edgeGlowHoldMs,
             "exhaleMs": NotificationMetrics.edgeGlowExhaleMs,
-            "staticMs": NotificationMetrics.edgeGlowStaticMs
+            "staticMs": NotificationMetrics.edgeGlowStaticMs,
+            "inhaleMul": root.style.inhaleMul,
+            "holdMul": root.style.holdMul,
+            "exhaleMul": root.style.exhaleMul
+        });
+        const edge = EdgeGlowPolicy.edgePlan({
+            "island": NotificationService.popupIslandAnchors[root.targetScreen?.name || ""],
+            "screenH": root.screenHeight,
+            "sigmaMinPx": NotificationMetrics.edgeGlowSigmaMinPx,
+            "sigmaIslandMul": NotificationMetrics.edgeGlowSigmaIslandMul,
+            "sigmaScreenCap": NotificationMetrics.edgeGlowSigmaScreenCap
         });
 
         root.critical = !!wrapper && wrapper.urgency === NotificationUrgency.Critical;
@@ -64,7 +80,10 @@ PanelWindow {
         root.inhaleMs = burst.inhaleMs;
         root.holdMs = burst.holdMs;
         root.exhaleMs = burst.exhaleMs;
+        root.originY = edge.originY;
+        root.sigmaAlongPx = edge.sigmaAlongPx;
         root.lastFiredMs = now;
+        root.time = 0;
         burstAnim.restart();
     }
 
@@ -96,6 +115,15 @@ PanelWindow {
         }
     }
 
+    // Style motion (comet travel, particle drift, flicker) only runs while a
+    // breath is visible; resetting time at fire keeps wave arguments small.
+    Timer {
+        interval: 33
+        repeat: true
+        running: root.breath > 0 && root.effectiveStyle.needsTime
+        onTriggered: root.time += 0.033
+    }
+
     SequentialAnimation {
         id: burstAnim
 
@@ -123,52 +151,19 @@ PanelWindow {
         }
     }
 
-    Item {
+    ShaderEffect {
         anchors.fill: parent
-        // Intensity scales the whole stack, so the layer colours stay static.
-        opacity: root.breath * root.burstAlpha
+        blending: true
+        fragmentShader: Qt.resolvedUrl("../../../Shaders/qsb/" + root.effectiveStyle.file)
 
-        // Nested rectangles: each one narrower inward and shorter along the
-        // edge, each one brighter. The stack approximates a two-axis falloff
-        // that a single gradient cannot express, without a blur or shader pass.
-        Repeater {
-            model: root.layerCount
-
-            delegate: Rectangle {
-                id: rim
-
-                required property int index
-
-                readonly property real widthFraction: NotificationMetrics.edgeGlowLayerWidth[index]
-                readonly property real heightFraction: NotificationMetrics.edgeGlowLayerHeight[index]
-                readonly property real alpha: NotificationMetrics.edgeGlowLayerAlpha[index]
-
-                // Light spills further inward as it peaks.
-                width: root.screenWidth * NotificationMetrics.edgeGlowSpreadRatio * rim.widthFraction * (1 - root.swell + root.swell * root.breath)
-                height: root.screenHeight * rim.heightFraction * (1 - root.swell + root.swell * root.breath)
-                x: root.nearLeft ? 0 : root.width - width
-                y: Math.max(0, Math.min(root.height - height, root.originY - height / 2))
-
-                readonly property color innerColor: Theme.withAlpha(root.glowColor, rim.alpha * 0.3)
-                readonly property color edgeColor: Theme.withAlpha(root.glowColor, rim.alpha)
-
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    // Stops sit at 0 / 0.5 / 1 so both edges mirror exactly.
-                    GradientStop {
-                        position: 0.0
-                        color: root.nearLeft ? rim.edgeColor : "transparent"
-                    }
-                    GradientStop {
-                        position: 0.5
-                        color: rim.innerColor
-                    }
-                    GradientStop {
-                        position: 1.0
-                        color: root.nearLeft ? "transparent" : rim.edgeColor
-                    }
-                }
-            }
-        }
+        property real widthPx: width
+        property real heightPx: height
+        property real edgeLeft: root.nearLeft ? 1.0 : 0.0
+        property real originY: root.originY
+        property real sigmaAlongPx: root.sigmaAlongPx
+        property real breath: root.breath
+        property real intensity: root.burstAlpha
+        property real time: root.time
+        property vector4d tint: Qt.vector4d(root.glowColor.r, root.glowColor.g, root.glowColor.b, root.glowColor.a)
     }
 }

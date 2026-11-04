@@ -54,19 +54,16 @@ Singleton {
     readonly property real lineHeight: 1.2
     readonly property real estimatedCardHeight: cardPadding * 2 + controlSize + contentSpacing * 3 + summarySize * lineHeight + bodySize * lineHeight * collapsedLines + actionHeight
     readonly property bool animationsEnabled: !SettingsData.reduceMotion && Theme.notificationAnimationBaseDuration > 0
-    // Edge glow: nested rim layers breathing in from each screen side edge.
-    // Each layer is narrower inward and shorter along the edge than the one
-    // below it, and brighter, which stacks into a two-axis falloff.
-    readonly property var edgeGlowLayerWidth: [1.0, 0.7, 0.48, 0.3, 0.16]
-    readonly property var edgeGlowLayerHeight: [1.0, 0.86, 0.68, 0.46, 0.26]
-    readonly property var edgeGlowLayerAlpha: [0.05, 0.09, 0.18, 0.36, 0.8]
-    // Widest layer, as a fraction of screen width.
+    // Edge glow: a per-pixel gaussian light field on each screen side edge
+    // (Shaders/frag/edge_glow.frag); the falloff math lives in the shader,
+    // these are its inputs.
+    // Inward reach, as a fraction of screen width.
     readonly property real edgeGlowSpreadRatio: 0.16
-    // Brightest row along the edge, as a fraction of screen height: the island
-    // sits up there, so the light is strongest beside it and decays downward.
-    readonly property real edgeGlowOriginRatio: 0.2
-    // How much the rim widens as it peaks, so brightness and reach move together.
-    readonly property real edgeGlowSwell: 0.25
+    // Vertical falloff: scales with the island height, floored and capped so
+    // a tiny card or a tall stack both read as one light.
+    readonly property real edgeGlowSigmaMinPx: 140
+    readonly property real edgeGlowSigmaIslandMul: 1.2
+    readonly property real edgeGlowSigmaScreenCap: 0.45
     readonly property int edgeGlowMaxPulses: 3
     readonly property int edgeGlowMinIntervalMs: 420
     // A glow the user is meant to notice keeps a floor even when animation speed is zero.

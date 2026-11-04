@@ -34,10 +34,21 @@ seat_sock() { grep -o 'IPC listening on: [^ ]*\.sock' "$SEAT/niri.log" 2>/dev/nu
 seat_display() { grep -o 'listening on Wayland socket: wayland-[0-9]*' "$SEAT/niri.log" 2>/dev/null | tail -1 | awk '{print $NF}'; }
 
 # 座位里 qs 的 pid：IPC 按 pid 找，按 -p 路径找会撞上历史残留注册而报"没有实例"。
+# 宿主以 custom 模式跑时和座位共用同一条 -p 路径，所以还要核对 WAYLAND_DISPLAY：
+# 只有活在座位自己 display 上的实例才是被测 shell，否则一次 call 就操作了宿主桌面。
 seat_qs_pid() {
     local repo=$(sed -n 's/^REPO=//p' "$ENVFILE" 2>/dev/null | tail -1)
     [[ -n "$repo" ]] || return 1
-    pgrep -f "qs -p $repo/quickshell" | head -1
+    local disp=$(seat_display)
+    [[ -n "$disp" ]] || return 1
+    local pid
+    for pid in $(pgrep -f "qs -p $repo/quickshell"); do
+        if tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | grep -qx "WAYLAND_DISPLAY=$disp"; then
+            printf '%s\n' "$pid"
+            return 0
+        fi
+    done
+    return 1
 }
 
 # 座位隔离了 config，而深度引擎和空间资产助手装在真实 config 下，得显式指过去。
@@ -95,11 +106,20 @@ cmd_start() {
 
     # 座位自己的 niri 配置：窗口化嵌套，不 spawn 宿主任何东西。
     # KDL 里参数必须是字符串，裸标识符会解析失败。
+    # 裸 niri 会把 shell 的设置浮窗平铺成半栏（<700px 触发紧凑模式），浮动还原自然尺寸；
+    # 启动热键浮层在无人值守的座位里永远没人按键关掉，跳过。
     cat >"$SEAT/config.kdl" <<EOF
 screenshot-path "$SEAT/seat-%Y%m%d-%H%M%S.png"
 spawn-at-startup "$SCRIPT" "shell"
 binds {
     Mod+Shift+Q { quit; }
+}
+hotkey-overlay {
+    skip-at-startup true
+}
+window-rule {
+    match app-id="dev.duxlabs.shell" title="Settings"
+    open-floating true
 }
 EOF
 

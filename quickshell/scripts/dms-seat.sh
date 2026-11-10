@@ -72,7 +72,7 @@ validate_repo() {
         say "子模块没初始化，补：git submodule update --init dux-qml-common"
         git -C "$repo" submodule update --init dux-qml-common >/dev/null || die "子模块初始化失败"
     fi
-    if [[ ! -e "$repo/quickshell/native/Depthscape/Spatial3D/libdepthscape_spatial3d.so" ]]; then
+    if [[ ! -e "$repo/quickshell/native/Depthscape/SandTransition/libdepthscape_sandtransition.so" ]]; then
         say "native 模块缺失，编：make native"
         make -C "$repo" native >/dev/null || die "make native 失败"
     fi

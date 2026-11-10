@@ -39,21 +39,15 @@ clean:
 	@$(MAKE) -C $(CORE_DIR) clean
 	@echo "Clean complete"
 
-spatial3d:
-	@echo "Building the spatial Quick3D module..."
-	@cmake -S $(SHELL_DIR)/native/Depthscape/Spatial3D -B $(BUILD_DIR)/spatial3d -DCMAKE_BUILD_TYPE=Release
-	@cmake --build $(BUILD_DIR)/spatial3d -j
-	@echo "Spatial module ready"
-
 sandtransition:
 	@echo "Building the sand transition mesh module..."
 	@cmake -S $(SHELL_DIR)/native/Depthscape/SandTransition -B $(BUILD_DIR)/sandtransition -DCMAKE_BUILD_TYPE=Release
 	@cmake --build $(BUILD_DIR)/sandtransition -j
 	@echo "Sand transition module ready"
 
-native: spatial3d sandtransition
+native: sandtransition
 
-.PHONY: spatial3d sandtransition native
+.PHONY: sandtransition native
 lint-qml:
 	@./quickshell/scripts/qmllint-entrypoints.sh
 

@@ -89,7 +89,6 @@ Singleton {
     property bool _parseError: false
     property bool _pluginParseError: false
     property bool _hasLoaded: false
-    readonly property bool loaded: _hasLoaded && !_loading && _settingsStage === SettingsData.Stage.Ready
     property bool isReadOnly: false
     property bool unsavedUserChanges: false
     property var pluginSettings: ({})
@@ -372,13 +371,6 @@ Singleton {
     property string wallpaperFillMode: Spec.SPEC.wallpaperFillMode.def
     property bool blurredWallpaperLayer: Spec.SPEC.blurredWallpaperLayer.def
     property bool blurWallpaperOnOverview: Spec.SPEC.blurWallpaperOnOverview.def
-    property bool wallpaperDepthOcclusion: Spec.SPEC.wallpaperDepthOcclusion.def
-    property string wallpaperDepthModel: Spec.SPEC.wallpaperDepthModel.def
-    property bool wallpaperDepthSpatial: Spec.SPEC.wallpaperDepthSpatial.def
-    property string wallpaperDepthSpatialModel: Spec.SPEC.wallpaperDepthSpatialModel.def
-    property int wallpaperDepthSpatialTravel: Spec.SPEC.wallpaperDepthSpatialTravel.def
-    property int wallpaperDepthThreshold: Spec.SPEC.wallpaperDepthThreshold.def
-    property int wallpaperDepthFeather: Spec.SPEC.wallpaperDepthFeather.def
     property string wallpaperBackgroundColorMode: Spec.SPEC.wallpaperBackgroundColorMode.def
     property string wallpaperBackgroundCustomColor: Spec.SPEC.wallpaperBackgroundCustomColor.def
     readonly property color effectiveWallpaperBackgroundColor: wallpaperBackgroundColorFor(wallpaperBackgroundColorMode)

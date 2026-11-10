@@ -787,14 +787,6 @@ Column {
         }
     }
 
-    WallpaperDepthSettings {
-        screenName: root.perMonitor ? root.selectedScreen : ""
-        perMonitor: root.perMonitor
-        fillMode: root.perMonitor ? SessionData.getMonitorWallpaperFillMode(root.selectedScreen) : SettingsData.wallpaperFillMode
-        wallpaperPath: root.currentWallpaper
-        wallpaperIsImage: root.wallpaperIsImage
-    }
-
     SettingsCard {
         tab: "wallpaper"
         tags: ["material", "seed", "color", "palette", "hue", "matugen", "dynamic", "theme"]

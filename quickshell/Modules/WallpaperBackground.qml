@@ -7,7 +7,6 @@ import qs.Common
 import qs.Widgets
 import qs.Services
 import qs.Modules.Lock
-import qs.Modules.Plugins
 import "../Common/WorkspaceModel.js" as WorkspaceModel
 import "../Common/WallpaperFormats.js" as WallpaperFormats
 
@@ -54,7 +53,7 @@ Variants {
             z: 1
             enabled: variants.desktopMenuOnWallpaper
             acceptedButtons: Qt.RightButton
-            onClicked: mouse => wallpaperWindow.openContextMenu(mouse.x, mouse.y)
+            onClicked: mouse => PopoutService.desktopContextMenu?.open(wallpaperWindow.screen, mouse.x, mouse.y, false)
         }
 
         Loader {
@@ -76,17 +75,9 @@ Variants {
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.RightButton
-                    onClicked: mouse => wallpaperWindow.openContextMenu(mouse.x, mouse.y)
+                    onClicked: mouse => PopoutService.desktopContextMenu?.open(wallpaperWindow.screen, mouse.x, mouse.y, false)
                 }
             }
-        }
-
-        function openContextMenu(x, y) {
-            const instanceId = wallpaperWidgets.widgetAt(x, y);
-            if (instanceId)
-                PopoutService.desktopContextMenu?.openForWidget(screen, x, y, instanceId);
-            else
-                PopoutService.desktopContextMenu?.open(screen, x, y, false);
         }
 
         Item {
@@ -194,7 +185,7 @@ Variants {
             readonly property var backingWindow: Window.window
             readonly property bool showsBackdrop: !source || isColorSource || currentWallpaper.status === Image.Error
             readonly property bool backdropBusy: showsBackdrop && !(backdropLoader.item?.ready ?? false)
-            readonly property bool renderActive: wallpaperWidgets.hasVisibleWidgets || backdropBusy || effectActive || overviewBlurActive || pendingWallpaper !== "" || _deferredSource !== "" || changePending || _freezeWaitFrames > 0 || frameAnim.running || currentWallpaper.status === Image.Loading || nextWallpaper.status === Image.Loading || parallaxImage.status === Image.Loading || lockScrollSampler.busy || videoRendering
+            readonly property bool renderActive: backdropBusy || effectActive || overviewBlurActive || pendingWallpaper !== "" || _deferredSource !== "" || changePending || _freezeWaitFrames > 0 || frameAnim.running || currentWallpaper.status === Image.Loading || nextWallpaper.status === Image.Loading || parallaxImage.status === Image.Loading || lockScrollSampler.busy || videoRendering
             property int _settleFrames: 3
 
             readonly property bool fullscreenOnScreen: isVideoSource && CompositorService.fullscreenToplevelOnScreen(modelData)
@@ -1160,13 +1151,6 @@ Variants {
                             textureSize: Qt.size(root.textureWidth, root.textureHeight)
                         }
 
-                        ShaderEffectSource {
-                            anchors.fill: parent
-                            sourceItem: wallpaperWidgets.hasVisibleWidgets ? wallpaperWidgets : null
-                            hideSource: false
-                            live: true
-                            textureSize: Qt.size(root.textureWidth, root.textureHeight)
-                        }
                     }
 
                     MultiEffect {
@@ -1176,133 +1160,6 @@ Variants {
                         blur: 0.8
                         blurMax: 75
                         autoPaddingEnabled: false
-                    }
-                }
-            }
-
-            // The render loop pauses when nothing else animates, and a pointer move
-            // marks no damage of its own: without this the spatial scene updates its
-            // transforms but the surface never repaints.
-            readonly property point spatialPointer: WallpaperDepth.spatialPointerFor(modelData.name)
-            onSpatialPointerChanged: invalidate()
-
-            WallpaperDepthController {
-                id: wallpaperDepth
-                screen: modelData
-                wallpaperPath: root.source
-                fillMode: SessionData.getMonitorWallpaperFillMode(modelData.name)
-                enabled: wallpaperWidgets.needsMask
-            }
-
-            WallpaperSpatialInput {
-                id: spatialInput
-                targetScreen: modelData
-                active: wallpaperDepth.hasSpatial && !root.overviewBlurActive && !root.effectActive && !root.changePending && !root.transitioning && !root.effectiveScrolling
-            }
-
-            // Loaded by URL so a missing Quick3D native module degrades to the
-            // shader scene instead of failing the whole configuration.
-            Loader {
-                id: spatial3dLoader
-                anchors.fill: parent
-                active: wallpaperDepth.hasSpatial && root.source !== ""
-                source: active ? "WallpaperSpatial3DScene.qml" : ""
-                visible: opacity > 0.001
-                opacity: spatialInput.active ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                onLoaded: {
-                    item.active = true;
-                    item.sceneLayer = "background";
-                    item.sourcePath = Qt.binding(() => root.source);
-                    item.backgroundPath = Qt.binding(() => wallpaperDepth.spatialBackgroundPath);
-                    item.mattePath = Qt.binding(() => wallpaperDepth.spatialMattePath);
-                    item.depthPath = Qt.binding(() => wallpaperDepth.spatialDepthPath);
-                    item.pointerX = Qt.binding(() => WallpaperDepth.spatialPointerFor(modelData.name).x);
-                    item.pointerY = Qt.binding(() => WallpaperDepth.spatialPointerFor(modelData.name).y);
-                    item.travel = Qt.binding(() => wallpaperDepth.spatialTravel);
-                }
-            }
-
-            Loader {
-                id: spatialShaderLoader
-                anchors.fill: parent
-                active: wallpaperDepth.hasSpatial && spatial3dLoader.status === Loader.Error
-                visible: opacity > 0.001
-                opacity: spatialInput.active ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                sourceComponent: Component {
-                    WallpaperSpatialScene {
-                        active: true
-                        sceneLayer: "background"
-                        sourcePath: root.source
-                        backgroundPath: wallpaperDepth.spatialBackgroundPath
-                        foregroundPath: wallpaperDepth.spatialForegroundPath
-                        mattePath: wallpaperDepth.spatialMattePath
-                        influencePath: wallpaperDepth.spatialInfluencePath
-                        depthPath: wallpaperDepth.spatialDepthPath
-                        pointerX: WallpaperDepth.spatialPointerFor(modelData.name).x
-                        pointerY: WallpaperDepth.spatialPointerFor(modelData.name).y
-                        travel: wallpaperDepth.spatialTravel
-                    }
-                }
-            }
-
-            WallpaperWidgetLayer {
-                id: wallpaperWidgets
-                anchors.fill: parent
-                screen: modelData
-                maskPath: wallpaperDepth.maskPath
-                fillMode: SessionData.getMonitorWallpaperFillMode(modelData.name)
-                transitioning: root.effectActive || root.changePending || root.transitioning
-                scrolling: root.effectiveScrolling
-            }
-
-            // The subject plate stays in this wallpaper surface, above the
-            // wallpaper-layer widgets, so it never leaves the background layer.
-            Loader {
-                id: spatialSubject3dLoader
-                anchors.fill: parent
-                active: wallpaperDepth.hasSpatial && root.source !== ""
-                source: active ? "WallpaperSpatial3DScene.qml" : ""
-                visible: opacity > 0.001
-                opacity: spatialInput.active ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                onLoaded: {
-                    item.active = true;
-                    item.sceneLayer = "foreground";
-                    item.sourcePath = Qt.binding(() => root.source);
-                    item.backgroundPath = Qt.binding(() => wallpaperDepth.spatialBackgroundPath);
-                    item.mattePath = Qt.binding(() => wallpaperDepth.spatialMattePath);
-                    item.depthPath = Qt.binding(() => wallpaperDepth.spatialDepthPath);
-                    item.pointerX = Qt.binding(() => WallpaperDepth.spatialPointerFor(modelData.name).x);
-                    item.pointerY = Qt.binding(() => WallpaperDepth.spatialPointerFor(modelData.name).y);
-                    item.travel = Qt.binding(() => wallpaperDepth.spatialTravel);
-                }
-            }
-
-            Loader {
-                anchors.fill: parent
-                active: wallpaperDepth.hasSpatial && spatialSubject3dLoader.status === Loader.Error
-                visible: opacity > 0.001
-                opacity: spatialInput.active ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                sourceComponent: Component {
-                    WallpaperSpatialScene {
-                        active: true
-                        sceneLayer: "foreground"
-                        sourcePath: root.source
-                        backgroundPath: wallpaperDepth.spatialBackgroundPath
-                        foregroundPath: wallpaperDepth.spatialForegroundPath
-                        mattePath: wallpaperDepth.spatialMattePath
-                        influencePath: wallpaperDepth.spatialInfluencePath
-                        depthPath: wallpaperDepth.spatialDepthPath
-                        pointerX: WallpaperDepth.spatialPointerFor(modelData.name).x
-                        pointerY: WallpaperDepth.spatialPointerFor(modelData.name).y
-                        travel: wallpaperDepth.spatialTravel
                     }
                 }
             }

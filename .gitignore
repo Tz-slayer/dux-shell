@@ -135,5 +135,5 @@ core/duxinstall
 
 core/internal/shellembed/dist
 
-# Spatial Quick3D module build artifact
+# Native QML module build artifacts
 quickshell/native/**/*.so

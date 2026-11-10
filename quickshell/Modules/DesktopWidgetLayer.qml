@@ -6,7 +6,7 @@ import qs.Modules.Plugins
 
 Variants {
     id: root
-    model: Quickshell.screens
+    model: ShellLayout.realScreens
 
     Component.onCompleted: Qt.callLater(autoEnablePluginsForInstances)
 
@@ -17,7 +17,7 @@ Variants {
         for (const inst of instances) {
             if (!inst.enabled)
                 continue;
-            if (DesktopWidgetRegistry.getWidget(inst.widgetType)?.type === "builtin")
+            if (inst.widgetType === "desktopClock" || inst.widgetType === "systemMonitor")
                 continue;
             pluginTypes.add(inst.widgetType);
         }
@@ -55,7 +55,8 @@ Variants {
             for (const inst of instances) {
                 const prefs = inst.config?.displayPreferences ?? ["all"];
                 const prefsKey = Array.isArray(prefs) ? prefs.join(",") : "all";
-                sig += inst.id + ":" + (inst.enabled ? "1" : "0") + ":" + prefsKey + ":" + (inst.config?.layer ?? "desktop") + "|";
+                const layer = inst.config?.layer ?? (inst.config?.showOnOverlay ? "overlay" : "bottom");
+                sig += inst.id + ":" + (inst.enabled ? "1" : "0") + ":" + layer + ":" + prefsKey + "|";
             }
             return sig;
         }
@@ -67,7 +68,7 @@ Variants {
             for (const inst of instances) {
                 if (!inst.enabled)
                     continue;
-                if (DesktopWidgetRegistry.getWidget(inst.widgetType)?.type === "builtin")
+                if (inst.widgetType === "desktopClock" || inst.widgetType === "systemMonitor")
                     continue;
                 key += inst.widgetType + (comps[inst.widgetType] ? ":1" : ":0") + ",";
             }
@@ -100,8 +101,7 @@ Variants {
                     if (screenDelegate.rebuilding)
                         return [];
                     const instances = SettingsData.desktopWidgetInstances || [];
-                    const hasWallpaper = SettingsData.getFilteredScreens("wallpaper").some(screen => screen.name === screenDelegate.screen.name);
-                    return instances.filter(inst => inst.enabled && (inst.config?.layer !== "wallpaper" || !hasWallpaper) && DesktopWidgetRegistry.showsOnScreen(inst.config?.displayPreferences ?? ["all"], screenDelegate.screen)).reverse();
+                    return instances.filter(inst => inst.enabled && DesktopWidgetRegistry.showsOnScreen(inst.config?.displayPreferences ?? ["all"], screenDelegate.screen)).reverse();
                 }
             }
 

@@ -1225,6 +1225,9 @@ var LOCAL_SPEC = {
     lockBeforeSuspend: {
         def: false
     },
+    keepAwakeBlocksSleep: {
+        def: false
+    },
     loginctlLockIntegration: {
         def: true
     },
@@ -1484,6 +1487,12 @@ var LOCAL_SPEC = {
     },
     notificationHistoryEnabled: {
         def: true
+    },
+    notificationLeadingShortcut: {
+        def: "dnd"
+    },
+    notificationTrailingShortcut: {
+        def: "history"
     },
     notificationHistoryMaxCount: {
         def: 50

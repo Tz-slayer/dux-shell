@@ -8,14 +8,21 @@ Column {
 
     property string instanceId: ""
     property var instanceData: null
+    property bool showBehavior: !lockScreenInstance
     property bool showAppearance: true
     property bool showPlacement: true
     readonly property var cfg: instanceData?.config ?? {}
     readonly property string listKey: SettingsData.widgetInstanceListKey(instanceId)
     readonly property bool lockScreenInstance: listKey !== "desktopWidgetInstances"
     readonly property bool greeterInstance: listKey === "greeterWidgetInstances"
-    readonly property bool wallpaperLayer: cfg.layer === "wallpaper"
-    readonly property var layerLabels: [I18n.tr("Desktop"), I18n.tr("Wallpaper")]
+    readonly property string currentLayer: {
+        const raw = root.cfg.layer;
+        if (raw === "wallpaper")
+            return "background";
+        if (raw === "background" || raw === "bottom" || raw === "overlay")
+            return raw;
+        return (root.cfg.showOnOverlay ?? false) ? "overlay" : "bottom";
+    }
     default property alias rows: optionsCard.content
 
     function updateConfig(key, value) {
@@ -53,32 +60,6 @@ Column {
     }
 
     SettingsCard {
-        visible: !root.lockScreenInstance
-        title: I18n.tr("Layer")
-
-        SettingsDropdownRow {
-            text: I18n.tr("Layer")
-            options: root.layerLabels
-            currentValue: root.layerLabels[root.wallpaperLayer ? 1 : 0]
-            onValueChanged: value => {
-                const index = root.layerLabels.indexOf(value);
-                if (index >= 0)
-                    root.updateConfig("layer", index === 1 ? "wallpaper" : "desktop");
-            }
-        }
-
-        SettingsToggleRow {
-            visible: root.wallpaperLayer
-            text: I18n.tr("Depth occlusion")
-            description: DMSService.capabilities.includes("depthscape")
-                ? I18n.tr("Allow the wallpaper subject to cover this widget in Fill mode")
-                : I18n.tr("Depth occlusion is unavailable; the widget will be shown without occlusion")
-            checked: root.cfg.depthOcclusion ?? true
-            onToggled: checked => root.updateConfig("depthOcclusion", checked)
-        }
-    }
-
-    SettingsCard {
         title: I18n.tr("Displays")
         visible: root.showPlacement
 
@@ -99,6 +80,56 @@ Column {
             title: I18n.tr("Reset Size")
             clickable: true
             onClicked: SessionData.resetDesktopWidgetInstanceGeometry(root.instanceId, ["width", "height"])
+        }
+    }
+
+    SettingsCard {
+        title: I18n.tr("Behavior")
+        visible: root.showBehavior
+
+        SettingsDropdownRow {
+            visible: !root.lockScreenInstance
+            text: I18n.tr("Layers")
+            options: [I18n.tr("Background"), I18n.tr("Bottom"), I18n.tr("Overlay")]
+            optionValues: ["background", "bottom", "overlay"]
+            currentValue: root.currentLayer
+            onValueChanged: value => {
+                SettingsData.updateDesktopWidgetInstanceConfig(root.instanceId, {
+                    layer: value,
+                    showOnOverlay: value === "overlay"
+                });
+            }
+        }
+
+        SettingsToggleRow {
+            visible: CompositorService.isNiri && !root.lockScreenInstance
+            text: I18n.tr("Show on overview")
+            checked: root.cfg.showOnOverview ?? false
+            onToggled: checked => root.updateConfig("showOnOverview", checked)
+        }
+
+        SettingsToggleRow {
+            visible: CompositorService.isNiri && !root.lockScreenInstance
+            text: I18n.tr("Show on overview only")
+            checked: root.cfg.showOnOverviewOnly ?? false
+            onToggled: checked => root.updateConfig("showOnOverviewOnly", checked)
+        }
+
+        SettingsToggleRow {
+            visible: !root.lockScreenInstance
+            text: I18n.tr("Click through")
+            checked: root.cfg.clickThrough ?? false
+            onToggled: checked => root.updateConfig("clickThrough", checked)
+        }
+
+        SettingsToggleRow {
+            text: I18n.tr("Sync position across displays")
+            checked: root.cfg.syncPositionAcrossScreens ?? false
+            onToggled: checked => {
+                if (checked)
+                    SessionData.syncDesktopWidgetPositionToAllScreens(root.instanceId);
+                root.updateConfig("syncPositionAcrossScreens", checked);
+            }
         }
     }
 }

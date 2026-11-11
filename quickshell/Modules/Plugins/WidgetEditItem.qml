@@ -10,6 +10,7 @@ Item {
     required property var hostLayer
     property var lockHost: null
     property bool editMode: false
+    property real selectionFrameGap: 0
 
     readonly property string instanceId: instanceData?.id ?? ""
     readonly property string widgetType: instanceData?.widgetType ?? ""
@@ -148,7 +149,7 @@ Item {
         sourceComponent: Item {
             readonly property bool interacting: dragArea.pressed || chrome.resizing
             readonly property bool dragging: dragArea.pressed
-            readonly property real chromeOutset: chrome.contentInset + Theme.spacingL
+            readonly property real chromeOutset: chrome.contentInset + Math.max(0, root.selectionFrameGap)
 
             TapHandler {
                 acceptedButtons: Qt.RightButton

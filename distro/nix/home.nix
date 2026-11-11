@@ -81,16 +81,13 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    programs.quickshell = {
-      enable = true;
-      inherit (cfg.quickshell) package;
-    };
-
     systemd.user.services.dms = lib.mkIf cfg.systemd.enable {
       Unit = {
         Description = "Dux Modular Shell";
         PartOf = [ cfg.systemd.target ];
         After = [ cfg.systemd.target ];
+        # Readiness waits for the tray host, so tray apps ordered after tray.target find it.
+        Before = [ "tray.target" ];
       };
 
       Service = {

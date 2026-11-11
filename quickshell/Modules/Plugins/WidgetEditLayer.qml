@@ -18,6 +18,7 @@ FocusScope {
     // Settings minimap: lays out like the live lock but never publishes positions.
     property bool preview: false
     property string selectedInstanceId: ""
+    property real selectionFrameGap: 0
 
     readonly property var screen: Quickshell.screens.find(s => s.name === screenName) ?? null
     readonly property string listKey: greeter ? "greeterWidgetInstances" : (lockScreen ? "lockScreenWidgetInstances" : "desktopWidgetInstances")
@@ -329,6 +330,7 @@ FocusScope {
             instanceData: liveInstanceData
             screen: root.screen
             hostLayer: root
+            selectionFrameGap: root.selectionFrameGap
             lockHost: root.lockHost
             editMode: root.editMode
             visible: liveInstanceData.enabled !== false && DesktopWidgetRegistry.showsOnScreen(liveInstanceData.config?.displayPreferences, root.screen)

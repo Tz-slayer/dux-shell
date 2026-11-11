@@ -6,11 +6,8 @@ Work on `custom` only. Upstream's sections below stay untouched, so a merge conf
 in this one block and nowhere else.
 
 ## Features
-- wallpaper: depthscape depth + spatial (pointer parallax) as native services and
-  settings, not a plugin - `Services/WallpaperDepth.qml`,
-  `Modules/Settings/Widgets/WallpaperDepthSettings.qml`
-- wallpaper: a video wallpaper forbids depth and spatial, gated at the service
-  accessors so controller, analysis, mask and loaders all fall off - `7465ebb93`
+- wallpaper: native depth and spatial effects were removed in `709d4cae9`;
+  these effects are intended to be maintained as a plugin.
 - wallpaper: 43 transitions beyond upstream's 7 - skwd ports, nine of them native
   sand particle ones; searchable and collapsible include list, preview over two
   random built-in material wallpapers - `73a798126`..`973b65ed3`
@@ -29,11 +26,10 @@ in this one block and nowhere else.
 
 ## Upstream merges
 - v2.0.0-174 (`43f8510eb`), then -208 and -234 (`95d08e865`, `3beea642d`, 60
-  commits). `custom` now carries everything upstream has.
+  commits). Later upstream changes are not included in this record.
 - Conflicts and how they were resolved:
-  - `Modules/WallpaperBackground.qml`: `renderActive` is the union of our
-    `wallpaperWidgets.hasVisibleWidgets` and upstream's `videoRendering`; drop
-    either side and the render loop sleeps on a live animation.
+  - `Modules/WallpaperBackground.qml`: the merge retained both wallpaper widget
+    and video rendering; the native depth wallpaper widget layer was later removed.
   - lyrics: upstream replaced the dash renderer with `LyricsLine.qml` and deleted
     `LyricsVocal.qml`/`MediaSourceGroup.qml`. Kept `LyricsVocal` for the widget,
     re-homed its toggle into `Modules/DDash/Media/BentoChrome.qml`. Auto-merge
@@ -45,8 +41,6 @@ in this one block and nowhere else.
     `quickshell`, so check both sides.
   - `translations/settings_search_index.json`: regenerate with
     `extract_settings_index.py`, then re-add the local entries (edge glow).
-- Open gap: the depth card is invisible to settings search because its root is a
-  `Column`, which `extract_settings_index.py` skips.
 
 # Next
 - notifications: timed per-app popup mutes (1h / 4h) from the notification context menu

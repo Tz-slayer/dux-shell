@@ -21,7 +21,7 @@ function service({ enabled = true, type = "widget" } = {}) {
         pluginWallpaperComponents: {},
         pluginInstances: {}, pluginDaemonInstances: {}, installingPlugins: {}, _componentRevisions: {},
         _daemonSpawnQueue: [], _daemonSpawnTimer: { restart() {} },
-        pluginSurfaceKeys: ["widget", "desktop", "daemon", "launcher", "dash", "dashCard", "wallpaper"],
+        pluginSurfaceKeys: ["widget", "desktop", "daemon", "launcher", "dash", "dashCard"],
         log: { error() {}, warn() {} },
         Paths: { toFileUrl: path => path.startsWith("file://") ? path : "file://" + path },
         SettingsData: { getPluginSetting: () => enabled, setPluginSetting() {} },
@@ -30,6 +30,8 @@ function service({ enabled = true, type = "widget" } = {}) {
         Component: { Error: 3, PreferSynchronous: 0 },
         I18n: { tr: text => Object.assign(new String(text), { arg: value => text.replace("%1", value) }) },
         ToastService: { showError() {} },
+        IslandActivityService: { clearSource: id => destroyed.push("island:" + id) },
+        NotificationInterceptorService: { clearSource: id => destroyed.push("notification-interceptors:" + id) },
         // Like Qt's type loader, a URL keeps whatever it first compiled to, errors included.
         Qt: { createComponent(url) {
             if (!compiled.has(url)) {
@@ -146,10 +148,10 @@ test("single component dash plugins load onto their dash surface", () => {
     }
 });
 
-test("unloading destroys the plugin's components", () => {
+test("unloading clears island activities and destroys the plugin's components", () => {
     const { context, destroyed } = service();
     assert.equal(context.unloadPlugin("fixture"), true);
-    assert.deepEqual(destroyed, ["file:///plugins/fixture/Widget.qml"]);
+    assert.deepEqual(destroyed, ["island:fixture", "notification-interceptors:fixture", "file:///plugins/fixture/Widget.qml"]);
     assert.equal(context.pluginWidgetComponents.fixture, undefined);
 });
 
@@ -234,7 +236,7 @@ test("composite updates refresh every surface without creating daemons synchrono
             files.set("file:///plugins/fixture/" + surface + ".qml", value);
         context.forceRescanPlugin("fixture");
         pending.shift()();
-        for (const key of ["pluginWidgetComponents", "pluginDesktopComponents", "pluginDaemonComponents", "pluginLauncherComponents", "pluginDashComponents", "pluginDashCardComponents", "pluginWallpaperComponents"])
+        for (const key of ["pluginWidgetComponents", "pluginDesktopComponents", "pluginDaemonComponents", "pluginLauncherComponents", "pluginDashComponents", "pluginDashCardComponents"])
             assert.equal(context[key].fixture.value, value);
         assert.equal(context.pluginDaemonInstances.fixture, undefined);
     }

@@ -79,8 +79,8 @@ Item {
         const snapped = geometry.dragMoveTo(startX, startY, dx, dy);
         const centerX = (hostLayer.width - width) / 2;
         const centerY = (hostLayer.height - height) / 2;
-        const guidesX = [centerX, Theme.spacingXL, hostLayer.width - Theme.spacingXL - width];
-        const guidesY = [centerY, Theme.spacingXL, hostLayer.height - Theme.spacingXL - height];
+        const guidesX = [centerX, 0, hostLayer.width - width];
+        const guidesY = [centerY, 0, hostLayer.height - height];
         if (stock) {
             guidesX.push(stock.x);
             guidesY.push(stock.y);

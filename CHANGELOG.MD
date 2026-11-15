@@ -21,6 +21,7 @@ in this one block and nowhere else.
   `Modules/Settings/Widgets/EdgeGlowStylePreview.qml`
 - wallpaper: wallpaper and its widgets blurred in one pass - `285ca38e9`
 - launcher: long highlighted names stay inside their row and tile - `66a05141e`
+- desktop widgets: editor edge guides snap to screen bounds instead of a 24px inset, allowing widgets to sit flush against display edges - `WidgetEditItem.qml`
 - testing: nested niri seat per worktree, private state and config -
   `quickshell/scripts/dms-seat.sh`
 

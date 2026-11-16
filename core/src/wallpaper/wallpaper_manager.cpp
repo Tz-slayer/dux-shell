@@ -1,0 +1,433 @@
+#include "wallpaper/wallpaper_manager.hpp"
+
+#include <QDateTime>
+#include <QTimeZone>
+
+#include <algorithm>
+#include <cctype>
+#include <chrono>
+#include <cstdlib>
+#include <filesystem>
+#include <mutex>
+#include <unordered_set>
+
+namespace fs = std::filesystem;
+
+namespace dms::wallpaper {
+
+namespace {
+
+std::string toLowerCopy(std::string_view sv) {
+    std::string out(sv);
+    std::transform(out.begin(), out.end(), out.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return out;
+}
+
+int64_t nowMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::system_clock::now().time_since_epoch())
+        .count();
+}
+
+std::string formatIso8601Utc(int64_t ms) {
+    if (ms <= 0) {
+        return "1970-01-01T00:00:00Z";
+    }
+    return QDateTime::fromMSecsSinceEpoch(ms, QTimeZone::UTC).toString(Qt::ISODate).toStdString();
+}
+
+void serializeSchedule(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const ScheduleConfig& sc) {
+    doc.addBool(obj, "enabled", sc.enabled);
+    doc.addStr(obj, "mode", sc.mode);
+    doc.addInt(obj, "intervalSec", sc.intervalSec);
+    doc.addStr(obj, "time", sc.time);
+}
+
+}  // namespace
+
+WallpaperManager::WallpaperManager(QObject* parent) : QObject(parent) {
+    rotationTimer_.setSingleShot(true);
+    connect(&rotationTimer_, &QTimer::timeout, this, [this]() { armTimerAndNotify(true, {}); });
+}
+
+State WallpaperManager::getState() const {
+    std::shared_lock lock(mu_);
+    return state_;
+}
+
+void WallpaperManager::setConfig(const Config& cfg) {
+    {
+        std::unique_lock lock(mu_);
+        state_.config = cfg;
+    }
+    armTimerAndNotify(false, {});
+}
+
+void WallpaperManager::resetSchedule(const std::string& target) {
+    armTimerAndNotify(true, target);
+}
+
+void WallpaperManager::armTimerAndNotify(bool incrementSeq, const std::string& target) {
+    int nextIntervalMs = 0;
+    {
+        std::unique_lock lock(mu_);
+        if (incrementSeq) {
+            ++state_.cycleSeq;
+            state_.target = target;
+        }
+        if (state_.config.global.enabled && state_.config.global.intervalSec > 0) {
+            nextIntervalMs = state_.config.global.intervalSec * 1000;
+            state_.nextRotationMs = nowMs() + nextIntervalMs;
+        } else {
+            state_.nextRotationMs = 0;
+        }
+    }
+
+    if (nextIntervalMs > 0) {
+        rotationTimer_.start(nextIntervalMs);
+    } else {
+        rotationTimer_.stop();
+    }
+
+    if (ipcServer_ != nullptr) {
+        const State st = getState();
+        ipcServer_->publishEvent("wallpaper", [&st](ipc::JsonMutDoc& doc) {
+            yyjson_mut_val* obj = doc.newObj();
+            serializeState(doc, obj, st);
+            return obj;
+        });
+    }
+}
+
+Library WallpaperManager::listWallpapers(
+    const std::vector<Folder>& folders, const std::vector<std::string>& extensions, size_t maxItems) {
+    Library lib;
+    std::unordered_set<std::string> extSet;
+    for (const auto& ext : extensions) {
+        std::string e = toLowerCopy(ext);
+        if (!e.empty() && e.front() != '.') {
+            e.insert(e.begin(), '.');
+        }
+        if (!e.empty()) {
+            extSet.insert(std::move(e));
+        }
+    }
+    std::unordered_set<std::string> seen;
+
+    for (const auto& f : folders) {
+        std::error_code ec;
+        const fs::path root(f.path);
+        if (!fs::exists(root, ec) || !fs::is_directory(root, ec)) {
+            lib.missing.push_back(f.path);
+            continue;
+        }
+
+        auto handleEntry = [&](const fs::directory_entry& entry) {
+            if (!entry.is_regular_file(ec)) {
+                return;
+            }
+            const std::string ext = toLowerCopy(entry.path().extension().string());
+            if (extSet.find(ext) == extSet.end()) {
+                return;
+            }
+            const fs::path canon = fs::weakly_canonical(entry.path(), ec);
+            const std::string key = ec ? entry.path().string() : canon.string();
+            if (!seen.insert(key).second) {
+                return;
+            }
+            if (lib.items.size() >= maxItems) {
+                lib.truncated = true;
+                return;
+            }
+            const auto sz = static_cast<int64_t>(entry.file_size(ec));
+            const auto ftime = entry.last_write_time(ec);
+            const auto sctp = std::chrono::time_point_cast<std::chrono::seconds>(
+                ftime - fs::file_time_type::clock::now() + std::chrono::system_clock::now());
+            lib.items.push_back(Item{
+                .path = entry.path().string(),
+                .folder = f.path,
+                .size = ec ? 0 : sz,
+                .mtime = ec ? 0 : sctp.time_since_epoch().count(),
+            });
+        };
+
+        if (f.recursive) {
+            for (auto it = fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, ec);
+                 it != fs::recursive_directory_iterator();
+                 it.increment(ec)) {
+                if (ec) {
+                    continue;
+                }
+                const std::string fname = it->path().filename().string();
+                if (!fname.empty() && fname.front() == '.' && it->is_directory(ec)) {
+                    it.disable_recursion_pending();
+                    continue;
+                }
+                handleEntry(*it);
+                if (lib.truncated) {
+                    return lib;
+                }
+            }
+        } else {
+            for (const auto& entry : fs::directory_iterator(root, fs::directory_options::skip_permission_denied, ec)) {
+                handleEntry(entry);
+                if (lib.truncated) {
+                    return lib;
+                }
+            }
+        }
+    }
+
+    std::sort(lib.items.begin(), lib.items.end(), [](const Item& a, const Item& b) { return a.path < b.path; });
+    return lib;
+}
+
+std::vector<std::string> WallpaperManager::suggestFolders(const std::vector<std::string>& existing) {
+    std::unordered_set<std::string> have(existing.begin(), existing.end());
+    std::vector<std::string> out;
+    const char* home = std::getenv("HOME");
+    if (home == nullptr || home[0] == '\0') {
+        return out;
+    }
+    const std::vector<fs::path> candidates = {
+        fs::path(home) / "Pictures" / "Wallpapers",
+        fs::path(home) / "Pictures",
+        fs::path(home) / "Wallpapers",
+    };
+    std::error_code ec;
+    for (const auto& c : candidates) {
+        if (have.find(c.string()) == have.end() && fs::exists(c, ec) && fs::is_directory(c, ec)) {
+            out.push_back(c.string());
+        }
+    }
+    return out;
+}
+
+bool WallpaperManager::folderListed(const std::string& path, const std::vector<std::string>& folders) {
+    std::error_code ec;
+    const fs::path realTarget = fs::weakly_canonical(path, ec);
+    for (const auto& f : folders) {
+        const fs::path realFolder = fs::weakly_canonical(f, ec);
+        if (realTarget == realFolder) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::string WallpaperManager::folderOf(const std::string& path, const std::vector<Folder>& folders) {
+    std::error_code ec;
+    const fs::path targetDir = fs::weakly_canonical(fs::path(path).parent_path(), ec);
+    std::string best;
+    for (const auto& f : folders) {
+        const fs::path rf = fs::weakly_canonical(f.path, ec);
+        if (rf.empty()) {
+            continue;
+        }
+        const std::string rfStr = rf.string();
+        const std::string tdStr = targetDir.string();
+        if (tdStr == rfStr || (f.recursive && tdStr.starts_with(rfStr + "/"))) {
+            if (f.path.size() > best.size()) {
+                best = f.path;
+            }
+        }
+    }
+    return best;
+}
+
+void WallpaperManager::serializeState(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const State& st) {
+    yyjson_mut_val* cfg = doc.newObj();
+    doc.addBool(cfg, "perMonitor", st.config.perMonitor);
+    yyjson_mut_val* glob = doc.newObj();
+    serializeSchedule(doc, glob, st.config.global);
+    doc.addVal(cfg, "global", glob);
+    yyjson_mut_val* mons = doc.newObj();
+    for (const auto& [name, sc] : st.config.monitors) {
+        yyjson_mut_val* mo = doc.newObj();
+        serializeSchedule(doc, mo, sc);
+        doc.addVal(mons, name.c_str(), mo);
+    }
+    doc.addVal(cfg, "monitors", mons);
+    doc.addVal(obj, "config", cfg);
+
+    doc.addStr(obj, "nextRotation", formatIso8601Utc(st.nextRotationMs));
+    doc.addUInt(obj, "cycleSeq", st.cycleSeq);
+    doc.addStr(obj, "target", st.target);
+}
+
+void WallpaperManager::registerIpc(ipc::IpcServer& server) {
+    ipcServer_ = &server;
+    server.addCapability("wallpaper");
+    server.registerSubscriptionService("wallpaper", [this](ipc::JsonMutDoc& doc) {
+        const State st = getState();
+        yyjson_mut_val* obj = doc.newObj();
+        serializeState(doc, obj, st);
+        return obj;
+    });
+
+    server.router().handlePrefix("wallpaper.", [this](ipc::ConnWriter& conn, const ipc::Request& req) {
+        if (req.method == "wallpaper.getState") {
+            const State st = getState();
+            conn.respondWith(req.id, [&st](ipc::JsonMutDoc& doc) {
+                yyjson_mut_val* obj = doc.newObj();
+                serializeState(doc, obj, st);
+                return obj;
+            });
+            return;
+        }
+        if (req.method == "wallpaper.trigger") {
+            resetSchedule(std::string(ipc::json::getStr(req.params, "target").value_or("")));
+            conn.respondSuccess(req.id, "wallpaper schedule reset");
+            return;
+        }
+        if (req.method == "wallpaper.setConfig") {
+            yyjson_val* cfgVal = (req.params != nullptr && yyjson_is_obj(req.params))
+                                     ? yyjson_obj_get(req.params, "config")
+                                     : nullptr;
+            if (cfgVal == nullptr || !yyjson_is_obj(cfgVal)) {
+                conn.respondError(req.id, "missing or invalid 'config' parameter");
+                return;
+            }
+            Config cfg;
+            cfg.perMonitor = ipc::json::getBool(cfgVal, "perMonitor").value_or(false);
+            if (yyjson_val* gv = yyjson_obj_get(cfgVal, "global"); gv != nullptr && yyjson_is_obj(gv)) {
+                cfg.global.enabled = ipc::json::getBool(gv, "enabled").value_or(false);
+                cfg.global.mode = std::string(ipc::json::getStr(gv, "mode").value_or("interval"));
+                cfg.global.intervalSec = static_cast<int>(ipc::json::getInt(gv, "intervalSec").value_or(300));
+                cfg.global.time = std::string(ipc::json::getStr(gv, "time").value_or(""));
+            }
+            setConfig(cfg);
+            conn.respondSuccess(req.id, "wallpaper schedule set");
+            return;
+        }
+        if (req.method == "wallpaper.list") {
+            yyjson_val* foldersVal = (req.params != nullptr && yyjson_is_obj(req.params))
+                                         ? yyjson_obj_get(req.params, "folders")
+                                         : nullptr;
+            yyjson_val* extVal = (req.params != nullptr && yyjson_is_obj(req.params))
+                                     ? yyjson_obj_get(req.params, "extensions")
+                                     : nullptr;
+            if (foldersVal == nullptr || !yyjson_is_arr(foldersVal)) {
+                conn.respondError(req.id, "missing or invalid 'folders' parameter");
+                return;
+            }
+            if (extVal == nullptr || !yyjson_is_arr(extVal) || yyjson_arr_size(extVal) == 0) {
+                conn.respondError(req.id, "missing or invalid 'extensions' parameter");
+                return;
+            }
+            std::vector<Folder> folders;
+            size_t idx = 0, max = 0;
+            yyjson_val* item = nullptr;
+            yyjson_arr_foreach(foldersVal, idx, max, item) {
+                if (auto p = ipc::json::getStr(item, "path")) {
+                    folders.push_back(Folder{
+                        .path = std::string(*p),
+                        .recursive = ipc::json::getBool(item, "recursive").value_or(false),
+                    });
+                }
+            }
+            std::vector<std::string> exts;
+            yyjson_arr_foreach(extVal, idx, max, item) {
+                if (yyjson_is_str(item)) {
+                    exts.emplace_back(yyjson_get_str(item), yyjson_get_len(item));
+                }
+            }
+            const Library lib = listWallpapers(folders, exts);
+            conn.respondWith(req.id, [&lib](ipc::JsonMutDoc& doc) {
+                yyjson_mut_val* obj = doc.newObj();
+                yyjson_mut_val* itemsArr = doc.newArr();
+                for (const auto& it : lib.items) {
+                    yyjson_mut_val* io = doc.newObj();
+                    doc.addStr(io, "path", it.path);
+                    doc.addStr(io, "folder", it.folder);
+                    doc.addInt(io, "size", it.size);
+                    doc.addInt(io, "mtime", it.mtime);
+                    doc.arrAddVal(itemsArr, io);
+                }
+                doc.addVal(obj, "items", itemsArr);
+                yyjson_mut_val* missArr = doc.newArr();
+                for (const auto& m : lib.missing) {
+                    doc.arrAddStr(missArr, m);
+                }
+                doc.addVal(obj, "missing", missArr);
+                doc.addBool(obj, "truncated", lib.truncated);
+                return obj;
+            });
+            return;
+        }
+        if (req.method == "wallpaper.suggestFolders") {
+            std::vector<std::string> existing;
+            if (yyjson_val* arr = req.params ? yyjson_obj_get(req.params, "folders") : nullptr;
+                arr && yyjson_is_arr(arr)) {
+                size_t idx = 0, max = 0;
+                yyjson_val* item = nullptr;
+                yyjson_arr_foreach(arr, idx, max, item) {
+                    if (yyjson_is_str(item)) {
+                        existing.emplace_back(yyjson_get_str(item), yyjson_get_len(item));
+                    }
+                }
+            }
+            const auto out = suggestFolders(existing);
+            conn.respondWith(req.id, [&out](ipc::JsonMutDoc& doc) {
+                yyjson_mut_val* arr = doc.newArr();
+                for (const auto& s : out) {
+                    doc.arrAddStr(arr, s);
+                }
+                return arr;
+            });
+            return;
+        }
+        if (req.method == "wallpaper.folderListed") {
+            const auto path = ipc::json::getStr(req.params, "path");
+            if (!path.has_value() || path->empty()) {
+                conn.respondError(req.id, "path is required");
+                return;
+            }
+            std::vector<std::string> folders;
+            if (yyjson_val* arr = req.params ? yyjson_obj_get(req.params, "folders") : nullptr;
+                arr && yyjson_is_arr(arr)) {
+                size_t idx = 0, max = 0;
+                yyjson_val* item = nullptr;
+                yyjson_arr_foreach(arr, idx, max, item) {
+                    if (yyjson_is_str(item)) {
+                        folders.emplace_back(yyjson_get_str(item), yyjson_get_len(item));
+                    }
+                }
+            }
+            const bool listed = folderListed(std::string(*path), folders);
+            conn.respondWith(req.id, [listed](ipc::JsonMutDoc& doc) {
+                return yyjson_mut_bool(doc.raw(), listed);
+            });
+            return;
+        }
+        if (req.method == "wallpaper.folderOf") {
+            const auto path = ipc::json::getStr(req.params, "path");
+            if (!path.has_value() || path->empty()) {
+                conn.respondError(req.id, "path is required");
+                return;
+            }
+            std::vector<Folder> folders;
+            if (yyjson_val* arr = req.params ? yyjson_obj_get(req.params, "folders") : nullptr;
+                arr && yyjson_is_arr(arr)) {
+                size_t idx = 0, max = 0;
+                yyjson_val* item = nullptr;
+                yyjson_arr_foreach(arr, idx, max, item) {
+                    if (auto p = ipc::json::getStr(item, "path")) {
+                        folders.push_back(Folder{
+                            .path = std::string(*p),
+                            .recursive = ipc::json::getBool(item, "recursive").value_or(false),
+                        });
+                    }
+                }
+            }
+            const std::string owner = folderOf(std::string(*path), folders);
+            conn.respondWith(req.id, [&owner](ipc::JsonMutDoc& doc) {
+                return yyjson_mut_strncpy(doc.raw(), owner.data(), owner.size());
+            });
+            return;
+        }
+        conn.respondError(req.id, "unknown method: " + std::string(req.method));
+    });
+}
+
+}  // namespace dms::wallpaper

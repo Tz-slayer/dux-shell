@@ -6,5 +6,5 @@ SettingsToggleRow {
     paddingH: CcMetrics.rowPaddingH
     paddingV: CcMetrics.rowPaddingV
     minHeight: CcMetrics.rowHeight
-    rowColor: CcMetrics.rowColor
+    rowColor: CcMetrics.rowColorFor(_pal)
 }

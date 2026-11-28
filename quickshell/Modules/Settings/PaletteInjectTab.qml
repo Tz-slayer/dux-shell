@@ -6,6 +6,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     Component.onCompleted: {
         if (!PaletteInjectService.loaded)
@@ -30,7 +31,7 @@ Item {
                     StyledText {
                         text: I18n.tr("Run an external command on each wallpaper change and merge its JSON palette into %1 under a namespace, so templates can use e.g. %2. The command receives the wallpaper as %3 and the mode as %4.", "injected palettes settings description, %1 is matugen, %2 a template placeholder, %3 and %4 placeholder and variable pairs").arg("matugen").arg("{{name.color0}}").arg("{image} / $DMS_WALLPAPER").arg("{mode} / $DMS_MODE")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         wrapMode: Text.WordWrap
                         width: parent.width
                         bottomPadding: Theme.spacingS
@@ -40,7 +41,7 @@ Item {
                         visible: PaletteInjectService.palettes.length === 0
                         text: I18n.tr("No palettes configured. Use + to add one.", "injected palettes empty state")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         wrapMode: Text.WordWrap
                         width: parent.width
                     }
@@ -50,13 +51,14 @@ Item {
 
                         delegate: Rectangle {
                             id: paletteItem
+                            readonly property var _pal: Theme.ofWindow(Window.window)
                             required property var modelData
                             required property int index
 
                             width: parent.width
                             height: paletteColumn.implicitHeight + Theme.spacingM * 2
                             radius: Theme.cornerRadius
-                            color: SettingsMetrics.controlColor
+                            color: SettingsMetrics.controlColorFor(_pal)
 
                             Column {
                                 id: paletteColumn
@@ -73,7 +75,7 @@ Item {
                                         text: paletteItem.modelData.namespace ? paletteItem.modelData.namespace : I18n.tr("Palette %1", "palette heading, %1 is the palette number").arg(paletteItem.index + 1)
                                         font.pixelSize: Theme.fontSizeMedium
                                         font.weight: Theme.fontWeightMedium
-                                        color: Theme.surfaceText
+                                        color: _pal.surfaceText
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
 
@@ -92,8 +94,8 @@ Item {
                                     DActionButton {
                                         buttonSize: Theme.buttonHeightXXS
                                         iconName: "delete"
-                                        iconColor: Theme.surfaceVariantText
-                                        stateColor: Theme.error
+                                        iconColor: _pal.surfaceVariantText
+                                        stateColor: _pal.error
                                         tooltipText: I18n.tr("Remove")
                                         anchors.verticalCenter: parent.verticalCenter
                                         onClicked: PaletteInjectService.removePalette(paletteItem.index)

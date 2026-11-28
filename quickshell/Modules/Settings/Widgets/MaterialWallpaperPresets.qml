@@ -9,6 +9,7 @@ import "../../../DCommon/Common/MaterialWallpaper.js" as Art
 
 Flow {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string preset: Art.defaultPreset
     property string seed: Art.defaultSeed
@@ -45,9 +46,9 @@ Flow {
             width: root.tileWidth
             height: root.tileHeight
             radius: Theme.cornerRadiusM
-            color: selected ? Theme.selectedContainer : SettingsMetrics.controlColor
+            color: selected ? _pal.selectedContainer : SettingsMetrics.controlColorFor(_pal)
             border.width: selected ? Theme.outlineWidthFocused : Theme.layerOutlineWidth
-            border.color: selected ? Theme.primary : Theme.outlineMedium
+            border.color: selected ? _pal.primary : _pal.outlineMedium
             activeFocusOnTab: true
             Accessible.role: Accessible.RadioButton
             Accessible.name: label
@@ -65,7 +66,7 @@ Flow {
                 width: parent.width - Theme.spacingS * 2
                 height: width / root.aspectRatio
                 radius: Theme.cornerRadiusS
-                color: Theme.surface
+                color: _pal.surface
                 MaterialWallpaper {
                     anchors.fill: parent
                     composition: tile.scene
@@ -79,7 +80,7 @@ Flow {
                 text: tile.label
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
-                color: tile.selected ? Theme.onSelectedContainer : Theme.surfaceText
+                color: tile.selected ? _pal.onSelectedContainer : _pal.surfaceText
                 font.pixelSize: Theme.fontSizeSmall
             }
             FocusRing {
@@ -91,7 +92,7 @@ Flow {
             StateLayer {
                 anchors.fill: parent
                 cornerRadius: tile.radius
-                stateColor: Theme.primary
+                stateColor: _pal.primary
                 focused: ring.visible
                 onClicked: {
                     ring.pointerFocused = true;
@@ -117,9 +118,9 @@ Flow {
         width: root.tileWidth
         height: root.tileHeight
         radius: Theme.cornerRadiusM
-        color: SettingsMetrics.controlColor
+        color: SettingsMetrics.controlColorFor(_pal)
         border.width: Theme.layerOutlineWidth
-        border.color: Theme.outlineMedium
+        border.color: _pal.outlineMedium
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: I18n.tr("Import")
@@ -135,12 +136,12 @@ Flow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 name: "add"
                 size: Theme.iconSizeLarge
-                color: Theme.primary
+                color: _pal.primary
             }
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: I18n.tr("Import")
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 font.pixelSize: Theme.fontSizeSmall
             }
         }
@@ -150,7 +151,7 @@ Flow {
         StateLayer {
             anchors.fill: parent
             cornerRadius: importTile.radius
-            stateColor: Theme.primary
+            stateColor: _pal.primary
             focused: importRing.visible
             onClicked: {
                 importRing.pointerFocused = true;

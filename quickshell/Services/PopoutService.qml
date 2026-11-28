@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.Common
 import qs.Services
+import "../Common/SettingsContext.js" as SettingsContext
 
 Singleton {
     id: root
@@ -77,7 +78,7 @@ Singleton {
     property string pendingPluginInstall: ""
     property string pendingWallpaperInstall: ""
 
-    // Closed surfaces unload after a short grace, so a quick reopen keeps its tree.
+    // Popouts stay resident after first open; only heavy settings/modals defer-unload.
     property var _pendingUnloads: ({})
 
     Timer {
@@ -87,6 +88,8 @@ Singleton {
     }
 
     function _scheduleUnload(key) {
+        if (!_deferredUnloaders[key])
+            return;
         _pendingUnloads[key] = true;
         unloadTimer.restart();
     }
@@ -105,32 +108,83 @@ Singleton {
         return !!popout && (popout.shouldBeVisible === true || popout.isClosing === true);
     }
 
-    function _unloadPopoutNow(popoutName, loaderName) {
-        const loader = root[loaderName];
-        if (!loader)
-            return;
-        if (_popoutStillPresented(root[popoutName]))
-            return;
-        root[popoutName] = null;
-        loader.active = false;
-    }
-
     readonly property var _deferredUnloaders: ({
-            "dankDash": () => _unloadPopoutNow("dankDashPopout", "dankDashPopoutLoader"),
-            "controlCenter": () => _unloadPopoutNow("controlCenterPopout", "controlCenterLoader"),
-            "notificationCenter": () => _unloadPopoutNow("notificationCenterPopout", "notificationCenterLoader"),
-            "appDrawer": () => _unloadPopoutNow("appDrawerPopout", "appDrawerLoader"),
-            "processList": () => _unloadPopoutNow("processListPopout", "processListPopoutLoader"),
-            "battery": () => _unloadPopoutNow("batteryPopout", "batteryPopoutLoader"),
-            "vpn": () => _unloadPopoutNow("vpnPopout", "vpnPopoutLoader"),
-            "colorPicker": () => _unloadPopoutNow("colorPickerPopout", "colorPickerPopoutLoader"),
-            "powerMenuPopout": () => _unloadPopoutNow("powerMenuPopout", "powerMenuPopoutLoader"),
-            "duration": () => _unloadPopoutNow("durationPopout", "durationPopoutLoader"),
-            "systemUpdate": () => _unloadPopoutNow("systemUpdatePopout", "systemUpdateLoader"),
-            "layout": () => _unloadPopoutNow("layoutPopout", "layoutPopoutLoader"),
-            "clipboardHistory": () => _unloadPopoutNow("clipboardHistoryPopout", "clipboardHistoryPopoutLoader"),
             "settings": () => unloadSettingsNow()
         })
+
+    // Idle pre-warming avoids first-open frame drops and stops permanently once finished.
+    property int _warmUpIndex: 0
+
+    Timer {
+        id: warmUpTimer
+        interval: 4000
+        onTriggered: root._stepWarmUp()
+    }
+
+    function scheduleWarmUp() {
+        if (Quickshell.env("DMS_DISABLE_WARMUP") === "1")
+            return;
+        _warmUpIndex = 0;
+        warmUpTimer.interval = 4000;
+        warmUpTimer.restart();
+    }
+
+    function _warmUpLoaders() {
+        const loaders = [
+            controlCenterLoader,
+            dankDashPopoutLoader,
+            notificationCenterLoader,
+            processListPopoutLoader,
+            clipboardHistoryPopoutLoader,
+            appDrawerLoader
+        ];
+        if (BatteryService.batteryAvailable)
+            loaders.push(batteryPopoutLoader);
+        return loaders;
+    }
+
+    function _stepWarmUp() {
+        const loaders = _warmUpLoaders();
+        if (_warmUpIndex >= loaders.length)
+            return;
+
+        const loader = loaders[_warmUpIndex];
+        if (!loader) {
+            _warmUpIndex++;
+            warmUpTimer.interval = 650;
+            warmUpTimer.restart();
+            return;
+        }
+
+        const isLazyLoader = "loading" in loader;
+        const isLoaded = isLazyLoader ? (loader.active && !loader.loading) : (loader.status === Loader.Ready);
+        if (!isLoaded) {
+            if (isLazyLoader) {
+                if (!loader.loading && !loader.active) {
+                    if ("activeAsync" in loader)
+                        loader.activeAsync = true;
+                    else
+                        loader.active = true;
+                }
+            } else if (!loader.active) {
+                loader.active = true;
+            }
+            warmUpTimer.interval = 300;
+            warmUpTimer.restart();
+            return;
+        }
+
+        const item = loader.item;
+        const targetScreen = CompositorService.getFocusedScreen() || Quickshell.screens[0] || null;
+        if (item && targetScreen && typeof item.warmUp === "function" && !item.shouldBeVisible)
+            item.warmUp(targetScreen);
+
+        _warmUpIndex++;
+        if (_warmUpIndex < loaders.length) {
+            warmUpTimer.interval = 650;
+            warmUpTimer.restart();
+        }
+    }
 
     function setPosition(popout, x, y, width, section, screen) {
         if (popout && popout.setTriggerPosition && arguments.length >= 6) {
@@ -492,7 +546,15 @@ Singleton {
         });
     }
 
-    function openSettings() {
+    function _applySettingsContext(context) {
+        const isShown = settingsModal ? (settingsModal.visible ? settingsModal.backingWindowVisible : settingsModal.shouldBeVisible) : false;
+        if (!isShown || SettingsContext.hasExplicitScreenContext(context))
+            SettingsUiState.syncForScreen(context ?? null);
+    }
+
+    function openSettings(context) {
+        cancelSettingsUnload();
+        _applySettingsContext(context);
         if (settingsModal) {
             if (_settingsWindowDead()) {
                 _rebuildDeadSettings();
@@ -530,7 +592,9 @@ Singleton {
         reopen();
     }
 
-    function openSettingsWithTab(tabName: string, returnOrigin, reopen) {
+    function openSettingsWithTab(tabName: string, returnOrigin, reopen, context) {
+        cancelSettingsUnload();
+        _applySettingsContext(context);
         _settingsReturnOrigin = returnOrigin ?? null;
         _settingsReturnReopen = reopen ?? null;
         if (settingsModal) {
@@ -550,7 +614,9 @@ Singleton {
         }
     }
 
-    function openSettingsWithTabIndex(tabIndex: int) {
+    function openSettingsWithTabIndex(tabIndex: int, context) {
+        cancelSettingsUnload();
+        _applySettingsContext(context);
         if (settingsModal) {
             if (_settingsWindowDead()) {
                 _settingsPendingTabIndex = tabIndex;
@@ -572,7 +638,9 @@ Singleton {
         settingsModal?.hide();
     }
 
-    function toggleSettings() {
+    function toggleSettings(context) {
+        cancelSettingsUnload();
+        _applySettingsContext(context);
         if (settingsModal) {
             settingsModal.toggle();
         } else if (settingsModalLoader) {
@@ -582,7 +650,9 @@ Singleton {
         }
     }
 
-    function toggleSettingsWithTab(tabName: string) {
+    function toggleSettingsWithTab(tabName: string, context) {
+        cancelSettingsUnload();
+        _applySettingsContext(context);
         if (settingsModal) {
             settingsModal.setPageName(tabName);
             settingsModal.toggle();
@@ -596,7 +666,7 @@ Singleton {
         }
     }
 
-    function focusOrToggleSettings() {
+    function focusOrToggleSettings(context) {
         if (settingsModal?.visible) {
             const settingsTitle = I18n.tr("Settings", "settings window title");
             for (const toplevel of ToplevelManager.toplevels.values) {
@@ -606,14 +676,15 @@ Singleton {
                     settingsModal.hide();
                     return;
                 }
+                _applySettingsContext(context);
                 CompositorService.activateToplevel(toplevel);
                 return;
             }
         }
-        openSettings();
+        openSettings(context);
     }
 
-    function focusOrToggleSettingsWithTab(tabName: string) {
+    function focusOrToggleSettingsWithTab(tabName: string, context) {
         if (settingsModal?.visible) {
             const settingsTitle = I18n.tr("Settings", "settings window title");
             for (const toplevel of ToplevelManager.toplevels.values) {
@@ -623,15 +694,34 @@ Singleton {
                     settingsModal.hide();
                     return;
                 }
+                _applySettingsContext(context);
                 settingsModal.setPageName(tabName);
                 CompositorService.activateToplevel(toplevel);
                 return;
             }
         }
-        openSettingsWithTab(tabName);
+        openSettingsWithTab(tabName, null, null, context);
+    }
+
+    // Keep Settings warm for 2 minutes after hide so rapid reopens avoid cold QML instantiation.
+    Timer {
+        id: settingsUnloadTimer
+        interval: 120000
+        onTriggered: root.unloadSettingsNow()
+    }
+
+    function scheduleSettingsUnload() {
+        if (!settingsModalLoader?.active || settingsModal?.visible)
+            return;
+        settingsUnloadTimer.restart();
+    }
+
+    function cancelSettingsUnload() {
+        settingsUnloadTimer.stop();
     }
 
     function unloadSettingsNow() {
+        settingsUnloadTimer.stop();
         if (!settingsModalLoader)
             return;
         if (settingsModal && settingsModal.visible)

@@ -24,7 +24,7 @@ SettingsReorderRow {
     iconName: widgetDef?.icon ?? "widgets"
     title: widgetName
     subtitle: deleteButton.confirming ? I18n.tr("Confirm Delete") : ""
-    subtitleColor: Theme.error
+    subtitleColor: _pal.error
     clickable: true
     onClicked: configureRequested()
 
@@ -33,7 +33,7 @@ SettingsReorderRow {
             anchors.verticalCenter: parent.verticalCenter
             name: "chevron_right"
             size: Theme.iconSize
-            color: Theme.onSurfaceVariant
+            color: _pal.onSurfaceVariant
             rotation: I18n.isRtl ? 180 : 0
         },
         SettingsDivider {

@@ -8,12 +8,21 @@ Item {
     property string pluginId: ""
     property string instanceId: ""
     property var instanceData: null
+    property var screen: null
     property bool lockScreen: false
+    property var lockHost: null
+    property bool editMode: false
 
     property real widgetWidth: 200
     property real widgetHeight: 200
     property real minWidth: 100
     property real minHeight: 100
+    property real defaultWidth: implicitWidth > 0 ? implicitWidth : 280
+    property real defaultHeight: implicitHeight > 0 ? implicitHeight : 180
+    property bool forceSquare: false
+    property real aspectRatio: forceSquare ? 1 : 0
+    property bool resizable: true
+    property bool acceptsKeyboardFocus: false
 
     property var requestResize: null
     property var clearResize: null

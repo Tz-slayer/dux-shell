@@ -7,6 +7,7 @@ import qs.DCommon.Widgets
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string label: ""
     property string valueText: ""
@@ -18,7 +19,7 @@ Rectangle {
     property string maximumText: ""
     property int historyLength: 0
     property real chartHeight: Theme.listItemHeight * 2
-    property color cardColor: Theme.surfaceContainerLow
+    property color cardColor: _pal.surfaceContainerLow
     property bool compact: false
     readonly property real padding: compact ? 0 : Theme.spacingL
 
@@ -47,14 +48,14 @@ Rectangle {
                 LegendItem {
                     text: root.label
                     value: root.compact ? "" : root.valueText
-                    swatchColor: Theme.primary
+                    swatchColor: _pal.primary
                 }
 
                 LegendItem {
                     visible: root.hasSecondary
                     text: root.secondaryLabel
                     value: root.compact ? "" : root.secondaryValueText
-                    swatchColor: Theme.tertiary
+                    swatchColor: _pal.tertiary
                     dashed: true
                 }
             }
@@ -68,7 +69,7 @@ Rectangle {
                 font.features: {
                     "tnum": 1
                 }
-                color: Theme.surfaceVariantText
+                color: _pal.surfaceVariantText
             }
         }
 
@@ -90,14 +91,14 @@ Rectangle {
                 id: axisStart
                 text: root.spanSeconds % 60 === 0 ? I18n.tr("%1 min").arg(root.spanSeconds / 60) : I18n.tr("%1 seconds").arg(root.spanSeconds)
                 font.pixelSize: Theme.fontSizeSmall
-                color: Theme.surfaceVariantText
+                color: _pal.surfaceVariantText
             }
 
             StyledText {
                 anchors.right: parent.right
                 text: I18n.tr("now")
                 font.pixelSize: Theme.fontSizeSmall
-                color: Theme.surfaceVariantText
+                color: _pal.surfaceVariantText
             }
         }
     }
@@ -107,7 +108,7 @@ Rectangle {
 
         property string text: ""
         property string value: ""
-        property color swatchColor: Theme.primary
+        property color swatchColor: _pal.primary
         property bool dashed: false
 
         spacing: Theme.spacingXS
@@ -131,7 +132,7 @@ Rectangle {
         StyledText {
             text: legendItem.text
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
         }
 
         NumericText {
@@ -139,7 +140,7 @@ Rectangle {
             text: legendItem.value
             font.pixelSize: Theme.fontSizeSmall
             font.weight: Theme.fontWeightMedium
-            color: Theme.surfaceText
+            color: _pal.surfaceText
         }
     }
 }

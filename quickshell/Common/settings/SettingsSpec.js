@@ -65,6 +65,14 @@ var LOCAL_SPEC = {
         def: "",
         onChange: "regenSystemThemes"
     },
+    mainDisplay: {
+        def: "",
+        onChange: "regenSystemThemes"
+    },
+    independentThemeDisplays: {
+        def: ({}),
+        onChange: "syncScreenPalettes"
+    },
     generateThemeAtStartup: {
         def: true
     },
@@ -600,6 +608,30 @@ var LOCAL_SPEC = {
         def: false
     },
     blurWallpaperOnOverview: {
+        def: false
+    },
+    wallpaperDepthOcclusion: {
+        def: false
+    },
+    wallpaperDepthModel: {
+        def: "small"
+    },
+    wallpaperDepthSpatial: {
+        def: false
+    },
+    wallpaperDepthSpatialModel: {
+        def: "isnet-anime"
+    },
+    wallpaperDepthSpatialTravel: {
+        def: 3
+    },
+    wallpaperDepthThreshold: {
+        def: 30
+    },
+    wallpaperDepthFeather: {
+        def: 8
+    },
+    wallpaperDepthLegacyMigrated: {
         def: false
     },
     systemTrayIconTintMode: {
@@ -1345,16 +1377,6 @@ var LOCAL_SPEC = {
     matugenTemplateNeovimSetBackground: {
         def: true
     },
-    notificationEdgeGlowEnabled: {
-        def: false
-    },
-    notificationEdgeGlowIntensity: {
-        def: 0.6,
-        coerce: Util.percentToUnit
-    },
-    notificationEdgeGlowStyle: {
-        def: "shimmer"
-    },
     notificationOverlayEnabled: {
         def: false
     },
@@ -1725,11 +1747,17 @@ var LOCAL_SPEC = {
     desktopWidgetInstances: {
         def: []
     },
+    desktopBackgroundStackOrder: {
+        def: []
+    },
     desktopWidgetGroups: {
         def: []
     },
     desktopContextMenu: {
         def: "auto"
+    },
+    desktopWidgetOverviewAnimation: {
+        def: "minimal"
     },
     builtInPluginSettings: {
         def: {}

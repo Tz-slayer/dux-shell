@@ -38,6 +38,7 @@ Item {
     readonly property bool effectiveHoverDismissSuspended: hoverDismissSuspended || (transientSurfaceTracker?.active ?? false)
     property bool backgroundInteractive: true
     property bool contentHandlesKeys: false
+    property bool retainContent: true
     property bool _primeContent: false
 
     property real storedBarThickness: Theme.barThickness(SettingsData.getPrimaryBarConfig()?.innerPadding ?? SettingsData.barInnerPaddingDefault, 1)
@@ -58,6 +59,7 @@ Item {
             "rightBar": 0
         })
     property var screen: null
+    readonly property var dmsPalette: Theme.forScreen(screen?.name ?? "")
     property int effectiveBarPosition: 0
     property real effectiveBarBottomGap: 0
 
@@ -367,6 +369,7 @@ Item {
     Loader {
         id: impl
         active: root.screen !== null
+        asynchronous: !root._pendingOpen && !root.shouldBeVisible && status !== Loader.Ready
         onItemChanged: if (item)
             root._wireBackend(item)
     }
@@ -396,16 +399,31 @@ Item {
     function _wireBackend(it) {
         if (root.shouldBeVisible && !_pendingOpen)
             root.shouldBeVisible = false;
-        if (root._primeContent)
+        if (root._primeContent) {
+            root._primeContent = false;
             it.primeContent();
+        }
         if (_pendingOpen)
             _pendingOpenTimer.restart();
     }
 
     function primeContent() {
-        _primeContent = true;
-        if (impl.item)
+        if (impl.item) {
+            _primeContent = false;
             impl.item.primeContent();
+            return;
+        }
+        _primeContent = true;
+    }
+
+    function warmUp(targetScreen) {
+        if (root.shouldBeVisible || root._pendingOpen || !targetScreen)
+            return;
+        if ("triggerScreen" in root && !root.triggerScreen)
+            root.triggerScreen = targetScreen;
+        else if (!root.screen)
+            root.screen = targetScreen;
+        primeContent();
     }
 
     function clearPrimedContent() {

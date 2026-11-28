@@ -12,6 +12,7 @@ import "../../../Common/KeyUtils.js" as KeyUtils
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     readonly property var log: Log.scoped("LockAuthWidget")
 
@@ -51,8 +52,8 @@ Item {
         if (morph)
             morphPulse.restart();
     }
-    readonly property color accentColor: Theme.primary
-    readonly property color plainColor: Theme.lockScreenContentColor
+    readonly property color accentColor: _pal.primary
+    readonly property color plainColor: _pal.lockScreenContentColor
     readonly property bool resizable: true
     readonly property real minWidth: ring ? ringSize : LockMetrics.fieldWidth / 2
     readonly property real minHeight: implicitHeight
@@ -179,7 +180,7 @@ Item {
         Item {
             id: ringIndicator
 
-            readonly property color toneColor: root.failed ? Theme.error : root.accentColor
+            readonly property color toneColor: root.failed ? _pal.error : root.accentColor
             readonly property real radius: root.ringSize / 2 - root.ringStroke / 2
 
             Layout.alignment: Qt.AlignHCenter
@@ -199,12 +200,12 @@ Item {
                 ShapePath {
                     strokeColor: {
                         if (root.failed)
-                            return Theme.withAlpha(Theme.error, Theme.pendingOpacity);
+                            return _pal.withAlpha(_pal.error, Theme.pendingOpacity);
                         if (root.authenticating || root.passwordBuffer.length === 0)
-                            return Theme.withAlpha(root.plainColor, Theme.stateLayerDrag);
+                            return _pal.withAlpha(root.plainColor, Theme.stateLayerDrag);
                         if (passwordField.allSelected)
                             return root.accentColor;
-                        return Theme.withAlpha(root.accentColor, Theme.pendingOpacity);
+                        return _pal.withAlpha(root.accentColor, Theme.pendingOpacity);
                     }
                     strokeWidth: root.ringStroke
                     fillColor: "transparent"
@@ -339,7 +340,7 @@ Item {
             DCircularImage {
                 Layout.preferredWidth: LockMetrics.avatarSize
                 ringWidth: Theme.avatarRingWidth
-                ringColor: Theme.avatarRingColor
+                ringColor: _pal.avatarRingColor
                 Layout.preferredHeight: LockMetrics.fieldHeight
                 imageSource: {
                     if (PortalService.profileImage === "")
@@ -368,14 +369,14 @@ Item {
                 color: {
                     if (!root.contained)
                         return "transparent";
-                    return root.style === "expressive" ? Theme.surfaceContainerHigh : Theme.cardSurface;
+                    return root.style === "expressive" ? _pal.surfaceContainerHigh : _pal.cardSurface;
                 }
                 border.width: {
                     if (!root.contained)
                         return 0;
                     return focusRingShown ? Math.max(Theme.outlineWidth, Theme.focusRingWidth) : Theme.layerOutlineWidth;
                 }
-                border.color: focusRingShown ? Theme.focusRingColor : Theme.outlineMedium
+                border.color: focusRingShown ? _pal.focusRingColor : _pal.outlineMedium
                 Accessible.name: I18n.tr("Password")
                 opacity: root.showPasswordField ? 1 : 0
 
@@ -396,8 +397,8 @@ Item {
                     height: passwordField.activeFocus ? Theme.outlineWidthFocused : Theme.dividerWidth
                     color: {
                         if (root.pamState !== "")
-                            return Theme.error;
-                        return passwordField.activeFocus ? root.accentColor : Theme.withAlpha(root.plainColor, Theme.pendingOpacity);
+                            return _pal.error;
+                        return passwordField.activeFocus ? root.accentColor : _pal.withAlpha(root.plainColor, Theme.pendingOpacity);
                     }
 
                     Behavior on color {
@@ -443,8 +444,8 @@ Item {
                                 readonly property bool filled: root.demoMode || index < root.passwordBuffer.length
                                 readonly property color tone: {
                                     if (root.pamState !== "")
-                                        return Theme.error;
-                                    return passwordField.allSelected ? Theme.onPrimary : root.accentColor;
+                                        return _pal.error;
+                                    return passwordField.allSelected ? _pal.onPrimary : root.accentColor;
                                 }
 
                                 anchors.verticalCenter: parent.verticalCenter
@@ -453,7 +454,7 @@ Item {
                                 radius: Theme.fullRadius(width, height)
                                 color: filled ? tone : "transparent"
                                 border.width: Theme.outlineWidthFocused
-                                border.color: filled ? tone : Theme.withAlpha(root.plainColor, Theme.pendingOpacity)
+                                border.color: filled ? tone : _pal.withAlpha(root.plainColor, Theme.pendingOpacity)
                                 scale: filled ? 1 : 0.8
 
                                 Behavior on scale {
@@ -482,7 +483,7 @@ Item {
                         anchors.fill: parent
                         visible: root.morph
                         shape: root.morphShape
-                        color: root.failed ? Theme.errorContainer : Theme.primaryContainer
+                        color: root.failed ? _pal.errorContainer : _pal.primaryContainer
 
                         SequentialAnimation {
                             id: morphPulse
@@ -547,14 +548,14 @@ Item {
                         size: Theme.iconSizeSmall
                         color: {
                             if (root.morph)
-                                return root.failed ? Theme.onErrorContainer : Theme.onPrimaryContainer;
+                                return root.failed ? _pal.onErrorContainer : _pal.onPrimaryContainer;
                             if (root.pam && root.pam.fprint.tries >= SettingsData.maxFprintTries)
-                                return Theme.error;
+                                return _pal.error;
                             if (root.pam && root.pam.u2fState !== "")
-                                return Theme.tertiary;
+                                return _pal.tertiary;
                             if (passwordField.activeFocus)
                                 return root.accentColor;
-                            return root.contained ? Theme.surfaceVariantText : Theme.withAlpha(root.plainColor, Theme.pendingOpacity);
+                            return root.contained ? _pal.surfaceVariantText : _pal.withAlpha(root.plainColor, Theme.pendingOpacity);
                         }
                         opacity: root.pam?.authBusy && !root.morph ? 0 : 1
 
@@ -911,7 +912,7 @@ Item {
                     color: {
                         if (root.unlocking || (root.pam?.authBusy ?? false))
                             return root.accentColor;
-                        return root.contained ? Theme.outline : Theme.withAlpha(root.plainColor, Theme.pendingOpacity);
+                        return root.contained ? _pal.outline : _pal.withAlpha(root.plainColor, Theme.pendingOpacity);
                     }
                     font.pixelSize: Theme.fontSizeMedium
                     elide: Text.ElideRight
@@ -997,9 +998,9 @@ Item {
                                 return root.passwordBuffer;
                             return "•".repeat(root.passwordBuffer.length);
                         }
-                        color: root.contained ? Theme.surfaceText : root.plainColor
+                        color: root.contained ? _pal.surfaceText : root.plainColor
                         selectionColor: root.accentColor
-                        selectedTextColor: Theme.onPrimary
+                        selectedTextColor: _pal.onPrimary
                         font.family: Theme.fontFamily
                         font.weight: Theme.fontWeight
                         font.pixelSize: passwordBox.showPassword ? Theme.fontSizeMedium : (root.contained ? Theme.fontSizeLarge : Theme.fontSizeXLarge)
@@ -1132,7 +1133,7 @@ Item {
                         anchors.centerIn: parent
                         size: Theme.iconSize
                         contained: root.style === "expressive"
-                        color: root.style === "expressive" ? Theme.onPrimaryContainer : root.accentColor
+                        color: root.style === "expressive" ? _pal.onPrimaryContainer : root.accentColor
                         visible: (root.pam?.authBusy ?? false) && !root.unlocking
                         running: visible
                     }
@@ -1190,7 +1191,7 @@ Item {
             width: parent.width
             height: text.length > 0 ? Math.min(implicitHeight, Math.ceil(Theme.fontSizeSmall * 4.5)) : 0
             text: root.currentAuthFeedbackText()
-            color: root.authFeedbackIsHint() ? Theme.outline : Theme.error
+            color: root.authFeedbackIsHint() ? _pal.outline : _pal.error
             font.pixelSize: Theme.fontSizeSmall
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
@@ -1216,14 +1217,14 @@ Item {
             DIcon {
                 name: "shift_lock"
                 size: Theme.iconSizeSmall
-                color: Theme.error
+                color: _pal.error
                 anchors.verticalCenter: parent.verticalCenter
             }
 
             StyledText {
                 text: I18n.tr("Caps Lock is on")
                 font.pixelSize: Theme.fontSizeSmall
-                color: Theme.error
+                color: _pal.error
                 anchors.verticalCenter: parent.verticalCenter
             }
 

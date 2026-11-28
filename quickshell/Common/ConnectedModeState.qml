@@ -60,8 +60,12 @@ Singleton {
         return screenName ? surfaceDescriptors[screenName]?.[slot] ?? null : null;
     }
 
+    function storedSurfaceDescriptor(screenName, slot) {
+        return _stored(screenName, slot) ?? SurfaceDescriptor.empty(slot.split(":")[0], screenName);
+    }
+
     function surfaceDescriptor(screenName, slot) {
-        const base = _stored(screenName, slot) ?? SurfaceDescriptor.empty(slot.split(":")[0], screenName);
+        const base = storedSurfaceDescriptor(screenName, slot);
         const motion = surfaceMotion[_motionKey(screenName, slot)];
         if (!motion)
             return base;
@@ -128,7 +132,7 @@ Singleton {
         surfaceDescriptors = Object.assign({}, surfaceDescriptors, {
             [screenName]: screen
         });
-        if (!stored || stored.ownerId !== next.ownerId || stored.visible !== next.visible)
+        if (!stored || stored.ownerId !== next.ownerId || stored.visible !== next.visible || stored.blurReady !== next.blurReady)
             _bumpSurfaceRevision(screenName);
         const key = _motionKey(screenName, slot);
         const motion = surfaceMotion[key] ?? motionComponent.createObject(root);

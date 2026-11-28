@@ -10,6 +10,7 @@ import "../DBar/WidgetModel.js" as WidgetModel
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     required property var surfaceContext
     readonly property var barConfig: surfaceContext.config
     readonly property var effectiveBarConfig: barConfig
@@ -49,18 +50,27 @@ Item {
             return true;
         if (!spec.loader)
             return false;
-        spec.loader.active = true;
-
         let popout = _resolvePopoutFromLoader(spec.loader);
         if (!popout) {
+            if (pendingOpen && pendingOpen.loader === spec.loader && pendingOpen.triggerSource === spec.triggerSource && pendingOpen.mode !== "hover" && spec.mode !== "hover") {
+                pendingOpen = null;
+                return false;
+            }
+            if ("activeAsync" in spec.loader)
+                spec.loader.activeAsync = true;
+            else
+                spec.loader.active = true;
             _queuePopoutLoaderOpen(spec);
             return false;
         }
+        pendingOpen = null;
         return _finishWidgetPopoutOpen(spec, popout);
     }
 
     function _resolvePopoutFromLoader(loader) {
         if (!loader)
+            return null;
+        if ("loading" in loader && !loader.active)
             return null;
         if (loader.item)
             return loader.item;
@@ -77,14 +87,24 @@ Item {
     function _queuePopoutLoaderOpen(spec) {
         pendingOpen = spec;
     }
+    function _completePendingOpen() {
+        const request = root.pendingOpen;
+        if (!request?.loader || ("loading" in request.loader && !request.loader.active))
+            return;
+        const popout = _resolvePopoutFromLoader(request.loader);
+        if (!popout)
+            return;
+        root.pendingOpen = null;
+        root._finishWidgetPopoutOpen(request, popout);
+    }
     Connections {
         target: root.pendingOpen?.loader ?? null
+        ignoreUnknownSignals: true
         function onLoaded() {
-            const request = root.pendingOpen;
-            root.pendingOpen = null;
-            if (!request?.loader?.item)
-                return;
-            root._finishWidgetPopoutOpen(request, request.loader.item);
+            root._completePendingOpen();
+        }
+        function onActiveChanged() {
+            root._completePendingOpen();
         }
     }
 
@@ -799,8 +819,6 @@ Item {
                     mode: "click",
                     setTriggerScreen: true
                 });
-                if (PopoutService.controlCenterLoader?.item?.shouldBeVisible && NetworkService.wifiEnabled)
-                    NetworkService.scanWifi();
             }
         }
     }
@@ -876,7 +894,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 color: "transparent"
-                border.color: Theme.outlineStrong
+                border.color: _pal.outlineStrong
                 border.width: 1
                 radius: 2
                 visible: false
@@ -907,7 +925,7 @@ Item {
                 width: surfaceContext.isVertical ? parent.width * 0.6 : 1
                 height: surfaceContext.isVertical ? 1 : parent.height * 0.6
                 anchors.centerIn: parent
-                color: Theme.outline
+                color: _pal.outline
                 opacity: 0.3
             }
         }

@@ -12,6 +12,7 @@ import "../../DCommon/Common/FocusNavigation.js" as FocusNavigation
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string entryId: ""
     property var definitions: []
@@ -243,7 +244,7 @@ Item {
 
         SettingsGroup {
             width: parent.width
-            slotColor: Theme.chipSurface
+            slotColor: _pal.chipSurface
 
             Repeater {
                 model: WidgetUtils.optionSpecs(optionsSheet.spec)

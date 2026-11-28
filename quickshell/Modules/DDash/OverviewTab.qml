@@ -9,6 +9,7 @@ import "utils/cards.js" as CardUtils
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -230,7 +231,7 @@ FocusScope {
             iconName: "edit_calendar"
             title: eventData ? I18n.tr("Edit event") : I18n.tr("New event")
             statusText: editorLoader.item?.errorText ?? ""
-            statusColor: Theme.error
+            statusColor: _pal.error
 
             onDismissed: {
                 eventData = null;

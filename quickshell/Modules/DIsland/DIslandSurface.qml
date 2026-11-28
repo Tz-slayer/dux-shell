@@ -11,6 +11,7 @@ import "../../Common/IslandActivities.js" as Activities
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property IslandController controller
     required property var mediaModel
@@ -28,7 +29,7 @@ Item {
     property string palette: "default"
     property bool highContrast: false
     property real transparency: 1
-    property color surfaceBase: Theme.hostSurface
+    property color surfaceBase: _pal.hostSurface
     property string requestedWindow: ""
     property bool freeMode: false
     property bool anchorSnaps: false
@@ -56,7 +57,7 @@ Item {
     // Flush with the screen edge, with concave flares where it meets it.
     property bool notch: false
     property real notchRadius: Theme.windowRadius
-    property color bandColor: Theme.hostSurface
+    property color bandColor: _pal.hostSurface
     property bool compactBackground: false
     property color compactBackgroundColor: "transparent"
     readonly property bool embedded: root.chrome !== "own"
@@ -64,12 +65,12 @@ Item {
 
     readonly property color surfaceColor: {
         if (root.highContrast)
-            return Theme.surfaceContainerHighest;
+            return _pal.surfaceContainerHighest;
         switch (root.palette) {
         case "bright":
-            return Theme.surfaceBright;
+            return _pal.surfaceBright;
         case "dim":
-            return Theme.surfaceDim;
+            return _pal.surfaceDim;
         }
         return root.surfaceBase;
     }
@@ -90,12 +91,12 @@ Item {
     readonly property string configuredRole: Activities.surfaceRole(SettingsData.islandSetting(root.controller.barConfig, root.controller.expanded ? "islandExpandedColor" : "islandCompactColor"))
     readonly property string surfaceRole: root.highContrast ? "" : (root.activityRole || root.configuredRole)
     readonly property bool ownColor: root.surfaceRole !== ""
-    readonly property color surfaceForeground: root.ownColor ? root.controller.roleForeground(root.surfaceRole) : Theme.surfaceText
+    readonly property color surfaceForeground: root.ownColor ? root.controller.roleForeground(root.surfaceRole) : _pal.surfaceText
     readonly property color activityForeground: !root.highContrast && root.activityColors && root.liveActivity?.foreground ? root.controller.roleForeground(root.liveActivity.foreground) : root.surfaceForeground
     readonly property color effectiveSurfaceColor: {
         if (root.ownColor)
-            return Theme.withAlpha(root.controller.roleFill(root.surfaceRole), root.islandOpacity);
-        return root.embedded ? root.bandColor : root.highContrast ? Theme.surfaceContainerHighest : Theme.withAlpha(root.surfaceColor, root.islandOpacity);
+            return _pal.withAlpha(root.controller.roleFill(root.surfaceRole), root.islandOpacity);
+        return root.embedded ? root.bandColor : root.highContrast ? _pal.surfaceContainerHighest : _pal.withAlpha(root.surfaceColor, root.islandOpacity);
     }
     readonly property real surfaceOpacity: root.effectiveSurfaceColor.a
     readonly property bool shadowEnabled: !root.chromeless && root.surfaceOpacity > 0 && Theme.elevationEnabled && SettingsData.barElevationEnabled
@@ -106,9 +107,9 @@ Item {
         if (!root.controller.notificationActive)
             return "transparent";
         if (root.notificationModel.critical)
-            return Theme.error;
+            return _pal.error;
         if (root.notificationModel.important)
-            return Theme.warning;
+            return _pal.warning;
         return "transparent";
     }
 
@@ -194,10 +195,10 @@ Item {
             root.requestedWindow = "";
             switch (requested) {
             case "settings":
-                PopoutService.focusOrToggleSettings();
+                PopoutService.focusOrToggleSettings({ screen: root.effectiveScreen });
                 break;
             case "accounts":
-                PopoutService.openSettingsWithTab("user_accounts");
+                PopoutService.openSettingsWithTab("user_accounts", null, null, { screen: root.effectiveScreen });
                 break;
             case "colorPicker":
                 PopoutService.showColorPicker();
@@ -409,7 +410,7 @@ Item {
         // Embedded, the band already paints the in-band strip; overhangFill draws the rest, so a translucent band never double-alphas.
         color: root.embedded && !root.ownColor ? "transparent" : root.effectiveSurfaceColor
         border.width: root.notificationAccentColor !== "transparent" ? 1.5 : root.embedded ? 0 : (root.highContrast ? 2 : (root.popupStyled && !root.notch ? BlurService.borderWidth : 0))
-        border.color: root.notificationAccentColor !== "transparent" ? root.notificationAccentColor : (root.highContrast ? Theme.outlineStrong : (root.popupStyled && !root.notch ? BlurService.borderColor : "transparent"))
+        border.color: root.notificationAccentColor !== "transparent" ? root.notificationAccentColor : (root.highContrast ? _pal.outlineStrong : (root.popupStyled && !root.notch ? BlurService.borderColor : "transparent"))
 
         Behavior on color {
             ColorAnimation {
@@ -881,7 +882,7 @@ Item {
 
         NotificationCompact {
             foreground: root.activityForeground
-            secondaryForeground: Theme.withAlpha(root.activityForeground, Theme.surfaceTextSecondary.a)
+            secondaryForeground: _pal.withAlpha(root.activityForeground, _pal.surfaceTextSecondary.a)
             notificationModel: root.notificationModel
             controller: root.controller
             dense: root.controller.compactDense
@@ -961,8 +962,8 @@ Item {
 
         NotificationExpanded {
             foreground: root.activityForeground
-            secondaryForeground: Theme.withAlpha(root.activityForeground, Theme.surfaceTextSecondary.a)
-            bodyForeground: Theme.withAlpha(root.activityForeground, Theme.surfaceTextMedium.a)
+            secondaryForeground: _pal.withAlpha(root.activityForeground, _pal.surfaceTextSecondary.a)
+            bodyForeground: _pal.withAlpha(root.activityForeground, _pal.surfaceTextMedium.a)
             notificationModel: root.notificationModel
         }
     }

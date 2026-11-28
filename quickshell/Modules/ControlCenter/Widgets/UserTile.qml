@@ -10,6 +10,7 @@ import "../utils/widgets.js" as WidgetUtils
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var widgetData: ({})
     property var widgetDef: null
@@ -50,9 +51,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: root.bodyRadius
-        color: CcMetrics.tileInactiveColor
+        color: CcMetrics.tileInactiveColorFor(_pal)
         border.width: Theme.layerOutlineWidth
-        border.color: Theme.outlineMedium
+        border.color: _pal.outlineMedium
         visible: root.background
     }
 
@@ -65,8 +66,8 @@ Item {
         avatarSize: height
         textGap: Theme.spacingM
         stacked: root.rows >= 2
-        contentColor: Theme.onSurface
-        mutedColor: Theme.onSurfaceVariant
+        contentColor: _pal.onSurface
+        mutedColor: _pal.onSurfaceVariant
     }
 
     Item {
@@ -80,7 +81,7 @@ Item {
         DMaterialShape {
             anchors.fill: parent
             shape: root.shape
-            color: Theme.primaryContainer
+            color: _pal.primaryContainer
             visible: !root.hasImage
         }
 
@@ -88,7 +89,7 @@ Item {
             anchors.centerIn: parent
             name: "person"
             size: Math.round(root.avatarSide * root.fallbackGlyphRatio)
-            color: Theme.onPrimaryContainer
+            color: _pal.onPrimaryContainer
             filled: true
             visible: !root.hasImage
         }
@@ -177,8 +178,8 @@ Item {
         buttonSize: CcMetrics.shapeButtonSize
         iconSize: Theme.iconSizeSmall
         iconName: "shuffle"
-        iconColor: Theme.onSurface
-        backgroundColor: Theme.chipSurfaceNested
+        iconColor: _pal.onSurface
+        backgroundColor: _pal.chipSurfaceNested
         Accessible.name: I18n.tr("Shuffle")
         visible: root.editMode && avatar.visible
         onClicked: root.optionChanged("shape", WidgetUtils.nextUserShape(root.shape))

@@ -92,15 +92,17 @@ QtObject {
     }
 
     function roleFill(role) {
+        const pal = Theme.forScreen(screen?.name ?? "");
         const colors = Activities.roleColors(role);
         if (!colors)
-            return Theme.hostSurface;
-        return colors.tint ? Theme.blend(Theme[colors.fill], Theme[colors.tint], colors.tintRatio) : Theme[colors.fill];
+            return pal.hostSurface;
+        return colors.tint ? pal.blend(pal[colors.fill], pal[colors.tint], colors.tintRatio) : pal[colors.fill];
     }
 
     function roleForeground(role) {
+        const pal = Theme.forScreen(screen?.name ?? "");
         const colors = Activities.roleColors(role);
-        return colors ? Theme[colors.on] : Theme.surfaceText;
+        return colors ? pal[colors.on] : pal.surfaceText;
     }
 
     function liveVersion(entry) {

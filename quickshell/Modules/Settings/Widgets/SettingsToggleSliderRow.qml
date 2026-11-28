@@ -5,6 +5,7 @@ import qs.Common
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     readonly property bool isSettingsRow: true
 
@@ -47,9 +48,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.groupedListOuterRadius
-        color: SettingsMetrics.rowColor
+        color: SettingsMetrics.rowColorFor(_pal)
         border.width: Theme.layerOutlineWidth
-        border.color: Theme.outlineMedium
+        border.color: _pal.outlineMedium
         visible: root.standalone
     }
 

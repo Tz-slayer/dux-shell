@@ -57,7 +57,7 @@ SettingsRow {
                 buttonSize: field.accessorySize
                 iconName: "restart_alt"
                 iconSize: Theme.iconSize
-                iconColor: Theme.surfaceVariantText
+                iconColor: _pal.surfaceVariantText
                 tooltipText: I18n.tr("Reset to default")
                 Accessible.name: I18n.tr("Reset to default")
                 visible: root.modified

@@ -95,7 +95,7 @@ SettingsRow {
             visible: root.value === root.spec.min
             text: root.spec.minimumLabel ?? ""
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
         }
     }
 

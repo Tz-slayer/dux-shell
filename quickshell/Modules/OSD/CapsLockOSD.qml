@@ -31,11 +31,12 @@ DOSD {
     }
 
     content: Item {
+        readonly property var _pal: Theme.ofWindow(Window.window)
         OsdIcon {
             tonal: false
             anchors.centerIn: parent
             iconName: DMSService.capsLockState ? "shift_lock" : "shift_lock_off"
-            iconColor: Theme.primary
+            iconColor: _pal.primary
         }
     }
 }

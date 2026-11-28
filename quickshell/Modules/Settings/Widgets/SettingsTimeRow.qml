@@ -7,6 +7,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     readonly property bool isSettingsRow: true
     readonly property bool transparentSlot: true
@@ -57,7 +58,7 @@ Item {
         width: parent.width - SettingsMetrics.rowPaddingH * 2
         height: Theme.dividerWidth
         visible: SettingsMetrics.continuousGroups && root.inGroup && !root.isFirstInGroup
-        color: SettingsMetrics.groupDividerColor
+        color: SettingsMetrics.groupDividerColorFor(_pal)
     }
 
     Rectangle {
@@ -67,7 +68,7 @@ Item {
         width: Theme.dividerWidth
         height: parent.height - SettingsMetrics.rowPaddingV * 2
         visible: SettingsMetrics.continuousGroups && root.showEnd
-        color: SettingsMetrics.groupDividerColor
+        color: SettingsMetrics.groupDividerColorFor(_pal)
     }
 
     Row {
@@ -86,7 +87,7 @@ Item {
 
                 width: root.showEnd ? (root.width - halves.spacing) / 2 : root.width
                 paintBackground: true
-                rowColor: root.inGroup ? root.parent.slotColor : SettingsMetrics.rowColor
+                rowColor: root.inGroup ? root.parent.slotColor : SettingsMetrics.rowColorFor(_pal)
                 inGroup: root.inGroup
                 dividerBefore: false
                 topLeftRadius: root.isFirstInGroup && leftEdge ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
@@ -95,7 +96,7 @@ Item {
                 bottomRightRadius: root.isLastInGroup && rightEdge ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
                 title: isStart ? root.startTitle : root.endTitle
                 subtitle: root.formatTime(isStart ? root.startHour : root.endHour, isStart ? root.startMinute : root.endMinute)
-                subtitleColor: Theme.surfaceText
+                subtitleColor: _pal.surfaceText
                 clickable: true
                 enabled: root.enabled
                 onClicked: root.edit(isStart)
@@ -103,7 +104,7 @@ Item {
                 DIcon {
                     name: "schedule"
                     size: Theme.iconSize
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }

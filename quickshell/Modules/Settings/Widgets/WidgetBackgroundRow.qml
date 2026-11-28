@@ -11,7 +11,7 @@ ColorDropdownRow {
             }), ({
                 "value": "sth",
                 "label": I18n.tr("Overlay", "widget background color option"),
-                "previewColor": Theme.blend(Theme.surfaceContainerHigh, Theme.surfaceText, 0.24)
+                "previewColor": _pal.blend(_pal.surfaceContainerHigh, _pal.surfaceText, 0.24)
             }), ({
                 "value": "s",
                 "label": I18n.tr("Surface", "widget background color option")
@@ -40,7 +40,7 @@ ColorDropdownRow {
     resetKeys: ["widgetBackgroundColor", "widgetBackgroundCustomColor"]
     text: I18n.tr("Background")
     dropdownWidth: 220
-    defaultColor: Theme.cardSurface
+    defaultColor: _pal.cardSurface
     options: root.widgetBackgroundOptions
     currentMode: SettingsData.widgetBackgroundColor
     customColor: SettingsData.widgetBackgroundCustomColor || "#6750A4"

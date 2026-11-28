@@ -5,13 +5,14 @@ import "../../DDash/Media/LyricsModel.js" as LyricsModel
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: false
     LayoutMirroring.childrenInherit: true
 
     required property var controller
     property alias font: measure.font
-    property color color: Theme.surfaceText
+    property color color: _pal.surfaceText
     property bool live: true
     // Fills each word across its sung time instead of at once, like the dash's smooth highlight.
     property bool sweep: false
@@ -244,7 +245,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: face.text
             font: measure.font
-            color: Theme.withAlpha(root.color, Theme.pendingOpacity)
+            color: _pal.withAlpha(root.color, Theme.pendingOpacity)
             wrapMode: Text.NoWrap
             elide: Text.ElideNone
             Accessible.name: face.text

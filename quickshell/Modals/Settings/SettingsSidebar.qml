@@ -9,6 +9,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -333,7 +334,7 @@ Item {
                 z: -1
                 anchors.fill: parent
                 ringWidth: Theme.avatarRingWidth
-                ringColor: Theme.avatarRingColor
+                ringColor: _pal.avatarRingColor
                 imageSource: PortalService.profileImage
                 fallbackIcon: imageSource ? "material:person" : ""
                 fallbackText: (UserInfoService.fullName || I18n.tr("User")).charAt(0).toLocaleUpperCase()
@@ -404,7 +405,7 @@ Item {
                         width: parent.width
                         text: I18n.tr("No matches")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         horizontalAlignment: Text.AlignHCenter
                         visible: searchField.text.length > 0 && SettingsSearchService.results.length === 0
                         topPadding: Theme.spacingM
@@ -416,7 +417,7 @@ Item {
                     radius: Theme.groupedListOuterRadius
                     color: "transparent"
                     border.width: SettingsMetrics.groupFrameWidth
-                    border.color: Theme.outlineMedium
+                    border.color: _pal.outlineMedium
                     visible: border.width > 0
                 }
             }
@@ -491,7 +492,7 @@ Item {
                             radius: Theme.groupedListOuterRadius
                             color: "transparent"
                             border.width: SettingsMetrics.groupFrameWidth
-                            border.color: Theme.outlineMedium
+                            border.color: _pal.outlineMedium
                             visible: border.width > 0
                         }
                     }

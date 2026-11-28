@@ -9,6 +9,7 @@ import "../NotificationShortcuts.js" as Shortcuts
 
 DIconButton {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property string settingKey
     required property string shortcut
@@ -16,7 +17,7 @@ DIconButton {
     property bool squeezed: false
     property bool historyActive: false
     property bool hintsActive: false
-    property color restColor: Theme.cardSurface
+    property color restColor: _pal.cardSurface
 
     readonly property bool empty: shortcut === ""
     readonly property real targetScale: {
@@ -46,8 +47,8 @@ DIconButton {
         }
         return false;
     }
-    containerColor: checked ? Theme.primary : restColor
-    contentColor: checked ? Theme.onPrimary : Theme.onSurfaceVariant
+    containerColor: checked ? _pal.primary : restColor
+    contentColor: checked ? _pal.onPrimary : _pal.onSurfaceVariant
     iconName: Shortcuts.icon(shortcut)
     tooltipText: {
         switch (shortcut) {
@@ -77,10 +78,11 @@ DIconButton {
         anchors.fill: parent
         active: root.empty
         sourceComponent: Shape {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
-                strokeColor: root.enabled ? Theme.outline : Theme.onSurface_12
+                strokeColor: root.enabled ? _pal.outline : _pal.onSurface_12
                 strokeWidth: Theme.outlineWidth
                 strokeStyle: ShapePath.DashLine
                 dashPattern: NotificationMetrics.shortcutDashPattern

@@ -95,6 +95,44 @@
       "additionalProperties": false,
       "minProperties": 1
     },
+    "desktopWidgets": {
+      "type": "array",
+      "description": "Optional list of multiple desktop widget surfaces provided by one plugin (registered as <pluginId>:<id>).",
+      "items": {
+        "type": "object",
+        "required": ["id", "component"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "component": {
+            "type": "string",
+            "pattern": "^\\./.*\\.qml$"
+          },
+          "settings": {
+            "type": "string",
+            "pattern": "^\\./.*\\.qml$"
+          },
+          "defaultSize": {
+            "type": "object",
+            "properties": {
+              "width": { "type": "number" },
+              "height": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
     "dash": {
       "type": "object",
       "description": "Presentation for the dashboard surfaces. Falls back to 'icon' and 'name'.",

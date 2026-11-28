@@ -10,6 +10,7 @@ import "../Modules/ProcessList/ProcessColumns.js" as ProcessColumns
 
 DFloatingWindow {
     id: processListModal
+    readonly property var _pal: dmsPalette
     readonly property var log: Log.scoped("ProcessListModal")
 
     property int currentTab: 0
@@ -172,8 +173,8 @@ DFloatingWindow {
             width: 400
             height: 200
             radius: Theme.cornerRadius
-            color: Theme.errorHover
-            border.color: Theme.error
+            color: _pal.errorHover
+            border.color: _pal.error
             border.width: Theme.outlineWidthFocused
             visible: !DgopService.dgopAvailable
 
@@ -184,7 +185,7 @@ DFloatingWindow {
                 DIcon {
                     name: "error"
                     size: 48
-                    color: Theme.error
+                    color: _pal.error
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
 
@@ -192,14 +193,14 @@ DFloatingWindow {
                     text: I18n.tr("System Monitor Unavailable")
                     font.pixelSize: Theme.fontSizeLarge
                     font.weight: Theme.fontWeightMedium
-                    color: Theme.error
+                    color: _pal.error
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
 
                 StyledText {
                     text: I18n.tr("%1 not available", "%1 is a tool or environment variable name").arg("DMS_SOCKET")
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     anchors.horizontalCenter: parent.horizontalCenter
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
@@ -295,7 +296,7 @@ DFloatingWindow {
                             horizontalAlignment: Text.AlignRight
                             text: processesTabLoader.item?.processCountText ?? ""
                             font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                         }
 
                         DIconButton {

@@ -8,6 +8,7 @@ import qs.Modules.Settings.Widgets
 
 Flow {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var options: []
     property string currentValue: ""
@@ -43,9 +44,9 @@ Flow {
             width: root.tileWidth
             height: root.compact ? root.compactTileHeight : media.height + label.implicitHeight + Theme.spacingS * 3
             radius: Theme.cornerRadiusM
-            color: SettingsMetrics.controlColor
+            color: SettingsMetrics.controlColorFor(_pal)
             border.width: isActive ? Theme.outlineWidthFocused : Theme.layerOutlineWidth
-            border.color: isActive ? Theme.primary : Theme.outlineMedium
+            border.color: isActive ? _pal.primary : _pal.outlineMedium
 
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
@@ -70,7 +71,7 @@ Flow {
             StateLayer {
                 id: tileState
                 anchors.fill: parent
-                stateColor: Theme.primary
+                stateColor: _pal.primary
                 focused: tileRing.visible
                 tooltipText: root.compact ? tile.modelData.label : null
                 onClicked: {
@@ -92,7 +93,7 @@ Flow {
                     anchors.fill: parent
                     visible: tile.hasPreview
                     radius: Theme.cornerRadiusS
-                    color: Theme.foregroundColor(Theme.chipSurfaceNested, true)
+                    color: _pal.foregroundColor(_pal.chipSurfaceNested, true)
                     clip: true
 
                     Image {
@@ -123,8 +124,8 @@ Flow {
                 anchors.margins: Theme.spacingXS
                 visible: !root.compact && !!tile.option.badge
                 text: tile.option.badge ?? ""
-                color: Theme.secondaryContainer
-                textColor: Theme.onSecondaryContainer
+                color: _pal.secondaryContainer
+                textColor: _pal.onSecondaryContainer
             }
 
             DActionButton {
@@ -133,8 +134,8 @@ Flow {
                 anchors.margins: Theme.spacingXS
                 visible: tile.deletable && !root.compact && (tile.activeFocus || activeFocus || hovered || tileState.containsMouse)
                 iconName: "delete"
-                iconColor: Theme.error
-                backgroundColor: SettingsMetrics.controlSurface
+                iconColor: _pal.error
+                backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
                 tooltipText: I18n.tr("Delete")
                 onClicked: root.deleteRequested(tile.modelData.value)
             }
@@ -151,7 +152,7 @@ Flow {
                 text: tile.modelData.label
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: tile.isActive ? Theme.fontWeightMedium : Theme.fontWeight
-                color: tile.isActive ? Theme.primary : Theme.surfaceText
+                color: tile.isActive ? _pal.primary : _pal.surfaceText
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2

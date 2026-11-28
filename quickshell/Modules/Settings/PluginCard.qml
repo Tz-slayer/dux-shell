@@ -8,6 +8,7 @@ import "../../Common/PluginRanking.js" as PluginRanking
 
 DCard {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var plugin: ({})
     property bool busy: false
@@ -32,8 +33,8 @@ DCard {
 
     implicitHeight: previewHeight + infoHeight + Theme.spacingS * 2 + Theme.spacingM
     radius: Theme.cornerRadiusM
-    color: SettingsMetrics.rowColor
-    border.color: focusRingShown ? Theme.focusRingColor : Theme.outlineMedium
+    color: SettingsMetrics.rowColorFor(_pal)
+    border.color: focusRingShown ? _pal.focusRingColor : _pal.outlineMedium
     border.width: focusRingShown ? Theme.focusRingWidth : Theme.layerOutlineWidth
     pad: 0
     clickable: true
@@ -51,7 +52,7 @@ DCard {
         ClippingRectangle {
             anchors.fill: parent
             radius: Theme.cornerRadiusS
-            color: SettingsMetrics.controlColor
+            color: SettingsMetrics.controlColorFor(_pal)
 
             CachingImage {
                 id: cardPreview
@@ -77,7 +78,7 @@ DCard {
                 anchors.centerIn: parent
                 name: root.plugin.icon || root.fallbackIcon
                 size: Theme.avatarSize
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
                 visible: cardPreview.status !== Image.Ready
             }
         }
@@ -89,7 +90,7 @@ DCard {
             width: Theme.iconSizeMedium
             height: Theme.iconSizeMedium
             visible: !!root.palette?.primary
-            primaryColor: root.palette?.primary ?? Theme.primary
+            primaryColor: root.palette?.primary ?? _pal.primary
             secondaryColor: root.palette?.secondary ?? primaryColor
             tertiaryColor: root.palette?.tertiary ?? secondaryColor
         }
@@ -121,7 +122,7 @@ DCard {
             anchors.margins: Theme.spacingXS
             iconName: "thumb_up"
             label: PluginService.upvoteCount(root.plugin)
-            tone: Theme.primary
+            tone: _pal.primary
             visible: !!root.plugin.issueUrl
             // Stays clickable while a vote is sent, so the click never falls through to the card; upvotePlugin ignores it.
             interactive: true
@@ -138,7 +139,7 @@ DCard {
             anchors.margins: Theme.spacingXS
             iconName: "auto_awesome"
             label: root.highlight
-            tone: Theme.primary
+            tone: _pal.primary
             visible: root.highlight.length > 0
         }
 
@@ -148,7 +149,7 @@ DCard {
             anchors.margins: Theme.spacingXS
             iconName: root.installed ? "check_circle" : "desktop_windows"
             label: root.installed ? I18n.tr("Installed", "adjective, plugin or theme is already installed, button state and filter chip") : I18n.tr("%1 only", "lowercase plugin badge, compositors the plugin is limited to").arg(root.otherCompositors.join(", "))
-            tone: root.installed ? Theme.primary : Theme.warning
+            tone: root.installed ? _pal.primary : _pal.warning
             visible: root.installed || root.otherCompositors.length > 0
         }
     }
@@ -171,7 +172,7 @@ DCard {
                 id: cardIcon
                 name: root.plugin.icon || root.fallbackIcon
                 size: Theme.iconSizeMedium
-                color: Theme.primary
+                color: _pal.primary
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -180,7 +181,7 @@ DCard {
                 text: root.plugin.name || ""
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Theme.fontWeightMedium
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 elide: Text.ElideRight
                 maximumLineCount: 1
                 anchors.verticalCenter: parent.verticalCenter
@@ -191,7 +192,7 @@ DCard {
                 anchors.verticalCenter: parent.verticalCenter
                 enabled: !root.busy && (root.installed ? root.allowUninstall : root.compatible)
                 iconName: root.busy ? "hourglass_empty" : root.installed ? (root.allowUninstall ? "delete" : "check") : root.compatible ? "download" : "warning"
-                iconColor: root.installed && root.allowUninstall ? Theme.error : Theme.primary
+                iconColor: root.installed && root.allowUninstall ? _pal.error : _pal.primary
                 tooltipText: root.installed ? (root.allowUninstall ? I18n.tr("Uninstall") : I18n.tr("Installed")) : root.compatible ? I18n.tr("Install") : I18n.tr("Requires %1", "version requirement").arg(root.plugin.requires_dms || "")
                 onClicked: root.installed ? root.uninstallRequested() : root.installRequested()
             }
@@ -201,7 +202,7 @@ DCard {
             width: parent.width
             text: I18n.tr("by %1", "author attribution").arg(root.plugin.author || I18n.tr("Unknown", "unknown author"))
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.onSurfaceVariant
+            color: _pal.onSurfaceVariant
             elide: Text.ElideRight
             maximumLineCount: 1
         }
@@ -210,7 +211,7 @@ DCard {
             width: parent.width
             text: root.plugin.description || ""
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             wrapMode: Text.WordWrap
             elide: Text.ElideRight
             maximumLineCount: 2

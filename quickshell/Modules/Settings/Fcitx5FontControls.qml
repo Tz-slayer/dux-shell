@@ -7,6 +7,7 @@ import "../../Common/fcitx5Schema.js" as Fcitx5Schema
 
 Row {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var value
     property string title
@@ -51,7 +52,7 @@ Row {
 
         onSyncedValueChanged: currentValue = syncedValue
         anchors.verticalCenter: parent.verticalCenter
-        backgroundColor: SettingsMetrics.controlSurface
+        backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
         enableFuzzySearch: true
         popupWidthOffset: SettingsMetrics.fontMenuExtraWidth
         options: root.families
@@ -64,7 +65,7 @@ Row {
 
         onSyncedValueChanged: currentValue = syncedValue
         anchors.verticalCenter: parent.verticalCenter
-        backgroundColor: SettingsMetrics.controlSurface
+        backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
         options: root.styleValues.map(v => root.styleLabels[v] ?? v)
         optionValues: root.styleValues
         Accessible.name: I18n.tr("Style", "font style")

@@ -6,6 +6,7 @@ import qs.Modules.Settings.Widgets
 
 DFloatingWindow {
     id: root
+    readonly property var _pal: dmsPalette
 
     property var widgets: []
     property string searchQuery: ""
@@ -190,7 +191,7 @@ DFloatingWindow {
                         visible: root.intro !== ""
                         text: root.intro
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.outline
+                        color: _pal.outline
                         width: parent.width
                         wrapMode: Text.WordWrap
                     }
@@ -198,7 +199,7 @@ DFloatingWindow {
                     DSearchField {
                         id: searchField
                         width: parent.width
-                        textColor: Theme.surfaceText
+                        textColor: _pal.surfaceText
                         font.pixelSize: Theme.fontSizeMedium
                         placeholderText: root.searchPlaceholder
                         text: root.searchQuery
@@ -249,7 +250,7 @@ DFloatingWindow {
                 text: modelData.category ?? ""
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Theme.fontWeightMedium
-                color: Theme.primary
+                color: _pal.primary
                 width: parent.width
             }
 
@@ -269,7 +270,7 @@ DFloatingWindow {
                     DIcon {
                         name: modelData.icon
                         size: Theme.iconSize
-                        color: modelData.disabled ? Theme.onSurface_38 : Theme.primary
+                        color: modelData.disabled ? _pal.onSurface_38 : _pal.primary
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -283,7 +284,7 @@ DFloatingWindow {
                             text: modelData.text
                             font.pixelSize: Theme.fontSizeMedium
                             font.weight: Theme.fontWeightMedium
-                            color: modelData.disabled ? Theme.onSurface_38 : Theme.surfaceText
+                            color: modelData.disabled ? _pal.onSurface_38 : _pal.surfaceText
                             elide: Text.ElideRight
                             width: parent.width
                             wrapMode: Text.WordWrap
@@ -293,7 +294,7 @@ DFloatingWindow {
                             visible: text !== ""
                             text: modelData.description ?? ""
                             font.pixelSize: Theme.fontSizeSmall
-                            color: modelData.disabled ? Theme.onSurface_38 : Theme.outline
+                            color: modelData.disabled ? _pal.onSurface_38 : _pal.outline
                             elide: Text.ElideRight
                             width: parent.width
                             wrapMode: Text.WordWrap
@@ -303,7 +304,7 @@ DFloatingWindow {
                     DIcon {
                         name: "add"
                         size: Theme.iconSizeMedium
-                        color: modelData.disabled ? Theme.onSurface_38 : Theme.primary
+                        color: modelData.disabled ? _pal.onSurface_38 : _pal.primary
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
@@ -323,7 +324,7 @@ DFloatingWindow {
                 visible: root.filteredWidgets.length === 0
                 text: root.searchQuery.length > 0 ? I18n.tr("No widgets match your search") : I18n.tr("No widgets available")
                 font.pixelSize: Theme.fontSizeMedium
-                color: Theme.surfaceVariantText
+                color: _pal.surfaceVariantText
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 anchors.centerIn: parent

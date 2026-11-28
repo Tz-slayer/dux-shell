@@ -10,6 +10,7 @@ import qs.Modules.Settings.DisplayConfig
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -127,7 +128,7 @@ Item {
                     DDropdown {
                         id: profileDropdown
                         downKeyOpens: false
-                        backgroundColor: SettingsMetrics.controlSurface
+                        backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
                         width: parent.width - newButton.width - editMonitorsButton.width - deleteButton.width - Theme.spacingS * 3
                         compactMode: true
                         dropdownWidth: width
@@ -153,8 +154,8 @@ Item {
                         iconName: "add"
                         text: ""
                         horizontalPadding: Theme.spacingM
-                        backgroundColor: SettingsMetrics.controlSurface
-                        textColor: Theme.surfaceText
+                        backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                        textColor: _pal.surfaceText
                         enabled: !SettingsData.displayProfileAutoSelect
                         onClicked: {
                             root.newProfileName = "";
@@ -168,8 +169,8 @@ Item {
                         iconName: "edit"
                         text: ""
                         horizontalPadding: Theme.spacingM
-                        backgroundColor: SettingsMetrics.controlSurface
-                        textColor: Theme.surfaceText
+                        backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                        textColor: _pal.surfaceText
                         enabled: root.selectedProfileId !== "" && !SettingsData.displayProfileAutoSelect
                         onClicked: root.openEditMonitorsDialog()
                     }
@@ -180,8 +181,8 @@ Item {
                         iconName: "delete"
                         text: ""
                         horizontalPadding: Theme.spacingM
-                        backgroundColor: SettingsMetrics.controlSurface
-                        textColor: Theme.error
+                        backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                        textColor: _pal.error
                         enabled: root.selectedProfileId !== "" && !SettingsData.displayProfileAutoSelect
                         onClicked: root.showDeleteConfirmDialog = true
                     }
@@ -224,7 +225,7 @@ Item {
                         id: cancelNewButton
                         text: I18n.tr("Cancel")
                         backgroundColor: "transparent"
-                        textColor: Theme.surfaceText
+                        textColor: _pal.surfaceText
                         onClicked: root.showNewProfileDialog = false
                     }
                 }
@@ -246,7 +247,7 @@ Item {
                 DButton {
                     text: I18n.tr("Cancel")
                     backgroundColor: "transparent"
-                    textColor: Theme.surfaceText
+                    textColor: _pal.surfaceText
                     onClicked: root.showDeleteConfirmDialog = false
                 }
             }
@@ -268,7 +269,7 @@ Item {
                         return DisplayConfigState.getOutputDisplayName(od, modelData);
                     }
                     description: DisplayConfigState.allOutputs[modelData]?.connected ? I18n.tr("Connected") : I18n.tr("Disconnected")
-                    descriptionColor: DisplayConfigState.allOutputs[modelData]?.connected ? Theme.success : Theme.surfaceVariantText
+                    descriptionColor: DisplayConfigState.allOutputs[modelData]?.connected ? _pal.success : _pal.surfaceVariantText
                     checked: root.editMonitorSelection[modelData] ?? false
                     onToggled: checked => {
                         const sel = Object.assign({}, root.editMonitorSelection);
@@ -294,7 +295,7 @@ Item {
                 DButton {
                     text: I18n.tr("Cancel")
                     backgroundColor: "transparent"
-                    textColor: Theme.surfaceText
+                    textColor: _pal.surfaceText
                     onClicked: root.showEditMonitorsDialog = false
                 }
             }

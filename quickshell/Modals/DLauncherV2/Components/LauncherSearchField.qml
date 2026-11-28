@@ -4,6 +4,7 @@ import qs.DCommon.Widgets
 
 DSearchField {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string mode: "all"
     property bool showModes: false
@@ -56,10 +57,10 @@ DSearchField {
     }
 
     height: LauncherMetrics.pillHeight
-    textColor: Theme.onSurface
+    textColor: _pal.onSurface
     font.pixelSize: Theme.fontSizeLarge
-    backgroundColor: flat ? "transparent" : Theme.chipSurface
-    normalBorderColor: flat ? "transparent" : Theme.outlineVariant
+    backgroundColor: flat ? "transparent" : _pal.chipSurface
+    normalBorderColor: flat ? "transparent" : _pal.outlineVariant
     leadingContent: pluginName ? pluginBadge : null
     rightAccessoryWidth: modeViewport.visible ? modeViewport.width + Theme.spacingS : 0
 
@@ -71,7 +72,7 @@ DSearchField {
             width: Math.min(implicitWidth, Math.max(0, root.width - root.contentPadding - LauncherMetrics.minSearchWidth - root.accessorySize - Theme.spacingS * 3))
             height: Theme.buttonHeightXS
             radius: Theme.fullRadius(width, height)
-            color: Theme.primaryContainer
+            color: _pal.primaryContainer
             clip: true
 
             DIcon {
@@ -82,7 +83,7 @@ DSearchField {
                 anchors.verticalCenter: parent.verticalCenter
                 name: root.pluginIcon || "extension"
                 size: Theme.chipIconSize
-                color: Theme.onPrimaryContainer
+                color: _pal.onPrimaryContainer
             }
 
             StyledText {
@@ -95,7 +96,7 @@ DSearchField {
                 text: root.pluginName
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Theme.fontWeightMedium
-                color: Theme.onPrimaryContainer
+                color: _pal.onPrimaryContainer
                 wrapMode: Text.NoWrap
                 elide: I18n.isRtl ? Text.ElideLeft : Text.ElideRight
                 maximumLineCount: 1

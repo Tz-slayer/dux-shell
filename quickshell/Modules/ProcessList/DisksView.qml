@@ -10,6 +10,7 @@ import "Drives.js" as Drives
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     readonly property var drives: DriveService.drives ?? []
     readonly property bool hasDrives: drives.length > 0
@@ -95,14 +96,14 @@ Item {
                             DIcon {
                                 name: "folder"
                                 size: Theme.iconSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                             }
 
                             StyledText {
                                 Layout.fillWidth: true
                                 text: mountRow.mount.mount ?? ""
                                 font.pixelSize: Theme.fontSizeMedium
-                                color: Theme.surfaceText
+                                color: _pal.surfaceText
                                 wrapMode: Text.NoWrap
                                 elide: Text.ElideMiddle
                             }
@@ -111,7 +112,7 @@ Item {
                                 Layout.preferredWidth: Theme.fontSizeMedium * 10
                                 text: mountRow.mount.device ?? ""
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                                 wrapMode: Text.NoWrap
                                 elide: Text.ElideMiddle
                             }
@@ -120,7 +121,7 @@ Item {
                                 Layout.preferredWidth: Theme.fontSizeMedium * 7
                                 text: mountRow.mount.fstype ?? ""
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                                 wrapMode: Text.NoWrap
                                 elide: Text.ElideRight
                             }
@@ -129,13 +130,13 @@ Item {
                                 Layout.preferredWidth: Theme.fontSizeMedium * 10
                                 Layout.preferredHeight: Theme.spacingS
                                 radius: height / 2
-                                color: Theme.surfaceContainerHighest
+                                color: _pal.surfaceContainerHighest
 
                                 Rectangle {
                                     width: parent.width * Math.min(1, mountRow.usedRatio)
                                     height: parent.height
                                     radius: height / 2
-                                    color: mountRow.usedRatio > 0.95 ? Theme.error : mountRow.usedRatio > 0.85 ? Theme.warning : Theme.primary
+                                    color: mountRow.usedRatio > 0.95 ? _pal.error : mountRow.usedRatio > 0.85 ? _pal.warning : _pal.primary
                                 }
                             }
 
@@ -144,7 +145,7 @@ Item {
                                 horizontalAlignment: Text.AlignRight
                                 text: (mountRow.mount.used ?? "") + " / " + (mountRow.mount.size ?? "")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceText
+                                color: _pal.surfaceText
                             }
                         }
                     }
@@ -157,7 +158,7 @@ Item {
                 visible: !root.hasDrives && root.mounts.length === 0
                 text: I18n.tr("No mount points found", "empty state in disk mounts list")
                 font.pixelSize: Theme.fontSizeMedium
-                color: Theme.surfaceVariantText
+                color: _pal.surfaceVariantText
             }
         }
     }

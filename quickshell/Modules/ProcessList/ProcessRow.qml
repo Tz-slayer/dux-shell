@@ -8,6 +8,7 @@ import "../../Services/ProcessSort.js" as ProcessSort
 
 DListItem {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var process
     property real rowHeight: ProcessListMetrics.rowHeight
@@ -77,7 +78,7 @@ DListItem {
         topRightRadius: root.topRightRadius
         bottomLeftRadius: root.height > root.rowHeight ? root.radius : root.bottomLeftRadius
         bottomRightRadius: bottomLeftRadius
-        color: Theme.selectedContainer
+        color: _pal.selectedContainer
         visible: root.isSelected || root.visualFocus
     }
 
@@ -127,14 +128,14 @@ DListItem {
                 anchors.fill: appIcon
                 visible: !appIcon.visible
                 radius: Theme.cornerRadiusXS
-                color: Theme.surfaceContainerHighest
+                color: _pal.surfaceContainerHighest
 
                 StyledText {
                     anchors.centerIn: parent
                     text: root.command.charAt(0).toUpperCase()
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Theme.fontWeightMedium
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                 }
             }
         }
@@ -190,7 +191,7 @@ DListItem {
                 }
                 text: cell.waiting ? "" : cell.absent ? "—" : cell.modelData === "nice" ? ProcessActions.priorityPreset(Number(cell.raw)).label : cell.modelData === "status" ? ProcessListMetrics.statusLabel(cell.raw) : cell.raw
                 font.pixelSize: Theme.fontSizeSmall
-                color: cell.absent || cell.zero ? Theme.surfaceVariantText : cell.col.meter ? root.contentColor : root.supportingContentColor
+                color: cell.absent || cell.zero ? _pal.surfaceVariantText : cell.col.meter ? root.contentColor : root.supportingContentColor
 
                 Loader {
                     anchors.right: parent.right

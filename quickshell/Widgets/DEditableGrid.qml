@@ -4,6 +4,7 @@ import "../Common/GridLayout.js" as GridUtils
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool editMode: false
     property var sourceItems: []
@@ -236,7 +237,7 @@ Item {
         width: slot ? slot.w : 0
         height: slot ? slot.h : 0
         radius: root.placeholderRadius
-        color: Theme.withAlpha(Theme.primary, Theme.stateLayerDrag)
+        color: _pal.withAlpha(_pal.primary, Theme.stateLayerDrag)
 
         Behavior on x {
             enabled: root.animationsEnabled

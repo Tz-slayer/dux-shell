@@ -134,9 +134,9 @@ Singleton {
         if (!popout || !popout.screen)
             return;
         screenshotActive = false;
-        popoutOpening();
 
         const screenName = popout.screen.name;
+        let changed = currentPopoutsByScreen[screenName] !== popout;
 
         for (const otherScreenName in currentPopoutsByScreen) {
             const otherPopout = currentPopoutsByScreen[otherScreenName];
@@ -147,11 +147,15 @@ Singleton {
                 continue;
             }
             _closePopout(otherPopout);
+            changed = true;
         }
 
         currentPopoutsByScreen[screenName] = popout;
-        popoutChanged();
-        ModalManager.closeAllModalsExcept(null);
+        if (changed || !popout.shouldBeVisible) {
+            popoutOpening();
+            popoutChanged();
+            ModalManager.closeAllModalsExcept(null);
+        }
     }
 
     function hidePopout(popout) {
@@ -311,8 +315,6 @@ Singleton {
         }
 
         currentPopoutTriggers[screenName] = triggerId;
-        currentPopoutsByScreen[screenName] = popout;
-        popoutChanged();
 
         if (tabIndex !== undefined && popout.currentTabIndex !== undefined) {
             popout.currentTabIndex = tabIndex;
@@ -326,6 +328,11 @@ Singleton {
             popout.hoverDismissEnabled = true;
 
         _openPopout(popout);
+
+        if (currentPopoutsByScreen[screenName] !== popout) {
+            currentPopoutsByScreen[screenName] = popout;
+            popoutChanged();
+        }
     }
 
     function requestPopout(popout, tabIndex, triggerSource) {

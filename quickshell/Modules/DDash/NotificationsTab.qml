@@ -9,6 +9,7 @@ import "../Notifications/NotificationShortcuts.js" as Shortcuts
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool live: false
     property bool interactive: true
@@ -268,7 +269,7 @@ FocusScope {
             squeezed: clearButton.pressed
             historyActive: root.currentTab === 1
             hintsActive: root.showKeyboardHints
-            restColor: Theme.foregroundColor(root.nested ? Theme.chipSurface : Theme.cardSurface, Theme.isFloatingWindow(root))
+            restColor: _pal.foregroundColor(root.nested ? _pal.chipSurface : _pal.cardSurface, Theme.isFloatingWindow(root))
             onClicked: root.triggerShortcut(leadingSlot)
             onEditRequested: root.editShortcut(leadingSlot, leadingSlot.visualFocus)
         }
@@ -297,7 +298,7 @@ FocusScope {
             squeezed: clearButton.pressed
             historyActive: root.currentTab === 1
             hintsActive: root.showKeyboardHints
-            restColor: Theme.foregroundColor(root.nested ? Theme.chipSurface : Theme.cardSurface, Theme.isFloatingWindow(root))
+            restColor: _pal.foregroundColor(root.nested ? _pal.chipSurface : _pal.cardSurface, Theme.isFloatingWindow(root))
             onClicked: root.triggerShortcut(trailingSlot)
             onEditRequested: root.editShortcut(trailingSlot, trailingSlot.visualFocus)
         }

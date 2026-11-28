@@ -7,6 +7,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: dankBarTab
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -65,7 +66,7 @@ Item {
 
             SettingsRow {
                 iconName: "info"
-                iconColor: Theme.surfaceVariantText
+                iconColor: _pal.surfaceVariantText
                 visible: bar.islandShadowedScreenCount > 0
                 title: I18n.tr("%1 position", "bar info row title, %1 is the bar edge name").arg(bar.positionLabel(bar.selectedBarConfig?.position ?? SettingsData.Position.Top))
                 subtitle: I18n.tr("The Island holds this edge on a display this bar covers, so the bar stays hidden there")
@@ -156,7 +157,7 @@ Item {
                 body: StyledText {
                     width: parent.width
                     text: I18n.tr("Drag to move, click to open activities", "island settings: free placement hint")
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     font.pixelSize: Theme.fontSizeSmall
                     wrapMode: Text.WordWrap
                 }
@@ -256,7 +257,7 @@ Item {
 
             SettingsRow {
                 iconName: "info"
-                iconColor: Theme.surfaceVariantText
+                iconColor: _pal.surfaceVariantText
                 visible: bar.islandShadowsSelectedBar
                 title: I18n.tr("Bar visibility")
                 subtitle: I18n.tr("The Island holds this edge on a display this bar covers, so the bar stays hidden there")

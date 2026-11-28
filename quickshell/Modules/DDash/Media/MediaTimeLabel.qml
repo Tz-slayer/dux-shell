@@ -3,7 +3,8 @@ import qs.Common
 import qs.DCommon.Widgets
 
 NumericText {
-    color: Theme.onSurfaceVariant
+    readonly property var _pal: Theme.ofWindow(Window.window)
+    color: _pal.onSurfaceVariant
     font.pixelSize: Theme.fontSizeSmall
     font.weight: Theme.fontWeightMedium
 }

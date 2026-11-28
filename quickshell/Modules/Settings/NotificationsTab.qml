@@ -7,6 +7,7 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
 
@@ -288,7 +289,7 @@ Column {
 
                 DActionButton {
                     iconName: "delete"
-                    iconColor: Theme.error
+                    iconColor: _pal.error
                     tooltipText: I18n.tr("Remove")
                     onClicked: SettingsData.removeNotificationRule(modelData.index)
                 }
@@ -461,59 +462,6 @@ Column {
             value: SettingsData.notificationAnimationDuration
             unit: "ms"
             onSliderValueChanged: newValue => SettingsData.set("notificationAnimationDuration", newValue)
-        }
-
-        SettingsToggleRow {
-            settingKey: "notificationEdgeGlowEnabled"
-            tags: ["notification", "edge", "glow", "light", "band", "sweep", "island"]
-            text: I18n.tr("Edge glow")
-            description: I18n.tr("Lights the screen edges when a notification arrives", "notification edge glow setting description")
-            checked: SettingsData.notificationEdgeGlowEnabled
-            onToggled: checked => SettingsData.set("notificationEdgeGlowEnabled", checked)
-        }
-
-        SettingsSliderRow {
-            settingKey: "notificationEdgeGlowIntensity"
-            tags: ["notification", "edge", "glow", "intensity", "brightness"]
-            text: I18n.tr("Intensity")
-            visible: SettingsData.notificationEdgeGlowEnabled
-            minimum: 15
-            maximum: 100
-            step: 5
-            value: Math.round((SettingsData.notificationEdgeGlowIntensity ?? 0.6) * 100)
-            unit: "%"
-            onSliderValueChanged: newValue => SettingsData.set("notificationEdgeGlowIntensity", newValue / 100)
-        }
-
-        SettingsButtonGroupRow {
-            settingKey: "notificationEdgeGlowStyle"
-            tags: ["notification", "edge", "glow", "style", "shimmer", "sweep", "stardust", "iridescent", "neon", "preset"]
-            text: I18n.tr("Glow style")
-            description: I18n.tr("How the edge light behaves while it breathes", "notification edge glow style description")
-            visible: SettingsData.notificationEdgeGlowEnabled
-            model: [I18n.tr("Shimmer"), I18n.tr("Sweep"), I18n.tr("Stardust"), I18n.tr("Iridescent"), I18n.tr("Neon")]
-            values: ["shimmer", "sweep", "particles", "iridescent", "neon"]
-            value: SettingsData.notificationEdgeGlowStyle
-            fallbackValue: "shimmer"
-            onValueSelected: value => SettingsData.set("notificationEdgeGlowStyle", value)
-        }
-
-        SettingsRow {
-            title: I18n.tr("Preview")
-            subtitle: I18n.tr("The selected style, looping on a miniature screen", "notification edge glow preview description")
-            visible: SettingsData.notificationEdgeGlowEnabled
-
-            body: Item {
-                width: parent.width
-                height: glowPreview.height
-
-                EdgeGlowStylePreview {
-                    id: glowPreview
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: Math.min(parent.width, implicitWidth)
-                    height: width * 9 / 16
-                }
-            }
         }
     }
 }

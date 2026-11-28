@@ -4,6 +4,7 @@ import qs.DCommon.Widgets
 
 DCard {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string iconName: ""
     property string shape: "circle"
@@ -12,7 +13,7 @@ DCard {
     property string heading: ""
     property string description: ""
 
-    readonly property var accentPair: Theme.accent(accent)
+    readonly property var accentPair: _pal.accent(accent)
     readonly property bool engaged: hover.hovered || focusTarget.visualFocus
     readonly property var morphSpring: Theme.springPreset("default", Theme.expressiveDurations.expressiveDefaultSpatial)
 
@@ -53,14 +54,14 @@ DCard {
                 fromShape: root.shape
                 toShape: root.hoverShape
                 progress: morphMotion.value
-                color: root.accentPair?.container ?? Theme.primaryContainer
+                color: root.accentPair?.container ?? _pal.primaryContainer
             }
 
             DIcon {
                 anchors.centerIn: badge
                 name: root.iconName
                 size: Theme.iconSize
-                color: root.accentPair?.onContainer ?? Theme.onPrimaryContainer
+                color: root.accentPair?.onContainer ?? _pal.onPrimaryContainer
             }
 
             DIcon {
@@ -68,7 +69,7 @@ DCard {
                 anchors.top: parent.top
                 name: "arrow_outward"
                 size: Theme.iconSizeMedium
-                color: root.engaged ? Theme.primary : Theme.surfaceVariantText
+                color: root.engaged ? _pal.primary : _pal.surfaceVariantText
                 rotation: I18n.isRtl ? -90 : 0
             }
         }
@@ -78,7 +79,7 @@ DCard {
             text: root.heading
             font.pixelSize: Theme.fontSizeLarge
             font.weight: Theme.fontWeightBold
-            color: Theme.surfaceText
+            color: _pal.surfaceText
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignLeft
         }
@@ -87,7 +88,7 @@ DCard {
             width: parent.width
             text: root.description
             font.pixelSize: Theme.fontSizeMedium
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignLeft
         }

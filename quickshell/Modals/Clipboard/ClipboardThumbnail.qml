@@ -6,6 +6,7 @@ import qs.DCommon.Widgets
 
 ClippingRectangle {
     id: thumbnail
+    readonly property var _pal: Theme.ofWindow(Window.window)
     readonly property var log: Log.scoped("ClipboardThumbnail")
 
     required property var entry
@@ -14,7 +15,7 @@ ClippingRectangle {
     required property var listView
     required property int itemIndex
     property bool disposed: false
-    property color iconColor: Theme.primary
+    property color iconColor: _pal.primary
 
     radius: Theme.cornerRadiusS
     color: "transparent"

@@ -205,7 +205,7 @@ BasePill {
             anchors.fill: parent
             name: "music_note"
             size: parent.width
-            color: Theme.primary
+            color: _pal.primary
             visible: !root.visualizerEnabled
         }
     }

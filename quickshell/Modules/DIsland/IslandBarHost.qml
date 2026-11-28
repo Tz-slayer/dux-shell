@@ -12,6 +12,7 @@ import "../../Common/LayoutResolver.js" as Resolver
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var barConfig
     required property var screen
@@ -32,7 +33,7 @@ Item {
     property real bandAlongEnd: root.isVertical ? root.height : root.width
     // The frame window never resizes for the sheet, whatever chrome the body wears.
     property bool frameHosted: false
-    property color bandColor: Theme.hostSurface
+    property color bandColor: _pal.hostSurface
     property Item anchorItem: null
     property Item slotItem: null
     property Item barBody: null
@@ -539,7 +540,7 @@ Item {
         notchRadius: BarMetrics.gothRadius(root.barConfig)
         bandColor: root.bandColor
         compactBackground: root.embedded && root.setting("islandWidgetBackground") === true && !(root.barConfig?.noBackground ?? false)
-        compactBackgroundColor: BarMetrics.widgetFill(root.barConfig)
+        compactBackgroundColor: BarMetrics.widgetFill(root.barConfig, _pal)
         opacity: root.freeOpacity
         reducedMotion: SettingsData.reduceMotion || SettingsData.animationDuration <= 0
         springStiffness: Math.max(root.springStiffnessRange[0], Math.min(root.springStiffnessRange[1], root.setting("islandSpringStiffness")))

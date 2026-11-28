@@ -49,6 +49,7 @@ BasePill {
 
     content: Component {
         Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: root.isVerticalOrientation ? root.widgetThickness : updaterIcon.implicitWidth
             implicitHeight: root.widgetThickness
 
@@ -69,10 +70,10 @@ BasePill {
                 size: Theme.barIconSize(root.barThickness, -4, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
                 color: {
                     if (SystemUpdateService.hasError)
-                        return Theme.error;
+                        return _pal.error;
                     if (root.hasUpdates)
-                        return Theme.primary;
-                    return root.isActive ? Theme.primary : Theme.surfaceText;
+                        return _pal.primary;
+                    return root.isActive ? _pal.primary : _pal.surfaceText;
                 }
 
                 RotationAnimator on rotation {
@@ -94,7 +95,7 @@ BasePill {
                 width: BarMetrics.badgeSize
                 height: BarMetrics.badgeSize
                 radius: Theme.cornerRadiusFull
-                color: Theme.error
+                color: _pal.error
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.rightMargin: (barConfig?.widgetPadding ?? SettingsData.barWidgetPaddingDefault) === 0 ? 0 : BarMetrics.badgeInset
@@ -124,10 +125,10 @@ BasePill {
                     size: Theme.barIconSize(root.barThickness, -4, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
                     color: {
                         if (SystemUpdateService.hasError)
-                            return Theme.error;
+                            return _pal.error;
                         if (root.hasUpdates)
-                            return Theme.primary;
-                        return root.isActive ? Theme.primary : Theme.surfaceText;
+                            return _pal.primary;
+                        return root.isActive ? _pal.primary : _pal.surfaceText;
                     }
 
                     RotationAnimator on rotation {
@@ -150,7 +151,7 @@ BasePill {
                     anchors.verticalCenter: parent.verticalCenter
                     text: SystemUpdateService.updateCount.toString()
                     font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
-                    color: Theme.widgetTextColor
+                    color: _pal.widgetTextColor
                     visible: root.hasUpdates && !root.isChecking
                 }
             }

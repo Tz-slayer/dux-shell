@@ -12,6 +12,7 @@ BasePill {
 
     content: Component {
         Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: notifIcon.width
             implicitHeight: root.contentThickness
 
@@ -20,14 +21,14 @@ BasePill {
                 anchors.centerIn: parent
                 name: SessionData.doNotDisturb ? "notifications_off" : "notifications"
                 size: Theme.barIconSize(root.barThickness, -Theme.spacingXS, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
-                color: SessionData.doNotDisturb ? Theme.primary : (root.isActive ? Theme.primary : Theme.widgetIconColor)
+                color: SessionData.doNotDisturb ? _pal.primary : (root.isActive ? _pal.primary : _pal.widgetIconColor)
             }
 
             Rectangle {
                 width: NotificationMetrics.unreadDotSize
                 height: width
                 radius: width / 2
-                color: Theme.error
+                color: _pal.error
                 anchors.right: notifIcon.right
                 anchors.top: notifIcon.top
                 visible: root.hasUnread

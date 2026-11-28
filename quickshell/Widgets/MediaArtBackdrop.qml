@@ -7,6 +7,7 @@ import qs.Services
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property MprisPlayer activePlayer
     property real radius: Theme.cornerRadius
@@ -90,7 +91,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: root.radius
-        color: Theme.cardSurface
+        color: _pal.cardSurface
         opacity: root.surfaceTint
     }
 

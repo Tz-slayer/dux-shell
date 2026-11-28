@@ -9,6 +9,7 @@ import qs.Widgets
 // Edit-mode actions hung off the panel; a removable drag turns the strip into the trash.
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -20,13 +21,13 @@ Item {
     property var transientSurfaceTracker: null
     readonly property bool trashShown: editMode && dragging && dragRemovable
     property bool overTrash: false
-    property color backgroundColor: CcMetrics.dialogColor
+    property color backgroundColor: CcMetrics.dialogColorFor(_pal)
     property vector4d cornerRadii: Qt.vector4d(Theme.windowRadius, Theme.windowRadius, Theme.windowRadius, Theme.windowRadius)
     property bool joined: false
     property bool above: false
     readonly property real leftRadius: above ? cornerRadii.x : cornerRadii.w
     readonly property real rightRadius: above ? cornerRadii.y : cornerRadii.z
-    readonly property color trashColor: overTrash ? Theme.errorContainer : Theme.withAlpha(Theme.error, Theme.stateLayerDrag)
+    readonly property color trashColor: overTrash ? _pal.errorContainer : _pal.withAlpha(_pal.error, Theme.stateLayerDrag)
     // `above` flips y, which also reverses every arc's sweep.
     readonly property string outline: {
         const w = width;
@@ -133,8 +134,8 @@ Item {
             buttonSize: Theme.iconButtonSize
             iconName: "more_horiz"
             iconSize: CcMetrics.iconBoxIconSize
-            iconColor: Theme.onSecondaryContainer
-            backgroundColor: Theme.secondaryContainer
+            iconColor: _pal.onSecondaryContainer
+            backgroundColor: _pal.secondaryContainer
             tooltipText: I18n.tr("More")
             onClicked: editMenu.openAt(moreButton)
         }
@@ -151,8 +152,8 @@ Item {
             buttonSize: Theme.iconButtonSize
             iconName: "close"
             iconSize: CcMetrics.iconBoxIconSize
-            iconColor: Theme.onSurface
-            backgroundColor: Theme.chipSurface
+            iconColor: _pal.onSurface
+            backgroundColor: _pal.chipSurface
             tooltipText: I18n.tr("Discard")
             onClicked: root.cancelRequested()
         }
@@ -161,8 +162,8 @@ Item {
             buttonSize: Theme.iconButtonSize
             iconName: "check"
             iconSize: CcMetrics.iconBoxIconSize
-            iconColor: Theme.onPrimary
-            backgroundColor: Theme.primary
+            iconColor: _pal.onPrimary
+            backgroundColor: _pal.primary
             tooltipText: I18n.tr("Finish")
             onClicked: root.finishRequested()
         }
@@ -173,7 +174,7 @@ Item {
         name: "delete"
         size: CcMetrics.iconBoxIconSize
         filled: root.overTrash
-        color: Theme.error
+        color: _pal.error
         visible: root.trashShown
         Accessible.role: Accessible.Graphic
         Accessible.name: I18n.tr("Remove")

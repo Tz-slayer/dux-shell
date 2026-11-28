@@ -5,6 +5,7 @@ import qs.Common
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string screenName: ""
     property real blur: 0
@@ -12,7 +13,7 @@ Item {
     readonly property string source: SessionData.getMonitorWallpaperImage(screenName)
     readonly property bool isColorWallpaper: source.startsWith("#")
     readonly property var composition: SessionData.getMonitorMaterialWallpaper(screenName)
-    readonly property var palette: Theme.wallpaperPalette()
+    readonly property var palette: _pal.wallpaperPalette()
     readonly property real pixelRatio: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     readonly property string renderKey: JSON.stringify([source, composition, palette, width, height, pixelRatio, blur, blurMax])
     readonly property bool ready: isColorWallpaper || frozenValid

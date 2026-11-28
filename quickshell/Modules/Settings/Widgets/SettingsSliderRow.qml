@@ -38,7 +38,7 @@ SettingsRow {
     StyledText {
         text: root.minimumLabel
         font.pixelSize: Theme.fontSizeSmall
-        color: Theme.surfaceVariantText
+        color: _pal.surfaceVariantText
         visible: root.atMinimum
         anchors.verticalCenter: parent.verticalCenter
     }

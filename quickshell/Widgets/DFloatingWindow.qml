@@ -3,15 +3,17 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.Common
+import qs.Services
 
 FloatingWindow {
     id: root
 
     readonly property bool isFloatingWindowSurface: true
+    property var dmsPalette: Theme.forScreen(screen?.name ?? CompositorService.getFocusedScreenName())
 
     default property alias content: contentItem.data
 
-    property color surfaceColor: Theme.floatingWindowSurface
+    property color surfaceColor: dmsPalette.floatingWindowSurface
     property bool contentVisible: true
 
     // A placeholder screen (no outputs left) is 0x0; a size derived from it is a zero geometry and the compositor drops the connection.

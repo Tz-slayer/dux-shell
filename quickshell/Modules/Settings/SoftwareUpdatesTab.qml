@@ -13,6 +13,7 @@ import "../../Common/Format.js" as Format
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
 
@@ -327,10 +328,10 @@ Item {
                 readonly property bool failed: SystemUpdateService.hasError && !root.busy
 
                 title: root.statusTitle()
-                titleColor: failed ? Theme.error : contentColor
+                titleColor: failed ? _pal.error : contentColor
                 subtitle: root.statusSubtitle()
                 iconName: failed ? "error_outline" : root.needsRestart ? "restart_alt" : "system_update_alt"
-                iconColor: failed ? Theme.error : root.needsRestart ? Theme.warning : Theme.primary
+                iconColor: failed ? _pal.error : root.needsRestart ? _pal.warning : _pal.primary
 
                 DActionButton {
                     anchors.verticalCenter: parent.verticalCenter
@@ -338,8 +339,8 @@ Item {
                     enabled: !root.busy
                     buttonSize: Theme.buttonHeightS
                     iconName: "refresh"
-                    iconColor: Theme.surfaceText
-                    backgroundColor: SettingsMetrics.controlSurface
+                    iconColor: _pal.surfaceText
+                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
                     tooltipText: I18n.tr("Check for updates")
                     onClicked: SystemUpdateService.checkForUpdates()
                 }
@@ -392,15 +393,15 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: SystemUpdateService.commitsBehind === 0 ? I18n.tr("Up to date") : I18n.tr("%1 behind", "git channel badge, %1 is the number of commits master is ahead").arg(SystemUpdateService.commitsBehind)
                     font.pixelSize: Theme.fontSizeSmall
-                    color: SystemUpdateService.commitsBehind === 0 ? Theme.surfaceVariantText : Theme.primary
+                    color: SystemUpdateService.commitsBehind === 0 ? _pal.surfaceVariantText : _pal.primary
                 }
 
                 DActionButton {
                     anchors.verticalCenter: parent.verticalCenter
                     buttonSize: Theme.buttonHeightS
                     iconName: "open_in_browser"
-                    iconColor: Theme.primary
-                    backgroundColor: SettingsMetrics.controlSurface
+                    iconColor: _pal.primary
+                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
                     tooltipText: I18n.tr("View on GitHub", "link to the release on GitHub")
                     onClicked: Qt.openUrlExternally("https://github.com/duxlabs-dev/dux-shell/commits/master")
                 }
@@ -418,7 +419,7 @@ Item {
                 visible: SystemUpdateService.restartPending
                 title: I18n.tr("Requires restart")
                 iconName: "restart_alt"
-                iconColor: Theme.warning
+                iconColor: _pal.warning
                 subtitle: SystemUpdateService.shellInstalled ? I18n.tr("Installed %1, still running %2", "%1 is the installed version, %2 the running one").arg(SystemUpdateService.shellInstalled).arg(SystemUpdateService.shellRunning) : I18n.tr("A newer dms binary is installed.", "software updates row subtitle, the running shell is older than the installed binary")
             }
 
@@ -427,14 +428,14 @@ Item {
                 title: I18n.tr("Package repositories moved", "notification title, the DMS package repositories moved to a new owner")
                 subtitle: I18n.tr("Run %1 in a terminal.", "%1 is a shell command").arg(SystemUpdateService.migrateCommand)
                 iconName: "swap_horiz"
-                iconColor: Theme.warning
+                iconColor: _pal.warning
 
                 DActionButton {
                     anchors.verticalCenter: parent.verticalCenter
                     buttonSize: Theme.buttonHeightS
                     iconName: "content_copy"
-                    iconColor: Theme.surfaceText
-                    backgroundColor: SettingsMetrics.controlSurface
+                    iconColor: _pal.surfaceText
+                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
                     tooltipText: I18n.tr("Copy")
                     onClicked: {
                         Quickshell.execDetached(["dms", "cl", "copy", SystemUpdateService.migrateCommand]);
@@ -467,7 +468,7 @@ Item {
                     return distro && names ? distro + " · " + names : distro || names;
                 }
                 iconName: !SystemUpdateService.helperAvailable ? "error_outline" : root.systemCount === 0 ? "check_circle" : "package_2"
-                iconColor: SystemUpdateService.helperAvailable ? Theme.primary : Theme.error
+                iconColor: SystemUpdateService.helperAvailable ? _pal.primary : _pal.error
                 clickable: root.systemCount > 0
                 onClicked: root.packagesExpanded = !root.packagesExpanded
 
@@ -476,7 +477,7 @@ Item {
                     visible: root.systemCount > 0
                     name: "expand_more"
                     size: Theme.iconSize
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     rotation: root.packagesExpanded ? 180 : 0
 
                     Behavior on rotation {
@@ -524,7 +525,7 @@ Item {
             SettingsRow {
                 visible: root.packagesExpanded && !SystemUpdateService.isUpgrading && root.systemCount > root.packageListCap
                 title: I18n.tr("and %1 more", "%1 is the number of update rows not shown").arg(root.systemCount - root.packageListCap)
-                titleColor: Theme.surfaceVariantText
+                titleColor: _pal.surfaceVariantText
             }
 
             SettingsRow {
@@ -537,8 +538,8 @@ Item {
                     buttonHeight: Theme.buttonHeightS
                     text: I18n.tr("Show window", "button, brings back the floating system update window")
                     iconName: "open_in_new"
-                    backgroundColor: SettingsMetrics.controlSurface
-                    textColor: Theme.surfaceText
+                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                    textColor: _pal.surfaceText
                     onClicked: PopoutService.showSystemUpdateModal()
                 }
             }
@@ -566,18 +567,18 @@ Item {
             SettingsRow {
                 visible: SystemUpdateService.hasError && !root.busy
                 title: I18n.tr("Failed: %1", "system update error status, %1 is the error message").arg(SystemUpdateService.errorMessage)
-                titleColor: Theme.error
+                titleColor: _pal.error
                 subtitle: SystemUpdateService.errorHint
                 iconName: "error_outline"
-                iconColor: Theme.error
+                iconColor: _pal.error
 
                 DButton {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.upgradeFailed && !root.upgradeRunsInTerminal
                     text: I18n.tr("Open in terminal")
                     iconName: "terminal"
-                    backgroundColor: SettingsMetrics.controlSurface
-                    textColor: Theme.surfaceText
+                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                    textColor: _pal.surfaceText
                     onClicked: root.runUpdateAll(true)
                 }
             }
@@ -772,7 +773,7 @@ Item {
                 id: ignoredPackageError
                 visible: false
                 title: ignoredPackagesCard.errorIsInvalidName ? I18n.tr("Invalid package name — letters, digits and @._+:/- only.", "ignored packages validation error") : I18n.tr("With Shelly, only Flatpak packages in the current update list can be ignored.")
-                titleColor: Theme.error
+                titleColor: _pal.error
             }
 
             Repeater {
@@ -789,7 +790,7 @@ Item {
                     DActionButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconName: "delete"
-                        iconColor: Theme.error
+                        iconColor: _pal.error
                         tooltipText: I18n.tr("Stop ignoring %1", "system updater button tooltip, %1 is the package name").arg(ignoredRow.modelData)
                         onClicked: SystemUpdateService.unignorePackage(ignoredRow.modelData)
                     }

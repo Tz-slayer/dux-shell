@@ -146,6 +146,16 @@ Singleton {
     readonly property real mutedAlpha: 0.72
     readonly property color cardColor: Theme.foregroundColor(Theme.cardSurface, false)
     readonly property color chipColor: Theme.foregroundColor(Theme.chipSurface, false)
+
+    function cardColorFor(c) {
+        const pal = c || Theme;
+        return pal.foregroundColor(pal.cardSurface, false);
+    }
+
+    function chipColorFor(c) {
+        const pal = c || Theme;
+        return pal.foregroundColor(pal.chipSurface, false);
+    }
     readonly property real optionSheetWidth: 440
 
     readonly property real avatarSize: Theme.buttonHeightM

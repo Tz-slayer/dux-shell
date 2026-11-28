@@ -11,6 +11,7 @@ import qs.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property real thickness: 14
     property bool vertical: false
@@ -38,27 +39,27 @@ Item {
         if (root.colorOverride.a > 0)
             return root.colorOverride;
         if (!BatteryService.batteryAvailable)
-            return Theme.surfaceVariant;
+            return _pal.surfaceVariant;
         if (root.levelColors)
             return BatteryService.levelColor;
         if (root.lowState)
-            return Theme.error;
-        return Theme.isLightColor(Theme.primary) === Theme.isLightColor(Theme.surface) ? Theme.surfaceText : Theme.primary;
+            return _pal.error;
+        return _pal.isLightColor(_pal.primary) === _pal.isLightColor(_pal.surface) ? _pal.surfaceText : _pal.primary;
     }
-    readonly property color dimColor: Theme.withAlpha(root.fillColor, root.hovered ? 0.6 : 0.48)
+    readonly property color dimColor: _pal.withAlpha(root.fillColor, root.hovered ? 0.6 : 0.48)
     readonly property color trackColor: {
         if (root.duo)
-            return Theme.withAlpha(root.fillColor, root.hovered ? 0.3 : 0.16);
+            return _pal.withAlpha(root.fillColor, root.hovered ? 0.3 : 0.16);
         if (root.ring)
-            return Theme.withAlpha(root.fillColor, root.hovered ? 0.4 : 0.26);
+            return _pal.withAlpha(root.fillColor, root.hovered ? 0.4 : 0.26);
         if (root.outlined)
-            return root.hovered ? Theme.withAlpha(Theme.surfaceVariant, 0.45) : "transparent";
+            return root.hovered ? _pal.withAlpha(_pal.surfaceVariant, 0.45) : "transparent";
         return root.dimColor;
     }
     readonly property color inkColor: {
-        if (Theme.isLightColor(root.fillColor))
-            return Theme.isLightColor(Theme.surface) ? Theme.surfaceText : Theme.surface;
-        return Theme.isLightColor(Theme.surface) ? Theme.surface : Theme.surfaceText;
+        if (_pal.isLightColor(root.fillColor))
+            return _pal.isLightColor(_pal.surface) ? _pal.surfaceText : _pal.surface;
+        return _pal.isLightColor(_pal.surface) ? _pal.surface : _pal.surfaceText;
     }
     readonly property int glyphWeight: Theme.fontWeight
     readonly property string numberText: Math.round(root.level).toString()
@@ -188,7 +189,7 @@ Item {
 
             ShapePath {
                 fillColor: "transparent"
-                strokeColor: root.duo && root.charging ? Theme.withAlpha(root.fillColor, 0.45) : "transparent"
+                strokeColor: root.duo && root.charging ? _pal.withAlpha(root.fillColor, 0.45) : "transparent"
                 strokeWidth: root.ringStroke
                 capStyle: ShapePath.RoundCap
 
@@ -267,7 +268,7 @@ Item {
                 y: face.glyphInset
                 name: face.networkIcon
                 size: root.ringDiameter - 2 * face.glyphInset
-                color: NetworkService.networkStatus !== "disconnected" ? Theme.surfaceText : Theme.surfaceTextMedium
+                color: NetworkService.networkStatus !== "disconnected" ? _pal.surfaceText : _pal.surfaceTextMedium
 
                 DBlink {
                     target: glyph
@@ -290,7 +291,7 @@ Item {
                     width: face.dotSize
                     height: face.dotSize
                     radius: width / 2
-                    color: dot.lit ? Theme.surfaceText : Theme.withAlpha(Theme.surfaceText, 0.16)
+                    color: dot.lit ? _pal.surfaceText : _pal.withAlpha(_pal.surfaceText, 0.16)
                 }
             }
         }
@@ -301,7 +302,7 @@ Item {
         x: (root.width - width) / 2
         y: root.textBaseline - baselineOffset
         text: root.numberText
-        color: Theme.surfaceText
+        color: _pal.surfaceText
         font.weight: root.glyphWeight
         font.pixelSize: Math.max(1, root.textSize)
     }
@@ -350,7 +351,7 @@ Item {
             y: root.vertical ? parent.height - height : 0
             width: root.vertical ? parent.width : Math.round(parent.width * root.level / 100)
             height: root.vertical ? Math.round(parent.height * root.level / 100) : parent.height
-            color: root.outlined ? Theme.withAlpha(root.fillColor, 0.32) : root.fillColor
+            color: root.outlined ? _pal.withAlpha(root.fillColor, 0.32) : root.fillColor
 
             Behavior on width {
                 enabled: !root.vertical
@@ -391,7 +392,7 @@ Item {
 
     Glyphs {
         visible: root.numberInside && !root.circular
-        ink: Theme.surfaceText
+        ink: _pal.surfaceText
     }
 
     Item {
@@ -413,6 +414,6 @@ Item {
         visible: root.boltVisible
         x: root.circular || root.vertical ? (root.width - width) / 2 : root.capOffset
         y: !root.circular && root.vertical ? frame.y + (frame.height - height) / 2 : (root.height - height) / 2
-        fillColor: Theme.surfaceText
+        fillColor: _pal.surfaceText
     }
 }

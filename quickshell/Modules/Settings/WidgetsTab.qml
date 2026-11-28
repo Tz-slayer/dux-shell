@@ -7,6 +7,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: widgetsTab
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
     property string selectedBarId: SettingsUiState.selectedBarId
@@ -682,14 +683,14 @@ Item {
                     width: parent.width
                     text: I18n.tr("Drag the handle to reorder. Tap a widget for its settings, use the switch to hide it without changing spacing, or X to remove it.")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     wrapMode: Text.WordWrap
                 }
             }
 
             SettingsRow {
                 iconName: "view_in_ar"
-                iconColor: Theme.surfaceVariantText
+                iconColor: _pal.surfaceVariantText
                 visible: widgetsTab.dankIslandOwnsSelectedBarCenter
                 title: I18n.tr("The Island takes its place on this bar", "widgets settings: the island replaces the bar's center section")
                 subtitle: I18n.tr("Island widgets above the clock sit before it, the rest after it", "widgets settings: island widget order hint")
@@ -697,7 +698,7 @@ Item {
 
             SettingsRow {
                 iconName: "info"
-                iconColor: Theme.surfaceVariantText
+                iconColor: _pal.surfaceVariantText
                 visible: widgetsTab.islandSatellitesHidden
                 title: I18n.tr("Satellites", "island settings: satellite widgets card title")
                 subtitle: I18n.tr("Not shown on this bar, so its section widgets stay hidden", "widgets settings: island satellites are not rendered on this bar")

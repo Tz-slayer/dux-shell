@@ -8,6 +8,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: networkStatusTab
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -47,19 +48,19 @@ Item {
                         StyledText {
                             text: I18n.tr("Backend")
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                         }
                         StyledText {
                             text: NetworkService.backend || I18n.tr("Unknown")
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             font.weight: Theme.fontWeightMedium
                         }
 
                         StyledText {
                             text: I18n.tr("Status")
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                         }
                         Row {
                             spacing: Theme.spacingS
@@ -74,11 +75,11 @@ Item {
                                     case "ethernet":
                                     case "wifi":
                                     case "cellular":
-                                        return Theme.success;
+                                        return _pal.success;
                                     case "disconnected":
-                                        return Theme.error;
+                                        return _pal.error;
                                     default:
-                                        return Theme.warning;
+                                        return _pal.warning;
                                     }
                                 }
                             }
@@ -99,7 +100,7 @@ Item {
                                     }
                                 }
                                 font.pixelSize: Theme.fontSizeMedium
-                                color: Theme.surfaceText
+                                color: _pal.surfaceText
                                 font.weight: Theme.fontWeightMedium
                             }
                         }
@@ -107,13 +108,13 @@ Item {
                         StyledText {
                             text: I18n.tr("Primary", "primary network connection label", true)
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                             visible: NetworkService.primaryConnection.length > 0
                         }
                         StyledText {
                             text: NetworkService.primaryConnection || "-"
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             elide: Text.ElideRight
                             visible: NetworkService.primaryConnection.length > 0
                         }
@@ -127,7 +128,7 @@ Item {
                         StyledText {
                             text: I18n.tr("Preference", "noun, which network connection type is preferred")
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                             anchors.verticalCenter: parent.verticalCenter
                         }
 

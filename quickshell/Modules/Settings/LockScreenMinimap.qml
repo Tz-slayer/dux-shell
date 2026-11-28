@@ -9,6 +9,7 @@ import qs.Modules.Plugins
 // thumb's MouseArea above takes all clicks; disabling them instead would grey them out.
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var screen
     property bool active: true
@@ -18,7 +19,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Theme.screenOffColor
+        color: _pal.screenOffColor
         opacity: Theme.lockScreenScrimAlpha
     }
 
@@ -27,6 +28,7 @@ Item {
 
         sourceComponent: Item {
             id: host
+            readonly property var _pal: Theme.ofWindow(Window.window)
 
             readonly property bool demoMode: true
             readonly property bool greeterPreview: false
@@ -42,13 +44,13 @@ Item {
             function contentColor(mode, custom) {
                 switch (mode) {
                 case "primary":
-                    return Theme.primary;
+                    return _pal.primary;
                 case "secondary":
-                    return Theme.secondary;
+                    return _pal.secondary;
                 case "custom":
                     return custom;
                 }
-                return Theme.lockScreenContentColor;
+                return _pal.lockScreenContentColor;
             }
 
             function setInputRevealed(revealed) {

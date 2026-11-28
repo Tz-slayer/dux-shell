@@ -13,6 +13,7 @@ import "../../Common/Format.js" as Format
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var process
 
@@ -186,7 +187,7 @@ Rectangle {
         implicitWidth: chipRow.implicitWidth + Theme.spacingM * 2
         implicitHeight: Theme.buttonHeightXS
         radius: Theme.cornerRadiusS
-        color: emphasis ? Theme.secondaryContainer : Theme.surfaceContainerHighest
+        color: emphasis ? _pal.secondaryContainer : _pal.surfaceContainerHighest
         Accessible.role: Accessible.StaticText
         Accessible.name: tip ? tip + ": " + text : text
 
@@ -199,7 +200,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 name: chip.iconName
                 size: Theme.iconSizeSmall
-                color: chip.emphasis ? Theme.onSecondaryContainer : Theme.surfaceVariantText
+                color: chip.emphasis ? _pal.onSecondaryContainer : _pal.surfaceVariantText
             }
 
             StyledText {
@@ -207,7 +208,7 @@ Rectangle {
                 width: Math.min(implicitWidth, Theme.fontSizeMedium * 18)
                 text: chip.text
                 font.pixelSize: Theme.fontSizeSmall
-                color: chip.emphasis ? Theme.onSecondaryContainer : Theme.surfaceText
+                color: chip.emphasis ? _pal.onSecondaryContainer : _pal.surfaceText
                 wrapMode: Text.NoWrap
                 elide: Text.ElideMiddle
             }
@@ -250,13 +251,13 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 name: section.iconName
                 size: Theme.iconSizeSmall
-                color: Theme.primary
+                color: _pal.primary
             }
 
             StyledText {
                 text: section.title
                 font.pixelSize: Theme.fontSizeSmall
-                color: Theme.primary
+                color: _pal.primary
             }
         }
 
@@ -264,7 +265,7 @@ Rectangle {
             width: parent.width
             customPaddingV: 0
             customPaddingH: Theme.spacingM
-            slotColor: Theme.surfaceContainerHighest
+            slotColor: _pal.surfaceContainerHighest
 
             // By count, so a new sample rebinds the rows instead of rebuilding them; hidden tabs build none.
             Repeater {
@@ -284,7 +285,7 @@ Rectangle {
 
     implicitHeight: body.implicitHeight + Theme.spacingL * 2
     radius: Theme.cornerRadiusM
-    color: Theme.surfaceContainerHigh
+    color: _pal.surfaceContainerHigh
 
     // Clicks between the controls stay here instead of reaching the row, which would collapse the strip.
     MouseArea {
@@ -321,14 +322,14 @@ Rectangle {
                     anchors.fill: parent
                     visible: !appIcon.visible
                     radius: Theme.cornerRadiusM
-                    color: Theme.secondaryContainer
+                    color: _pal.secondaryContainer
 
                     StyledText {
                         anchors.centerIn: parent
                         text: root.command.charAt(0).toUpperCase()
                         font.pixelSize: Theme.fontSizeLarge
                         font.weight: Theme.fontWeightMedium
-                        color: Theme.onSecondaryContainer
+                        color: _pal.onSecondaryContainer
                     }
                 }
             }
@@ -341,7 +342,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: root.appName
                     font.pixelSize: Theme.fontSizeLarge
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }
@@ -352,7 +353,7 @@ Rectangle {
                     // Commands can hold whole scripts with line breaks; one line here, the full one is under Details.
                     text: root.fullCommand.replace(/\s+/g, " ")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     textFormat: Text.PlainText
                     wrapMode: Text.NoWrap
                     maximumLineCount: 1
@@ -605,14 +606,14 @@ Rectangle {
                     leftPadding: Theme.spacingXS
                     text: I18n.tr("Command")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.primary
+                    color: _pal.primary
                 }
 
                 Rectangle {
                     width: parent.width
                     height: Math.max(commandFull.implicitHeight + Theme.spacingS * 2, commandCopy.height + Theme.spacingXS * 2)
                     radius: Theme.cornerRadiusL
-                    color: Theme.surfaceContainerHighest
+                    color: _pal.surfaceContainerHighest
 
                     StyledText {
                         id: commandFull
@@ -621,7 +622,7 @@ Rectangle {
                         width: commandCopy.x - x - Theme.spacingS
                         text: root.fullCommand
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         textFormat: Text.PlainText
                         wrapMode: Text.WrapAnywhere
                     }
@@ -632,7 +633,7 @@ Rectangle {
                         anchors.rightMargin: Theme.spacingXS
                         y: Theme.spacingXS
                         iconName: "content_copy"
-                        iconColor: Theme.surfaceText
+                        iconColor: _pal.surfaceText
                         tooltipText: I18n.tr("Copy Full Command")
                         onClicked: Quickshell.execDetached(["dms", "cl", "copy", "--", root.fullCommand])
                     }
@@ -653,8 +654,8 @@ Rectangle {
                 text: I18n.tr("Priority", "process action: opens the priority presets")
                 iconName: "speed"
                 visible: ProcessActions.canSetPriority(root.live)
-                backgroundColor: Theme.secondaryContainer
-                textColor: Theme.onSecondaryContainer
+                backgroundColor: _pal.secondaryContainer
+                textColor: _pal.onSecondaryContainer
                 tooltipText: root.authTip || null
                 onClicked: {
                     priorityMenu.currentValue = String(ProcessActions.priorityPreset(root.live?.nice)?.nice ?? "");
@@ -679,8 +680,8 @@ Rectangle {
                 text: paused ? I18n.tr("Resume", "process action: continue a paused process (SIGCONT)") : I18n.tr("Pause", "process action: freeze the process and everything it started (SIGSTOP)")
                 iconName: paused ? "play_arrow" : "pause"
                 visible: ProcessActions.canPause(root.live)
-                backgroundColor: Theme.secondaryContainer
-                textColor: Theme.onSecondaryContainer
+                backgroundColor: _pal.secondaryContainer
+                textColor: _pal.onSecondaryContainer
                 tooltipText: root.authTip || null
                 onClicked: ProcessActions.setPaused(root.live, !paused)
             }

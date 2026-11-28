@@ -900,31 +900,6 @@
     "description": "Clock, weather, locale"
   },
   {
-    "section": "selectedMonitor",
-    "label": "Display",
-    "tabIndex": -1,
-    "category": "Wallpaper & colors",
-    "keywords": [
-      "background",
-      "bg",
-      "colors",
-      "colour",
-      "colours",
-      "desktop",
-      "display",
-      "hue",
-      "image",
-      "monitor",
-      "output",
-      "palette",
-      "picture",
-      "screen",
-      "tint",
-      "wallpaper"
-    ],
-    "page": "personalization"
-  },
-  {
     "section": "_hub_displays",
     "label": "Displays",
     "tabIndex": -1,
@@ -1068,36 +1043,6 @@
     ],
     "page": "dankbar",
     "icon": "blur_on"
-  },
-  {
-    "section": "notificationEdgeGlowEnabled",
-    "label": "Edge glow",
-    "tabIndex": -1,
-    "category": "Notifications",
-    "keywords": [
-      "alert",
-      "alerts",
-      "arrives",
-      "band",
-      "day",
-      "edge",
-      "edges",
-      "glow",
-      "island",
-      "light",
-      "light mode",
-      "lights",
-      "messages",
-      "notif",
-      "notification",
-      "notifications",
-      "notifs",
-      "screen",
-      "sweep",
-      "toast"
-    ],
-    "page": "notifications",
-    "description": "Lights the screen edges when a notification arrives"
   },
   {
     "section": "wallpaperFillMode",
@@ -1256,39 +1201,6 @@
       "toast"
     ],
     "page": "notifications"
-  },
-  {
-    "section": "notificationEdgeGlowStyle",
-    "label": "Glow style",
-    "tabIndex": -1,
-    "category": "Notifications",
-    "keywords": [
-      "alert",
-      "alerts",
-      "behaves",
-      "breathes",
-      "day",
-      "edge",
-      "glow",
-      "iridescent",
-      "light",
-      "light mode",
-      "messages",
-      "neon",
-      "notif",
-      "notification",
-      "notifications",
-      "notifs",
-      "preset",
-      "shimmer",
-      "stardust",
-      "style",
-      "sweep",
-      "toast",
-      "while"
-    ],
-    "page": "notifications",
-    "description": "How the edge light behaves while it breathes"
   },
   {
     "section": "cursorHideOnTouch",
@@ -1511,6 +1423,41 @@
     "page": "notifications"
   },
   {
+    "section": "independentDisplayColors",
+    "label": "Independent display colors",
+    "tabIndex": -1,
+    "category": "Wallpaper & colors",
+    "keywords": [
+      "background",
+      "bg",
+      "colors",
+      "colour",
+      "colours",
+      "desktop",
+      "display",
+      "dynamic",
+      "generate",
+      "hue",
+      "image",
+      "independent",
+      "inherit",
+      "inheriting",
+      "main",
+      "matugen",
+      "monitor",
+      "output",
+      "palette",
+      "picture",
+      "screen",
+      "shell",
+      "theme",
+      "tint",
+      "wallpaper"
+    ],
+    "page": "personalization",
+    "description": "Generate shell colors from this display's wallpaper instead of inheriting the main display"
+  },
+  {
     "section": "_hub_input",
     "label": "Input",
     "tabIndex": -1,
@@ -1535,27 +1482,6 @@
     ],
     "icon": "keyboard",
     "description": "Shortcuts, keyboard, mouse"
-  },
-  {
-    "section": "notificationEdgeGlowIntensity",
-    "label": "Intensity",
-    "tabIndex": -1,
-    "category": "Notifications",
-    "keywords": [
-      "alert",
-      "alerts",
-      "brightness",
-      "edge",
-      "glow",
-      "intensity",
-      "messages",
-      "notif",
-      "notification",
-      "notifications",
-      "notifs",
-      "toast"
-    ],
-    "page": "notifications"
   },
   {
     "section": "density",
@@ -1771,44 +1697,6 @@
     ],
     "page": "personalization",
     "icon": "restore"
-  },
-  {
-    "section": "matugenTargetMonitor",
-    "label": "Matugen source display",
-    "tabIndex": -1,
-    "category": "Wallpaper & colors",
-    "keywords": [
-      "appearance",
-      "background",
-      "bg",
-      "colors",
-      "colour",
-      "colours",
-      "come",
-      "desktop",
-      "display",
-      "dynamic",
-      "hue",
-      "image",
-      "look",
-      "material",
-      "matugen",
-      "monitor",
-      "output",
-      "palette",
-      "picture",
-      "screen",
-      "source",
-      "style",
-      "target",
-      "theme",
-      "theming",
-      "tint",
-      "wallpaper",
-      "wallpaper colors"
-    ],
-    "page": "personalization",
-    "description": "Theme colors come from this display's wallpaper"
   },
   {
     "section": "notificationHistoryMaxCount",
@@ -12895,37 +12783,76 @@
     "tabIndex": 27,
     "category": "Desktop widgets",
     "keywords": [
+      "animation",
+      "aperture",
+      "apparition",
       "components",
       "conky",
       "context",
       "desktop",
       "desktop clock",
+      "doom",
       "general",
+      "glide",
+      "glitch",
+      "hexagon",
       "menu",
       "modules",
+      "morph",
+      "overview",
+      "pixel",
       "right click",
+      "tv",
       "wallpaper",
-      "widgets"
+      "widgets",
+      "wormhole"
     ],
     "icon": "mouse"
   },
   {
-    "section": "desktopWidgetGroups",
-    "label": "Groups",
+    "section": "desktopLayersManager",
+    "label": "Layers",
     "tabIndex": 27,
     "category": "Desktop widgets",
     "keywords": [
+      "background",
+      "bottom",
       "components",
       "conky",
       "desktop",
       "desktop clock",
-      "groups",
-      "layouts",
+      "layer",
+      "layers",
       "modules",
-      "profiles",
+      "overlay",
+      "preview",
+      "widgets",
+      "z-index"
+    ],
+    "icon": "layers"
+  },
+  {
+    "section": "desktopWidgetOverviewAnimation",
+    "label": "Overview animation",
+    "tabIndex": 27,
+    "category": "Desktop widgets",
+    "keywords": [
+      "animate",
+      "animation",
+      "animations",
+      "components",
+      "conky",
+      "desktop",
+      "desktop clock",
+      "hide",
+      "modules",
+      "motion",
+      "overview",
+      "reappear",
+      "transition",
       "widgets"
     ],
-    "icon": "folder"
+    "description": "Transition used when desktop widgets hide or reappear in overview"
   },
   {
     "section": "desktopContextMenu",
@@ -18532,6 +18459,68 @@
     "parentLabel": "Dock"
   },
   {
+    "section": "dockAppearancePreset",
+    "label": "Appearance preset",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "dock",
+      "goodui",
+      "interaction",
+      "launcher bar",
+      "native",
+      "panel",
+      "preset",
+      "style",
+      "taskbar"
+    ],
+    "parentLabel": "Dock",
+    "icon": "tune"
+  },
+  {
+    "section": "dockGoodUiBadgeColor",
+    "label": "Badge color",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "badge",
+      "color",
+      "colour",
+      "dock",
+      "error",
+      "hue",
+      "launcher bar",
+      "notification",
+      "panel",
+      "primary",
+      "taskbar",
+      "tint",
+      "tonal"
+    ],
+    "parentLabel": "Dock"
+  },
+  {
+    "section": "dockGoodUiBadgeStyle",
+    "label": "Badge style",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "badge",
+      "count",
+      "dock",
+      "dot",
+      "launcher bar",
+      "notification",
+      "panel",
+      "style",
+      "taskbar"
+    ],
+    "parentLabel": "Dock"
+  },
+  {
     "section": "dockBorder",
     "label": "Border",
     "tabIndex": 58,
@@ -18569,6 +18558,49 @@
     "description": "Size, padding, opacity, borders"
   },
   {
+    "section": "dockNativeHover",
+    "label": "Hover behavior",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "behavior",
+      "bounce",
+      "dock",
+      "hover",
+      "launcher bar",
+      "lift",
+      "native",
+      "panel",
+      "taskbar"
+    ],
+    "parentLabel": "Dock",
+    "icon": "mouse"
+  },
+  {
+    "section": "dockNativeHoverLift",
+    "label": "Hover lift",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "bounce",
+      "disabled",
+      "dock",
+      "hover",
+      "hovered",
+      "icons",
+      "launcher bar",
+      "lift",
+      "magnification",
+      "panel",
+      "slightly",
+      "taskbar"
+    ],
+    "parentLabel": "Dock",
+    "description": "Lift hovered icons slightly when magnification is disabled"
+  },
+  {
     "section": "dockIconSize",
     "label": "Icon size",
     "tabIndex": 58,
@@ -18584,6 +18616,47 @@
       "taskbar"
     ],
     "parentLabel": "Dock"
+  },
+  {
+    "section": "dockGoodUiInteractions",
+    "label": "Interactions",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "bounce",
+      "dock",
+      "goodui",
+      "interaction",
+      "interactions",
+      "launcher bar",
+      "panel",
+      "press",
+      "taskbar",
+      "tooltip"
+    ],
+    "parentLabel": "Dock",
+    "icon": "touch_app"
+  },
+  {
+    "section": "dockGoodUiLaunchBounce",
+    "label": "Launch bounce",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "animation",
+      "appearance",
+      "bounce",
+      "click",
+      "dock",
+      "icons",
+      "launch",
+      "launcher bar",
+      "panel",
+      "taskbar"
+    ],
+    "parentLabel": "Dock",
+    "description": "Bounce icons on click or launch"
   },
   {
     "section": "dockMagnification",
@@ -18623,6 +18696,30 @@
     "parentLabel": "Dock"
   },
   {
+    "section": "dockGoodUiBadges",
+    "label": "Notification badges",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "alert",
+      "appearance",
+      "badge",
+      "badges",
+      "dock",
+      "dot",
+      "goodui",
+      "launcher bar",
+      "notif",
+      "notification",
+      "panel",
+      "pulse",
+      "taskbar",
+      "unread"
+    ],
+    "parentLabel": "Dock",
+    "icon": "notifications_active"
+  },
+  {
     "section": "dockSpacing",
     "label": "Padding",
     "tabIndex": 58,
@@ -18635,6 +18732,78 @@
       "panel",
       "spacing",
       "taskbar"
+    ],
+    "parentLabel": "Dock"
+  },
+  {
+    "section": "dockGoodUiPressFeedback",
+    "label": "Press feedback",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "briefly",
+      "dock",
+      "feedback",
+      "icons",
+      "launcher bar",
+      "panel",
+      "press",
+      "pressed",
+      "scale",
+      "shrink",
+      "taskbar"
+    ],
+    "parentLabel": "Dock",
+    "description": "Shrink icons briefly when pressed"
+  },
+  {
+    "section": "dockGoodUiBadgePulse",
+    "label": "Pulse ring",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "alert",
+      "alerts",
+      "appearance",
+      "arrive",
+      "badge",
+      "brief",
+      "dock",
+      "expand",
+      "launcher bar",
+      "notif",
+      "notification",
+      "notifications",
+      "notifs",
+      "panel",
+      "pulse",
+      "ring",
+      "taskbar",
+      "unread"
+    ],
+    "parentLabel": "Dock",
+    "description": "Expand a brief ring when new unread notifications arrive"
+  },
+  {
+    "section": "dockGoodUiMagnificationExpand",
+    "label": "Push neighboring icons",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "displace",
+      "dock",
+      "expand",
+      "icons",
+      "launcher bar",
+      "magnification",
+      "neighboring",
+      "panel",
+      "push",
+      "shift",
+      "taskbar",
+      "zoom"
     ],
     "parentLabel": "Dock"
   },
@@ -18655,6 +18824,23 @@
       "panel",
       "push",
       "shift",
+      "taskbar",
+      "zoom"
+    ],
+    "parentLabel": "Dock"
+  },
+  {
+    "section": "dockGoodUiMagnificationScale",
+    "label": "Scale",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "dock",
+      "launcher bar",
+      "magnification",
+      "panel",
+      "scale",
       "taskbar",
       "zoom"
     ],
@@ -18717,6 +18903,83 @@
       "spacing",
       "taskbar",
       "widget"
+    ],
+    "parentLabel": "Dock"
+  },
+  {
+    "section": "dockGoodUiMagnification",
+    "label": "Spring magnification",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "dock",
+      "goodui",
+      "launcher bar",
+      "magnification",
+      "panel",
+      "scale",
+      "spring",
+      "taskbar",
+      "zoom"
+    ],
+    "parentLabel": "Dock",
+    "icon": "zoom_in"
+  },
+  {
+    "section": "dockGoodUiMagnificationLevel",
+    "label": "Strength",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "dock",
+      "launcher bar",
+      "magnification",
+      "max",
+      "panel",
+      "preset",
+      "strength",
+      "strong",
+      "subtle",
+      "taskbar",
+      "zoom"
+    ],
+    "parentLabel": "Dock"
+  },
+  {
+    "section": "dockAppearanceStyle",
+    "label": "Style preset",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "dock",
+      "goodui",
+      "interaction",
+      "launcher bar",
+      "native",
+      "panel",
+      "preset",
+      "style",
+      "taskbar"
+    ],
+    "parentLabel": "Dock"
+  },
+  {
+    "section": "dockGoodUiTooltipDelay",
+    "label": "Tooltip delay",
+    "tabIndex": 58,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "delay",
+      "dock",
+      "hover",
+      "launcher bar",
+      "panel",
+      "taskbar",
+      "tooltip"
     ],
     "parentLabel": "Dock"
   },

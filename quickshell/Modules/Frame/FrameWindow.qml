@@ -11,12 +11,14 @@ import "../../Common/ConnectedSurfaceGeometry.js" as SurfaceGeometry
 
 PanelWindow {
     id: win
+    readonly property var _pal: dmsPalette
 
     readonly property var log: Log.scoped("FrameWindow")
 
     required property var targetScreen
 
     screen: targetScreen
+    readonly property var dmsPalette: Theme.forScreen(targetScreen?.name ?? screen?.name ?? "")
     readonly property bool _frameVisible: CompositorService.frameWindowVisibleForScreen(win.targetScreen)
     visible: win._frameVisible
 
@@ -125,6 +127,10 @@ PanelWindow {
     readonly property var _popoutDescriptor: {
         win._surfaceRevision;
         return ConnectedModeState.surfaceDescriptor(win._screenName, "popout");
+    }
+    readonly property var _popoutBlurDescriptor: {
+        win._surfaceRevision;
+        return ConnectedModeState.storedSurfaceDescriptor(win._screenName, "popout");
     }
     component ConnectorBlurRegion: Region {
         id: connectorBlur
@@ -289,6 +295,7 @@ PanelWindow {
     readonly property bool _popoutHorizontal: SurfaceGeometry.isHorizontal(win._popoutDescriptor.barSide)
     readonly property bool _modalHorizontal: SurfaceGeometry.isHorizontal(win._modalDescriptor.barSide)
     readonly property var _popoutBodyGeometry: SurfaceGeometry.animatedBodyRect(win._popoutDescriptor, win._dpr)
+    readonly property var _popoutBlurBodyGeometry: SurfaceGeometry.bodyRect(win._popoutBlurDescriptor, win._dpr)
     readonly property var _modalBodyGeometry: SurfaceGeometry.animatedBodyRect(win._modalDescriptor, win._dpr)
     readonly property var _notifBodyGeometry: SurfaceGeometry.bodyRect(win._notifDescriptor, win._dpr)
 
@@ -306,6 +313,7 @@ PanelWindow {
     readonly property real _notifEndUnderlapValue: win._notifDescriptor.omitEndConnector ? win._seamOverlap : 0
 
     readonly property var _popoutRadii: SurfaceGeometry.connectorRadii(win._popoutDescriptor, win._popoutBodyGeometry, win._ccr, win._surfaceRadius, win._dpr, false)
+    readonly property var _popoutBlurRadii: SurfaceGeometry.connectorRadii(win._popoutBlurDescriptor, win._popoutBlurBodyGeometry, win._ccr, win._surfaceRadius, win._dpr, false)
     readonly property real _effectivePopoutCcr: win._popoutRadii.near
     readonly property real _effectivePopoutFarCcr: win._popoutRadii.far
     readonly property real _effectivePopoutStartCcr: win._popoutRadii.start
@@ -314,6 +322,7 @@ PanelWindow {
     readonly property real _effectivePopoutFarEndCcr: win._popoutRadii.farEnd
     readonly property real _effectivePopoutMaxCcr: Math.max(win._effectivePopoutStartCcr, win._effectivePopoutEndCcr)
     readonly property real _effectivePopoutFarExtent: Math.max(win._effectivePopoutFarStartCcr, win._effectivePopoutFarEndCcr)
+    readonly property real _popoutBlurMaxCcr: Math.max(win._popoutBlurRadii.start, win._popoutBlurRadii.end)
     readonly property var _notifNearRadii: SurfaceGeometry.connectorRadii(win._notifDescriptor, win._notifBodyGeometry, win._ccr, win._surfaceRadius, win._dpr, true)
     readonly property var _notifFarRadii: SurfaceGeometry.connectorRadii(win._notifDescriptor, win._notifBodyScene(), win._ccr, win._surfaceRadius, win._dpr, true)
     readonly property real _effectiveNotifCcr: win._notifNearRadii.near
@@ -560,9 +569,9 @@ PanelWindow {
         Region {
             id: _popoutBodyBlurAnchor
 
-            readonly property bool _active: win._blurSurfacesActive && win._popoutDescriptor.visible
+            readonly property bool _active: win._blurSurfacesActive && win._popoutBlurDescriptor.visible && win._popoutBlurDescriptor.blurReady
 
-            readonly property var _blur: win._seamPaddedBlurRect(win._popoutBodyGeometry)
+            readonly property var _blur: win._seamPaddedBlurRect(win._popoutBlurBodyGeometry)
 
             radius: win._surfaceRadius
             x: _active ? _blur.x : 0
@@ -573,7 +582,7 @@ PanelWindow {
         Region {
             id: _popoutBodyBlurCap
 
-            readonly property string _side: win._popoutDescriptor.barSide
+            readonly property string _side: win._popoutBlurDescriptor.barSide
             readonly property real _capThickness: win._popoutBlurCapThickness()
             readonly property bool _active: _popoutBodyBlurAnchor._active && _capThickness > 0 && _popoutBodyBlurAnchor.width > 0 && _popoutBodyBlurAnchor.height > 0
             readonly property int _capWidth: (_side === "left" || _side === "right") ? Math.round(Math.min(_capThickness, _popoutBodyBlurAnchor.width)) : _popoutBodyBlurAnchor.width
@@ -585,25 +594,25 @@ PanelWindow {
             height: _active ? _capHeight : 0
         }
         ConnectorBlurRegion {
-            barSide: win._popoutDescriptor.barSide
-            body: win._popoutBodyGeometry
+            barSide: win._popoutBlurDescriptor.barSide
+            body: win._popoutBlurBodyGeometry
             placement: "left"
             bodyActive: _popoutBodyBlurAnchor._active
-            connectorRadius: win._popoutConnectorRadiusLeft
+            connectorRadius: win._popoutBlurRadii.start
         }
         ConnectorBlurRegion {
-            barSide: win._popoutDescriptor.barSide
-            body: win._popoutBodyGeometry
+            barSide: win._popoutBlurDescriptor.barSide
+            body: win._popoutBlurBodyGeometry
             placement: "right"
             bodyActive: _popoutBodyBlurAnchor._active
-            connectorRadius: win._popoutConnectorRadiusRight
+            connectorRadius: win._popoutBlurRadii.end
         }
         Region {
             id: _popoutFarStartBodyBlurCap
 
-            readonly property real _radius: win._effectivePopoutFarStartCcr
+            readonly property real _radius: win._popoutBlurRadii.farStart
             readonly property bool _active: _popoutBodyBlurAnchor._active && _radius > 0
-            readonly property var _rect: SurfaceGeometry.farBodyCapRect(win._popoutDescriptor.barSide, win._popoutBodyGeometry, "left", _radius, win._dpr)
+            readonly property var _rect: SurfaceGeometry.farBodyCapRect(win._popoutBlurDescriptor.barSide, win._popoutBlurBodyGeometry, "left", _radius, win._dpr)
             readonly property var _blur: win._seamPaddedBlurRect(_rect)
 
             x: _active ? _blur.x : 0
@@ -614,9 +623,9 @@ PanelWindow {
         Region {
             id: _popoutFarEndBodyBlurCap
 
-            readonly property real _radius: win._effectivePopoutFarEndCcr
+            readonly property real _radius: win._popoutBlurRadii.farEnd
             readonly property bool _active: _popoutBodyBlurAnchor._active && _radius > 0
-            readonly property var _rect: SurfaceGeometry.farBodyCapRect(win._popoutDescriptor.barSide, win._popoutBodyGeometry, "right", _radius, win._dpr)
+            readonly property var _rect: SurfaceGeometry.farBodyCapRect(win._popoutBlurDescriptor.barSide, win._popoutBlurBodyGeometry, "right", _radius, win._dpr)
             readonly property var _blur: win._seamPaddedBlurRect(_rect)
 
             x: _active ? _blur.x : 0
@@ -625,20 +634,20 @@ PanelWindow {
             height: _active ? _blur.height : 0
         }
         ConnectorBlurRegion {
-            barSide: win._popoutDescriptor.barSide
-            body: win._popoutBodyGeometry
+            barSide: win._popoutBlurDescriptor.barSide
+            body: win._popoutBlurBodyGeometry
             placement: "left"
             far: true
             bodyActive: _popoutBodyBlurAnchor._active
-            connectorRadius: win._effectivePopoutFarStartCcr
+            connectorRadius: win._popoutBlurRadii.farStart
         }
         ConnectorBlurRegion {
-            barSide: win._popoutDescriptor.barSide
-            body: win._popoutBodyGeometry
+            barSide: win._popoutBlurDescriptor.barSide
+            body: win._popoutBlurBodyGeometry
             placement: "right"
             far: true
             bodyActive: _popoutBodyBlurAnchor._active
-            connectorRadius: win._effectivePopoutFarEndCcr
+            connectorRadius: win._popoutBlurRadii.farEnd
         }
 
         DockBlurRegion {
@@ -881,8 +890,8 @@ PanelWindow {
     }
 
     function _popoutBlurCapThickness() {
-        const extent = win._popoutArcExtent;
-        return Math.max(0, Math.min(win._effectivePopoutMaxCcr, extent - win._surfaceRadius));
+        const extent = win._popoutHorizontal ? _popoutBodyBlurAnchor.height : _popoutBodyBlurAnchor.width;
+        return Math.max(0, Math.min(win._popoutBlurMaxCcr, extent - win._surfaceRadius));
     }
 
     function _unifiedSurfaces() {
@@ -1142,7 +1151,7 @@ PanelWindow {
         fragmentShader: Qt.resolvedUrl("../../Shaders/qsb/connected_arc.frag.qsb")
 
         readonly property var _level: Theme.elevationLevel2
-        readonly property color _shadowTint: Theme.elevationShadowColor(_level)
+        readonly property color _shadowTint: _pal.elevationShadowColor(_level)
         readonly property var _ambient: Theme.elevationAmbient(_level)
         property real widthPx: width
         property real heightPx: height

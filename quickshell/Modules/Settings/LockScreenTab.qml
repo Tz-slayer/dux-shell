@@ -10,6 +10,7 @@ import "../../Common/KeyUtils.js" as KeyUtils
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
 
@@ -466,7 +467,7 @@ Item {
                 body: StyledText {
                     text: I18n.tr("QtMultimedia is not available - video screensaver requires qt multimedia services")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.warning
+                    color: _pal.warning
                     width: parent.width
                     wrapMode: Text.WordWrap
                 }
@@ -525,7 +526,7 @@ Item {
                 tags: ["lock", "screen", "fingerprint", "authentication", "biometric", "fprint"]
                 text: I18n.tr("Fingerprint", "lock screen fingerprint authentication toggle")
                 description: SettingsData.isManaged("enableFprint") ? root.managedNote : root.lockFprintControlledByPrimary ? I18n.tr("Managed by the primary PAM source", "factor managed by PAM source status") : root.lockFingerprintDescription()
-                descriptionColor: SettingsData.isManaged("enableFprint") || root.lockFprintControlledByPrimary || SettingsData.lockFingerprintReason === "ready" ? Theme.surfaceVariantText : Theme.warning
+                descriptionColor: SettingsData.isManaged("enableFprint") || root.lockFprintControlledByPrimary || SettingsData.lockFingerprintReason === "ready" ? _pal.surfaceVariantText : _pal.warning
                 checked: SettingsData.enableFprint || root.primaryPamHasFprint
                 enabled: root.lockFprintToggleAvailable && !root.lockFprintControlledByPrimary && !SettingsData.isManaged("enableFprint")
                 onToggled: checked => SettingsData.set("enableFprint", checked)
@@ -536,7 +537,7 @@ Item {
                 tags: ["lock", "screen", "u2f", "yubikey", "security", "key", "fido", "authentication", "hardware"]
                 text: I18n.tr("Security key")
                 description: SettingsData.isManaged("enableU2f") ? root.managedNote : root.lockU2fControlledByPrimary ? I18n.tr("Managed by the primary PAM source", "factor managed by PAM source status") : root.lockU2fDescription()
-                descriptionColor: SettingsData.isManaged("enableU2f") || root.lockU2fControlledByPrimary || SettingsData.lockU2fReason === "ready" ? Theme.surfaceVariantText : Theme.warning
+                descriptionColor: SettingsData.isManaged("enableU2f") || root.lockU2fControlledByPrimary || SettingsData.lockU2fReason === "ready" ? _pal.surfaceVariantText : _pal.warning
                 checked: SettingsData.enableU2f || root.primaryPamHasU2f
                 enabled: root.lockU2fToggleAvailable && !root.lockU2fControlledByPrimary && !SettingsData.isManaged("enableU2f")
                 onToggled: checked => SettingsData.set("enableU2f", checked)
@@ -583,7 +584,7 @@ Item {
                             text: I18n.tr("Key combination", "lock screen security key shortcut key combination setting")
                             font.pixelSize: Theme.fontSizeMedium
                             font.weight: Theme.fontWeightMedium
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             width: parent.width
                             horizontalAlignment: Text.AlignLeft
                         }
@@ -591,7 +592,7 @@ Item {
                         StyledText {
                             text: securityKeyCapture.captureError !== "" ? securityKeyCapture.captureError : I18n.tr("Press Ctrl+key to set. Esc cancels.", "lock screen security key shortcut key combination capture hint")
                             font.pixelSize: Theme.fontSizeSmall
-                            color: securityKeyCapture.captureError !== "" ? Theme.warning : Theme.surfaceVariantText
+                            color: securityKeyCapture.captureError !== "" ? _pal.warning : _pal.surfaceVariantText
                             wrapMode: Text.WordWrap
                             width: parent.width
                             horizontalAlignment: Text.AlignLeft
@@ -603,8 +604,8 @@ Item {
                         width: 200
                         anchors.verticalCenter: parent.verticalCenter
                         text: capturing ? I18n.tr("Press key...", "lock screen security key shortcut key combination capture prompt") : SettingsData.lockScreenSecurityKeyShortcut
-                        backgroundColor: capturing ? Theme.selectedContainer : SettingsMetrics.controlColor
-                        textColor: Theme.surfaceText
+                        backgroundColor: capturing ? _pal.selectedContainer : SettingsMetrics.controlColorFor(_pal)
+                        textColor: _pal.surfaceText
 
                         property bool capturing: false
                         property string captureError: ""
@@ -684,7 +685,7 @@ Item {
                 body: StyledText {
                     text: I18n.tr("Other displays show a solid color for OLED burn-in protection")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     width: parent.width
                     wrapMode: Text.Wrap
                 }
@@ -743,7 +744,7 @@ Item {
                 body: StyledText {
                     text: I18n.tr("Authentication changes apply automatically")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     width: parent.width
                     wrapMode: Text.Wrap
                 }
@@ -805,8 +806,8 @@ Item {
                 monospace: true
                 maxHeight: SettingsMetrics.noteMaxHeight
                 text: root.authValidateMessage
-                tint: !root.authValidateOk ? Theme.error : (root.authValidateWarn ? Theme.warning : Theme.surfaceVariantText)
-                tintBackground: SettingsMetrics.controlColor
+                tint: !root.authValidateOk ? _pal.error : (root.authValidateWarn ? _pal.warning : _pal.surfaceVariantText)
+                tintBackground: SettingsMetrics.controlColorFor(_pal)
             }
 
             SettingsDropdownRow {
@@ -859,8 +860,8 @@ Item {
                 monospace: true
                 maxHeight: SettingsMetrics.noteMaxHeight
                 text: root.u2fValidateMessage
-                tint: !root.u2fValidateOk ? Theme.error : (root.u2fValidateWarn ? Theme.warning : Theme.surfaceVariantText)
-                tintBackground: SettingsMetrics.controlColor
+                tint: !root.u2fValidateOk ? _pal.error : (root.u2fValidateWarn ? _pal.warning : _pal.surfaceVariantText)
+                tintBackground: SettingsMetrics.controlColorFor(_pal)
             }
 
             SettingsRow {
@@ -868,7 +869,7 @@ Item {
                 body: StyledText {
                     text: I18n.tr("%1 not available - lock integration requires the DMS socket connection", "lock screen warning, %1 is the loginctl binary").arg("loginctl")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.warning
+                    color: _pal.warning
                     width: parent.width
                     wrapMode: Text.Wrap
                 }

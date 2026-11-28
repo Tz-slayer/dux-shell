@@ -40,7 +40,7 @@ CcTile {
                 width: Math.min(parent.width, parent.height)
                 height: width
                 value: root.audio ? Math.min(1, root.audio.volume * 100 / root.maxVolume) : -1
-                ringColor: root.active ? Theme.primary : Theme.surfaceVariantText
+                ringColor: root.active ? _pal.primary : _pal.surfaceVariantText
 
                 StyledText {
                     anchors.centerIn: parent

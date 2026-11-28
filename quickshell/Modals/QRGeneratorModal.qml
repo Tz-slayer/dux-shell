@@ -140,6 +140,7 @@ DModal {
     content: Component {
         Item {
             id: contentItem
+            readonly property var _pal: Theme.ofWindow(Window.window)
 
             property alias textInput: textInput
             property var saveBrowserLoader: null
@@ -158,7 +159,7 @@ DModal {
                     StyledText {
                         text: I18n.tr("QR Generator")
                         font.pixelSize: Theme.fontSizeLarge
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         font.weight: Theme.fontWeightMedium
                         Layout.alignment: Qt.AlignLeft
                         Layout.fillWidth: true
@@ -168,7 +169,7 @@ DModal {
                         iconName: "close"
                         Accessible.name: I18n.tr("Close")
                         iconSize: Theme.iconSize - 4
-                        iconColor: Theme.surfaceText
+                        iconColor: _pal.surfaceText
                         onClicked: root.hide()
                         Layout.alignment: Qt.AlignRight
                     }
@@ -221,7 +222,7 @@ DModal {
                         source: qrCodeImg
                         anchors.fill: qrCodeImg
                         colorization: 1.0
-                        colorizationColor: Theme.primary
+                        colorizationColor: _pal.primary
                     }
                 }
 
@@ -237,8 +238,8 @@ DModal {
                     DButton {
                         text: I18n.tr("Save")
                         iconName: "save"
-                        backgroundColor: Theme.chipSurface
-                        textColor: Theme.surfaceText
+                        backgroundColor: _pal.chipSurface
+                        textColor: _pal.surfaceText
                         onClicked: {
                             contentItem.saveBrowserLoader.active = true;
                             if (contentItem.saveBrowserLoader.item) {

@@ -5,6 +5,7 @@ import qs.Widgets
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var release: null
     property bool showTitle: true
@@ -30,23 +31,23 @@ Column {
             text: root.hasRelease ? "v" + root.release.version : ""
             font.pixelSize: Theme.fontSizeXLarge
             font.weight: Theme.fontWeightBold
-            color: Theme.surfaceText
+            color: _pal.surfaceText
             anchors.verticalCenter: parent.verticalCenter
         }
 
         DBadge {
             visible: root.hasRelease && (root.release.codename || "") !== ""
             text: root.hasRelease ? root.release.codename || "" : ""
-            color: Theme.primaryContainer
-            textColor: Theme.accentOnPrimaryContainer
+            color: _pal.primaryContainer
+            textColor: _pal.accentOnPrimaryContainer
             anchors.verticalCenter: parent.verticalCenter
         }
 
         DBadge {
             visible: root.hasRelease && root.release.prerelease === true
             text: I18n.tr("Pre-release", "badge on a release that is not a stable version")
-            color: Theme.chipSurface
-            textColor: Theme.surfaceVariantText
+            color: _pal.chipSurface
+            textColor: _pal.surfaceVariantText
             anchors.verticalCenter: parent.verticalCenter
         }
     }
@@ -56,7 +57,7 @@ Column {
         visible: root.hasRelease && (root.release.summary || "") !== ""
         text: root.hasRelease ? root.release.summary || "" : ""
         font.pixelSize: Theme.fontSizeMedium
-        color: Theme.surfaceText
+        color: _pal.surfaceText
         wrapMode: Text.WordWrap
     }
 
@@ -76,7 +77,7 @@ Column {
             return parts.join(" · ");
         }
         font.pixelSize: Theme.fontSizeSmall
-        color: Theme.surfaceVariantText
+        color: _pal.surfaceVariantText
         wrapMode: Text.WordWrap
     }
 
@@ -90,6 +91,7 @@ Column {
 
             delegate: Row {
                 id: highlightRow
+                readonly property var _pal: Theme.ofWindow(Window.window)
                 required property string modelData
                 width: parent.width
                 spacing: Theme.spacingS
@@ -97,7 +99,7 @@ Column {
                 DIcon {
                     name: "arrow_right"
                     size: Theme.iconSizeSmall
-                    color: Theme.primary
+                    color: _pal.primary
                     anchors.top: parent.top
                 }
 
@@ -105,7 +107,7 @@ Column {
                     width: parent.width - Theme.iconSizeSmall - Theme.spacingS
                     text: highlightRow.modelData
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     wrapMode: Text.WordWrap
                 }
             }
@@ -128,8 +130,8 @@ Column {
             visible: root.releaseUrl !== ""
             text: I18n.tr("View on GitHub", "link to the release on GitHub")
             iconName: "open_in_new"
-            backgroundColor: Theme.chipSurface
-            textColor: Theme.surfaceText
+            backgroundColor: _pal.chipSurface
+            textColor: _pal.surfaceText
             onClicked: Qt.openUrlExternally(root.releaseUrl)
         }
     }

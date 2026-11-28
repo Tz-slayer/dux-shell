@@ -303,7 +303,7 @@ RegistryBrowserWindow {
             anchors.right: parent.right
             text: I18n.tr("Install color themes from the DMS theme registry", "theme browser description")
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.onSurfaceVariant
+            color: _pal.onSurfaceVariant
             wrapMode: Text.WordWrap
         }
     ]
@@ -328,14 +328,14 @@ RegistryBrowserWindow {
                 width: parent.width
                 visible: root.operationMessage !== ""
                 text: root.operationMessage
-                color: root.operationFailed ? Theme.error : Theme.onSurfaceVariant
+                color: root.operationFailed ? _pal.error : _pal.onSurfaceVariant
                 wrapMode: Text.Wrap
             }
             StyledText {
                 width: parent.width
                 visible: root.loadError !== ""
                 text: root.loadError
-                color: Theme.error
+                color: _pal.error
                 wrapMode: Text.Wrap
             }
             DButton {
@@ -402,7 +402,7 @@ RegistryBrowserWindow {
             anchors.centerIn: parent
             text: I18n.tr("No themes found", "empty theme list")
             font.pixelSize: Theme.fontSizeMedium
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             visible: !root.isLoading && root.loadError === "" && root.filteredThemes.length === 0
         }
     ]

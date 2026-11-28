@@ -9,6 +9,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
 
@@ -49,7 +50,7 @@ Item {
         SettingsRow {
             visible: root.statusText !== ""
             subtitle: root.statusText
-            subtitleColor: root.statusIsError ? Theme.error : Theme.primary
+            subtitleColor: root.statusIsError ? _pal.error : _pal.primary
         }
 
         StyledText {
@@ -57,7 +58,7 @@ Item {
             visible: !PolkitService.polkitAvailable
             text: I18n.tr("Polkit integration is disabled. User management requires Polkit to elevate privileges.")
             font.pixelSize: Theme.fontSizeMedium
-            color: Theme.error
+            color: _pal.error
             wrapMode: Text.WordWrap
         }
 
@@ -98,7 +99,7 @@ Item {
                             buttonSize: Theme.iconButtonSize
                             iconSize: Theme.iconSizeMedium
                             iconName: userRow.modelData.isGreeter ? "login" : "how_to_reg"
-                            iconColor: userRow.modelData.isGreeter ? Theme.secondary : Theme.surfaceVariantText
+                            iconColor: userRow.modelData.isGreeter ? _pal.secondary : _pal.surfaceVariantText
                             enabled: !actionBlocked
                             tooltipText: userRow.modelData.isGreeter ? I18n.tr("Remove greeter login access") : I18n.tr("Allow greeter login access")
                             tooltipSide: "left"
@@ -125,7 +126,7 @@ Item {
                             buttonSize: Theme.iconButtonSize
                             iconSize: Theme.iconSizeMedium
                             iconName: userRow.modelData.isAdmin ? "shield_person" : "shield"
-                            iconColor: userRow.modelData.isAdmin ? Theme.primary : Theme.surfaceVariantText
+                            iconColor: userRow.modelData.isAdmin ? _pal.primary : _pal.surfaceVariantText
                             enabled: !actionBlocked
                             tooltipText: (userRow.isLastAdmin && userRow.modelData.isAdmin) ? I18n.tr("Cannot remove the only administrator") : (userRow.modelData.isAdmin ? I18n.tr("Remove admin") : I18n.tr("Make admin"))
                             tooltipSide: "left"
@@ -152,7 +153,7 @@ Item {
                             buttonSize: Theme.iconButtonSize
                             iconSize: Theme.iconSizeMedium
                             iconName: "delete"
-                            iconColor: Theme.error
+                            iconColor: _pal.error
                             enabled: !actionBlocked
                             tooltipText: userRow.isLastAdmin ? I18n.tr("Cannot delete the only administrator") : I18n.tr("Delete user")
                             tooltipSide: "left"
@@ -181,7 +182,7 @@ Item {
                     width: parent.width
                     text: I18n.tr("No human user accounts found.")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                 }
             }
         }

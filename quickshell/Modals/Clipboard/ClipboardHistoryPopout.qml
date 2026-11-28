@@ -22,19 +22,28 @@ DPopout {
     readonly property var confirmDialog: clearConfirmDialog
     readonly property var modalFocusScope: contentLoader.item ?? null
 
+    function _syncClipboardContent() {
+        if (contentLoader.item) {
+            contentLoader.item.activeTab = activeTab;
+            contentLoader.item.resetState();
+        }
+        if (contentLoader.item?.searchField) {
+            contentLoader.item.searchField.text = "";
+            contentLoader.item.searchField.forceActiveFocus();
+        }
+    }
+
     function show() {
         open();
+        Qt.callLater(_syncClipboardContent);
+    }
 
-        Qt.callLater(function () {
-            if (contentLoader.item) {
-                contentLoader.item.activeTab = activeTab;
-                contentLoader.item.resetState();
-            }
-            if (contentLoader.item?.searchField) {
-                contentLoader.item.searchField.text = "";
-                contentLoader.item.searchField.forceActiveFocus();
-            }
-        });
+    Connections {
+        target: root.contentLoader
+        function onLoaded() {
+            if (root.shouldBeVisible)
+                root._syncClipboardContent();
+        }
     }
 
     function releaseTextInputFocus() {
@@ -78,16 +87,7 @@ DPopout {
                 ClipboardService.refresh();
             }
         }
-        Qt.callLater(function () {
-            if (contentLoader.item) {
-                contentLoader.item.activeTab = activeTab;
-                contentLoader.item.resetState();
-            }
-            if (contentLoader.item?.searchField) {
-                contentLoader.item.searchField.text = "";
-                contentLoader.item.searchField.forceActiveFocus();
-            }
-        });
+        Qt.callLater(_syncClipboardContent);
     }
 
     onPopoutClosed: {

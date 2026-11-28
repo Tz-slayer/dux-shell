@@ -30,8 +30,6 @@ DPopout {
 
     function updateStablePopupHeight() {
         const item = contentLoader.item;
-        if (item && !root.shouldBeVisible)
-            item.tab.forceLayout();
         const target = item ? Theme.px(item.implicitHeight, dpr) : NotificationMetrics.popupWidth;
         if (Math.abs(target - _lastAlignedContentHeight) < 0.5)
             return;
@@ -69,25 +67,15 @@ DPopout {
             return;
 
         primeContent();
-        if (contentLoader.item) {
+        if (contentLoader.item)
             updateStablePopupHeight();
-            _pendingSizedOpen = false;
-            Qt.callLater(() => {
-                if (!notificationHistoryVisible)
-                    return;
-                updateStablePopupHeight();
-                open();
-                clearPrimedContent();
-            });
-            return;
-        }
-
-        _pendingSizedOpen = true;
+        _pendingSizedOpen = false;
+        open();
     }
 
     function requestSettings() {
         notificationHistoryVisible = false;
-        PopoutService.openSettingsWithTab("notifications", root, () => root.open());
+        PopoutService.openSettingsWithTab("notifications", root, () => root.open(), { screen: root.triggerScreen ?? root.screen });
     }
 
     onBackgroundClicked: {
@@ -108,16 +96,8 @@ DPopout {
         target: contentLoader
         function onLoaded() {
             root.updateStablePopupHeight();
-            if (!root._pendingSizedOpen || !root.notificationHistoryVisible)
-                return;
-            Qt.callLater(() => {
-                if (!root._pendingSizedOpen || !root.notificationHistoryVisible)
-                    return;
-                root.updateStablePopupHeight();
-                root._pendingSizedOpen = false;
-                root.open();
-                root.clearPrimedContent();
-            });
+            if (root.shouldBeVisible)
+                root.contentLoader.item?.tab.forceActiveFocus();
         }
     }
 
@@ -127,14 +107,29 @@ DPopout {
 
     onDprChanged: updateStablePopupHeight()
 
+    Timer {
+        id: overlayOpenTimer
+        interval: Math.max(0, root.animationDuration) + 32
+        onTriggered: {
+            if (root.shouldBeVisible)
+                NotificationService.onOverlayOpen();
+        }
+    }
+
     onShouldBeVisibleChanged: {
         notificationHistoryVisible = shouldBeVisible;
 
         if (shouldBeVisible) {
-            NotificationService.onOverlayOpen();
             updateStablePopupHeight();
+            if (animationDuration <= 0 || SettingsData.reduceMotion) {
+                overlayOpenTimer.stop();
+                NotificationService.onOverlayOpen();
+            } else {
+                overlayOpenTimer.restart();
+            }
             return;
         }
+        overlayOpenTimer.stop();
         NotificationService.onOverlayClose();
         NotificationService.expandedGroups = {};
         NotificationService.expandedMessages = {};

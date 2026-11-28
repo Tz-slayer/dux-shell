@@ -7,6 +7,7 @@ import qs.DCommon.Widgets
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var currentTab: NotepadStorageService.tabs.length > NotepadStorageService.currentTabIndex ? NotepadStorageService.tabs[NotepadStorageService.currentTabIndex] : null
     property bool contentLoaded: false
@@ -67,6 +68,7 @@ Column {
 
                     delegate: Item {
                         id: delegateItem
+                        readonly property var _pal: Theme.ofWindow(Window.window)
                         required property int index
                         required property var modelData
 
@@ -140,9 +142,9 @@ Column {
                                 id: tabRect
                                 anchors.fill: parent
                                 radius: Theme.cornerRadius
-                                color: isActive ? Theme.selectedContainer : isHovered ? Theme.primaryHoverLight : Theme.withAlpha(Theme.primaryPressed, 0)
+                                color: isActive ? _pal.selectedContainer : isHovered ? _pal.primaryHoverLight : _pal.withAlpha(_pal.primaryPressed, 0)
                                 border.width: isActive || dragging ? 0 : 1
-                                border.color: dragging ? Theme.primary : Theme.outlineMedium
+                                border.color: dragging ? _pal.primary : _pal.outlineMedium
                                 clip: true
 
                                 Row {
@@ -164,7 +166,7 @@ Column {
                                             return prefix + (modelData.title || "Untitled");
                                         }
                                         font.pixelSize: Theme.fontSizeSmall
-                                        color: isActive ? Theme.onSelectedContainer : Theme.surfaceText
+                                        color: isActive ? _pal.onSelectedContainer : _pal.surfaceText
                                         font.weight: Theme.fontWeightMedium
                                         elide: Text.ElideMiddle
                                         maximumLineCount: 1
@@ -180,7 +182,7 @@ Column {
                                         height: parent.height
                                         font.pixelSize: Theme.fontSizeSmall
                                         font.weight: Theme.fontWeightMedium
-                                        textColor: Theme.primary
+                                        textColor: _pal.primary
                                         backgroundColor: "transparent"
                                         borderWidth: 0
                                         focusedBorderWidth: 0
@@ -227,14 +229,14 @@ Column {
                                         width: 20
                                         height: 20
                                         radius: Theme.cornerRadius
-                                        color: closeMouseArea.containsMouse ? Theme.surfaceTextHover : Theme.withAlpha(Theme.surfaceTextHover, 0)
+                                        color: closeMouseArea.containsMouse ? _pal.surfaceTextHover : _pal.withAlpha(_pal.surfaceTextHover, 0)
                                         visible: NotepadStorageService.tabs.length > 1 && !delegateItem.editing
                                         anchors.verticalCenter: parent.verticalCenter
 
                                         DIcon {
                                             name: "close"
                                             size: 14
-                                            color: Theme.surfaceTextMedium
+                                            color: _pal.surfaceTextMedium
                                             anchors.centerIn: parent
                                         }
 
@@ -355,7 +357,7 @@ Column {
             iconName: "add"
             tooltipText: I18n.tr("New tab")
             iconSize: Theme.iconSize - 4
-            iconColor: Theme.surfaceText
+            iconColor: _pal.surfaceText
             onClicked: root.newTabRequested()
         }
     }

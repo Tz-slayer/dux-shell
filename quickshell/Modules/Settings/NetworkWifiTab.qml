@@ -11,6 +11,7 @@ import "../../Common/QmlUtils.js" as QmlUtils
 
 Item {
     id: networkWifiTab
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -246,7 +247,7 @@ Item {
                         return "wifi_1_bar";
                     }
                     size: Theme.iconSizeSmall
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -295,7 +296,7 @@ Item {
                 StyledText {
                     text: availableWifiCard.sortedNetworks.length
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     anchors.verticalCenter: parent.verticalCenter
                 },
                 DActionButton {
@@ -326,7 +327,7 @@ Item {
                     StyledText {
                         text: I18n.tr("Scanning...")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
                 }
@@ -337,6 +338,7 @@ Item {
 
                 delegate: Column {
                     id: wifiNetworkDelegate
+                    readonly property var _pal: Theme.ofWindow(Window.window)
                     required property var modelData
                     required property int index
 
@@ -360,7 +362,7 @@ Item {
                             parts.push(wifiNetworkDelegate.modelData.signal + "%");
                             return parts.join(" • ");
                         }
-                        subtitleColor: wifiNetworkDelegate.isConnecting ? Theme.warning : supportingContentColor
+                        subtitleColor: wifiNetworkDelegate.isConnecting ? _pal.warning : supportingContentColor
                         clickable: !NetworkService.isWifiConnecting || wifiNetworkDelegate.isConnected
                         onClicked: {
                             WifiConnectionActions.connectToNetwork(wifiNetworkDelegate.modelData, {
@@ -373,7 +375,7 @@ Item {
                             DSpinner {
                                 size: Theme.iconSizeMedium
                                 strokeWidth: 2
-                                color: Theme.warning
+                                color: _pal.warning
                                 running: wifiNetworkDelegate.isConnecting
                                 visible: wifiNetworkDelegate.isConnecting
                                 anchors.verticalCenter: parent.verticalCenter
@@ -421,7 +423,7 @@ Item {
                         DActionButton {
                             iconName: "push_pin"
                             Accessible.name: wifiNetworkDelegate.isPinned ? I18n.tr("Unpin") : I18n.tr("Pin", "verb, keep an item pinned in place")
-                            iconColor: wifiNetworkDelegate.isPinned ? Theme.primary : Theme.surfaceVariantText
+                            iconColor: wifiNetworkDelegate.isPinned ? _pal.primary : _pal.surfaceVariantText
                             onClicked: {
                                 root.toggleWifiPin(wifiNetworkDelegate.modelData.ssid);
                             }
@@ -430,7 +432,7 @@ Item {
                         DActionButton {
                             iconName: "delete"
                             tooltipText: I18n.tr("Forget", "verb, remove a saved wifi network, button")
-                            iconColor: Theme.error
+                            iconColor: _pal.error
                             visible: wifiNetworkDelegate.modelData.saved || wifiNetworkDelegate.isConnected
                             onClicked: {
                                 root.showForgetNetworkConfirm(wifiNetworkDelegate.modelData.ssid);
@@ -503,7 +505,7 @@ Item {
                 StyledText {
                     text: savedWifiCard.savedNetworks.length
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     verticalAlignment: Text.AlignVCenter
                 }
             ]
@@ -513,6 +515,7 @@ Item {
 
                 delegate: Column {
                     id: savedWifiDelegate
+                    readonly property var _pal: Theme.ofWindow(Window.window)
 
                     required property var modelData
                     required property int index
@@ -540,7 +543,7 @@ Item {
                                 parts.push(I18n.tr("Hidden"));
                             return parts.join(" • ");
                         }
-                        subtitleColor: savedWifiDelegate.isConnecting ? Theme.warning : supportingContentColor
+                        subtitleColor: savedWifiDelegate.isConnecting ? _pal.warning : supportingContentColor
                         clickable: !savedWifiDelegate.isOutOfRange && (!NetworkService.isWifiConnecting || savedWifiDelegate.isConnected)
                         onClicked: {
                             WifiConnectionActions.connectToNetwork(savedWifiDelegate.modelData, {
@@ -553,7 +556,7 @@ Item {
                             DSpinner {
                                 size: Theme.iconSizeMedium
                                 strokeWidth: 2
-                                color: Theme.warning
+                                color: _pal.warning
                                 running: savedWifiDelegate.isConnecting
                                 visible: savedWifiDelegate.isConnecting
                                 anchors.verticalCenter: parent.verticalCenter
@@ -601,7 +604,7 @@ Item {
                         DActionButton {
                             iconName: "push_pin"
                             Accessible.name: savedWifiDelegate.isPinned ? I18n.tr("Unpin") : I18n.tr("Pin", "verb, keep an item pinned in place")
-                            iconColor: savedWifiDelegate.isPinned ? Theme.primary : Theme.surfaceVariantText
+                            iconColor: savedWifiDelegate.isPinned ? _pal.primary : _pal.surfaceVariantText
                             onClicked: {
                                 root.toggleWifiPin(savedWifiDelegate.modelData.ssid);
                             }
@@ -610,7 +613,7 @@ Item {
                         DActionButton {
                             iconName: "delete"
                             tooltipText: I18n.tr("Forget", "verb, remove a saved wifi network, button")
-                            iconColor: Theme.error
+                            iconColor: _pal.error
                             onClicked: root.showForgetNetworkConfirm(savedWifiDelegate.modelData.ssid)
                         }
                     }
@@ -809,7 +812,7 @@ Item {
                         return I18n.tr("Set up a Wi-Fi hotspot for sharing this connection.", "unconfigured hotspot description");
                     }
                     font.pixelSize: Theme.fontSizeSmall
-                    color: NetworkService.hotspotEnabled ? Theme.primary : Theme.surfaceVariantText
+                    color: NetworkService.hotspotEnabled ? _pal.primary : _pal.surfaceVariantText
                     wrapMode: Text.WordWrap
                 }
             }
@@ -820,7 +823,7 @@ Item {
                     width: parent.width
                     text: I18n.tr("Wi-Fi is disabled. You can still edit and save hotspot settings, but starting the hotspot requires Wi-Fi to be enabled.", "hotspot WiFi requirement explanation")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.warning
+                    color: _pal.warning
                     wrapMode: Text.WordWrap
                 }
             }
@@ -831,7 +834,7 @@ Item {
                     width: parent.width
                     text: I18n.tr("Starting the hotspot disconnects Wi-Fi from \"%1\". The radio can\'t do both at once, so sharing internet needs another connection such as Ethernet.", "hotspot WiFi disconnection warning, %1 is the network name").arg(NetworkService.currentWifiSSID)
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.warning
+                    color: _pal.warning
                     wrapMode: Text.WordWrap
                 }
             }
@@ -839,7 +842,7 @@ Item {
             SettingsRow {
                 visible: !hotspotCard.showForm
                 iconName: NetworkService.hotspotEnabled ? "wifi_tethering" : "wifi_tethering_off"
-                iconColor: NetworkService.hotspotEnabled ? Theme.primary : Theme.surfaceVariantText
+                iconColor: NetworkService.hotspotEnabled ? _pal.primary : _pal.surfaceVariantText
                 title: NetworkService.hotspotSSID
                 subtitle: {
                     const parts = [NetworkService.hotspotSecured ? I18n.tr("WPA2 password", "hotspot security summary") : I18n.tr("Open network", "hotspot security summary"), hotspotCard.bandLabel(NetworkService.hotspotBand)];
@@ -891,7 +894,7 @@ Item {
                     width: parent.width
                     text: I18n.tr("Password must be 8 to 63 characters, or a 64-digit hex key.", "hotspot password length requirement")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.error
+                    color: _pal.error
                     wrapMode: Text.WordWrap
                 }
             }
@@ -920,8 +923,8 @@ Item {
                     visible: hotspotCard.editing
                     text: I18n.tr("Cancel", "cancel hotspot editing action")
                     buttonHeight: 36
-                    backgroundColor: SettingsMetrics.controlSurface
-                    textColor: Theme.surfaceText
+                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                    textColor: _pal.surfaceText
                     onClicked: hotspotCard.stopEditing()
                 }
 
@@ -931,8 +934,8 @@ Item {
                     iconName: "edit"
                     buttonHeight: 36
                     enabled: !NetworkService.hotspotEnabled && !hotspotCard.starting
-                    backgroundColor: SettingsMetrics.controlSurface
-                    textColor: Theme.surfaceText
+                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                    textColor: _pal.surfaceText
                     onClicked: hotspotCard.beginEditing()
                 }
 
@@ -942,8 +945,8 @@ Item {
                     iconName: "save"
                     buttonHeight: 36
                     enabled: hotspotCard.buildCanConfigure()
-                    backgroundColor: SettingsMetrics.controlSurface
-                    textColor: Theme.surfaceText
+                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                    textColor: _pal.surfaceText
                     onClicked: hotspotCard.saveOnly()
                 }
 

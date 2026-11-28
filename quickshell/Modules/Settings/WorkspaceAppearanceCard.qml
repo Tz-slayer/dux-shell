@@ -6,6 +6,7 @@ import qs.Modules.Settings.Widgets
 
 SettingsCard {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     iconName: "palette"
     title: I18n.tr("Appearance")
@@ -136,7 +137,7 @@ SettingsCard {
             width: parent.width
             text: I18n.tr("Separate appearance for unfocused displays is not supported on this compositor.")
             wrapMode: Text.WordWrap
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             font.pixelSize: Theme.fontSizeMedium
         }
     }
@@ -246,7 +247,7 @@ SettingsCard {
                 iconName: "close"
                 Accessible.name: I18n.tr("Remove")
                 iconSize: Theme.iconSizeMedium
-                iconColor: Theme.error
+                iconColor: _pal.error
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: SettingsData.removeWorkspaceNameIcon(modelData)
             }

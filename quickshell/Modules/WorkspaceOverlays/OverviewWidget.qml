@@ -8,6 +8,7 @@ import qs.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     readonly property var log: Log.scoped("OverviewWidget")
     required property var panelWindow
     required property bool overviewOpen
@@ -189,7 +190,7 @@ Item {
 
     property bool monitorIsFocused: monitor?.focused ?? false
     property real scale: SettingsData.overviewScale
-    property color activeBorderColor: Theme.primary
+    property color activeBorderColor: _pal.primary
 
     readonly property real monitorPhysicalWidth: panelWindow.screen ? (panelWindow.screen.width / root.dpr) : (monitor?.width ?? 1920)
     readonly property real monitorPhysicalHeight: panelWindow.screen ? (panelWindow.screen.height / root.dpr) : (monitor?.height ?? 1080)
@@ -282,7 +283,7 @@ Item {
         implicitWidth: workspaceGrid.implicitWidth + padding * 2
         implicitHeight: workspaceGrid.implicitHeight + padding * 2
         radius: Theme.cornerRadius
-        color: Theme.hostSurface
+        color: _pal.hostSurface
 
         ElevationShadow {
             anchors.fill: parent
@@ -290,7 +291,7 @@ Item {
             level: Theme.elevationLevel2
             fallbackOffset: 4
             targetRadius: Theme.cornerRadius
-            targetColor: Theme.hostSurface
+            targetColor: _pal.hostSurface
             shadowOpacity: Theme.elevationLevel2 && Theme.elevationLevel2.alpha !== undefined ? Theme.elevationLevel2.alpha : 0.25
             shadowEnabled: Theme.elevationEnabled
         }
@@ -316,9 +317,9 @@ Item {
                     property bool isActive: workspaceObj?.active ?? false
                     property bool isOnThisMonitor: (workspaceObj && root.monitor) ? (workspaceObj.monitor?.name === root.monitor.name) : true
                     property bool hasWindows: (workspaceValue > 0) ? root.workspaceHasWindows(workspaceValue) : false
-                    property color defaultWorkspaceColor: workspaceExists ? Theme.cardSurface : Theme.withAlpha(Theme.cardSurface, 0.3)
-                    property color hoveredWorkspaceColor: Theme.hoverTint(defaultWorkspaceColor)
-                    property color hoveredBorderColor: Theme.surfaceVariant
+                    property color defaultWorkspaceColor: workspaceExists ? _pal.cardSurface : _pal.withAlpha(_pal.cardSurface, 0.3)
+                    property color hoveredWorkspaceColor: _pal.hoverTint(defaultWorkspaceColor)
+                    property color hoveredBorderColor: _pal.surfaceVariant
                     property bool hoveredWhileDragging: false
                     property bool shouldShowActiveIndicator: isActive && isOnThisMonitor && hasWindows
 
@@ -331,14 +332,14 @@ Item {
                     color: hoveredWhileDragging ? hoveredWorkspaceColor : defaultWorkspaceColor
                     radius: Theme.cornerRadius
                     border.width: root.workspaceBorderWidth
-                    border.color: hoveredWhileDragging ? hoveredBorderColor : (shouldShowActiveIndicator ? root.activeBorderColor : Theme.withAlpha(root.activeBorderColor, 0))
+                    border.color: hoveredWhileDragging ? hoveredBorderColor : (shouldShowActiveIndicator ? root.activeBorderColor : _pal.withAlpha(root.activeBorderColor, 0))
 
                     StyledText {
                         anchors.centerIn: parent
                         text: workspace.workspaceValue
                         font.pixelSize: Theme.fontSizeXLarge * 6
                         font.weight: Theme.fontWeightMedium
-                        color: Theme.withAlpha(Theme.surfaceText, workspace.workspaceExists ? 0.2 : 0.1)
+                        color: _pal.withAlpha(_pal.surfaceText, workspace.workspaceExists ? 0.2 : 0.1)
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
@@ -513,6 +514,7 @@ Item {
                 model: root.gridLayout.cells.length
                 delegate: Item {
                     id: labelItem
+                    readonly property var _pal: Theme.ofWindow(Window.window)
                     required property int index
                     readonly property var cell: root.gridLayout.cells[index] ?? null
                     property int workspaceValue: cell?.id ?? -1
@@ -531,7 +533,7 @@ Item {
                         width: monitorNameText.contentWidth + Theme.spacingS * 2
                         height: monitorNameText.contentHeight + Theme.spacingXS * 2
                         radius: Theme.cornerRadius
-                        color: Theme.chipSurface
+                        color: _pal.chipSurface
                         visible: labelItem.workspaceExists && labelItem.workspaceMonitorName !== ""
 
                         StyledText {
@@ -540,7 +542,7 @@ Item {
                             text: labelItem.workspaceMonitorName
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Theme.fontWeightMedium
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                         }

@@ -9,6 +9,7 @@ import qs.Modules.Notifications as Notifications
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var notificationGroup
     property bool expanded: NotificationService.expandedGroups[notificationGroup?.key] || false
@@ -24,8 +25,8 @@ Item {
     property real bottomRoundness: 0
     property real contentOpacity: 1
     property real swipeBleed: 0
-    readonly property color cardSurfaceColor: Theme.foregroundColor(nested ? Theme.chipSurface : Theme.cardSurface, Theme.isFloatingWindow(root))
-    readonly property color cardChipColor: nested ? Theme.withAlpha(Theme.onSurface, Theme.stateLayerFocus) : Theme.foregroundColor(Theme.chipSurface, Theme.isFloatingWindow(root))
+    readonly property color cardSurfaceColor: _pal.foregroundColor(nested ? _pal.chipSurface : _pal.cardSurface, Theme.isFloatingWindow(root))
+    readonly property color cardChipColor: nested ? _pal.withAlpha(_pal.onSurface, Theme.stateLayerFocus) : _pal.foregroundColor(_pal.chipSurface, Theme.isFloatingWindow(root))
     readonly property real expandedTargetHeight: {
         let total = groupHeader.height;
         for (const child of expandedContent.children) {
@@ -138,7 +139,7 @@ Item {
             radius: Theme.groupedListOuterRadius
             color: "transparent"
             border.width: root.keyboardNavigationActive && root.isGroupSelected ? Theme.focusRingWidth : 0
-            border.color: Theme.focusRingColor
+            border.color: _pal.focusRingColor
             StyledText {
                 anchors.left: parent.left
                 anchors.leftMargin: NotificationMetrics.cardPadding
@@ -147,7 +148,7 @@ Item {
                 text: root.notificationGroup?.appName || ""
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Theme.fontWeightMedium
-                color: Theme.primary
+                color: _pal.primary
                 elide: Text.ElideRight
             }
             Row {
@@ -171,7 +172,7 @@ Item {
                     buttonHeight: NotificationMetrics.controlSize
                     horizontalPadding: Theme.spacingS
                     backgroundColor: root.cardChipColor
-                    textColor: Theme.onSurfaceVariant
+                    textColor: _pal.onSurfaceVariant
                     Accessible.name: I18n.tr("Collapse")
                     onClicked: root.toggleGroup()
                 }

@@ -8,12 +8,13 @@ import qs.DCommon.Widgets
 
 RowLayout {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var node
     property string label: AudioService.displayName(node)
-    property color contentColor: Theme.onSelectedContainer
-    property color rowColor: Theme.selectedContainer
-    property color insetColor: Theme.onPrimary
+    property color contentColor: _pal.onSelectedContainer
+    property color rowColor: _pal.selectedContainer
+    property color insetColor: _pal.onPrimary
     readonly property var focusTargets: [muteButton, volumeSlider]
     // A host that cycles its own focus takes Tab from the slider before Qt's window wide tab chain does.
     property bool hostCyclesFocus: false

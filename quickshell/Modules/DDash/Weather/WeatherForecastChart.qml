@@ -9,6 +9,7 @@ import "../../../DCommon/Common/WheelInput.js" as WheelInput
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: false
     LayoutMirroring.childrenInherit: true
@@ -54,7 +55,7 @@ Item {
         anchors.centerIn: parent
         visible: root.slice.length === 0
         text: I18n.tr("Forecast Not Available")
-        color: Theme.onSurfaceVariant
+        color: _pal.onSurfaceVariant
     }
 
     MouseArea {
@@ -80,7 +81,7 @@ Item {
         width: root.columnWidth
         height: parent.height - Theme.spacingS * 2
         radius: Theme.cornerRadiusM
-        color: Theme.withAlpha(Theme.primary, Theme.stateLayerHover)
+        color: _pal.withAlpha(_pal.primary, Theme.stateLayerHover)
         visible: root.nowIndex >= 0 && root.nowIndex < root.slice.length
     }
 
@@ -113,7 +114,7 @@ Item {
                     text: root.labelFor(column.modelData, column.index)
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: column.current ? Theme.fontWeightBold : Theme.fontWeightMedium
-                    color: column.current ? Theme.primary : Theme.onSurfaceVariant
+                    color: column.current ? _pal.primary : _pal.onSurfaceVariant
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                 }
@@ -122,7 +123,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: WeatherService.getWeatherIcon(column.modelData.wCode || 0, column.modelData.isDay ?? true)
                     size: Theme.iconSize
-                    color: column.current ? Theme.primary : Theme.onSurfaceVariant
+                    color: column.current ? _pal.primary : _pal.onSurfaceVariant
                 }
 
                 StyledText {
@@ -130,7 +131,7 @@ Item {
                     text: WeatherService.formatTemp(root.daily ? column.modelData.tempMax : column.modelData.temp) ?? "--"
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Theme.fontWeightMedium
-                    color: column.current ? Theme.primary : Theme.surfaceText
+                    color: column.current ? _pal.primary : _pal.surfaceText
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                 }
@@ -149,8 +150,8 @@ Item {
         showDots: true
         dotRadius: DashMetrics.chartDotRadius
         lineWidth: Theme.outlineWidthFocused
-        lineColor: Theme.primary
-        secondaryLineColor: Theme.tertiary
+        lineColor: _pal.primary
+        secondaryLineColor: _pal.tertiary
         fillOpacity: 0
         edgeExtension: root.columnWidth / 2
         insetTop: dotRadius * 2
@@ -186,14 +187,14 @@ Item {
                         visible: !root.daily
                         name: "rainy"
                         size: Theme.iconSizeSmall
-                        color: Theme.onSurfaceVariant
+                        color: _pal.onSurfaceVariant
                     }
 
                     StyledText {
                         text: root.daily ? (WeatherService.formatTemp(footerColumn.modelData.tempMin) ?? "--") : (WeatherService.formatPercent(footerColumn.modelData.precipitationProbability) ?? "--")
                         font.pixelSize: Theme.fontSizeSmall
                         font.weight: footerColumn.index === root.nowIndex ? Theme.fontWeightBold : Theme.fontWeightMedium
-                        color: footerColumn.index === root.nowIndex ? Theme.primary : Theme.onSurfaceVariant
+                        color: footerColumn.index === root.nowIndex ? _pal.primary : _pal.onSurfaceVariant
                     }
                 }
             }

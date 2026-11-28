@@ -72,6 +72,27 @@ Singleton {
     readonly property color controlColor: Theme.foregroundColor(controlSurface, true)
     readonly property color rowHighlightColor: Theme.withAlpha(Theme.primary, highlightBlend)
     readonly property color selectedRowColor: Theme.selectedContainer
+
+    function groupDividerColorFor(c) {
+        const pal = c || Theme;
+        return pal.withAlpha(pal.outline, SettingsData.sectionDividerOpacity);
+    }
+    function paneColorFor(c) { return (c || Theme).floatingWindowNestedSurface; }
+    function sidebarRowColorFor(c) { return (c || Theme).floatingWindowNestedSurface; }
+    function rowColorFor(c) {
+        const pal = c || Theme;
+        return pal.foregroundColor(pal.chipSurface, true);
+    }
+    function controlSurfaceFor(c) { return (c || Theme).chipSurfaceNested; }
+    function controlColorFor(c) {
+        const pal = c || Theme;
+        return pal.foregroundColor(pal.chipSurfaceNested, true);
+    }
+    function rowHighlightColorFor(c) {
+        const pal = c || Theme;
+        return pal.withAlpha(pal.primary, highlightBlend);
+    }
+    function selectedRowColorFor(c) { return (c || Theme).selectedContainer; }
     readonly property int transitionDuration: Theme.expressiveDurations.expressiveFastSpatial
     readonly property int fadeDuration: Theme.expressiveDurations.expressiveEffects
     readonly property int exitDuration: Theme.expressiveDurations.expressiveFastEffects

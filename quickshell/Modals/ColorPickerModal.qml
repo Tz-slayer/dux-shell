@@ -10,7 +10,7 @@ DModal {
     layerNamespace: "dms:color-picker"
 
     property string pickerTitle: I18n.tr("Choose color", "color picker title")
-    property color selectedColor: SessionData.recentColors.length > 0 ? SessionData.recentColors[0] : Theme.primary
+    property color selectedColor: SessionData.recentColors.length > 0 ? SessionData.recentColors[0] : _pal.primary
     property var onColorSelectedCallback: null
 
     signal colorSelected(color selectedColor)

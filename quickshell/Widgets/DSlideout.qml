@@ -9,6 +9,7 @@ import qs.Widgets
 
 PanelWindow {
     id: root
+    readonly property var _pal: dmsPalette
 
     property string layerNamespace: "dms:slideout"
     WlrLayershell.namespace: layerNamespace
@@ -18,6 +19,7 @@ PanelWindow {
     property bool hoverDismissSuspended: false
     property var targetScreen: null
     property var modelData: null
+    readonly property var dmsPalette: Theme.forScreen((targetScreen ?? modelData ?? screen)?.name ?? "")
     property bool triggerUsesOverlayLayer: false
     // Drop off the Overlay layer (back to Top) while an overlay modal
     property bool suppressOverlayLayer: false
@@ -272,8 +274,8 @@ PanelWindow {
                 if (Theme.isConnectedEffect)
                     return Theme.connectedSurfaceColor;
                 if (root.customTransparency >= 0)
-                    return Theme.withAlpha(Theme.hostSurface, root.customTransparency);
-                return Theme.readableSurface;
+                    return _pal.withAlpha(_pal.hostSurface, root.customTransparency);
+                return _pal.readableSurface;
             }
 
             anchors.top: parent.top
@@ -294,7 +296,7 @@ PanelWindow {
                 anchors.fill: parent
                 color: Theme.isConnectedEffect && !root.frameOwnsConnectedChrome ? contentRect.slideoutSurfaceColor : "transparent"
                 radius: Theme.isConnectedEffect ? Theme.connectedSurfaceRadius : Theme.windowRadius
-                border.color: Theme.isConnectedEffect ? Theme.withAlpha(BlurService.borderColor, 0) : BlurService.borderColor
+                border.color: Theme.isConnectedEffect ? _pal.withAlpha(BlurService.borderColor, 0) : BlurService.borderColor
                 border.width: Theme.isConnectedEffect ? 0 : BlurService.borderWidth
             }
 
@@ -327,7 +329,7 @@ PanelWindow {
                             StyledText {
                                 text: root.title
                                 font.pixelSize: Theme.fontSizeLarge
-                                color: Theme.surfaceText
+                                color: _pal.surfaceText
                                 font.weight: Theme.fontWeightMedium
                             }
                         }
@@ -341,7 +343,7 @@ PanelWindow {
                                 iconName: root.expandedWidth ? "unfold_less" : "unfold_more"
                                 tooltipText: root.expandedWidth ? I18n.tr("Collapse") : I18n.tr("Expand")
                                 iconSize: Theme.iconSize - 4
-                                iconColor: Theme.surfaceText
+                                iconColor: _pal.surfaceText
                                 visible: root.expandable
                                 onClicked: root.expandedWidth = !root.expandedWidth
 
@@ -357,7 +359,7 @@ PanelWindow {
                                 iconName: "close"
                                 Accessible.name: I18n.tr("Close")
                                 iconSize: Theme.iconSize - 4
-                                iconColor: Theme.surfaceText
+                                iconColor: _pal.surfaceText
                                 onClicked: root.hide()
                             }
                         }

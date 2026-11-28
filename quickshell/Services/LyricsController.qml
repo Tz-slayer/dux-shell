@@ -290,6 +290,7 @@ QtObject {
             state = "instrumental";
             return;
         }
+        const previouslySynced = state === "ready" && synced;
         lines = prepareLines(result.synced ?? [], result.voices ?? {});
         synced = lines.length > 0;
         plainLines = (result.plain ?? "").trim().split("\n");
@@ -300,8 +301,13 @@ QtObject {
         attributionName = result.attribution?.name ?? "";
         attributionUrl = result.attribution?.url ?? "";
         attributionText = result.attribution?.text ?? "";
+        const sampled = player?.position ?? 0;
+        const keepRunning = LyricsModel.shouldKeepRunningAnchor(previouslySynced, positionTrusted, anchorPlaying, sampled, Date.now() - trackChangedWall, DashMetrics.mediaLyricsPositionTolerance, DashMetrics.mediaLyricsRestartHold);
+        if (keepRunning)
+            resync();
+        else
+            reanchor();
         state = "ready";
-        reanchor();
     }
 
     function prepareLines(source, voices) {
@@ -434,10 +440,8 @@ QtObject {
         return Date.now() < restartHoldUntil ? -1 : currentTime();
     }
 
-    function noteRestart(observed) {
-        if (observed >= DashMetrics.mediaLyricsTrackStartSlack || observed >= currentTime() - DashMetrics.mediaLyricsPositionTolerance)
-            return;
-        if (Date.now() - trackChangedWall < DashMetrics.mediaLyricsRestartHold)
+    function noteRestart(observed, trusted = positionTrusted) {
+        if (!LyricsModel.shouldNoteRestart(trusted, observed, currentTime(), Date.now() - trackChangedWall, DashMetrics.mediaLyricsTrackStartSlack, DashMetrics.mediaLyricsPositionTolerance, DashMetrics.mediaLyricsRestartHold))
             return;
         restartHoldUntil = Date.now() + DashMetrics.mediaLyricsRestartHold;
     }
@@ -483,10 +487,11 @@ QtObject {
         const advanced = previous.position + (wall - previous.wall) * rate / 1000;
         if (Math.abs(observed - advanced) > DashMetrics.mediaLyricsPositionProbeDrift)
             return;
+        const wasTrusted = positionTrusted;
         positionTrusted = true;
         if (Math.abs(observed - currentTime()) < DashMetrics.mediaLyricsPositionProbeThreshold)
             return;
-        noteRestart(observed);
+        noteRestart(observed, wasTrusted);
         anchorPosition = observed;
         anchorWall = wall;
         anchorPlaying = playing;

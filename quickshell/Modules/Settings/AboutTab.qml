@@ -8,6 +8,7 @@ import qs.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
 
@@ -123,12 +124,12 @@ Item {
         SettingsCard {
             SettingsRow {
                 body: StyledText {
-                    text: I18n.tr('DMS is a modern, highly customizable desktop shell that looks great out of the box, without sacrificing the freedom to make it your own.<br/><br/>Built with %1 and %2, it brings together panels, widgets, system controls, and more into a cohesive desktop experience.', 'about page blurb, %1 is a Quickshell link, %2 is a Go link').arg(`<a href="https://quickshell.org" style="text-decoration:none; color:${Theme.primary};">Quickshell</a>`).arg(`<a href="https://go.dev" style="text-decoration:none; color:${Theme.primary};">Go</a>`)
+                    text: I18n.tr('DMS is a modern, highly customizable desktop shell that looks great out of the box, without sacrificing the freedom to make it your own.<br/><br/>Built with %1 and %2, it brings together panels, widgets, system controls, and more into a cohesive desktop experience.', 'about page blurb, %1 is a Quickshell link, %2 is a Go link').arg(`<a href="https://quickshell.org" style="text-decoration:none; color:${_pal.primary};">Quickshell</a>`).arg(`<a href="https://go.dev" style="text-decoration:none; color:${_pal.primary};">Go</a>`)
                     textFormat: Text.RichText
                     font.pixelSize: Theme.fontSizeMedium
-                    linkColor: Theme.primary
+                    linkColor: _pal.primary
                     onLinkActivated: url => Qt.openUrlExternally(url)
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     width: parent.width
                     wrapMode: Text.WordWrap
 
@@ -205,7 +206,7 @@ Item {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1
-                        colorizationColor: Theme.surfaceText
+                        colorizationColor: _pal.surfaceText
                     }
                 }
             }
@@ -252,7 +253,7 @@ Item {
                     text: ShellVersionService.runtimeLibrary
                     textFormat: Text.PlainText
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     wrapMode: Text.WrapAnywhere
                 }
             }
@@ -278,7 +279,7 @@ Item {
                 trailingBadge: I18n.tr("Connected")
 
                 DBadge {
-                    color: Theme.success
+                    color: _pal.success
                 }
             }
 
@@ -295,8 +296,8 @@ Item {
                         DBadge {
                             required property string modelData
                             text: modelData
-                            color: Theme.primaryHover
-                            textColor: Theme.primary
+                            color: _pal.primaryHover
+                            textColor: _pal.primary
                         }
                     }
                 }
@@ -329,9 +330,9 @@ Item {
 
         StyledText {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: `<a href="${root.githubUrl}/blob/master/LICENSE" style="text-decoration:none; color:${Theme.surfaceVariantText};">${I18n.tr('MIT License')}</a>`
+            text: `<a href="${root.githubUrl}/blob/master/LICENSE" style="text-decoration:none; color:${_pal.surfaceVariantText};">${I18n.tr('MIT License')}</a>`
             font.pixelSize: Theme.fontSizeMedium
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             textFormat: Text.RichText
             wrapMode: Text.NoWrap
             onLinkActivated: url => Qt.openUrlExternally(url)

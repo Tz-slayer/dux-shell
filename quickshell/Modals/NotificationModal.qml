@@ -14,7 +14,7 @@ DModal {
 
     modalWidth: Math.min(NotificationMetrics.modalWidth, screenWidth - Theme.spacingL * 2)
     modalHeight: Math.min(NotificationMetrics.modalHeight, screenHeight * NotificationMetrics.modalScreenRatio)
-    backgroundColor: Theme.floatingWindowSurface
+    backgroundColor: _pal.floatingWindowSurface
     visible: false
     onBackgroundClicked: close()
     onOpened: Qt.callLater(() => contentLoader.item?.tab.forceActiveFocus())

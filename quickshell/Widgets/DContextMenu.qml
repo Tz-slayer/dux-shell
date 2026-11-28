@@ -10,6 +10,7 @@ import qs.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     visible: false
     width: 0
@@ -308,7 +309,7 @@ Item {
                 }
                 width: root.effectiveMenuWidth
                 height: root.effectiveMenuHeight
-                color: Theme.readableSurface
+                color: _pal.readableSurface
                 radius: Theme.windowRadius
                 border.color: BlurService.borderColor
                 border.width: BlurService.borderWidth
@@ -414,7 +415,7 @@ Item {
                                     width: parent.width - Theme.spacingS * 2
                                     height: Theme.outlineWidth
                                     anchors.centerIn: parent
-                                    color: Theme.outlineHeavy
+                                    color: _pal.outlineHeavy
                                 }
 
                                 Rectangle {
@@ -424,12 +425,12 @@ Item {
                                     readonly property bool itemEnabled: menuItemDelegate.modelData?.enabled !== false
                                     readonly property color contentColor: {
                                         if (!itemEnabled)
-                                            return Theme.onSurface_38;
+                                            return _pal.onSurface_38;
                                         if (destructive)
-                                            return Theme.error;
-                                        return selected ? Theme.onTertiaryContainer : Theme.onSurface;
+                                            return _pal.error;
+                                        return selected ? _pal.onTertiaryContainer : _pal.onSurface;
                                     }
-                                    readonly property color iconColor: itemEnabled && !destructive && !selected ? Theme.onSurfaceVariant : contentColor
+                                    readonly property color iconColor: itemEnabled && !destructive && !selected ? _pal.onSurfaceVariant : contentColor
                                     visible: !menuItemDelegate.isSeparator && !menuItemDelegate.isComponent
                                     anchors.fill: parent
                                     anchors.leftMargin: menuItemDelegate.modelData?.indent ?? 0
@@ -438,8 +439,8 @@ Item {
                                         if (!itemEnabled)
                                             return "transparent";
                                         if (destructive)
-                                            return selected ? Theme.errorSelected : itemMouseArea.containsMouse ? Theme.errorHover : "transparent";
-                                        return selected ? Theme.tertiaryContainer : itemMouseArea.pressed ? Theme.withAlpha(Theme.onSurface, Theme.stateLayerPressed) : itemMouseArea.containsMouse ? Theme.withAlpha(Theme.onSurface, Theme.stateLayerHover) : "transparent";
+                                            return selected ? _pal.errorSelected : itemMouseArea.containsMouse ? _pal.errorHover : "transparent";
+                                        return selected ? _pal.tertiaryContainer : itemMouseArea.pressed ? _pal.withAlpha(_pal.onSurface, Theme.stateLayerPressed) : itemMouseArea.containsMouse ? _pal.withAlpha(_pal.onSurface, Theme.stateLayerHover) : "transparent";
                                     }
 
                                     Row {

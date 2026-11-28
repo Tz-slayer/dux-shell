@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Common
 import qs.Services
 import "BatteryHistory.js" as History
 
@@ -123,7 +124,7 @@ Item {
 
     Timer {
         id: refreshTimer
-        interval: 0
+        interval: root.active ? Math.max(0, Theme.popoutAnimationDuration) + 32 : 0
         onTriggered: root.refresh()
     }
 

@@ -98,7 +98,8 @@ Singleton {
             "icon": "dashboard",
             "description": I18n.tr("Clock, calendar, system info and profile"),
             "tab": {
-                "source": Qt.resolvedUrl("OverviewTab.qml")
+                "source": Qt.resolvedUrl("OverviewTab.qml"),
+                "async": true
             }
         },
         {
@@ -219,7 +220,8 @@ Singleton {
             "text": I18n.tr("Notifications"),
             "icon": "notifications",
             "tab": {
-                "source": Qt.resolvedUrl("NotificationsTab.qml")
+                "source": Qt.resolvedUrl("NotificationsTab.qml"),
+                "async": true
             },
             "card": {
                 "source": Qt.resolvedUrl("Overview/NotificationsOverviewCard.qml"),

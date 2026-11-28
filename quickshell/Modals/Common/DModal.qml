@@ -5,6 +5,7 @@ import qs.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     readonly property bool isFloatingWindowSurface: impl.item?.isFloatingWindowSurface ?? true
     readonly property var log: Log.scoped("DModal")
 
@@ -27,8 +28,8 @@ Item {
     property real animationOffset: Theme.spacingL
     property list<real> animationEnterCurve: Theme.expressiveCurves.expressiveDefaultSpatial
     property list<real> animationExitCurve: Theme.expressiveCurves.emphasized
-    property color backgroundColor: Theme.floatingWindowSurface
-    property color borderColor: Theme.outlineVariant
+    property color backgroundColor: _pal.floatingWindowSurface
+    property color borderColor: _pal.outlineVariant
     property real borderWidth: 0
     property real cornerRadius: Theme.windowRadius
     property bool enableShadow: true

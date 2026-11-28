@@ -8,6 +8,7 @@ import qs.Modules.Settings.Widgets
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string registryError: ""
     property bool registryBusy: false
@@ -51,7 +52,7 @@ FocusScope {
                 body: StyledText {
                     text: PluginService.pluginDirectory
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     isMonospace: true
                     width: parent.width
                     elide: Text.ElideMiddle
@@ -63,7 +64,7 @@ FocusScope {
                 body: StyledText {
                     text: I18n.tr("Place plugin directories here. Each plugin should have a %1 manifest file.", "plugin directory note, %1 is the manifest file name").arg("plugin.json")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     wrapMode: Text.WordWrap
                     width: parent.width
                     horizontalAlignment: Text.AlignLeft
@@ -114,7 +115,7 @@ FocusScope {
                 body: StyledText {
                     text: I18n.tr("Sources for plugins and themes. Registries are git repositories with a plugins/ or themes/ directory.")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     wrapMode: Text.WordWrap
                     width: parent.width
                     horizontalAlignment: Text.AlignLeft
@@ -125,7 +126,7 @@ FocusScope {
                 visible: root.registryError !== ""
                 title: I18n.tr("Error")
                 subtitle: root.registryError
-                subtitleColor: Theme.error
+                subtitleColor: _pal.error
                 DButton {
                     text: I18n.tr("Retry", "retry failed action button")
                     enabled: !root.registryBusy
@@ -147,7 +148,7 @@ FocusScope {
                     DActionButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconName: "delete"
-                        iconColor: Theme.error
+                        iconColor: _pal.error
                         Accessible.name: I18n.tr("Remove")
                         visible: !registryRow.modelData.official
                         enabled: !root.registryBusy

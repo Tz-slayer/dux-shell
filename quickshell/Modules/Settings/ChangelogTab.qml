@@ -7,6 +7,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     Ref {
         service: SystemUpdateService
@@ -37,8 +38,8 @@ Item {
                     iconName: "refresh"
                     busy: SystemUpdateService.isChecking
                     enabled: !SystemUpdateService.isChecking
-                    backgroundColor: SettingsMetrics.controlSurface
-                    textColor: Theme.surfaceText
+                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                    textColor: _pal.surfaceText
                     onClicked: SystemUpdateService.loadReleases(true)
                 }
 
@@ -46,8 +47,8 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: I18n.tr("View on GitHub", "link to the release on GitHub")
                     iconName: "open_in_new"
-                    backgroundColor: SettingsMetrics.controlSurface
-                    textColor: Theme.surfaceText
+                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                    textColor: _pal.surfaceText
                     onClicked: Qt.openUrlExternally("https://github.com/duxlabs-dev/dux-shell/releases")
                 }
             }

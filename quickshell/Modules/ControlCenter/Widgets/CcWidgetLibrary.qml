@@ -6,6 +6,7 @@ import "../utils/widgets.js" as WidgetUtils
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var widgets: []
     readonly property var matches: WidgetUtils.filterWidgets(widgets, searchField.text)
@@ -22,9 +23,9 @@ Rectangle {
     implicitWidth: CcMetrics.libraryPanelWidth
     implicitHeight: CcMetrics.libraryPanelHeight
     radius: Theme.windowRadius
-    color: Theme.readableSurface
+    color: _pal.readableSurface
     border.width: Theme.layerOutlineWidth
-    border.color: Theme.outlineMedium
+    border.color: _pal.outlineMedium
 
     MouseArea {
         anchors.fill: parent
@@ -46,7 +47,7 @@ Rectangle {
             DIcon {
                 name: "add_circle"
                 size: Theme.iconSize
-                color: Theme.primary
+                color: _pal.primary
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -54,7 +55,7 @@ Rectangle {
                 text: I18n.tr("Add widget")
                 font.pixelSize: Theme.fontSizeLarge
                 font.weight: Theme.fontWeightMedium
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
@@ -65,7 +66,7 @@ Rectangle {
             anchors.topMargin: Theme.spacingM
             anchors.left: parent.left
             anchors.right: parent.right
-            textColor: Theme.surfaceText
+            textColor: _pal.surfaceText
             font.pixelSize: Theme.fontSizeMedium
             placeholderText: I18n.tr("Search widgets...")
             onAccepted: {
@@ -108,7 +109,7 @@ Rectangle {
                 DIcon {
                     name: "add"
                     size: Theme.iconSize
-                    color: Theme.primary
+                    color: _pal.primary
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }

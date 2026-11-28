@@ -9,6 +9,7 @@ import qs.Modules.Settings.Widgets
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string pluginId: ""
     property var parentModal: null
@@ -176,14 +177,14 @@ FocusScope {
             SettingsRow {
                 iconName: "error"
                 title: I18n.tr("Requires DMS %1", "plugin incompatibility notice, %1 is the required DMS version").arg(root.requiresDms)
-                subtitleColor: Theme.error
+                subtitleColor: _pal.error
                 visible: !root.meetsRequirements
             }
 
             SettingsRow {
                 visible: root.actionError !== ""
                 subtitle: root.actionError
-                subtitleColor: Theme.error
+                subtitleColor: _pal.error
             }
         }
 
@@ -265,8 +266,8 @@ FocusScope {
                             required property string modelData
 
                             text: modelData
-                            color: Theme.primaryHover
-                            textColor: Theme.primary
+                            color: _pal.primaryHover
+                            textColor: _pal.primary
                         }
                     }
                 }

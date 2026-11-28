@@ -11,6 +11,7 @@ import "../Common/KeybindActions.js" as Actions
 
 FocusScope {
     id: content
+    readonly property var _pal: Theme.ofWindow(Window.window)
     focus: true
 
     function getBindLabel(bind) {
@@ -93,8 +94,8 @@ FocusScope {
                     visible: active
                     sourceComponent: DBadge {
                         text: I18n.tr("Release", "noun, hyprland bind flag toggle, trigger on key release")
-                        color: Theme.primaryHover
-                        textColor: Theme.primary
+                        color: _pal.primaryHover
+                        textColor: _pal.primary
                     }
                 }
 
@@ -116,7 +117,7 @@ FocusScope {
 
                                 DKeycap {
                                     text: modelData
-                                    textColor: Theme.primary
+                                    textColor: _pal.primary
                                 }
                             }
                         }
@@ -650,8 +651,8 @@ FocusScope {
 
                             DBadge {
                                 text: content.dataModel.totalCount.toString()
-                                color: allTab.isSelected ? Theme.primary : Theme.surfaceVariant
-                                textColor: allTab.isSelected ? Theme.onPrimary : Theme.surfaceVariantText
+                                color: allTab.isSelected ? _pal.primary : _pal.surfaceVariant
+                                textColor: allTab.isSelected ? _pal.onPrimary : _pal.surfaceVariantText
                                 Layout.alignment: Qt.AlignVCenter
                             }
                         }
@@ -703,8 +704,8 @@ FocusScope {
 
                                 DBadge {
                                     text: (catTab.catInfo?.count || 0).toString()
-                                    color: catTab.isSelected ? Theme.primary : Theme.surfaceVariant
-                                    textColor: catTab.isSelected ? Theme.onPrimary : Theme.surfaceVariantText
+                                    color: catTab.isSelected ? _pal.primary : _pal.surfaceVariant
+                                    textColor: catTab.isSelected ? _pal.onPrimary : _pal.surfaceVariantText
                                     Layout.alignment: Qt.AlignVCenter
                                 }
                             }
@@ -755,14 +756,14 @@ FocusScope {
                                 DIcon {
                                     name: content.getCategoryIcon(sectionCol.sectionCatName)
                                     size: Theme.iconSizeMedium
-                                    color: Theme.primary
+                                    color: _pal.primary
                                 }
 
                                 StyledText {
                                     text: I18n.tr(sectionCol.sectionCatName)
                                     font.pixelSize: Theme.fontSizeMedium
                                     font.weight: Theme.fontWeightMedium
-                                    color: Theme.primary
+                                    color: _pal.primary
                                 }
                             }
 
@@ -784,7 +785,7 @@ FocusScope {
                                         text: I18n.tr(subcatCol.subcatName)
                                         font.pixelSize: Theme.fontSizeSmall
                                         font.weight: Theme.fontWeightMedium
-                                        color: Theme.surfaceVariantText
+                                        color: _pal.surfaceVariantText
                                     }
 
                                     readonly property bool isTwoColumn: rightFlickable.width > 550
@@ -837,7 +838,7 @@ FocusScope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: content.activeSearchQuery.trim() !== "" ? "search_off" : "keyboard"
                     size: Theme.iconSizeLarge + Theme.spacingL
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                 }
 
                 StyledText {
@@ -845,14 +846,14 @@ FocusScope {
                     text: content.activeSearchQuery.trim() !== "" ? I18n.tr("No results found") : I18n.tr("No keybinds found")
                     font.pixelSize: Theme.fontSizeMedium
                     font.weight: Theme.fontWeightMedium
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                 }
 
                 StyledText {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: I18n.tr("Try a different search")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     visible: content.activeSearchQuery.trim() !== ""
                 }
             }

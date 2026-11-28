@@ -8,6 +8,7 @@ DesktopWidgetInstanceSettings {
 
     property string widgetType: ""
     property var widgetDef: null
+    readonly property string ownerPluginId: widgetDef?.pluginInfo?.id || PluginService.pluginIdForWidgetType(widgetType)
 
     readonly property string settingsPath: {
         const path = widgetDef?.settingsComponent ?? "";
@@ -33,12 +34,12 @@ DesktopWidgetInstanceSettings {
             const cfg = root.instanceData?.config;
             if (cfg && key in cfg)
                 return cfg[key];
-            return SettingsData.getPluginSetting(root.widgetType, key, defaultValue);
+            return SettingsData.getPluginSetting(root.ownerPluginId, key, defaultValue);
         }
 
         function savePluginData(pluginId, key, value) {
             root.updateConfig(key, value);
-            Qt.callLater(() => pluginDataChanged(root.widgetType));
+            Qt.callLater(() => pluginDataChanged(root.ownerPluginId));
             return true;
         }
 

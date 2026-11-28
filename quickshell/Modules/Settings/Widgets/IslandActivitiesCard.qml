@@ -6,6 +6,7 @@ import qs.Services
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var store
     property string keyPrefix: "island"
@@ -117,7 +118,7 @@ Column {
 
         SettingsRow {
             iconName: "info"
-            iconColor: Theme.surfaceVariantText
+            iconColor: _pal.surfaceVariantText
             resetStore: root.store
             resetKeys: ["islandActivitySourceOverrides"]
             title: I18n.tr("Overrides", "island activity settings: per-source overrides row")

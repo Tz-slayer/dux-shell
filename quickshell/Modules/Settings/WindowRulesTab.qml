@@ -13,6 +13,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -366,7 +367,7 @@ Item {
                 DDropdown {
                     id: windowSelector
                     downKeyOpens: false
-                    backgroundColor: SettingsMetrics.controlSurface
+                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
                     anchors.verticalCenter: parent.verticalCenter
                     dropdownWidth: Math.min(400, createRuleRow.width - SettingsMetrics.rowPaddingH * 2)
                     compactMode: true
@@ -408,14 +409,14 @@ Item {
                     DIcon {
                         name: "select_window"
                         size: Theme.iconSizeLarge
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
 
                     StyledText {
                         text: I18n.tr("No window rules configured")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
                 }
@@ -461,7 +462,7 @@ Item {
                     DActionButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconName: "delete"
-                        iconColor: Theme.error
+                        iconColor: _pal.error
                         enabled: !root.readOnly
                         Accessible.name: I18n.tr("Delete rule")
                         onClicked: root.removeRule(ruleRow.ruleIdRef)
@@ -480,8 +481,8 @@ Item {
                                 required property string modelData
                                 maximumWidth: parent?.width ?? 0
                                 text: modelData
-                                color: Theme.primaryContainer
-                                textColor: Theme.onPrimaryContainer
+                                color: _pal.primaryContainer
+                                textColor: _pal.onPrimaryContainer
                                 tooltipText: truncated ? modelData : null
                             }
                         }
@@ -501,7 +502,7 @@ Item {
                     width: parent.width
                     text: I18n.tr("Rules found in your compositor config. These are read-only here, use Convert to DMS to make an editable copy.")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     wrapMode: Text.WordWrap
                 }
             }
@@ -548,20 +549,20 @@ Item {
                         visible: externalCard.sourceFile.length > 0
                         anchors.verticalCenter: parent.verticalCenter
                         text: externalCard.sourceFile
-                        color: SettingsMetrics.controlColor
-                        textColor: Theme.surfaceVariantText
+                        color: SettingsMetrics.controlColorFor(_pal)
+                        textColor: _pal.surfaceVariantText
                     }
 
                     DIcon {
                         name: externalCard.expanded ? "expand_less" : "expand_more"
                         size: Theme.iconSize
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
                     DActionButton {
                         iconName: "content_copy"
-                        iconColor: Theme.surfaceVariantText
+                        iconColor: _pal.surfaceVariantText
                         enabled: !root.readOnly
                         anchors.verticalCenter: parent.verticalCenter
                         tooltipText: I18n.tr("Convert to DMS")
@@ -586,8 +587,8 @@ Item {
                                     required property string modelData
                                     maximumWidth: parent?.width ?? 0
                                     text: modelData
-                                    color: Theme.primaryContainer
-                                    textColor: Theme.onPrimaryContainer
+                                    color: _pal.primaryContainer
+                                    textColor: _pal.onPrimaryContainer
                                     tooltipText: truncated ? modelData : null
                                 }
                             }
@@ -604,7 +605,7 @@ Item {
                                 text: I18n.tr("Match (%1)", "noun, window rule match criteria heading, %1 is a count").arg(root.matchesOf(externalCard.modelData).length)
                                 font.pixelSize: Theme.fontSizeSmall
                                 font.weight: Theme.fontWeightMedium
-                                color: Theme.surfaceText
+                                color: _pal.surfaceText
                             }
 
                             Repeater {
@@ -618,7 +619,7 @@ Item {
                                         return "• " + (c.length > 0 ? c.join("   ·   ") : I18n.tr("Any window"));
                                     }
                                     font.pixelSize: Theme.fontSizeSmall
-                                    color: Theme.surfaceVariantText
+                                    color: _pal.surfaceVariantText
                                     wrapMode: Text.WordWrap
                                 }
                             }
@@ -627,7 +628,7 @@ Item {
                                 text: I18n.tr("Actions")
                                 font.pixelSize: Theme.fontSizeSmall
                                 font.weight: Theme.fontWeightMedium
-                                color: Theme.surfaceText
+                                color: _pal.surfaceText
                                 topPadding: Theme.spacingXS
                             }
 
@@ -638,7 +639,7 @@ Item {
                                     return a.length > 0 ? a.join("   ·   ") : I18n.tr("None");
                                 }
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                                 wrapMode: Text.WordWrap
                             }
 
@@ -646,7 +647,7 @@ Item {
                                 width: parent.width
                                 text: I18n.tr("Source: %1", "window rule detail, %1 is the config file path").arg(externalCard.modelData.source || "")
                                 font.pixelSize: Theme.fontSizeXSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                                 elide: Text.ElideMiddle
                                 topPadding: Theme.spacingXS
                             }

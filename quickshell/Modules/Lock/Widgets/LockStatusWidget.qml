@@ -4,6 +4,7 @@ import qs.Modules.Lock
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var instanceData: null
     property var lockHost: null
@@ -21,9 +22,9 @@ Item {
         anchors.fill: parent
         visible: root.background
         radius: Theme.fullRadius(width, height)
-        color: Theme.readableSurface
+        color: _pal.readableSurface
         border.width: Theme.layerOutlineWidth
-        border.color: Theme.outlineMedium
+        border.color: _pal.outlineMedium
     }
 
     LockStatusRow {

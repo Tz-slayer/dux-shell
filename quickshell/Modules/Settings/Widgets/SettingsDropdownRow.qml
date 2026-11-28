@@ -45,7 +45,7 @@ SettingsRow {
     DDropdown {
         id: dropdown
         downKeyOpens: false
-        backgroundColor: SettingsMetrics.controlSurface
+        backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
         enabled: root.enabled
         Accessible.name: root.text
         Accessible.description: root.description + (root.description ? " · " : "") + currentValue

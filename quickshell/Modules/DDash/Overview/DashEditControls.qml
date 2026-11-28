@@ -8,16 +8,19 @@ import "../../../DCommon/Common/WheelInput.js" as WheelInput
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool vertical: false
     property bool canAdd: true
     property bool hasWidgets: true
     property bool canClear: true
     property bool hasOptions: false
+    property bool hasLayers: false
+    property bool layersActive: false
     property bool hasCustomActions: false
     property string pendingAction: ""
     property real availableWidth: Infinity
-    readonly property var actionButtons: [addButton, optionsButton, customButton, resetButton, clearButton, finishButton]
+    readonly property var actionButtons: [addButton, layersButton, optionsButton, customButton, resetButton, clearButton, finishButton]
     readonly property var focusTargets: actionButtons.filter(item => item.visible && item.enabled)
     readonly property real focusPadding: Theme.focusRingOffset + Theme.focusRingWidth
     readonly property var shownButtons: actionButtons.filter(item => item.visible)
@@ -27,6 +30,7 @@ Item {
     signal addRequested(var anchor)
     signal actionsRequested(var anchor)
     signal optionsRequested
+    signal layersRequested
     signal resetRequested
     signal clearRequested
     signal finished
@@ -87,8 +91,8 @@ Item {
     component ConfirmButton: EditButton {
         id: confirmation
         required property string actionId
-        property color armedColor: Theme.primary
-        property color armedTextColor: Theme.onPrimary
+        property color armedColor: _pal.primary
+        property color armedTextColor: _pal.onPrimary
         readonly property bool armed: root.pendingAction === actionId
         readonly property string confirmLabel: I18n.tr("Confirm")
         signal confirmed
@@ -96,8 +100,8 @@ Item {
         text: root.iconOnly ? "" : armed ? confirmLabel : label
         reserveText: root.iconOnly ? "" : armed ? label : confirmLabel
         tooltipText: armed ? confirmLabel : root.iconOnly ? label : null
-        backgroundColor: armed ? armedColor : Theme.buttonBg
-        textColor: armed ? armedTextColor : Theme.buttonText
+        backgroundColor: armed ? armedColor : _pal.buttonBg
+        textColor: armed ? armedTextColor : _pal.buttonText
 
         LabelMeasure {
             id: confirmMeasure
@@ -163,11 +167,21 @@ Item {
                 id: addButton
                 label: I18n.tr("Add widget")
                 iconName: "add"
-                backgroundColor: Theme.secondaryContainer
-                textColor: Theme.onSecondaryContainer
+                backgroundColor: _pal.secondaryContainer
+                textColor: _pal.onSecondaryContainer
                 visible: root.hasWidgets
                 enabled: root.canAdd
                 onClicked: root.addRequested(addButton)
+            }
+
+            EditButton {
+                id: layersButton
+                label: I18n.tr("Layers")
+                iconName: "layers"
+                backgroundColor: root.layersActive ? _pal.secondaryContainer : _pal.buttonBg
+                textColor: root.layersActive ? _pal.onSecondaryContainer : _pal.buttonText
+                visible: root.hasLayers
+                onClicked: root.layersRequested()
             }
 
             EditButton {
@@ -199,8 +213,8 @@ Item {
                 actionId: "clear"
                 label: I18n.tr("Clear All")
                 iconName: "clear_all"
-                armedColor: Theme.error
-                armedTextColor: Theme.onError
+                armedColor: _pal.error
+                armedTextColor: _pal.onError
                 visible: root.hasWidgets && root.canClear
                 onConfirmed: root.clearRequested()
             }
@@ -209,8 +223,8 @@ Item {
                 id: finishButton
                 label: I18n.tr("Finish")
                 iconName: "check"
-                backgroundColor: Theme.primary
-                textColor: Theme.onPrimary
+                backgroundColor: _pal.primary
+                textColor: _pal.onPrimary
                 onClicked: root.finished()
             }
         }

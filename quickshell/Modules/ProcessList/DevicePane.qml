@@ -9,6 +9,7 @@ import qs.Modules.Settings.Widgets
 
 DFlickable {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     clip: true
 
     property string title: ""
@@ -86,7 +87,7 @@ DFlickable {
                     width: parent.width
                     text: root.title
                     font.pixelSize: Theme.fontSizeXXLarge
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     elide: Text.ElideRight
                     maximumLineCount: 1
 
@@ -110,7 +111,7 @@ DFlickable {
                     width: parent.width
                     text: root.subtitle
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }
@@ -120,7 +121,7 @@ DFlickable {
                     width: parent.width
                     text: root.subtitle2
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }

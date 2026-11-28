@@ -11,6 +11,7 @@ import "../../../Common/QmlUtils.js" as QmlUtils
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     implicitHeight: column.height
 
@@ -104,7 +105,7 @@ Item {
                             buttonSize: Theme.buttonHeightXS
                             iconSize: Theme.iconSizeMedium
                             iconName: "tune"
-                            iconColor: Theme.surfaceText
+                            iconColor: _pal.surfaceText
                             tooltipText: I18n.tr("Port Selection", "audio output port selector button tooltip")
                             onClicked: root.showPortSelector(deviceRow.modelData)
                         }

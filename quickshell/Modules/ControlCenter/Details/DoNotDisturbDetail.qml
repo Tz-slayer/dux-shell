@@ -9,6 +9,7 @@ import "../../../Common/Format.js" as Format
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     implicitHeight: column.height
 
@@ -80,7 +81,7 @@ Item {
             CcGroup {
                 CcToggleRow {
                     iconName: SessionData.doNotDisturb ? "do_not_disturb_on" : "notifications_paused"
-                    iconColor: SessionData.doNotDisturb ? Theme.primary : Theme.surfaceText
+                    iconColor: SessionData.doNotDisturb ? _pal.primary : _pal.surfaceText
                     text: I18n.tr("Silence notifications")
                     description: {
                         if (!SessionData.doNotDisturb)
@@ -110,8 +111,8 @@ Item {
                             iconName: modelData.icon || ""
                             iconSize: Theme.iconSizeSmall
                             text: modelData.label
-                            backgroundColor: Theme.chipSurface
-                            textColor: Theme.surfaceText
+                            backgroundColor: _pal.chipSurface
+                            textColor: _pal.surfaceText
                             onClicked: {
                                 const minutes = modelData.minutesFn ? root.minutesUntilTomorrowMorning() : modelData.minutes;
                                 SessionData.setDoNotDisturb(true, minutes);

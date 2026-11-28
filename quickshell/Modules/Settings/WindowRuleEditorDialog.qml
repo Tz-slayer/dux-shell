@@ -11,6 +11,7 @@ import qs.Modules.Settings.Widgets
 
 DDialog {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var editingRule: null
     property var targetWindow: null
@@ -231,7 +232,7 @@ DDialog {
     embedded: nativeWindow
     opened: nativeWindow
     maximumWidth: SettingsMetrics.formDialogWidth
-    surfaceColor: Theme.hostSurface
+    surfaceColor: _pal.hostSurface
     title: isEditMode ? I18n.tr("Edit Window Rule") : I18n.tr("New Window Rule")
     closeEnabled: !submitting
     acceptEnabled: !submitting && !halfPair
@@ -738,14 +739,14 @@ DDialog {
         property int triState: 0
         property string unsetLabel: I18n.tr("Default")
         readonly property var stateText: [mc.unsetLabel, "true", "false"]
-        readonly property var stateColor: [Theme.surfaceVariantText, Theme.primary, Theme.error]
+        readonly property var stateColor: [_pal.surfaceVariantText, _pal.primary, _pal.error]
 
         width: condRow.implicitWidth + Theme.spacingM * 2
         height: Theme.buttonHeightXS
         radius: Theme.cornerRadiusS
-        color: enabled ? Theme.chipSurface : Theme.onSurface_12
+        color: enabled ? _pal.chipSurface : _pal.onSurface_12
         border.width: Theme.outlineWidth
-        border.color: !enabled ? "transparent" : mc.triState === 0 ? Theme.outlineVariant : mc.stateColor[mc.triState]
+        border.color: !enabled ? "transparent" : mc.triState === 0 ? _pal.outlineVariant : mc.stateColor[mc.triState]
         enabled: root.fieldsEnabled
         Accessible.role: Accessible.Button
         Accessible.name: label + ": " + stateText[triState]
@@ -759,7 +760,7 @@ DDialog {
             StyledText {
                 text: mc.label
                 font.pixelSize: Theme.fontSizeSmall
-                color: mc.enabled ? Theme.onSurface : Theme.onSurface_38
+                color: mc.enabled ? _pal.onSurface : _pal.onSurface_38
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -767,7 +768,7 @@ DDialog {
                 width: stateBadge.implicitWidth + Theme.spacingS * 2
                 height: stateBadge.implicitHeight + Theme.spacingXXS * 2
                 radius: Theme.fullRadius(width, height)
-                color: mc.enabled ? Theme.withAlpha(mc.stateColor[mc.triState], Theme.stateLayerPressed) : "transparent"
+                color: mc.enabled ? _pal.withAlpha(mc.stateColor[mc.triState], Theme.stateLayerPressed) : "transparent"
                 anchors.verticalCenter: parent.verticalCenter
 
                 StyledText {
@@ -776,7 +777,7 @@ DDialog {
                     text: mc.stateText[mc.triState]
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Theme.fontWeightMedium
-                    color: mc.enabled ? mc.stateColor[mc.triState] : Theme.onSurface_38
+                    color: mc.enabled ? mc.stateColor[mc.triState] : _pal.onSurface_38
                 }
             }
         }
@@ -784,7 +785,7 @@ DDialog {
         StateLayer {
             control: mc
             disabled: !mc.enabled
-            stateColor: Theme.primary
+            stateColor: _pal.primary
         }
 
         FocusRing {

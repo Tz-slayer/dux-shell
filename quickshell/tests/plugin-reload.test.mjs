@@ -278,3 +278,29 @@ test("a stale directory listing explains that the shell needs a restart", () => 
         assert.match(String(errors.at(-1).details), details);
     }
 });
+
+test("desktopWidgets manifests register multiple desktop components and clean up on unload", () => {
+    const { context, files, pending, manifest, destroyed } = service({ enabled: false });
+    delete manifest.component;
+    manifest.desktopWidgets = [
+        { id: "disc", name: "Disc", icon: "album", component: "./Disc.qml", defaultSize: { width: 360, height: 360 } },
+        { id: "visualizer", name: "Vis", icon: "graphic_eq", component: "./Vis.qml", defaultSize: { width: 720, height: 180 } }
+    ];
+    files.set("file:///plugins/fixture/Disc.qml", 101);
+    files.set("file:///plugins/fixture/Vis.qml", 202);
+    context.forceRescanPlugin("fixture");
+    pending.shift()();
+
+    assert.equal(context.hasDesktopComponents("fixture"), true);
+    assert.equal(context.pluginIdForWidgetType("fixture:visualizer"), "fixture");
+    assert.equal(context.pluginDesktopComponents["fixture:disc"].value, 101);
+    assert.equal(context.pluginDesktopComponents["fixture:visualizer"].value, 202);
+    assert.equal(context.availablePlugins.fixture.desktopWidgets.length, 2);
+
+    assert.equal(context.unloadPlugin("fixture"), true);
+    assert.equal(context.hasDesktopComponents("fixture"), false);
+    assert.equal(context.pluginDesktopComponents["fixture:disc"], undefined);
+    assert.equal(context.pluginDesktopComponents["fixture:visualizer"], undefined);
+    assert.equal(destroyed.some(url => url.startsWith("file:///plugins/fixture/Disc.qml")), true);
+    assert.equal(destroyed.some(url => url.startsWith("file:///plugins/fixture/Vis.qml")), true);
+});

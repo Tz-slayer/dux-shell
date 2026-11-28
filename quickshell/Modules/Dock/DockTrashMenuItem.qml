@@ -5,6 +5,7 @@ import qs.DCommon.Widgets
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string iconName: ""
     property string text: ""
@@ -20,8 +21,8 @@ Rectangle {
         if (!area.containsMouse || !enabled)
             return "transparent";
         if (isDestructive)
-            return Theme.errorHover;
-        return BlurService.hoverColor(Theme.widgetBaseHoverColor);
+            return _pal.errorHover;
+        return BlurService.hoverColor(_pal.widgetBaseHoverColor);
     }
 
     Row {
@@ -37,7 +38,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             name: root.iconName
             size: 14
-            color: root.isDestructive && area.containsMouse && root.enabled ? Theme.error : Theme.surfaceText
+            color: root.isDestructive && area.containsMouse && root.enabled ? _pal.error : _pal.surfaceText
             opacity: 0.7
         }
 
@@ -45,7 +46,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: root.text
             font.pixelSize: Theme.fontSizeSmall
-            color: root.isDestructive && area.containsMouse && root.enabled ? Theme.error : Theme.surfaceText
+            color: root.isDestructive && area.containsMouse && root.enabled ? _pal.error : _pal.surfaceText
             font.weight: Theme.fontWeight
             elide: Text.ElideRight
             wrapMode: Text.NoWrap
@@ -54,7 +55,7 @@ Rectangle {
 
     DRipple {
         id: ripple
-        rippleColor: root.isDestructive ? Theme.error : Theme.surfaceText
+        rippleColor: root.isDestructive ? _pal.error : _pal.surfaceText
         cornerRadius: Theme.cornerRadius
     }
 

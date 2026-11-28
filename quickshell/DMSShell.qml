@@ -18,7 +18,6 @@ import qs.Modules.Dock
 import qs.Modules.Lock
 import qs.Modules.Notepad
 import qs.Modules.Notifications.Center
-import qs.Modules.Notifications.EdgeGlow
 import qs.Widgets
 import qs.Modules.Notifications.Popup
 import qs.Modules.OSD
@@ -276,6 +275,7 @@ Item {
         dockEnabled = true;
         loginSoundTimer.start();
         osdStartupTimer.start();
+        PopoutService.scheduleWarmUp();
         if (SettingsData.controlCenterWidgets.some(widget => widget.id === "diskUsage" && widget.enabled !== false))
             DgopService.initializeDiskMounts();
         if (SettingsData.controlCenterWidgets.some(widget => widget.id === "user" && widget.enabled !== false && widget.uptime !== false))
@@ -316,7 +316,7 @@ Item {
         id: dankDashPopoutLoader
 
         active: false
-        asynchronous: false
+        asynchronous: true
 
         Component.onCompleted: {
             PopoutService.dankDashPopoutLoader = dankDashPopoutLoader;
@@ -462,8 +462,6 @@ Item {
 
         delegate: NotificationPopupManager {}
     }
-
-    EdgeGlow {}
 
     LazyLoader {
         id: controlCenterLoader
@@ -743,8 +741,9 @@ Item {
             onVisibleChanged: {
                 if (visible) {
                     wasShown = true;
+                    PopoutService.cancelSettingsUnload();
                 } else if (wasShown) {
-                    Qt.callLater(() => PopoutService.unloadSettingsNow());
+                    PopoutService.scheduleSettingsUnload();
                 }
             }
         }

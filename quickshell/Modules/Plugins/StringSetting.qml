@@ -5,6 +5,7 @@ import "../../Common/QmlUtils.js" as QmlUtils
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property string settingKey
     required property string label
@@ -49,13 +50,13 @@ Column {
         text: root.label
         font.pixelSize: Theme.fontSizeMedium
         font.weight: Theme.fontWeightMedium
-        color: Theme.surfaceText
+        color: _pal.surfaceText
     }
 
     StyledText {
         text: root.description
         font.pixelSize: Theme.fontSizeSmall
-        color: Theme.surfaceVariantText
+        color: _pal.surfaceVariantText
         width: parent.width
         wrapMode: Text.WordWrap
         visible: root.description !== ""

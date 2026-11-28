@@ -6,6 +6,7 @@ import qs.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool isVisible: false
     property var cachedFontFamilies: []
@@ -69,7 +70,7 @@ Item {
         anchors.fill: parent
         visible: root.isVisible
         z: 50
-        color: Theme.withAlpha(Theme.hostSurface, 0.85)
+        color: _pal.withAlpha(_pal.hostSurface, 0.85)
 
         WheelHandler {
             // Hold scroll so the editor beneath doesn't move while settings are open.
@@ -92,8 +93,8 @@ Item {
         width: Math.min(360, root.width - Theme.spacingL * 2)
         height: Math.min(settingsColumn.implicitHeight + Theme.spacingXL * 2, root.height - Theme.spacingL * 2)
         radius: Theme.cornerRadius
-        color: Theme.withAlpha(Theme.cardSurface, Theme.notepadTransparency)
-        border.color: Theme.outlineMedium
+        color: _pal.withAlpha(_pal.cardSurface, Theme.notepadTransparency)
+        border.color: _pal.outlineMedium
         border.width: Theme.layerOutlineWidth
         z: 100
 
@@ -134,14 +135,14 @@ Item {
                         text: I18n.tr("Notepad Settings")
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: Theme.fontWeightMedium
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                     }
                 }
 
                 Rectangle {
                     width: parent.width
                     height: 1
-                    color: Theme.outlineHeavy
+                    color: _pal.outlineHeavy
                 }
 
                 DToggle {
@@ -190,7 +191,7 @@ Item {
                         anchors.fill: parent
                         anchors.leftMargin: -Theme.spacingM
                         width: parent.width + Theme.spacingM
-                        stateColor: Theme.primary
+                        stateColor: _pal.primary
                         cornerRadius: parent.radius
                         onClicked: root.findRequested()
                     }
@@ -206,7 +207,7 @@ Item {
                         DIcon {
                             name: "search"
                             size: Theme.iconSize - 2
-                            color: Theme.primary
+                            color: _pal.primary
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
@@ -218,13 +219,13 @@ Item {
                                 text: I18n.tr("Find in Text")
                                 font.pixelSize: Theme.fontSizeMedium
                                 font.weight: Theme.fontWeightMedium
-                                color: Theme.surfaceText
+                                color: _pal.surfaceText
                             }
 
                             StyledText {
                                 text: I18n.tr("Open search bar to find text")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                             }
                         }
                     }
@@ -278,13 +279,13 @@ Item {
                                 text: I18n.tr("Font Size")
                                 font.pixelSize: Theme.fontSizeSmall
                                 font.weight: Theme.fontWeightMedium
-                                color: Theme.surfaceText
+                                color: _pal.surfaceText
                             }
 
                             StyledText {
                                 text: SettingsData.notepadFontSize + "px"
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                                 width: parent.width
                             }
                         }
@@ -300,8 +301,8 @@ Item {
                                 Accessible.name: I18n.tr("Decrease")
                                 iconSize: Theme.iconSizeSmall
                                 enabled: SettingsData.notepadFontSize > 8
-                                backgroundColor: Theme.chipSurface
-                                iconColor: Theme.surfaceText
+                                backgroundColor: _pal.chipSurface
+                                iconColor: _pal.surfaceText
                                 onClicked: {
                                     var newSize = Math.max(8, SettingsData.notepadFontSize - 1);
                                     SettingsData.notepadFontSize = newSize;
@@ -312,8 +313,8 @@ Item {
                                 width: 60
                                 height: 32
                                 radius: Theme.cornerRadius
-                                color: Theme.chipSurface
-                                border.color: Theme.outlineHeavy
+                                color: _pal.chipSurface
+                                border.color: _pal.outlineHeavy
                                 border.width: 1
 
                                 StyledText {
@@ -321,7 +322,7 @@ Item {
                                     text: SettingsData.notepadFontSize + "px"
                                     font.pixelSize: Theme.fontSizeSmall
                                     font.weight: Theme.fontWeightMedium
-                                    color: Theme.surfaceText
+                                    color: _pal.surfaceText
                                 }
                             }
 
@@ -331,8 +332,8 @@ Item {
                                 Accessible.name: I18n.tr("Increase")
                                 iconSize: Theme.iconSizeSmall
                                 enabled: SettingsData.notepadFontSize < 48
-                                backgroundColor: Theme.chipSurface
-                                iconColor: Theme.surfaceText
+                                backgroundColor: _pal.chipSurface
+                                iconColor: _pal.surfaceText
                                 onClicked: {
                                     var newSize = Math.min(48, SettingsData.notepadFontSize + 1);
                                     SettingsData.notepadFontSize = newSize;
@@ -406,7 +407,7 @@ Item {
                                 text: I18n.tr("Default Mode")
                                 font.pixelSize: Theme.fontSizeSmall
                                 font.weight: Theme.fontWeightMedium
-                                color: Theme.surfaceText
+                                color: _pal.surfaceText
                             }
 
                             DButtonGroup {
@@ -430,7 +431,7 @@ Item {
                                 text: I18n.tr("Open From")
                                 font.pixelSize: Theme.fontSizeSmall
                                 font.weight: Theme.fontWeightMedium
-                                color: Theme.surfaceText
+                                color: _pal.surfaceText
                             }
 
                             DButtonGroup {
@@ -463,7 +464,7 @@ Item {
                             text: I18n.tr("Manual Gaps")
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Theme.fontWeightMedium
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                         }
 
                         DSlider {
@@ -489,7 +490,7 @@ Item {
                     width: parent.width
                     text: SettingsData.notepadUseMonospace ? I18n.tr("Using global monospace font from Settings → Personalization") : I18n.tr("Global fonts can be configured in Settings → Personalization")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceTextMedium
+                    color: _pal.surfaceTextMedium
                     wrapMode: Text.WordWrap
                     opacity: 0.8
                 }
@@ -498,13 +499,13 @@ Item {
                     width: parent.width
                     implicitHeight: shortcutsHeader.height + (shortcutsLoader.item ? shortcutsLoader.height + Theme.spacingM : 0)
                     radius: Theme.cornerRadius
-                    color: root.shortcutsExpanded ? Theme.chipSurface : Theme.withAlpha(Theme.chipSurface, 0)
-                    border.color: root.shortcutsExpanded ? Theme.primary : Theme.outlineMedium
+                    color: root.shortcutsExpanded ? _pal.chipSurface : _pal.withAlpha(_pal.chipSurface, 0)
+                    border.color: root.shortcutsExpanded ? _pal.primary : _pal.outlineMedium
                     border.width: root.shortcutsExpanded ? 2 : 1
 
                     StateLayer {
                         anchors.fill: parent
-                        stateColor: Theme.primary
+                        stateColor: _pal.primary
                         cornerRadius: parent.radius
                         onClicked: root.shortcutsExpanded = !root.shortcutsExpanded
                     }
@@ -522,7 +523,7 @@ Item {
                         DIcon {
                             name: root.shortcutsExpanded ? "expand_less" : "expand_more"
                             size: Theme.iconSizeSmall
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
@@ -530,7 +531,7 @@ Item {
                             text: I18n.tr("Keyboard shortcuts")
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Theme.fontWeightMedium
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }

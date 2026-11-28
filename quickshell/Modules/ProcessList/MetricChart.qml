@@ -8,11 +8,12 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var values: []
     property var secondaryValues: []
-    property color color: Theme.primary
-    property color secondaryColor: Theme.tertiary
+    property color color: _pal.primary
+    property color secondaryColor: _pal.tertiary
     property real maximum: 0
     property int historyLength: 0
     property bool compact: false
@@ -28,7 +29,7 @@ Item {
             width: root.width
             height: Theme.outlineWidth
             y: Math.round((root.height - height) * (index + 1) / 4)
-            color: Theme.outlineLight
+            color: _pal.outlineLight
         }
     }
 

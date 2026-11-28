@@ -14,8 +14,8 @@ DOSD {
     property string endIconLabel: ""
     property bool iconInteractive: false
     property string iconLabel: ""
-    property color iconColor: Theme.onPrimary
-    property color fillColor: Theme.primary
+    property color iconColor: _pal.onPrimary
+    property color fillColor: _pal.primary
     property int value: 0
     property int minimum: 0
     property int maximum: 100
@@ -92,7 +92,7 @@ DOSD {
         iconInteractive: root.iconInteractive
         iconLabel: root.iconLabel
         iconColor: root.iconColor
-        iconBackgroundColor: root.fillColor === Theme.error ? Theme.errorContainer : root.fillColor
+        iconBackgroundColor: root.fillColor === _pal.error ? _pal.errorContainer : root.fillColor
         fillColor: root.fillColor
         value: root.value
         minimum: root.minimum

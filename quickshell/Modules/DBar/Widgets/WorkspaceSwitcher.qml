@@ -22,7 +22,7 @@ BasePill {
         height: Math.max(badgeLabel.font.pixelSize, Math.ceil(badgeMetrics.tightBoundingRect.height) + Theme.spacingXXS * 2)
         width: Math.max(height, Math.ceil(badgeMetrics.tightBoundingRect.width) + Theme.spacingXXS * 2)
         radius: height / 2
-        color: Theme.primary
+        color: _pal.primary
 
         StyledTextMetrics {
             id: badgeMetrics
@@ -36,7 +36,7 @@ BasePill {
             y: Math.round((parent.height - badgeMetrics.tightBoundingRect.height) / 2 - baselineOffset - badgeMetrics.tightBoundingRect.y)
             font.pixelSize: BarMetrics.indicatorLabelMin
             font.weight: Theme.fontWeightMedium
-            color: Theme.onPrimary
+            color: _pal.onPrimary
         }
     }
 
@@ -299,7 +299,7 @@ BasePill {
                 width: root.isVertical ? Math.min(root.widgetThickness, Math.max(root.widgetThickness * root.compactRatio, overviewContent.implicitWidth + Theme.spacingS)) : (overviewContent.implicitWidth + Theme.spacingS * 2)
                 height: root.isVertical ? Math.max(root.widgetThickness * root.slimRatio, overviewContent.implicitHeight + Theme.spacingXS) : Math.min(root.widgetThickness, Math.max(root.widgetThickness * root.slimRatio, overviewContent.implicitHeight + Theme.spacingXS))
                 radius: BarMetrics.pillRadius(Math.min(width, height), BarMetrics.widgetStyle(root.barConfig))
-                color: Theme.withAlpha(Theme.primary, root.overviewTintAlpha)
+                color: _pal.withAlpha(_pal.primary, root.overviewTintAlpha)
 
                 Row {
                     id: overviewContent
@@ -310,14 +310,14 @@ BasePill {
                         anchors.verticalCenter: parent.verticalCenter
                         name: "grid_view"
                         size: root.labelSize + 2
-                        color: Theme.primary
+                        color: _pal.primary
                     }
 
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !root.isVertical
                         text: I18n.tr("Overview", "noun, niri compositor overview mode label")
-                        color: Theme.primary
+                        color: _pal.primary
                         font.pixelSize: root.labelSize
                         font.weight: Theme.fontWeightMedium
                     }
@@ -502,34 +502,34 @@ BasePill {
                     switch (mode) {
                     case "primary":
                     case "pri":
-                        return Theme.primary;
+                        return _pal.primary;
                     case "primaryContainer":
-                        return Theme.primaryContainer;
+                        return _pal.primaryContainer;
                     case "secondary":
                     case "sec":
-                        return Theme.secondary;
+                        return _pal.secondary;
                     case "secondaryContainer":
-                        return Theme.secondaryContainer;
+                        return _pal.secondaryContainer;
                     case "tertiary":
                     case "ter":
-                        return Theme.tertiary;
+                        return _pal.tertiary;
                     case "tertiaryContainer":
-                        return Theme.tertiaryContainer;
+                        return _pal.tertiaryContainer;
                     case "surfaceText":
-                        return Theme.surfaceText;
+                        return _pal.surfaceText;
                     case "s":
-                        return Theme.surface;
+                        return _pal.surface;
                     case "sc":
-                        return Theme.surfaceContainer;
+                        return _pal.surfaceContainer;
                     case "sch":
-                        return Theme.surfaceContainerHigh;
+                        return _pal.surfaceContainerHigh;
                     case "schh":
-                        return Theme.surfaceContainerHighest;
+                        return _pal.surfaceContainerHighest;
                     case "error":
                     case "err":
-                        return Theme.error;
+                        return _pal.error;
                     case "custom":
-                        return Theme.safeColor(customColor, customFallbackColor);
+                        return _pal.safeColor(customColor, customFallbackColor);
                     default:
                         return fallbackColor;
                     }
@@ -544,32 +544,32 @@ BasePill {
                 }
 
                 readonly property string unfocusedColorMode: effectiveColorMode(root.opt("workspaceUnfocusedColorMode"), root.opt("workspaceUnfocusedMonitorUnfocusedColorMode"))
-                readonly property color unfocusedColor: colorFromMode(unfocusedColorMode, Theme.surfaceTextAlpha, effectiveCustomColor(root.opt("workspaceUnfocusedCustomColor"), root.opt("workspaceUnfocusedMonitorUnfocusedCustomColor")), Theme.surfaceTextAlpha)
+                readonly property color unfocusedColor: colorFromMode(unfocusedColorMode, _pal.surfaceTextAlpha, effectiveCustomColor(root.opt("workspaceUnfocusedCustomColor"), root.opt("workspaceUnfocusedMonitorUnfocusedCustomColor")), _pal.surfaceTextAlpha)
 
                 readonly property string activeColorMode: effectiveColorMode(root.opt("workspaceColorMode"), root.opt("workspaceUnfocusedMonitorColorMode"))
                 readonly property color activeColor: {
                     if (activeColorMode === "none")
                         return unfocusedColor;
-                    return colorFromMode(activeColorMode, Theme.primary, effectiveCustomColor(root.opt("workspaceFocusedCustomColor"), root.opt("workspaceUnfocusedMonitorFocusedCustomColor")), Theme.primary);
+                    return colorFromMode(activeColorMode, _pal.primary, effectiveCustomColor(root.opt("workspaceFocusedCustomColor"), root.opt("workspaceUnfocusedMonitorFocusedCustomColor")), _pal.primary);
                 }
 
                 readonly property string occupiedColorMode: effectiveColorMode(root.opt("workspaceOccupiedColorMode"), root.opt("workspaceUnfocusedMonitorOccupiedColorMode"))
                 readonly property color occupiedColor: {
                     if (occupiedColorMode === "none")
                         return unfocusedColor;
-                    return colorFromMode(occupiedColorMode, unfocusedColor, effectiveCustomColor(root.opt("workspaceOccupiedCustomColor"), root.opt("workspaceUnfocusedMonitorOccupiedCustomColor")), Theme.secondary);
+                    return colorFromMode(occupiedColorMode, unfocusedColor, effectiveCustomColor(root.opt("workspaceOccupiedCustomColor"), root.opt("workspaceUnfocusedMonitorOccupiedCustomColor")), _pal.secondary);
                 }
 
                 readonly property string urgentColorMode: effectiveColorMode(root.opt("workspaceUrgentColorMode"), root.opt("workspaceUnfocusedMonitorUrgentColorMode"))
-                readonly property color urgentColor: colorFromMode(urgentColorMode, Theme.error, effectiveCustomColor(root.opt("workspaceUrgentCustomColor"), root.opt("workspaceUnfocusedMonitorUrgentCustomColor")), Theme.error)
+                readonly property color urgentColor: colorFromMode(urgentColorMode, _pal.error, effectiveCustomColor(root.opt("workspaceUrgentCustomColor"), root.opt("workspaceUnfocusedMonitorUrgentCustomColor")), _pal.error)
 
-                readonly property color focusedBorderColor: colorFromMode(effectiveColorMode(root.opt("workspaceFocusedBorderColor"), root.opt("workspaceUnfocusedMonitorBorderColor")), Theme.primary, effectiveCustomColor(root.opt("workspaceFocusedBorderCustomColor"), root.opt("workspaceUnfocusedMonitorBorderCustomColor")), Theme.primary)
+                readonly property color focusedBorderColor: colorFromMode(effectiveColorMode(root.opt("workspaceFocusedBorderColor"), root.opt("workspaceUnfocusedMonitorBorderColor")), _pal.primary, effectiveCustomColor(root.opt("workspaceFocusedBorderCustomColor"), root.opt("workspaceUnfocusedMonitorBorderCustomColor")), _pal.primary)
 
                 readonly property bool focusedBorderEnabledForMonitor: root.useUnfocusedAppearance ? root.opt("workspaceUnfocusedMonitorBorderEnabled") : root.opt("workspaceFocusedBorderEnabled")
                 readonly property int focusedBorderThicknessForMonitor: root.useUnfocusedAppearance ? root.opt("workspaceUnfocusedMonitorBorderThickness") : root.opt("workspaceFocusedBorderThickness")
 
                 function getContrastingIconColor(bgColor) {
-                    return Theme.isLightColor(bgColor, 0.4) ? Qt.rgba(0.15, 0.15, 0.15, 1) : Qt.rgba(0.8, 0.8, 0.8, 1);
+                    return _pal.isLightColor(bgColor, 0.4) ? Qt.rgba(0.15, 0.15, 0.15, 1) : Qt.rgba(0.8, 0.8, 0.8, 1);
                 }
 
                 readonly property color quickshellIconActiveColor: root.linesStyle ? activeColor : getContrastingIconColor(activeColor)
@@ -579,21 +579,21 @@ BasePill {
                     switch (mode) {
                     case "primary":
                     case "pri":
-                        return Theme.onPrimary;
+                        return _pal.onPrimary;
                     case "primaryContainer":
-                        return Theme.onPrimaryContainer;
+                        return _pal.onPrimaryContainer;
                     case "secondaryContainer":
-                        return Theme.onSecondaryContainer;
+                        return _pal.onSecondaryContainer;
                     case "tertiaryContainer":
-                        return Theme.onTertiaryContainer;
+                        return _pal.onTertiaryContainer;
                     case "error":
                     case "err":
-                        return Theme.onError;
+                        return _pal.onError;
                     case "s":
                     case "sc":
                     case "sch":
                     case "schh":
-                        return Theme.onSurface;
+                        return _pal.onSurface;
                     case "secondary":
                     case "sec":
                     case "tertiary":
@@ -607,13 +607,13 @@ BasePill {
                     }
                 }
 
-                readonly property color activeInk: inkFromMode(activeColorMode, activeColor, Theme.onPrimary)
+                readonly property color activeInk: inkFromMode(activeColorMode, activeColor, _pal.onPrimary)
                 readonly property color filledInk: {
                     if (isActive)
                         return activeInk;
                     if (isUrgent)
-                        return inkFromMode(urgentColorMode, urgentColor, Theme.onError);
-                    const idleInk = Theme.withAlpha(Theme.surfaceText, root.inactiveLabelAlpha);
+                        return inkFromMode(urgentColorMode, urgentColor, _pal.onError);
+                    const idleInk = _pal.withAlpha(_pal.surfaceText, root.inactiveLabelAlpha);
                     if (isOccupied && !isHovered && occupiedColorMode !== "none")
                         return inkFromMode(occupiedColorMode, occupiedColor, idleInk);
                     return inkFromMode(unfocusedColorMode, unfocusedColor, idleInk);
@@ -621,15 +621,15 @@ BasePill {
                 readonly property color contentInk: {
                     // lines and inactive cards draw no fill, so their label sits on the bar
                     if (root.linesStyle || (root.cardsStyle && !isActive))
-                        return isActive ? activeColor : isUrgent ? urgentColor : isPlaceholder ? Theme.surfaceTextAlpha : Theme.surfaceTextMedium;
+                        return isActive ? activeColor : isUrgent ? urgentColor : isPlaceholder ? _pal.surfaceTextAlpha : _pal.surfaceTextMedium;
                     if (isPlaceholder && !isActive && !isUrgent)
-                        return Theme.surfaceTextAlpha;
+                        return _pal.surfaceTextAlpha;
                     return filledInk;
                 }
 
                 // a translucent fill gains a state layer on hover, an opaque one fades
-                readonly property color hoverColor: Theme.withAlpha(unfocusedColor, unfocusedColor.a < 1 ? Math.min(1, unfocusedColor.a + Theme.stateLayerFocus) : root.hoverFadeAlpha)
-                readonly property color requestedColor: isActive ? activeColor : isUrgent ? urgentColor : isPlaceholder ? Theme.surfaceTextLight : isHovered ? hoverColor : isOccupied ? occupiedColor : unfocusedColor
+                readonly property color hoverColor: _pal.withAlpha(unfocusedColor, unfocusedColor.a < 1 ? Math.min(1, unfocusedColor.a + Theme.stateLayerFocus) : root.hoverFadeAlpha)
+                readonly property color requestedColor: isActive ? activeColor : isUrgent ? urgentColor : isPlaceholder ? _pal.surfaceTextLight : isHovered ? hoverColor : isOccupied ? occupiedColor : unfocusedColor
 
                 property bool colorAnimationReady: false
 
@@ -788,7 +788,7 @@ BasePill {
                 height: root.isVertical ? visualHeight : root.widgetThickness
 
                 readonly property real outlineWidth: dragHandler.dragging || isUrgent || isDropTarget ? Theme.outlineWidthFocused : 0
-                readonly property color outlineColor: dragHandler.dragging ? Theme.primary : (isUrgent ? urgentColor : (isDropTarget ? Theme.primary : Theme.withAlpha(Theme.primary, 0)))
+                readonly property color outlineColor: dragHandler.dragging ? _pal.primary : (isUrgent ? urgentColor : (isDropTarget ? _pal.primary : _pal.withAlpha(_pal.primary, 0)))
 
                 Behavior on width {
                     enabled: !SettingsData.reduceMotion
@@ -826,7 +826,7 @@ BasePill {
                     bottomRightRadius: visualContent.bottomRightRadius + border.width
                     color: "transparent"
                     border.width: (delegateRoot.focusedBorderEnabledForMonitor && isActive && !isPlaceholder) ? delegateRoot.focusedBorderThicknessForMonitor : 0
-                    border.color: (delegateRoot.focusedBorderEnabledForMonitor && isActive && !isPlaceholder) ? focusedBorderColor : Theme.withAlpha(focusedBorderColor, 0)
+                    border.color: (delegateRoot.focusedBorderEnabledForMonitor && isActive && !isPlaceholder) ? focusedBorderColor : _pal.withAlpha(focusedBorderColor, 0)
 
                     Behavior on width {
                         enabled: !SettingsData.reduceMotion
@@ -1039,12 +1039,13 @@ BasePill {
                                         values: loadedIcons.slice(0, root.opt("maxWorkspaceIcons"))
                                     }
                                     delegate: Item {
+                                        readonly property var _pal: Theme.ofWindow(Window.window)
                                         width: root.appIconSize
                                         height: root.appIconSize
                                         readonly property var windowId: modelData.windowId
                                         readonly property bool appHighlightActive: root.opt("workspaceActiveAppHighlightEnabled") && modelData.active
-                                        readonly property color appBorderColor: appHighlightActive ? focusedBorderColor : Theme.primarySelected
-                                        readonly property color appGlyphColor: appHighlightActive ? focusedBorderColor : Theme.primary
+                                        readonly property color appBorderColor: appHighlightActive ? focusedBorderColor : _pal.primarySelected
+                                        readonly property color appGlyphColor: appHighlightActive ? focusedBorderColor : _pal.primary
                                         readonly property real appOpacity: modelData.active || root.opt("workspaceUnfocusedAppsFullOpacity") ? 1.0 : rowAppHover.hovered ? root.hoveredAppAlpha : root.unfocusedAppAlpha
 
                                         IconImage {
@@ -1058,7 +1059,7 @@ BasePill {
                                         Rectangle {
                                             anchors.fill: parent
                                             visible: !modelData.isQuickshell && !modelData.isSteamApp && rowAppIcon.status !== Image.Ready
-                                            color: Theme.chipSurface
+                                            color: _pal.chipSurface
                                             radius: Math.min(Theme.cornerRadiusS, width / 2, height / 2)
                                             border.width: Theme.outlineWidth
                                             border.color: appBorderColor
@@ -1076,7 +1077,7 @@ BasePill {
                                         Rectangle {
                                             anchors.fill: parent
                                             visible: !modelData.isQuickshell && modelData.isSteamApp && rowSteamIcon.status !== Image.Ready
-                                            color: Theme.chipSurface
+                                            color: _pal.chipSurface
                                             radius: Math.min(Theme.cornerRadiusS, width / 2, height / 2)
                                             border.width: Theme.outlineWidth
                                             border.color: appBorderColor
@@ -1115,7 +1116,7 @@ BasePill {
                                             anchors.centerIn: parent
                                             size: root.appIconSize
                                             name: "sports_esports"
-                                            color: appHighlightActive ? focusedBorderColor : Theme.widgetTextColor
+                                            color: appHighlightActive ? focusedBorderColor : _pal.widgetTextColor
                                             opacity: appOpacity
                                             visible: modelData.isSteamApp && !modelData.icon
                                         }
@@ -1188,12 +1189,13 @@ BasePill {
                                         values: loadedIcons.slice(0, root.opt("maxWorkspaceIcons"))
                                     }
                                     delegate: Item {
+                                        readonly property var _pal: Theme.ofWindow(Window.window)
                                         width: root.appIconSize
                                         height: root.appIconSize
                                         readonly property var windowId: modelData.windowId
                                         readonly property bool appHighlightActive: root.opt("workspaceActiveAppHighlightEnabled") && modelData.active
-                                        readonly property color appBorderColor: appHighlightActive ? focusedBorderColor : Theme.primarySelected
-                                        readonly property color appGlyphColor: appHighlightActive ? focusedBorderColor : Theme.primary
+                                        readonly property color appBorderColor: appHighlightActive ? focusedBorderColor : _pal.primarySelected
+                                        readonly property color appGlyphColor: appHighlightActive ? focusedBorderColor : _pal.primary
                                         readonly property real appOpacity: modelData.active || root.opt("workspaceUnfocusedAppsFullOpacity") ? 1.0 : colAppHover.hovered ? root.hoveredAppAlpha : root.unfocusedAppAlpha
 
                                         IconImage {
@@ -1207,7 +1209,7 @@ BasePill {
                                         Rectangle {
                                             anchors.fill: parent
                                             visible: !modelData.isQuickshell && !modelData.isSteamApp && colAppIcon.status !== Image.Ready
-                                            color: Theme.chipSurface
+                                            color: _pal.chipSurface
                                             radius: Math.min(Theme.cornerRadiusS, width / 2, height / 2)
                                             border.width: Theme.outlineWidth
                                             border.color: appBorderColor
@@ -1225,7 +1227,7 @@ BasePill {
                                         Rectangle {
                                             anchors.fill: parent
                                             visible: !modelData.isQuickshell && modelData.isSteamApp && colSteamIcon.status !== Image.Ready
-                                            color: Theme.chipSurface
+                                            color: _pal.chipSurface
                                             radius: Math.min(Theme.cornerRadiusS, width / 2, height / 2)
                                             border.width: Theme.outlineWidth
                                             border.color: appBorderColor
@@ -1264,7 +1266,7 @@ BasePill {
                                             anchors.centerIn: parent
                                             size: root.appIconSize
                                             name: "sports_esports"
-                                            color: appHighlightActive ? focusedBorderColor : Theme.widgetTextColor
+                                            color: appHighlightActive ? focusedBorderColor : _pal.widgetTextColor
                                             opacity: appOpacity
                                             visible: modelData.isSteamApp && !modelData.icon
                                         }

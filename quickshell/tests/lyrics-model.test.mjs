@@ -81,3 +81,18 @@ test("desktop lyric rebase ignores stale completion callbacks", () => {
     assert.equal(desktopModel.isCurrentRebase(3, 4), false);
     assert.equal(desktopModel.isCurrentRebase(4, 4), true);
 });
+
+test("keeps running intro anchor on background refresh or lagging initial MPRIS position", () => {
+    assert.equal(model.shouldKeepRunningAnchor(true, false, true, 0, 2500, 0.05, 1500), true);
+    assert.equal(model.shouldKeepRunningAnchor(false, false, true, 0, 500, 0.05, 1500), true);
+    assert.equal(model.shouldKeepRunningAnchor(false, false, true, 12.4, 500, 0.05, 1500), false);
+    assert.equal(model.shouldKeepRunningAnchor(false, true, true, 0, 500, 0.05, 1500), false);
+    assert.equal(model.shouldKeepRunningAnchor(false, false, false, 0, 500, 0.05, 1500), false);
+});
+
+test("notes restart only after position clock is trusted", () => {
+    assert.equal(model.shouldNoteRestart(false, 0, 1.6, 1600, 5, 0.05, 1500), false);
+    assert.equal(model.shouldNoteRestart(true, 0, 45, 20000, 5, 0.05, 1500), true);
+    assert.equal(model.shouldNoteRestart(true, 0, 1.6, 1200, 5, 0.05, 1500), false);
+    assert.equal(model.shouldNoteRestart(true, 6.0, 45, 20000, 5, 0.05, 1500), false);
+});

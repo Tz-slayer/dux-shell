@@ -13,6 +13,7 @@ PanelWindow {
     required property var rootWindow
     required property var barConfig
     property var modelData: item
+    readonly property var dmsPalette: Theme.forScreen(screen?.name ?? modelData?.name ?? "")
 
     property var leftWidgetsModel
     property var centerWidgetsModel

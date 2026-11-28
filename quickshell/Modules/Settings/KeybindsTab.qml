@@ -13,6 +13,7 @@ import "../../Common/KeyUtils.js" as KeyUtils
 
 Item {
     id: keybindsTab
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -372,6 +373,7 @@ Item {
         }
 
         header: Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             readonly property alias searchField: searchInput
 
             width: flickable.width
@@ -424,8 +426,8 @@ Item {
                     width: parent.width
                     height: warningSection.implicitHeight + Theme.spacingL * 2
                     radius: Theme.cornerRadius
-                    color: Theme.withAlpha(Theme.primary, 0.15)
-                    border.color: Theme.withAlpha(Theme.primary, 0.3)
+                    color: _pal.withAlpha(_pal.primary, 0.15)
+                    border.color: _pal.withAlpha(_pal.primary, 0.3)
                     border.width: Theme.outlineWidth
                     visible: (showLegacy || showWarning || showSetup) && !KeybindsService.loading
 
@@ -438,7 +440,7 @@ Item {
                         DIcon {
                             name: warningBox.showWarning ? "info" : "warning"
                             size: Theme.iconSize
-                            color: Theme.primary
+                            color: _pal.primary
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
@@ -459,7 +461,7 @@ Item {
                                 }
                                 font.pixelSize: Theme.fontSizeMedium
                                 font.weight: Theme.fontWeightMedium
-                                color: Theme.primary
+                                color: _pal.primary
                                 width: parent.width
                                 horizontalAlignment: Text.AlignLeft
                             }
@@ -477,7 +479,7 @@ Item {
                                     return "";
                                 }
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                                 wrapMode: Text.WordWrap
                                 width: parent.width
                                 horizontalAlignment: Text.AlignLeft

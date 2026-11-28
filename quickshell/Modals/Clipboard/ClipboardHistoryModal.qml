@@ -75,7 +75,7 @@ DModal {
     useOverlayLayer: SettingsData.clipboardUseOverlayLayer
     modalWidth: Math.min(ClipboardConstants.sizeWidth(SettingsData.clipboardSize), screenWidth - Theme.spacingXL * 2)
     modalHeight: Math.min(ClipboardConstants.sizeHeight(SettingsData.clipboardSize), screenHeight - Theme.spacingXL * 2)
-    backgroundColor: Theme.floatingWindowSurface
+    backgroundColor: _pal.floatingWindowSurface
     enableShadow: true
     closeOnEscapeKey: (contentLoader.item?.mode ?? "history") === "history"
     onBackgroundClicked: hide()

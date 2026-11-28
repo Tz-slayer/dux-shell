@@ -11,6 +11,7 @@ import "../../Common/LyricLayout.js" as LyricLayout
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var mediaModel
 
@@ -23,7 +24,7 @@ Item {
     property int titleDuration: SettingsData.widgetOption("music", widgetData, "mediaTitleDuration")
     property real titleMaxWidth: SettingsData.widgetOption("music", widgetData, "mediaTitleMaxWidth")
     readonly property bool visualizerShown: visualizerMode === "always" || (visualizerMode === "playing" && mediaModel.playing)
-    readonly property bool titleShown: titleMode === "always" || (titleMode === "changes" && titleFlashing)
+    readonly property bool titleShown: titleMode === "always" || (titleMode === "changes" && titleFlashing) || root.lyricActive
     property bool titleFlashing: false
     readonly property string trackTitle: mediaModel.title
     readonly property bool trackAvailable: mediaModel.available
@@ -50,7 +51,7 @@ Item {
     property bool clockVisible: false
     property bool lyricsEnabled: false
     readonly property bool lyricsWanted: lyricsEnabled && LyricsService.allowed && !isVertical
-    readonly property bool lyricsLive: lyricsWanted && enabled && titleShown
+    readonly property bool lyricsLive: lyricsWanted && enabled
     readonly property bool lyricActive: {
         if (!lyricsLive)
             return false;
@@ -241,7 +242,7 @@ Item {
                     width: parent.width - root.textGutter * 2
                     visible: !root.lyricActive
                     text: root.mediaModel.title
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     font.pixelSize: Theme.fontSizeSmall * root.contentScale
                     font.weight: Theme.fontWeightMedium
                     active: root.enabled && root.mediaModel.playing && root.titleShown
@@ -257,7 +258,7 @@ Item {
                     height: titleText.height
                     visible: root.lyricActive
                     controller: LyricsService.controller
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     font.pixelSize: titleText.font.pixelSize
                     font.weight: titleText.font.weight
                     live: root.enabled
@@ -268,7 +269,7 @@ Item {
                     width: parent.width - root.textGutter * 2
                     visible: !root.dense
                     text: root.mediaModel.artist
-                    color: Theme.surfaceTextSecondary
+                    color: _pal.surfaceTextSecondary
                     font.pixelSize: Theme.fontSizeXSmall * root.contentScale
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
@@ -292,14 +293,14 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: Math.min(Theme.cornerRadiusFull, height / 2)
-            color: clockArea.containsMouse ? Theme.surfaceTextHover : "transparent"
+            color: clockArea.containsMouse ? _pal.surfaceTextHover : "transparent"
 
             NumericText {
                 id: clockText
 
                 anchors.centerIn: parent
                 text: root.timeText
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 font.pixelSize: Theme.fontSizeSmall * root.contentScale
                 font.weight: Theme.fontWeightMedium
             }
@@ -366,7 +367,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.hourText
                     reserveText: "00"
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     font.pixelSize: Theme.fontSizeSmall * root.contentScale
                     font.weight: Theme.fontWeightMedium
                 }
@@ -375,7 +376,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.minuteText
                     reserveText: "00"
-                    color: Theme.surfaceTextMedium
+                    color: _pal.surfaceTextMedium
                     font.pixelSize: Theme.fontSizeSmall * root.contentScale
                     font.weight: Theme.fontWeightMedium
                 }

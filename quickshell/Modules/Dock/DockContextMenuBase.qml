@@ -7,6 +7,7 @@ import qs.Widgets
 
 PanelWindow {
     id: root
+    readonly property var _pal: dmsPalette
     property var options: ({})
 
     default property alias content: menuColumn.children
@@ -18,6 +19,7 @@ PanelWindow {
     property string layerNamespace: "dms:dock-context-menu"
     property real menuMaxWidth: 400
     property real menuMinWidth: 180
+    readonly property var dmsPalette: Theme.forScreen(screen?.name ?? "")
 
     property point anchorPos: Qt.point(screen ? screen.width / 2 : 0, screen ? screen.height - 100 : 0)
 
@@ -123,7 +125,7 @@ PanelWindow {
 
         width: Math.min(root.menuMaxWidth, Math.max(root.menuMinWidth, menuColumn.implicitWidth + Theme.spacingS * 2))
         height: menuColumn.implicitHeight + Theme.spacingS * 2
-        color: Theme.floatingSurface
+        color: _pal.floatingSurface
         radius: Theme.windowRadius
         border.color: BlurService.borderColor
         border.width: BlurService.borderWidth

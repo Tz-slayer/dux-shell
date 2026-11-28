@@ -14,7 +14,7 @@ DPopout {
     property real contentHeight: 0
 
     popupWidth: contentWidth
-    popupHeight: contentHeight
+    popupHeight: contentHeight > 0 ? contentHeight : 200
     screen: triggerScreen
     shouldBeVisible: false
 

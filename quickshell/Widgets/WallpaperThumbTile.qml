@@ -6,6 +6,7 @@ import qs.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string path: ""
     property bool selected: false
@@ -27,9 +28,9 @@ Item {
 
         anchors.fill: parent
         anchors.margins: Theme.spacingXS
-        color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
+        color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
         border.width: Theme.layerOutlineWidth
-        border.color: Theme.outlineMedium
+        border.color: _pal.outlineMedium
         radius: Theme.cornerRadiusM
 
         ClippingRectangle {
@@ -58,9 +59,9 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            color: Theme.withAlpha(Theme.primary, root.selected ? Theme.stateLayerFocus : 0)
+            color: _pal.withAlpha(_pal.primary, root.selected ? Theme.stateLayerFocus : 0)
             border.width: root.selected ? Theme.outlineWidthFocused : 0
-            border.color: Theme.primary
+            border.color: _pal.primary
 
             Behavior on color {
                 enabled: root.animationsEnabled
@@ -75,7 +76,7 @@ Item {
         StateLayer {
             anchors.fill: parent
             cornerRadius: parent.radius
-            stateColor: Theme.primary
+            stateColor: _pal.primary
             onClicked: root.clicked()
         }
     }

@@ -10,11 +10,12 @@ import qs.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string mode: "apps"
     property real size: Theme.iconSize
     property real appsIconSize: size
-    property color appsIconColor: Theme.widgetIconColor
+    property color appsIconColor: _pal.widgetIconColor
     property string colorOverride: ""
     property real brightness: 0.5
     property real contrast: 1
@@ -24,9 +25,9 @@ Item {
     readonly property string resolvedColor: {
         switch (colorOverride) {
         case "primary":
-            return Theme.primary;
+            return _pal.primary;
         case "surface":
-            return Theme.surfaceText;
+            return _pal.surfaceText;
         default:
             return colorOverride;
         }

@@ -17,6 +17,7 @@ import "../../Common/WallpaperFormats.js" as WallpaperFormats
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
     property var cachedIconThemes: SettingsData.availableIconThemes
@@ -24,7 +25,7 @@ Column {
 
     readonly property bool perMonitor: SessionData.perMonitorWallpaper
     readonly property bool perMode: SessionData.perModeWallpaper
-    readonly property string selectedScreen: SettingsUiState.selectedWallpaperScreen || firstScreenName()
+    readonly property string selectedScreen: SettingsUiState.selectedWallpaperScreen || SettingsUiState.activeScreenName || firstScreenName()
     readonly property string currentWallpaper: {
         SessionData.monitorWallpapers;
         return perMonitor ? SessionData.getMonitorWallpaper(selectedScreen) : SessionData.wallpaperPath;
@@ -44,13 +45,13 @@ Column {
         return perMonitor ? SessionData.getMonitorCyclingSettings(selectedScreen).enabled : SessionData.wallpaperCyclingEnabled;
     }
     readonly property var themePalette: ThemePalette.pick({
-        "primary": Theme.primary,
-        "secondary": Theme.secondary,
-        "tertiary": Theme.tertiary,
-        "primaryContainer": Theme.primaryContainer,
-        "info": Theme.info,
-        "error": Theme.error,
-        "warning": Theme.warning
+        "primary": _pal.primary,
+        "secondary": _pal.secondary,
+        "tertiary": _pal.tertiary,
+        "primaryContainer": _pal.primaryContainer,
+        "info": _pal.info,
+        "error": _pal.error,
+        "warning": _pal.warning
     })
     readonly property string colorModeStatus: {
         if (SettingsData.matugenSmartMode)
@@ -187,34 +188,7 @@ Column {
     }
 
     function firstScreenName() {
-        const screens = Quickshell.screens;
-        return screens.length > 0 ? screens[0].name : "";
-    }
-
-    function screenNames() {
-        const names = [];
-        const screens = Quickshell.screens;
-        for (let i = 0; i < screens.length; i++)
-            names.push(SettingsData.getScreenDisplayName(screens[i]));
-        return names;
-    }
-
-    function screenForDisplayName(value) {
-        const screens = Quickshell.screens;
-        for (let i = 0; i < screens.length; i++) {
-            if (SettingsData.getScreenDisplayName(screens[i]) === value)
-                return screens[i].name;
-        }
-        return "";
-    }
-
-    function displayNameForScreen(name) {
-        const screens = Quickshell.screens;
-        for (let i = 0; i < screens.length; i++) {
-            if (screens[i].name === name)
-                return SettingsData.getScreenDisplayName(screens[i]);
-        }
-        return I18n.tr("No displays");
+        return SettingsUiState.activeScreens[0]?.name ?? "";
     }
 
     function openBrowser() {
@@ -231,7 +205,7 @@ Column {
         const picker = PopoutService.colorPickerModal;
         if (!picker)
             return;
-        picker.selectedColor = currentWallpaper.startsWith("#") ? currentWallpaper : Theme.primary;
+        picker.selectedColor = currentWallpaper.startsWith("#") ? currentWallpaper : _pal.primary;
         picker.pickerTitle = I18n.tr("Choose Wallpaper Color", "wallpaper color picker title");
         picker.onColorSelectedCallback = function (color) {
             root.applyWallpaper(color.toString());
@@ -309,7 +283,7 @@ Column {
         picker.selectedColor = materialEntry.seed;
         picker.pickerTitle = I18n.tr("Seed color", "color picker title, the color the dynamic palette is built from");
         picker.onColorSelectedCallback = function (color) {
-            root.selectSeed(Theme.withAlpha(color, 1).toString());
+            root.selectSeed(_pal.withAlpha(color, 1).toString());
         };
         picker.show();
     }
@@ -353,16 +327,6 @@ Column {
         tags: ["background", "image", "picture", "light", "dark", "mode", "theme", "color", "palette"]
         title: I18n.tr("Appearance")
         settingKey: "wallpaper"
-        SettingsDropdownRow {
-            tab: "wallpaper"
-            tags: ["monitor", "display", "screen"]
-            settingKey: "selectedMonitor"
-            visible: root.perMonitor
-            text: I18n.tr("Display")
-            currentValue: root.displayNameForScreen(root.selectedScreen)
-            options: root.screenNames()
-            onValueChanged: value => SettingsUiState.selectedWallpaperScreen = root.screenForDisplayName(value)
-        }
 
         SettingsRow {
             settingKey: "colorMode"
@@ -430,7 +394,7 @@ Column {
                     SettingsGroup {
                         id: navGroup
                         width: parent.width
-                        slotColor: SettingsMetrics.controlColor
+                        slotColor: SettingsMetrics.controlColorFor(_pal)
 
                         SettingsNavRow {
                             tab: "wallpaper"
@@ -615,24 +579,15 @@ Column {
             }
         }
 
-        SettingsDropdownRow {
+        SettingsToggleRow {
             tab: "wallpaper"
-            tags: ["matugen", "target", "monitor", "theming", "dynamic", "colors"]
-            settingKey: "matugenTargetMonitor"
-            visible: root.perMonitor
-            text: I18n.tr("Matugen source display")
-            description: I18n.tr("Theme colors come from this display's wallpaper", "matugen source display dropdown description")
-            currentValue: {
-                if (!SettingsData.matugenTargetMonitor)
-                    return root.displayNameForScreen(root.firstScreenName()) + " (" + I18n.tr("Default") + ")";
-                return root.displayNameForScreen(SettingsData.matugenTargetMonitor);
-            }
-            options: root.screenNames()
-            onValueChanged: value => {
-                const screen = root.screenForDisplayName(value);
-                if (screen)
-                    SettingsData.setMatugenTargetMonitor(screen);
-            }
+            tags: ["matugen", "theme", "monitor", "display", "dynamic", "colors", "inherit"]
+            settingKey: "independentDisplayColors"
+            visible: root.perMonitor && Theme.currentTheme === Theme.dynamic && root.selectedScreen !== "" && root.selectedScreen !== Theme.mainDisplayScreen
+            text: I18n.tr("Independent display colors")
+            description: I18n.tr("Generate shell colors from this display's wallpaper instead of inheriting the main display")
+            checked: SettingsData.isDisplayThemeIndependent(root.selectedScreen)
+            onToggled: checked => SettingsData.setDisplayThemeIndependent(root.selectedScreen, checked)
         }
 
         SettingsNavRow {
@@ -790,6 +745,14 @@ Column {
         }
     }
 
+    WallpaperDepthSettings {
+        screenName: root.perMonitor ? root.selectedScreen : ""
+        perMonitor: root.perMonitor
+        fillMode: root.perMonitor ? SessionData.getMonitorWallpaperFillMode(root.selectedScreen) : SettingsData.wallpaperFillMode
+        wallpaperPath: root.currentWallpaper
+        wallpaperIsImage: root.wallpaperIsImage
+    }
+
     SettingsCard {
         tab: "wallpaper"
         tags: ["material", "seed", "color", "palette", "hue", "matugen", "dynamic", "theme"]
@@ -839,8 +802,8 @@ Column {
             onResetRequested: root.selectSeed(Art.defaultSeed)
             DActionButton {
                 iconName: "colorize"
-                iconColor: Theme.primary
-                backgroundColor: SettingsMetrics.controlColor
+                iconColor: _pal.primary
+                backgroundColor: SettingsMetrics.controlColorFor(_pal)
                 enabled: Theme.matugenAvailable
                 Accessible.name: I18n.tr("Custom color")
                 tooltipText: Accessible.name
@@ -974,7 +937,7 @@ Column {
             settingKey: "hostSurfaceColor"
             resetKeys: ["hostSurfaceColor", "hostSurfaceCustomColor"]
             text: I18n.tr("Host")
-            defaultColor: Theme.roleColor("s")
+            defaultColor: _pal.roleColor("s")
             currentMode: SettingsData.hostSurfaceColor
             customColor: SettingsData.hostSurfaceCustomColor
             onModeSelected: mode => SettingsData.set("hostSurfaceColor", mode)
@@ -987,7 +950,7 @@ Column {
             settingKey: "cardSurfaceColor"
             resetKeys: ["cardSurfaceColor", "cardSurfaceCustomColor"]
             text: I18n.tr("Cards")
-            defaultColor: Theme.roleColor("sc")
+            defaultColor: _pal.roleColor("sc")
             currentMode: SettingsData.cardSurfaceColor
             customColor: SettingsData.cardSurfaceCustomColor
             onModeSelected: mode => SettingsData.set("cardSurfaceColor", mode)
@@ -1000,7 +963,7 @@ Column {
             settingKey: "chipSurfaceColor"
             resetKeys: ["chipSurfaceColor", "chipSurfaceCustomColor"]
             text: I18n.tr("Chip", "surface role")
-            defaultColor: Theme.roleColor("sch")
+            defaultColor: _pal.roleColor("sch")
             currentMode: SettingsData.chipSurfaceColor
             customColor: SettingsData.chipSurfaceCustomColor
             onModeSelected: mode => SettingsData.set("chipSurfaceColor", mode)
@@ -1013,7 +976,7 @@ Column {
             settingKey: "chipSurfaceNestedColor"
             resetKeys: ["chipSurfaceNestedColor", "chipSurfaceNestedCustomColor"]
             text: I18n.tr("Nested chip", "surface role")
-            defaultColor: Theme.roleColor("schh")
+            defaultColor: _pal.roleColor("schh")
             currentMode: SettingsData.chipSurfaceNestedColor
             customColor: SettingsData.chipSurfaceNestedCustomColor
             onModeSelected: mode => SettingsData.set("chipSurfaceNestedColor", mode)
@@ -1026,7 +989,7 @@ Column {
             settingKey: "tooltipSurfaceColor"
             resetKeys: ["tooltipSurfaceColor", "tooltipSurfaceCustomColor"]
             text: I18n.tr("Tooltip", "surface role")
-            defaultColor: Theme.roleColor("inverseSurface")
+            defaultColor: _pal.roleColor("inverseSurface")
             currentMode: SettingsData.tooltipSurfaceColor
             customColor: SettingsData.tooltipSurfaceCustomColor
             onModeSelected: mode => SettingsData.set("tooltipSurfaceColor", mode)

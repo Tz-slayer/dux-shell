@@ -89,6 +89,7 @@ BasePill {
 
     content: Component {
         Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: notepadIcon.width
             implicitHeight: root.contentThickness
 
@@ -98,7 +99,7 @@ BasePill {
                 anchors.centerIn: parent
                 name: "assignment"
                 size: Theme.barIconSize(root.barThickness, -4, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
-                color: root.isActive ? Theme.primary : Theme.surfaceText
+                color: root.isActive ? _pal.primary : _pal.surfaceText
             }
         }
     }

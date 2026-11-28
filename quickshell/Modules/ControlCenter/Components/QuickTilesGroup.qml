@@ -8,6 +8,7 @@ import "../utils/widgets.js" as WidgetUtils
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var widgetData: ({})
     property var widgetDef: null
@@ -130,7 +131,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: root.bodyRadius
-        color: root.receiving ? Theme.withAlpha(Theme.primary, Theme.stateLayerDrag) : "transparent"
+        color: root.receiving ? _pal.withAlpha(_pal.primary, Theme.stateLayerDrag) : "transparent"
         visible: root.editMode
     }
 
@@ -139,7 +140,7 @@ Item {
         anchors.margins: Theme.spacingS
         text: I18n.tr("Drag small tiles in to group them", "control center quick tiles widget description")
         font.pixelSize: Theme.fontSizeSmall
-        color: Theme.surfaceVariantText
+        color: _pal.surfaceVariantText
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.WordWrap
@@ -200,7 +201,7 @@ Item {
                     width: root.gapWidth
                     height: parent.height
                     radius: Theme.fullRadius(width, height)
-                    color: Theme.withAlpha(Theme.primary, Theme.stateLayerDrag)
+                    color: _pal.withAlpha(_pal.primary, Theme.stateLayerDrag)
                     visible: member.gapBefore
                 }
 
@@ -277,7 +278,7 @@ Item {
                 width: root.gapWidth
                 height: parent.height
                 radius: Theme.fullRadius(width, height)
-                color: Theme.withAlpha(Theme.primary, Theme.stateLayerDrag)
+                color: _pal.withAlpha(_pal.primary, Theme.stateLayerDrag)
                 visible: parent.width > 0
             }
         }

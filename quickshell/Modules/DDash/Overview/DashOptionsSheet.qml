@@ -33,7 +33,7 @@ CcSheetDialog {
 
     SettingsGroup {
         width: parent.width
-        slotColor: Theme.chipSurface
+        slotColor: _pal.chipSurface
 
         Repeater {
             model: root.specs

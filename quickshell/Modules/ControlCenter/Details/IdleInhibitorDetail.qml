@@ -10,6 +10,7 @@ import "../../../Common/Format.js" as Format
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     implicitHeight: column.height
 
@@ -76,7 +77,7 @@ Item {
             CcGroup {
                 CcToggleRow {
                     iconName: "local_cafe"
-                    iconColor: SessionService.idleInhibited ? Theme.primary : Theme.surfaceText
+                    iconColor: SessionService.idleInhibited ? _pal.primary : _pal.surfaceText
                     text: I18n.tr("Prevent screen timeout")
                     description: {
                         if (!SessionService.idleInhibited)
@@ -106,8 +107,8 @@ Item {
                             iconName: modelData.icon || ""
                             iconSize: Theme.iconSizeSmall
                             text: modelData.label
-                            backgroundColor: Theme.chipSurface
-                            textColor: Theme.surfaceText
+                            backgroundColor: _pal.chipSurface
+                            textColor: _pal.surfaceText
                             onClicked: SessionService.enableIdleInhibit(modelData.minutes)
                         }
                     }

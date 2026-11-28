@@ -119,6 +119,7 @@ DModal {
 
     content: Component {
         Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             anchors.fill: parent
 
             Column {
@@ -136,7 +137,7 @@ DModal {
                         StyledText {
                             text: root.profile?.description || I18n.tr("Color Profile", "Display Config output card label for the per-monitor ICC profile row")
                             font.pixelSize: Theme.fontSizeLarge
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             font.weight: Font.Medium
                             width: parent.width
                             elide: Text.ElideRight
@@ -145,7 +146,7 @@ DModal {
                         StyledText {
                             text: root.outputName
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceTextMedium
+                            color: _pal.surfaceTextMedium
                             width: parent.width
                             elide: Text.ElideRight
                         }
@@ -154,7 +155,7 @@ DModal {
                     DActionButton {
                         iconName: "close"
                         iconSize: Theme.iconSize - 4
-                        iconColor: Theme.surfaceText
+                        iconColor: _pal.surfaceText
                         onClicked: root.close()
                     }
                 }
@@ -163,8 +164,8 @@ DModal {
                     width: parent.width
                     height: parent.height - 120
                     radius: Theme.cornerRadius
-                    color: Theme.floatingWindowNestedSurface
-                    border.color: Theme.outlineMedium
+                    color: _pal.floatingWindowNestedSurface
+                    border.color: _pal.outlineMedium
                     border.width: Theme.layerOutlineWidth
                     clip: true
 
@@ -183,6 +184,7 @@ DModal {
                                 model: root.details
 
                                 delegate: Column {
+                                    readonly property var _pal: Theme.ofWindow(Window.window)
                                     required property var modelData
 
                                     width: detailColumn.width
@@ -191,7 +193,7 @@ DModal {
                                     StyledText {
                                         text: modelData.label
                                         font.pixelSize: Theme.fontSizeSmall
-                                        color: Theme.surfaceVariantText
+                                        color: _pal.surfaceVariantText
                                         width: parent.width
                                         elide: Text.ElideRight
                                     }
@@ -199,7 +201,7 @@ DModal {
                                     StyledText {
                                         text: modelData.value !== "" ? modelData.value : "—"
                                         font.pixelSize: Theme.fontSizeMedium
-                                        color: Theme.surfaceText
+                                        color: _pal.surfaceText
                                         width: parent.width
                                         elide: Text.ElideMiddle
                                     }
@@ -210,13 +212,13 @@ DModal {
                                 visible: root.details.length === 0
                                 text: I18n.tr("No information available", "No information available")
                                 font.pixelSize: Theme.fontSizeMedium
-                                color: Theme.surfaceTextMedium
+                                color: _pal.surfaceTextMedium
                             }
 
                             StyledText {
                                 text: I18n.tr("Path", "Path")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                                 width: parent.width
                                 topPadding: Theme.spacingS
                             }
@@ -224,7 +226,7 @@ DModal {
                             StyledText {
                                 text: root.profile?.path || "—"
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceTextMedium
+                                color: _pal.surfaceTextMedium
                                 width: parent.width
                                 elide: Text.ElideMiddle
                             }

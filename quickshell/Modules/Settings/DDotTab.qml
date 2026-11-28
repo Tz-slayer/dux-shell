@@ -9,6 +9,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -135,7 +136,7 @@ Item {
                             "label": I18n.tr("Custom")
                         })]
                 currentMode: root.iconColorCustom ? "custom" : root.iconColor
-                customColor: root.iconColorCustom ? root.iconColor : Theme.primary
+                customColor: root.iconColorCustom ? root.iconColor : _pal.primary
                 pickerTitle: I18n.tr("Color override")
                 onModeSelected: mode => {
                     if (mode !== "custom") {
@@ -143,7 +144,7 @@ Item {
                         return;
                     }
                     if (!root.iconColorCustom)
-                        root.dot.apply("islandFreeIconColor", Theme.primary.toString());
+                        root.dot.apply("islandFreeIconColor", _pal.primary.toString());
                 }
                 onCustomColorSelected: selectedColor => root.dot.apply("islandFreeIconColor", selectedColor.toString())
             }
@@ -230,7 +231,7 @@ Item {
                 resetKeys: ["surfaceColor", "surfaceCustomColor"]
                 text: I18n.tr("Background")
                 enabled: !root.highContrast && !root.paletteTinted
-                defaultColor: Theme.hostSurface
+                defaultColor: _pal.hostSurface
                 currentMode: dot.config?.surfaceColor ?? "default"
                 customColor: dot.config?.surfaceCustomColor ?? SettingsData.barConfigDefault("surfaceCustomColor")
                 pickerTitle: I18n.tr("Background")

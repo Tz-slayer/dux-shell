@@ -8,6 +8,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: networkCellularTab
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -51,7 +52,7 @@ Item {
                                 return I18n.tr("%1 connected").arg(connected);
                             }
                             font.pixelSize: Theme.fontSizeSmall
-                            color: NetworkService.cellularConnected ? Theme.primary : Theme.surfaceVariantText
+                            color: NetworkService.cellularConnected ? _pal.primary : _pal.surfaceVariantText
                             width: parent.width - cellularControls.width - Theme.spacingM
                             horizontalAlignment: Text.AlignLeft
                             anchors.verticalCenter: parent.verticalCenter
@@ -79,7 +80,7 @@ Item {
                             text: I18n.tr("Adapters")
                             font.pixelSize: Theme.fontSizeMedium
                             font.weight: Theme.fontWeightMedium
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             width: parent.width
                             horizontalAlignment: Text.AlignLeft
                         }
@@ -89,6 +90,7 @@ Item {
 
                             delegate: Rectangle {
                                 id: modemDelegate
+                                readonly property var _pal: Theme.ofWindow(Window.window)
                                 required property var modelData
 
                                 readonly property bool isConnected: modelData.connected || false
@@ -96,9 +98,9 @@ Item {
                                 width: parent.width
                                 height: 56
                                 radius: Theme.cornerRadius
-                                color: isConnected ? Theme.selectedContainer : modemMouseArea.containsMouse ? Theme.primaryHoverLight : SettingsMetrics.controlColor
+                                color: isConnected ? _pal.selectedContainer : modemMouseArea.containsMouse ? _pal.primaryHoverLight : SettingsMetrics.controlColorFor(_pal)
                                 border.width: Theme.layerOutlineWidth
-                                border.color: Theme.outlineMedium
+                                border.color: _pal.outlineMedium
 
                                 Row {
                                     anchors.left: parent.left
@@ -111,7 +113,7 @@ Item {
                                     DIcon {
                                         name: "network_cell"
                                         size: 20
-                                        color: modemDelegate.isConnected ? Theme.accentOnSelectedContainer : Theme.surfaceText
+                                        color: modemDelegate.isConnected ? _pal.accentOnSelectedContainer : _pal.surfaceText
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
 
@@ -123,7 +125,7 @@ Item {
                                         StyledText {
                                             text: modelData.name || I18n.tr("Unknown")
                                             font.pixelSize: Theme.fontSizeMedium
-                                            color: modemDelegate.isConnected ? Theme.onSelectedContainer : Theme.surfaceText
+                                            color: modemDelegate.isConnected ? _pal.onSelectedContainer : _pal.surfaceText
                                             font.weight: Theme.fontWeightMedium
                                             elide: Text.ElideRight
                                             width: parent.width
@@ -137,7 +139,7 @@ Item {
                                                 return ip.length > 0 ? state + " • " + ip : state;
                                             }
                                             font.pixelSize: Theme.fontSizeSmall
-                                            color: Theme.surfaceVariantText
+                                            color: _pal.surfaceVariantText
                                             elide: Text.ElideRight
                                             width: parent.width
                                             horizontalAlignment: Text.AlignLeft
@@ -155,8 +157,8 @@ Item {
                                     DActionButton {
                                         buttonSize: Theme.buttonHeightXXS
                                         iconName: modemDelegate.isConnected ? "link_off" : "link"
-                                        iconColor: Theme.surfaceVariantText
-                                        stateColor: modemDelegate.isConnected ? Theme.error : Theme.primary
+                                        iconColor: _pal.surfaceVariantText
+                                        stateColor: modemDelegate.isConnected ? _pal.error : _pal.primary
                                         tooltipText: modemDelegate.isConnected ? I18n.tr("Disconnect") : I18n.tr("Connect")
                                         onClicked: {
                                             if (modemDelegate.isConnected)
@@ -205,6 +207,7 @@ Item {
 
                         delegate: Rectangle {
                             id: profileDelegate
+                            readonly property var _pal: Theme.ofWindow(Window.window)
                             required property var modelData
 
                             readonly property bool isActive: modelData.isActive || false
@@ -212,8 +215,8 @@ Item {
                             width: parent.width
                             height: 56
                             radius: Theme.cornerRadius
-                            color: isActive ? Theme.selectedContainer : profileMouseArea.containsMouse ? Theme.primaryHoverLight : SettingsMetrics.controlColor
-                            border.color: Theme.outlineMedium
+                            color: isActive ? _pal.selectedContainer : profileMouseArea.containsMouse ? _pal.primaryHoverLight : SettingsMetrics.controlColorFor(_pal)
+                            border.color: _pal.outlineMedium
                             border.width: Theme.layerOutlineWidth
 
                             Row {
@@ -227,7 +230,7 @@ Item {
                                 DIcon {
                                     name: "sim_card"
                                     size: 20
-                                    color: profileDelegate.isActive ? Theme.accentOnSelectedContainer : Theme.surfaceText
+                                    color: profileDelegate.isActive ? _pal.accentOnSelectedContainer : _pal.surfaceText
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
 
@@ -239,7 +242,7 @@ Item {
                                     StyledText {
                                         text: modelData.id || I18n.tr("Unknown")
                                         font.pixelSize: Theme.fontSizeMedium
-                                        color: profileDelegate.isActive ? Theme.onSelectedContainer : Theme.surfaceText
+                                        color: profileDelegate.isActive ? _pal.onSelectedContainer : _pal.surfaceText
                                         font.weight: Theme.fontWeightMedium
                                         elide: Text.ElideRight
                                         width: parent.width
@@ -249,7 +252,7 @@ Item {
                                     StyledText {
                                         text: profileDelegate.isActive ? I18n.tr("Connected") : (modelData.type || I18n.tr("Available"))
                                         font.pixelSize: Theme.fontSizeSmall
-                                        color: Theme.surfaceVariantText
+                                        color: _pal.surfaceVariantText
                                         width: parent.width
                                         horizontalAlignment: Text.AlignLeft
                                     }
@@ -264,7 +267,7 @@ Item {
                                 iconName: profileDelegate.isActive ? "link_off" : "link"
                                 tooltipText: profileDelegate.isActive ? I18n.tr("Disconnect") : I18n.tr("Connect")
                                 iconSize: Theme.iconSizeSmall
-                                iconColor: profileDelegate.isActive ? Theme.error : Theme.primary
+                                iconColor: profileDelegate.isActive ? _pal.error : _pal.primary
                                 onClicked: {
                                     if (profileDelegate.isActive)
                                         NetworkService.toggleNetworkConnection("cellular");

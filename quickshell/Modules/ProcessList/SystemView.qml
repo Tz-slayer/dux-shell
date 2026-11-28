@@ -14,6 +14,7 @@ import "../../Services/SysmonDevices.js" as Devices
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     // The page's actions sit in a FAB bar, like Settings pages; SettingsFabBar finds this property.
     property var fabBar: null
@@ -264,7 +265,7 @@ Item {
                     Layout.fillWidth: true
                     text: DgopService.hostname
                     font.pixelSize: Theme.fontSizeXXLarge
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }
@@ -274,7 +275,7 @@ Item {
                     visible: text !== ""
                     text: [DgopService.distribution, DgopService.kernelVersion ? "Linux " + DgopService.kernelVersion : ""].filter(x => x).join(", ")
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                 }
 
                 StyledText {
@@ -282,7 +283,7 @@ Item {
                     visible: text !== ""
                     text: DgopService.uptime ? I18n.tr("Up %1", "system uptime, %1 is a duration").arg(DgopService.uptime.slice(3)) : ""
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                 }
             }
 
@@ -290,7 +291,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: aboutColumn.implicitHeight + Theme.spacingL * 2
                 radius: Theme.cornerRadiusL
-                color: Theme.withAlpha(Theme.primaryContainer, 0.45)
+                color: _pal.withAlpha(_pal.primaryContainer, 0.45)
 
                 ColumnLayout {
                     id: aboutColumn
@@ -312,12 +313,12 @@ Item {
 
                         Rows {
                             rows: root.aboutRows.slice(0, 5)
-                            slotColor: Theme.surfaceContainer
+                            slotColor: _pal.surfaceContainer
                         }
 
                         Rows {
                             rows: root.aboutRows.slice(5)
-                            slotColor: Theme.surfaceContainer
+                            slotColor: _pal.surfaceContainer
                         }
                     }
                 }
@@ -407,13 +408,13 @@ Item {
         DIcon {
             name: sectionTitle.iconName
             size: Theme.iconSizeSmall + 2
-            color: Theme.primary
+            color: _pal.primary
         }
 
         StyledText {
             text: sectionTitle.text
             font.pixelSize: Theme.fontSizeMedium
-            color: Theme.primary
+            color: _pal.primary
         }
     }
 
@@ -493,7 +494,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: sensor.modelData.name ?? ""
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }
@@ -506,14 +507,14 @@ Item {
                     width: Math.min(Theme.fontSizeSmall * 10, sensor.width / 4)
                     height: Theme.spacingS
                     radius: height / 2
-                    color: Theme.surfaceContainerHighest
+                    color: _pal.surfaceContainerHighest
                     opacity: sensor.modelData.ratio == null ? 0 : 1
 
                     Rectangle {
                         width: parent.width * (sensor.modelData.ratio ?? 0)
                         height: parent.height
                         radius: height / 2
-                        color: (sensor.modelData.ratio ?? 0) >= 0.9 ? Theme.error : Theme.primary
+                        color: (sensor.modelData.ratio ?? 0) >= 0.9 ? _pal.error : _pal.primary
                     }
                 }
 
@@ -524,7 +525,7 @@ Item {
                     width: Theme.iconButtonSize * 2
                     text: sensor.modelData.value ?? ""
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     horizontalAlignment: Text.AlignRight
                 }
             }

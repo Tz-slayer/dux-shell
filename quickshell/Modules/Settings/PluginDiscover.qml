@@ -8,6 +8,7 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var picks: []
     property var shelves: []
@@ -43,8 +44,8 @@ Column {
                 width: Math.floor((root.width - root.cardSpacing * (root.pickColumns - 1)) / root.pickColumns)
                 height: root.pickHeight
                 radius: Theme.cornerRadiusM
-                color: SettingsMetrics.rowColor
-                border.color: Theme.outlineMedium
+                color: SettingsMetrics.rowColorFor(_pal)
+                border.color: _pal.outlineMedium
                 border.width: Theme.layerOutlineWidth
                 pad: 0
                 clickable: true
@@ -60,7 +61,7 @@ Column {
                     anchors.margins: Theme.spacingS
                     width: Math.round(height / SettingsMetrics.choiceCardPreviewRatio)
                     radius: Theme.cornerRadiusS
-                    color: SettingsMetrics.controlColor
+                    color: SettingsMetrics.controlColorFor(_pal)
 
                     CachingImage {
                         id: pickImage
@@ -77,7 +78,7 @@ Column {
                         anchors.centerIn: parent
                         name: pickCard.plugin.icon || "extension"
                         size: Theme.iconSizeLarge
-                        color: Theme.onSurfaceVariant
+                        color: _pal.onSurfaceVariant
                         visible: pickImage.status !== Image.Ready
                     }
                 }
@@ -97,7 +98,7 @@ Column {
                         DIcon {
                             name: "award_star"
                             size: Theme.iconSizeSmall
-                            color: Theme.primary
+                            color: _pal.primary
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
@@ -105,7 +106,7 @@ Column {
                             text: pickCard.modelData.label
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Theme.fontWeightMedium
-                            color: Theme.primary
+                            color: _pal.primary
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -115,7 +116,7 @@ Column {
                         text: pickCard.plugin.name || ""
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: Theme.fontWeightMedium
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         elide: Text.ElideRight
                         maximumLineCount: 1
                     }
@@ -124,7 +125,7 @@ Column {
                         width: parent.width
                         text: I18n.tr("by %1", "author attribution").arg(pickCard.plugin.author || I18n.tr("Unknown", "unknown author"))
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.onSurfaceVariant
+                        color: _pal.onSurfaceVariant
                         elide: Text.ElideRight
                         maximumLineCount: 1
                     }
@@ -133,7 +134,7 @@ Column {
                         width: parent.width
                         text: pickCard.plugin.description || ""
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         wrapMode: Text.WordWrap
                         elide: Text.ElideRight
                         maximumLineCount: 2
@@ -178,6 +179,6 @@ Column {
         text: I18n.tr("All plugins", "plugin browser section title above the full list")
         font.pixelSize: Theme.fontSizeSmall
         font.weight: Theme.fontWeightMedium
-        color: Theme.surfaceVariantText
+        color: _pal.surfaceVariantText
     }
 }

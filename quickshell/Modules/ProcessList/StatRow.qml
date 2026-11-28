@@ -4,6 +4,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string label: ""
     property string value: ""
@@ -19,7 +20,7 @@ Item {
         width: Math.min(implicitWidth, root.width / 2)
         text: root.label
         font.pixelSize: Theme.fontSizeMedium
-        color: Theme.surfaceVariantText
+        color: _pal.surfaceVariantText
         wrapMode: Text.NoWrap
         elide: Text.ElideRight
     }
@@ -41,7 +42,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         text: root.value || "—"
         font.pixelSize: Theme.fontSizeMedium
-        color: Theme.surfaceText
+        color: _pal.surfaceText
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideRight
     }

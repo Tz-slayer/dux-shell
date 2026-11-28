@@ -4,9 +4,10 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     required property var options
 
-    property color iconColor: Theme.surfaceText
+    property color iconColor: _pal.surfaceText
     property real actualIconSize: 40
     property int overflowCount: 0
     property bool overflowExpanded: false
@@ -23,7 +24,7 @@ Item {
         width: actualIconSize
         height: actualIconSize
         radius: Theme.cornerRadius
-        color: Theme.withAlpha(Theme.primary, mouseArea.containsMouse ? 0.2 : 0.1)
+        color: _pal.withAlpha(_pal.primary, mouseArea.containsMouse ? 0.2 : 0.1)
 
         Behavior on color {
             ColorAnimation {
@@ -57,7 +58,7 @@ Item {
         width: Math.max(18, badgeText.width + 8)
         height: 18
         radius: 9
-        color: Theme.primary
+        color: _pal.primary
         z: 10
 
         StyledText {
@@ -66,7 +67,7 @@ Item {
             text: `+${overflowCount}`
             font.pixelSize: Theme.fontSizeSmall
             font.weight: Theme.fontWeightMedium
-            color: Theme.onPrimary
+            color: _pal.onPrimary
         }
     }
 

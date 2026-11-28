@@ -6,6 +6,7 @@ import "../../../Common/IslandActivities.js" as IslandActivities
 
 SettingsCard {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var store
     property string keyPrefix: "island"
@@ -24,13 +25,13 @@ SettingsCard {
             "tertiaryContainer": I18n.tr("Tertiary Container", "workspace color option")
         })
     readonly property var surfaceRoleColors: ({
-            "hostSurface": Theme.hostSurface,
-            "cardSurface": Theme.cardSurface,
-            "chipSurface": Theme.chipSurface,
-            "chipSurfaceNested": Theme.chipSurfaceNested,
-            "primaryContainer": Theme.primaryContainer,
-            "secondaryContainer": Theme.secondaryContainer,
-            "tertiaryContainer": Theme.tertiaryContainer
+            "hostSurface": _pal.hostSurface,
+            "cardSurface": _pal.cardSurface,
+            "chipSurface": _pal.chipSurface,
+            "chipSurfaceNested": _pal.chipSurfaceNested,
+            "primaryContainer": _pal.primaryContainer,
+            "secondaryContainer": _pal.secondaryContainer,
+            "tertiaryContainer": _pal.tertiaryContainer
         })
 
     iconName: "palette"

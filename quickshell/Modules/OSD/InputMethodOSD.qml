@@ -57,6 +57,7 @@ DOSD {
     }
 
     content: Item {
+        readonly property var _pal: Theme.ofWindow(Window.window)
         anchors.fill: parent
 
         RowLayout {
@@ -78,7 +79,7 @@ DOSD {
                 text: root.imLabel
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Theme.fontWeightMedium
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 wrapMode: Text.NoWrap
                 elide: Text.ElideRight
             }

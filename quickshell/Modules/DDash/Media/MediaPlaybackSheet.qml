@@ -12,6 +12,7 @@ import "../../../DCommon/Common/FocusNavigation.js" as FocusNavigation
 // control in here hands Tab to cycleFocus itself.
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var player
     property Item returnFocusItem: null
@@ -45,7 +46,7 @@ FocusScope {
     }
     readonly property Item focusTarget: focusTargets[0] ?? null
     // The list's edge fade reads this to blend into the sheet instead of a darker ancestor.
-    readonly property color surfaceColor: Theme.surfaceContainer
+    readonly property color surfaceColor: _pal.surfaceContainer
 
     visible: shown
     enabled: opened
@@ -154,8 +155,8 @@ FocusScope {
             variant: "tonal"
             round: false
             iconName: I18n.isRtl ? "arrow_forward" : "arrow_back"
-            containerColor: Theme.surfaceContainerHighest
-            contentColor: Theme.onSurfaceVariant
+            containerColor: _pal.surfaceContainerHighest
+            contentColor: _pal.onSurfaceVariant
             tooltipText: I18n.tr("Back")
             Keys.onTabPressed: root.cycleFocus(false)
             Keys.onBacktabPressed: root.cycleFocus(true)
@@ -176,7 +177,7 @@ FocusScope {
                 }
                 return I18n.tr("Players", "Media player selection");
             }
-            color: Theme.onSurface
+            color: _pal.onSurface
             font.pixelSize: Theme.fontSizeXLarge
             font.weight: Theme.fontWeightMedium
             elide: Text.ElideRight
@@ -200,7 +201,7 @@ FocusScope {
             SettingsGroup {
                 width: parent.width
                 visible: root.shownPanel === "players" && root.players.length > 0
-                slotColor: Theme.surfaceContainerHigh
+                slotColor: _pal.surfaceContainerHigh
                 customPaddingH: Theme.spacingL
                 customPaddingV: Theme.spacingM
 
@@ -248,7 +249,7 @@ FocusScope {
             SettingsGroup {
                 width: parent.width
                 visible: root.shownPanel === "devices" && root.sinks.length > 0
-                slotColor: Theme.surfaceContainerHigh
+                slotColor: _pal.surfaceContainerHigh
                 customPaddingH: Theme.spacingL
                 customPaddingV: Theme.spacingM
 
@@ -285,7 +286,7 @@ FocusScope {
                                 label: deviceRow.title
                                 contentColor: deviceRow.titleColor
                                 rowColor: deviceRow.rowColor
-                                insetColor: Theme.surfaceContainerHighest
+                                insetColor: _pal.surfaceContainerHighest
                             }
                         }
                     }
@@ -300,7 +301,7 @@ FocusScope {
                 StyledText {
                     width: parent.width
                     text: root.player.usePlayerVolume ? root.player.activePlayer?.identity ?? "" : AudioService.displayName(AudioService.sink)
-                    color: Theme.onSurfaceVariant
+                    color: _pal.onSurfaceVariant
                     font.pixelSize: Theme.fontSizeMedium
                     elide: Text.ElideRight
                 }
@@ -323,7 +324,7 @@ FocusScope {
                 width: parent.width
                 visible: root.shownPanel === "devices" ? root.sinks.length === 0 : root.shownPanel === "players" && root.players.length === 0
                 text: root.shownPanel === "devices" ? I18n.tr("No output devices found") : I18n.tr("No Active Players")
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
                 wrapMode: Text.Wrap
             }
         }
@@ -337,10 +338,10 @@ FocusScope {
 
         paddingH: Theme.spacingL
         paddingV: Theme.spacingM
-        rowColor: Theme.surfaceContainerHigh
-        selectedRowColor: MediaAccentService.artAccent ? MediaAccentService.accentContainer : Theme.selectedContainer
-        selectedContentColor: MediaAccentService.artAccent ? MediaAccentService.onAccentContainer : Theme.onSelectedContainer
-        iconColor: active ? (MediaAccentService.artAccent ? MediaAccentService.onAccentContainer : Theme.accentOnSelectedContainer) : MediaAccentService.accent
+        rowColor: _pal.surfaceContainerHigh
+        selectedRowColor: MediaAccentService.artAccent ? MediaAccentService.accentContainer : _pal.selectedContainer
+        selectedContentColor: MediaAccentService.artAccent ? MediaAccentService.onAccentContainer : _pal.onSelectedContainer
+        iconColor: active ? (MediaAccentService.artAccent ? MediaAccentService.onAccentContainer : _pal.accentOnSelectedContainer) : MediaAccentService.accent
         clickable: !active
         Accessible.selected: active
     }

@@ -9,6 +9,7 @@ import qs.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var controller
     required property var activity
@@ -16,7 +17,7 @@ Item {
     property bool stable: false
     property bool trackSize: true
     readonly property bool vertical: controller.isVertical && !expanded
-    property color foreground: Theme.surfaceText
+    property color foreground: _pal.surfaceText
     readonly property string iconAnimation: root.controller.liveIconAnimationMode === "activity" ? (root.activity?.iconAnimation ?? "") : root.controller.liveIconAnimationMode
     readonly property real animationIntensity: Math.max(0.1, Math.min(1, root.controller.liveIconAnimationIntensity / 100))
     property string animatedActivityKey: ""
@@ -327,7 +328,7 @@ Item {
             height: Theme.spacingXS
             radius: height / 2
             visible: root.expanded && (root.activity?.progress ?? -1) >= 0
-            color: Theme.withAlpha(root.foreground, 0.2)
+            color: _pal.withAlpha(root.foreground, 0.2)
 
             Rectangle {
                 width: parent.width * Math.max(0, root.activity?.progress ?? 0)
@@ -362,8 +363,8 @@ Item {
                     wrapText: true
                     enabled: modelData.enabled !== false && !modelData.pending
                     busy: root.live && !!modelData.pending && root.rendererMotionEnabled
-                    backgroundColor: modelData.role === "primary" ? Theme.primary : modelData.role === "destructive" ? Theme.errorContainer : Theme.withAlpha(root.foreground, 0.12)
-                    textColor: modelData.role === "primary" ? Theme.onPrimary : modelData.role === "destructive" ? Theme.onErrorContainer : root.foreground
+                    backgroundColor: modelData.role === "primary" ? _pal.primary : modelData.role === "destructive" ? _pal.errorContainer : _pal.withAlpha(root.foreground, 0.12)
+                    textColor: modelData.role === "primary" ? _pal.onPrimary : modelData.role === "destructive" ? _pal.onErrorContainer : root.foreground
                     Accessible.description: modelData.pending ? I18n.tr("Loading") : ""
                     text: modelData.label
                     onClicked: IslandActivityService.invoke(root.activity.source, root.activity.id, modelData.id)
@@ -375,7 +376,7 @@ Item {
                 maximumWidth: actionRow.width
                 buttonHeight: Theme.buttonHeightS
                 wrapText: true
-                backgroundColor: Theme.withAlpha(root.foreground, 0.12)
+                backgroundColor: _pal.withAlpha(root.foreground, 0.12)
                 textColor: root.foreground
                 text: I18n.tr("Dismiss")
                 onClicked: {

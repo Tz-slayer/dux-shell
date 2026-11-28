@@ -5,6 +5,7 @@ import qs.DCommon.Widgets
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var editingApp: null
     property string editAppId: ""
@@ -74,13 +75,13 @@ FocusScope {
                 width: Theme.buttonHeightS
                 height: Theme.buttonHeightS
                 radius: Theme.cornerRadius
-                color: backButtonArea.containsMouse ? Theme.surfaceHover : Theme.withAlpha(Theme.surfaceHover, 0)
+                color: backButtonArea.containsMouse ? _pal.surfaceHover : _pal.withAlpha(_pal.surfaceHover, 0)
 
                 DIcon {
                     anchors.centerIn: parent
                     name: "arrow_back"
                     size: Theme.iconSizeMedium
-                    color: Theme.onSurface
+                    color: _pal.onSurface
                 }
 
                 MouseArea {
@@ -109,14 +110,14 @@ FocusScope {
                 StyledText {
                     text: I18n.tr("Edit App")
                     font.pixelSize: Theme.fontSizeLarge
-                    color: Theme.onSurface
+                    color: _pal.onSurface
                     font.weight: Theme.fontWeightMedium
                 }
 
                 StyledText {
                     text: root.editingApp?.name || ""
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.onSurfaceVariant
+                    color: _pal.onSurfaceVariant
                 }
             }
         }
@@ -124,7 +125,7 @@ FocusScope {
         Rectangle {
             width: parent.width
             height: Theme.outlineWidth
-            color: Theme.outlineMedium
+            color: _pal.outlineMedium
         }
 
         DFlickable {
@@ -146,7 +147,7 @@ FocusScope {
                     StyledText {
                         text: I18n.tr("Name")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.onSurface
+                        color: _pal.onSurface
                         font.weight: Theme.fontWeightMedium
                     }
 
@@ -166,7 +167,7 @@ FocusScope {
                     StyledText {
                         text: I18n.tr("Icon")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.onSurface
+                        color: _pal.onSurface
                         font.weight: Theme.fontWeightMedium
                     }
 
@@ -186,7 +187,7 @@ FocusScope {
                     StyledText {
                         text: I18n.tr("Description", "noun, text field label")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.onSurface
+                        color: _pal.onSurface
                         font.weight: Theme.fontWeightMedium
                     }
 
@@ -206,14 +207,14 @@ FocusScope {
                     StyledText {
                         text: I18n.tr("Environment Variables")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.onSurface
+                        color: _pal.onSurface
                         font.weight: Theme.fontWeightMedium
                     }
 
                     StyledText {
                         text: "KEY=value KEY2=value2"
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.onSurfaceVariant
+                        color: _pal.onSurfaceVariant
                     }
 
                     DTextField {
@@ -232,7 +233,7 @@ FocusScope {
                     StyledText {
                         text: I18n.tr("Extra Arguments")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.onSurface
+                        color: _pal.onSurface
                         font.weight: Theme.fontWeightMedium
                     }
 
@@ -254,16 +255,16 @@ FocusScope {
 
             DButton {
                 text: I18n.tr("Reset", "verb, button that restores defaults")
-                backgroundColor: Theme.chipSurface
-                textColor: Theme.error
+                backgroundColor: _pal.chipSurface
+                textColor: _pal.error
                 visible: SessionData.getAppOverride(root.editAppId) !== null
                 onClicked: root.resetAppOverride()
             }
 
             DButton {
                 text: I18n.tr("Cancel")
-                backgroundColor: Theme.chipSurface
-                textColor: Theme.onSurface
+                backgroundColor: _pal.chipSurface
+                textColor: _pal.onSurface
                 onClicked: root.closeRequested()
             }
 

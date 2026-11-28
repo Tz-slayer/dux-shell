@@ -4,6 +4,7 @@ import qs.Common
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string confirmTitle: ""
     property string confirmMessage: ""
@@ -93,7 +94,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            color: Theme.backdropColor
+            color: _pal.backdropColor
             opacity: root.backgroundOpacity
         }
 
@@ -108,8 +109,8 @@ Item {
             height: dialogContent.implicitHeight + Theme.spacingL * 2
             anchors.centerIn: parent
             radius: Theme.windowRadius
-            color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
-            border.color: Theme.outlineMedium
+            color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
+            border.color: _pal.outlineMedium
             border.width: Theme.layerOutlineWidth
 
             MouseArea {

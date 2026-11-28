@@ -11,6 +11,7 @@ import qs.DCommon.Common as DCommon
 
 Item {
     id: win
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var screen
     required property var surface
@@ -24,7 +25,7 @@ Item {
         id: blur
         targetWindow: win.surface
         applyToWindow: false
-        surfaceColor: Theme.notificationFloatingSurface
+        surfaceColor: _pal.notificationFloatingSurface
         readonly property real s: Math.min(1, content.scale) * Math.max(0, content.opacity)
         readonly property real innerW: Math.max(0, content.width - content.cardInset * 2)
         readonly property real innerH: Math.max(0, content.height - content.cardInset * 2)
@@ -623,7 +624,7 @@ Item {
             shadowBlurPx: content.shadowBlurPx
             shadowOffsetX: content.shadowOffsetX
             shadowOffsetY: content.shadowOffsetY
-            shadowColor: content.shadowsAllowed && content.elevLevel ? Theme.elevationShadowColor(content.elevLevel) : Theme.withAlpha(Theme.elevationShadowColor(content.elevLevel), 0)
+            shadowColor: content.shadowsAllowed && content.elevLevel ? _pal.elevationShadowColor(content.elevLevel) : _pal.withAlpha(_pal.elevationShadowColor(content.elevLevel), 0)
             shadowEnabled: !win._isDestroying && win.screenValid && content.shadowsAllowed && !win.connectedFrameMode
 
             sourceX: content.shadowRenderPadding + content.cardInset
@@ -631,8 +632,8 @@ Item {
             sourceWidth: Math.max(0, content.width - (content.cardInset * 2))
             sourceHeight: Math.max(0, content.height - (content.cardInset * 2))
             targetRadius: win.connectedFrameMode ? Theme.connectedSurfaceRadius : NotificationMetrics.popupRadius
-            targetColor: Theme.notificationFloatingSurface
-            borderColor: win.notificationData && win.notificationData.urgency === NotificationUrgency.Critical ? Theme.withAlpha(Theme.primary, Theme.stateLayerPressed) : Theme.outlineVariant
+            targetColor: _pal.notificationFloatingSurface
+            borderColor: win.notificationData && win.notificationData.urgency === NotificationUrgency.Critical ? _pal.withAlpha(_pal.primary, Theme.stateLayerPressed) : _pal.outlineVariant
             borderWidth: win.notificationData && win.notificationData.urgency === NotificationUrgency.Critical ? Theme.outlineWidthFocused : 0
         }
 
@@ -641,7 +642,7 @@ Item {
             anchors.margins: content.cardInset
             radius: win.connectedFrameMode ? Theme.connectedSurfaceRadius : NotificationMetrics.popupRadius
             color: "transparent"
-            border.color: win.connectedFrameMode ? Theme.withAlpha(BlurService.borderColor, 0) : BlurService.borderColor
+            border.color: win.connectedFrameMode ? _pal.withAlpha(BlurService.borderColor, 0) : BlurService.borderColor
             border.width: win.connectedFrameMode ? 0 : BlurService.borderWidth
             z: 100
         }
@@ -682,8 +683,8 @@ Item {
 
                     NotificationCard {
                         id: notificationCard
-                        surfaceColor: Theme.notificationFloatingSurface
-                        chipColor: Theme.notificationChipSurface
+                        surfaceColor: _pal.notificationFloatingSurface
+                        chipColor: _pal.notificationChipSurface
                         width: parent.width
                         height: win.inlineHeightAnimating ? Math.min(targetHeight, cardSurface.height - win.timeoutRailClearance) : targetHeight
                         notificationData: win.exitSnapshot ?? win.notificationData
@@ -752,13 +753,13 @@ Item {
                 height: NotificationMetrics.railHeight
                 radius: Theme.fullRadius(width, height)
                 visible: active && progress > 0
-                color: Theme.secondaryContainer
+                color: _pal.secondaryContainer
 
                 Rectangle {
                     width: parent.width * timeoutBar.progress
                     height: parent.height
                     radius: Theme.fullRadius(width, height)
-                    color: Theme.primary
+                    color: _pal.primary
                 }
 
                 Rectangle {
@@ -767,7 +768,7 @@ Item {
                     width: NotificationMetrics.railStopSize
                     height: width
                     radius: Theme.fullRadius(width, height)
-                    color: Theme.primary
+                    color: _pal.primary
                 }
 
                 NumberAnimation {

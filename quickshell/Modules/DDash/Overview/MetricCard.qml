@@ -6,6 +6,7 @@ import qs.Modules.DDash
 
 Card {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     clipContent: true
 
@@ -36,9 +37,9 @@ Card {
     readonly property real gaugeIconSize: hero ? Theme.iconSize : (compact ? Theme.iconSizeSmall : Theme.iconSizeMedium)
     readonly property color levelColor: {
         if (usage >= criticalUsage)
-            return Theme.error;
+            return _pal.error;
         if (usage >= warnUsage)
-            return Theme.warning;
+            return _pal.warning;
         return accentColor;
     }
 
@@ -92,7 +93,7 @@ Card {
         maximum: root.trendMaximum
         insetBottom: root.wide ? root.pad : lineWidth
         lineColor: root.accentColor
-        secondaryLineColor: root.tinted ? root.mutedColor : Theme.tertiary
+        secondaryLineColor: root.tinted ? root.mutedColor : _pal.tertiary
         lineWidth: Theme.outlineWidthFocused
         fillOpacity: DashMetrics.tileTrendFillAlpha
     }
@@ -117,7 +118,7 @@ Card {
             iconSize: root.gaugeIconSize
             iconColor: root.accentColor
             ringColor: root.levelColor
-            trackColor: Theme.withAlpha(root.contentColor, Theme.stateLayerFocus)
+            trackColor: _pal.withAlpha(root.contentColor, Theme.stateLayerFocus)
             discColor: root.chipColor
         }
 

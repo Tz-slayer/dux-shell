@@ -7,6 +7,7 @@ import "../../../Common/Format.js" as Format
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -40,7 +41,7 @@ Column {
     function _styleAnchors(html) {
         return html.replace(/<a\s([^>]*)>/gi, (m, attrs) => {
             const cleaned = attrs.replace(/style="[^"]*"/gi, "");
-            return "<a style=\"text-decoration:none; color:" + Theme.primary + ";\" " + cleaned + ">";
+            return "<a style=\"text-decoration:none; color:" + _pal.primary + ";\" " + cleaned + ">";
         });
     }
 
@@ -166,9 +167,9 @@ Column {
         text: root._descriptionRichText()
         visible: !!(root.eventData && root.eventData.description)
         textFormat: Text.RichText
-        linkColor: Theme.primary
+        linkColor: _pal.primary
         font.pixelSize: Theme.fontSizeSmall
-        color: Theme.surfaceText
+        color: _pal.surfaceText
         horizontalAlignment: Text.AlignLeft
         wrapMode: Text.Wrap
         onLinkActivated: link => Qt.openUrlExternally(link)
@@ -195,8 +196,8 @@ Column {
             text: I18n.tr("Delete")
             iconName: "delete"
             buttonHeight: Theme.buttonHeightS
-            backgroundColor: Theme.errorHover
-            textColor: Theme.error
+            backgroundColor: _pal.errorHover
+            textColor: _pal.error
             visible: root.canEdit
             onClicked: root.deleteRequested()
         }
@@ -246,7 +247,7 @@ Column {
         StateLayer {
             visible: detailRow.link
             disabled: !detailRow.link
-            stateColor: Theme.primary
+            stateColor: _pal.primary
             cornerRadius: detailRow.radius
             onClicked: detailRow.activated()
         }
@@ -263,7 +264,7 @@ Column {
             DIcon {
                 name: detailRow.iconName
                 size: Theme.iconSizeSmall
-                color: detailRow.link ? Theme.primary : Theme.onSurfaceVariant
+                color: detailRow.link ? _pal.primary : _pal.onSurfaceVariant
                 anchors.top: parent.top
                 anchors.topMargin: Theme.spacingXXS
             }
@@ -272,7 +273,7 @@ Column {
                 width: parent.width - Theme.iconSizeSmall - parent.spacing
                 text: detailRow.text
                 font.pixelSize: Theme.fontSizeSmall
-                color: detailRow.link ? Theme.primary : Theme.onSurfaceVariant
+                color: detailRow.link ? _pal.primary : _pal.onSurfaceVariant
                 wrapMode: detailRow.wrapMode
                 maximumLineCount: 2
                 elide: Text.ElideRight

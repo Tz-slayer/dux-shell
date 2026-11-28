@@ -68,3 +68,21 @@ function karaokeWordState(wordTime, sampleTime, highlighted) {
     return wordTime <= sampleTime ? "sung" : "future";
 }
 
+// Keep the running intro anchor when a synced clock is already active or when
+// initial MPRIS Position still lags at 0 right after a track switch.
+function shouldKeepRunningAnchor(previouslySynced, positionTrusted, anchorPlaying, sampledPosition, elapsedSinceTrackChange, tolerance, restartHold) {
+    if (previouslySynced === true)
+        return true;
+    return positionTrusted !== true && anchorPlaying === true && sampledPosition <= tolerance && elapsedSinceTrackChange < restartHold;
+}
+
+// Only hold playback display as a potential track-change restart after the
+// current track's position clock has already been established as trusted.
+function shouldNoteRestart(positionTrusted, observed, currentTime, elapsedSinceTrackChange, trackStartSlack, tolerance, restartHold) {
+    if (positionTrusted !== true)
+        return false;
+    if (observed >= trackStartSlack || observed >= currentTime - tolerance)
+        return false;
+    return elapsedSinceTrackChange >= restartHold;
+}
+

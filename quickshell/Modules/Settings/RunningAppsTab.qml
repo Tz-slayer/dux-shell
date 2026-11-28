@@ -5,6 +5,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     SettingsPage {
         id: mainColumn
@@ -20,7 +21,7 @@ Item {
                 iconName: "restart_alt"
                 tooltipText: I18n.tr("Reset to default")
                 visible: JSON.stringify(SettingsData.appIdSubstitutions) !== JSON.stringify(SettingsData.getDefaultAppIdSubstitutions())
-                iconColor: Theme.surfaceVariantText
+                iconColor: _pal.surfaceVariantText
                 onClicked: SettingsData.resetAppIdSubstitutions()
             }
 
@@ -47,7 +48,7 @@ Item {
 
                         actions: DActionButton {
                             iconName: "delete"
-                            iconColor: Theme.error
+                            iconColor: _pal.error
                             Accessible.name: I18n.tr("Remove")
                             onClicked: SettingsData.removeAppIdSubstitution(substitutionGroup.index)
                         }

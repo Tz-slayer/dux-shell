@@ -6,6 +6,7 @@ import qs.Modules.Settings.Widgets
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string draggingOutput: ""
     readonly property bool identifyActive: draggingOutput !== "" || identifyButton.pressed
@@ -63,8 +64,8 @@ Rectangle {
     width: parent.width
     height: 280
     radius: Theme.cornerRadius
-    color: SettingsMetrics.rowColor
-    border.color: Theme.outlineMedium
+    color: SettingsMetrics.rowColorFor(_pal)
+    border.color: _pal.outlineMedium
     border.width: Theme.layerOutlineWidth
 
     Item {
@@ -110,7 +111,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.margins: Theme.spacingS
         iconName: "badge"
-        iconColor: pressed ? Theme.primary : Theme.surfaceVariantText
+        iconColor: pressed ? _pal.primary : _pal.surfaceVariantText
         tooltipText: I18n.tr("Identify", "button for identifying monitor positions")
         z: 200
     }

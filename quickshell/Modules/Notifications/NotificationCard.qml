@@ -7,9 +7,10 @@ import qs.DCommon.Widgets
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
-    property color surfaceColor: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
-    property color chipColor: Theme.chipSurface
+    property color surfaceColor: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
+    property color chipColor: _pal.chipSurface
     property var notificationData: null
     property bool interactive: true
     property bool headerOnly: false
@@ -84,9 +85,9 @@ Rectangle {
     topRightRadius: topLeftRadius
     bottomLeftRadius: radius + (outerRadius - radius) * (lastInGroup ? 1 : bottomRoundness)
     bottomRightRadius: bottomLeftRadius
-    color: keyboardSelected ? Theme.selectedContainer : surfaceColor
+    color: keyboardSelected ? _pal.selectedContainer : surfaceColor
     border.width: Theme.layerOutlineWidth
-    border.color: Theme.outlineMedium
+    border.color: _pal.outlineMedium
     clip: true
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -126,7 +127,7 @@ Rectangle {
         bottomRightRadius: root.bottomRightRadius
         color: "transparent"
         border.width: Theme.focusRingWidth
-        border.color: Theme.focusRingColor
+        border.color: _pal.focusRingColor
         visible: root.keyboardSelected
         z: 1
     }
@@ -137,7 +138,7 @@ Rectangle {
         width: Theme.outlineWidthFocused
         height: parent.height - NotificationMetrics.cardPadding * 2
         radius: Theme.fullRadius(width, height)
-        color: Theme.primary
+        color: _pal.primary
         opacity: root.contentOpacity
         visible: root.notificationData?.urgency === NotificationUrgency.Critical
     }
@@ -181,12 +182,12 @@ Rectangle {
             visible: !appImage.visible
             iconValue: root.dmsIcon ? "svg:" + Theme.shellDir + "/assets/danklogonormal.svg" : NotificationService.notificationFallbackIcon(root.notificationData?.image || "", root.appIcon)
             iconSize: NotificationMetrics.appIconSize
-            iconColor: Theme.onSurfaceVariant
-            colorOverride: root.dmsIcon ? Theme.primary : "transparent"
+            iconColor: _pal.onSurfaceVariant
+            colorOverride: root.dmsIcon ? _pal.primary : "transparent"
             fallbackText: (root.notificationData?.appName || "?").charAt(0).toUpperCase()
             fallbackRadius: Theme.fullRadius(width, height)
-            fallbackBackgroundColor: Theme.secondaryContainer
-            fallbackTextColor: Theme.onSecondaryContainer
+            fallbackBackgroundColor: _pal.secondaryContainer
+            fallbackTextColor: _pal.onSecondaryContainer
         }
     }
 
@@ -222,7 +223,7 @@ Rectangle {
                     text: (root.notificationData?.appName || "") + (root.showTime && root.notificationData?.timeStr ? " · " + root.notificationData.timeStr : "")
                     horizontalAlignment: Text.AlignLeft
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.onSurfaceVariant
+                    color: _pal.onSurfaceVariant
                     elide: Text.ElideRight
                 }
 
@@ -254,7 +255,7 @@ Rectangle {
                             anchors.centerIn: parent
                             text: root.groupCount.toString()
                             font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.onSurfaceVariant
+                            color: _pal.onSurfaceVariant
                         }
                     }
 
@@ -265,7 +266,7 @@ Rectangle {
                         buttonHeight: NotificationMetrics.controlSize
                         horizontalPadding: Theme.spacingS
                         backgroundColor: root.chipColor
-                        textColor: Theme.onSurfaceVariant
+                        textColor: _pal.onSurfaceVariant
                         Accessible.name: root.groupExpanded ? I18n.tr("Collapse") : I18n.tr("Expand")
                         onClicked: root.groupToggleRequested()
                     }
@@ -306,7 +307,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignLeft
                     font.pixelSize: NotificationMetrics.summarySize
                     font.weight: Theme.fontWeightMedium
-                    color: Theme.onSurface
+                    color: _pal.onSurface
                     elide: root.descriptionExpanded ? Text.ElideNone : Text.ElideRight
                     maximumLineCount: root.descriptionExpanded ? -1 : 1
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -320,11 +321,11 @@ Rectangle {
                     textFormat: root.interactive ? Text.StyledText : Text.PlainText
                     horizontalAlignment: Text.AlignLeft
                     font.pixelSize: NotificationMetrics.bodySize
-                    color: Theme.onSurfaceVariant
+                    color: _pal.onSurfaceVariant
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     maximumLineCount: root.descriptionExpanded ? -1 : NotificationMetrics.collapsedLines
                     elide: root.descriptionExpanded ? Text.ElideNone : Text.ElideRight
-                    linkColor: Theme.primary
+                    linkColor: _pal.primary
                     onLinkActivated: link => {
                         if (root.interactive)
                             Qt.openUrlExternally(link);
@@ -357,7 +358,7 @@ Rectangle {
                     text: I18n.tr("Message Content", "notification privacy mode placeholder")
                     horizontalAlignment: Text.AlignLeft
                     font.pixelSize: NotificationMetrics.bodySize
-                    color: Theme.onSurfaceVariant
+                    color: _pal.onSurfaceVariant
                 }
             }
 

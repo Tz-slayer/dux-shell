@@ -37,6 +37,7 @@ DOSD {
     }
 
     content: Item {
+        readonly property var _pal: Theme.ofWindow(Window.window)
         property int gap: Theme.spacingS
 
         anchors.centerIn: parent
@@ -60,7 +61,7 @@ DOSD {
             text: root.deviceName
             font.pixelSize: Theme.fontSizeMedium
             font.weight: Theme.fontWeightMedium
-            color: Theme.surfaceText
+            color: _pal.surfaceText
             elide: Text.ElideRight
         }
     }

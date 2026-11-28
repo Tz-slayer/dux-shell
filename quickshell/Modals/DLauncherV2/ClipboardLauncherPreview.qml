@@ -7,6 +7,7 @@ import qs.DCommon.Widgets
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var entry: null
     property string cachedImageData: ""
@@ -18,8 +19,8 @@ Rectangle {
 
     radius: Theme.cornerRadiusM
     clip: true
-    color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
-    border.color: Theme.outlineMedium
+    color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
+    border.color: _pal.outlineMedium
     border.width: Theme.layerOutlineWidth
 
     onEntryChanged: reloadPreview()
@@ -83,7 +84,7 @@ Rectangle {
         anchors.centerIn: parent
         name: "image"
         size: Math.min(Theme.iconSize, Math.max(Theme.iconSizeSmall, root.height / 2))
-        color: Theme.primary
+        color: _pal.primary
         visible: previewImage.status !== Image.Ready
     }
 }

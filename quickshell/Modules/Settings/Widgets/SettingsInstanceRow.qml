@@ -17,9 +17,9 @@ SettingsRow {
 
     clickable: true
     iconName: selected ? "radio_button_checked" : "radio_button_unchecked"
-    iconColor: selected ? Theme.primary : Theme.surfaceVariantText
+    iconColor: selected ? _pal.primary : _pal.surfaceVariantText
     subtitle: deleteButton.confirming ? I18n.tr("Confirm Delete") : summary
-    subtitleColor: deleteButton.confirming ? Theme.error : Theme.surfaceVariantText
+    subtitleColor: deleteButton.confirming ? _pal.error : _pal.surfaceVariantText
 
     DToggle {
         visible: root.toggleVisible

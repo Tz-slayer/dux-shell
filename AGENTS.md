@@ -63,6 +63,14 @@ driver and the shell runs 24/7, so no `systemctl --user restart dms.service`, no
 `dms-switch` flip, no edit of `~/.local/state/dms/session.json`, and no shell
 restart just to observe behaviour.
 
+The nested compositor window used for manual visual checks is the **test window**.
+Start it with `quickshell/scripts/dms-seat.sh start`, stop it with
+`quickshell/scripts/dms-seat.sh stop`, and capture it with
+`quickshell/scripts/dms-seat.sh shot`. It uses the current checkout with an
+isolated DMS config/state and D-Bus session. Use `dms-seat.sh spawn <command...>`
+to open an app in it and `dms-seat.sh notify <notify-send args...>` to send a
+notification to the test window.
+
 ### Gates
 
 Pass these before anything needs pixels; the seat is only for what pixels can
@@ -135,6 +143,13 @@ git switch --create custom <official tag or commit>
 - Keep commits small and focused so upstream updates are easier to merge.
 - Message format is upstream's `## Commit Messages` rule above; nothing local is added to it.
 - Never commit or push unless the user explicitly asks.
+
+### Plugin settings layout
+
+- Follow Quick Capture's layout: group related settings into titled cards; use compact tabs when there are enough categories to need them.
+- Prefer native Dux Shell settings components, theme tokens, and interaction styles. Show dependent options only when relevant.
+- Use clear labels and units. Omit obvious descriptions; put necessary details in a tooltip or a short contextual note. Make global defaults and per-widget settings distinct.
+- Every configurable option must have an accessible way to reset it to its default, including persisted per-widget overrides. A group reset may be offered in addition. Native plugin settings controls do not all provide reset actions, so add one where needed.
 
 Recommended Git helpers:
 

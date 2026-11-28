@@ -7,6 +7,7 @@ import qs.DCommon.Widgets
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     readonly property bool isSettingsRow: true
     readonly property bool transparentSlot: true
@@ -49,7 +50,7 @@ Column {
         body: StyledText {
             width: parent.width
             text: I18n.tr("Drag groups above the clock to sit left of it, below to sit right. Click the eye to hide a group.", "island settings: home layout editor hint")
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             font.pixelSize: Theme.fontSizeSmall
             wrapMode: Text.WordWrap
         }
@@ -79,7 +80,7 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "lock"
                 size: Theme.iconSizeMedium
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
                 visible: groupRow.modelData.id === "clock"
             }
 
@@ -108,7 +109,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             name: root.showHidden ? "expand_less" : "expand_more"
             size: Theme.iconSize
-            color: Theme.onSurfaceVariant
+            color: _pal.onSurfaceVariant
         }
     }
 
@@ -133,7 +134,7 @@ Column {
                 title: BarWidgetCatalog.islandGroup(modelData.id).text
                 subtitle: BarWidgetCatalog.islandGroup(modelData.id).description
                 iconName: BarWidgetCatalog.islandGroup(modelData.id).icon
-                iconColor: Theme.onSurfaceVariant
+                iconColor: _pal.onSurfaceVariant
 
                 DActionButton {
                     anchors.verticalCenter: parent.verticalCenter

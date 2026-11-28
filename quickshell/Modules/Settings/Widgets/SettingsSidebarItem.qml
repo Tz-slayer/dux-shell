@@ -5,6 +5,7 @@ import qs.Widgets
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string iconName: ""
     property string title: ""
@@ -32,12 +33,12 @@ Rectangle {
         }
     }
 
-    readonly property var accentPair: Theme.accent(accent)
-    readonly property color badgeColor: SettingsMetrics.navIconBadges ? accentPair?.container ?? Theme.withAlpha(Theme.primary, Theme.tonalTintAlpha) : "transparent"
+    readonly property var accentPair: _pal.accent(accent)
+    readonly property color badgeColor: SettingsMetrics.navIconBadges ? accentPair?.container ?? _pal.withAlpha(_pal.primary, Theme.tonalTintAlpha) : "transparent"
     readonly property color glyphColor: {
         if (SettingsMetrics.navIconBadges)
-            return accentPair?.onContainer ?? Theme.primary;
-        return active ? Theme.onSelectedContainer : Theme.primary;
+            return accentPair?.onContainer ?? _pal.primary;
+        return active ? _pal.onSelectedContainer : _pal.primary;
     }
     property bool isFirstInGroup: true
     property bool isLastInGroup: true
@@ -68,16 +69,16 @@ Rectangle {
     topRightRadius: topRadius
     bottomLeftRadius: bottomRadius
     bottomRightRadius: bottomRadius
-    color: active ? SettingsMetrics.selectedRowColor : SettingsMetrics.sidebarRowColor
+    color: active ? SettingsMetrics.selectedRowColorFor(_pal) : SettingsMetrics.sidebarRowColorFor(_pal)
     border.width: SettingsMetrics.groupEdgeWidth
-    border.color: Theme.outlineMedium
+    border.color: _pal.outlineMedium
 
     Rectangle {
         x: Theme.spacingL
         width: parent.width - Theme.spacingL * 2
         height: Theme.dividerWidth
         visible: SettingsMetrics.continuousGroups && !root.isFirstInGroup && !root.active
-        color: SettingsMetrics.groupDividerColor
+        color: SettingsMetrics.groupDividerColorFor(_pal)
     }
 
     Behavior on color {
@@ -95,7 +96,7 @@ Rectangle {
         topRightRadius: root.topRadius
         bottomLeftRadius: root.bottomRadius
         bottomRightRadius: root.bottomRadius
-        color: Theme.surfaceText
+        color: _pal.surfaceText
         opacity: mouseArea.pressed ? Theme.stateLayerPressed : focusRing.visible ? Theme.stateLayerFocus : (mouseArea.containsMouse || root.highlighted ? Theme.stateLayerHover : 0)
 
         Behavior on opacity {
@@ -110,7 +111,7 @@ Rectangle {
 
     DRipple {
         id: ripple
-        rippleColor: Theme.surfaceText
+        rippleColor: _pal.surfaceText
         topLeftRadius: root.topRadius
         topRightRadius: root.topRadius
         bottomLeftRadius: root.bottomRadius
@@ -159,7 +160,7 @@ Rectangle {
             text: root.title
             font.pixelSize: Theme.fontSizeMedium
             font.weight: Theme.fontWeightMedium
-            color: root.active ? Theme.onSelectedContainer : Theme.surfaceText
+            color: root.active ? _pal.onSelectedContainer : _pal.surfaceText
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignLeft
         }
@@ -168,7 +169,7 @@ Rectangle {
             width: parent.width
             text: root.hint
             font.pixelSize: Theme.fontSizeSmall
-            color: root.active ? Theme.onSelectedContainer : Theme.surfaceVariantText
+            color: root.active ? _pal.onSelectedContainer : _pal.surfaceVariantText
             wrapMode: Text.WordWrap
             visible: root.hint !== ""
             horizontalAlignment: Text.AlignLeft

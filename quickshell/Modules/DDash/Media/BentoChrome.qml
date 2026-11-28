@@ -42,7 +42,7 @@ MediaChromeBase {
         SettingsData.createDesktopWidgetInstance("desktopLyrics", I18n.tr("Desktop lyrics"), DesktopWidgetRegistry.getDefaultConfig("desktopLyrics"));
     }
 
-    surfaceColor: Theme.foregroundColor(Theme.hostSurface)
+    surfaceColor: _pal.foregroundColor(_pal.hostSurface)
     baseHeight: Math.max(DashMetrics.tabMinHeight, padding * 2 + columnHeight)
     focusTargets: [playerButton].concat(seekbar.canSeek && root.hasSeekbar ? [seekbar] : [], transport.focusTargets, optionGroup.segments)
     panelButtons: [playerButton, volumeButton, outputButton]
@@ -98,7 +98,7 @@ MediaChromeBase {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, sourceRow.width / 2)
                         text: I18n.tr("Listening from", "Label before the active media player")
-                        color: Theme.onSurfaceVariant
+                        color: _pal.onSurfaceVariant
                         font.pixelSize: Theme.fontSizeMedium
                         wrapMode: Text.NoWrap
                         elide: Text.ElideRight
@@ -132,9 +132,9 @@ MediaChromeBase {
                     anchors.fill: parent
                     visible: root.cardBackgrounds
                     radius: DashMetrics.mediaInnerRadius
-                    color: DashMetrics.cardColor
+                    color: DashMetrics.cardColorFor(_pal)
                     border.width: Theme.layerOutlineWidth
-                    border.color: Theme.outlineMedium
+                    border.color: _pal.outlineMedium
                 }
 
                 Column {
@@ -197,7 +197,7 @@ MediaChromeBase {
                         ScrollingText {
                             width: parent.width
                             text: [root.artist, root.album].filter(Boolean).join(" · ") || " "
-                            color: Theme.onSurfaceVariant
+                            color: _pal.onSurfaceVariant
                             font.pixelSize: Theme.fontSizeMedium
                             horizontalAlignment: Text.AlignHCenter
                             active: root.scrolling

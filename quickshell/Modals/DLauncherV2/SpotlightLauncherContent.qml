@@ -10,6 +10,7 @@ import "../../Common/LauncherKeybinds.js" as LauncherKeybinds
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -17,7 +18,7 @@ FocusScope {
     property var parentModal: null
     property alias searchField: searchInput
     property var controllerOverride: null
-    readonly property var controller: controllerOverride ?? searchController
+    readonly property var controller: controllerOverride ?? fallbackControllerLoader.item
     readonly property alias activeContextMenu: contextMenu
     property var transientSurfaceTracker: null
     property bool showResultsWithoutQuery: false
@@ -276,11 +277,18 @@ FocusScope {
         event.accepted = false;
     }
 
-    Controller {
-        id: searchController
-        active: !root.controllerOverride && (root.parentModal ? (root.parentModal.spotlightOpen || root.parentModal.isClosing) : true)
-        viewModeContext: "spotlight"
-        forceLinearNavigation: false
+    Loader {
+        id: fallbackControllerLoader
+
+        active: !root.controllerOverride
+
+        sourceComponent: Component {
+            Controller {
+                active: root.parentModal ? (root.parentModal.spotlightOpen || root.parentModal.isClosing) : true
+                viewModeContext: "spotlight"
+                forceLinearNavigation: false
+            }
+        }
     }
 
     LauncherContextMenu {
@@ -399,7 +407,7 @@ FocusScope {
             anchors.topMargin: Theme.spacingS
             text: root.controller.dmenuMesg
             wrapMode: Text.WordWrap
-            color: Theme.onSurfaceVariant
+            color: _pal.onSurfaceVariant
             font.pixelSize: Theme.fontSizeSmall
         }
     }
@@ -410,7 +418,7 @@ FocusScope {
         anchors.right: parent.right
         height: Theme.outlineWidth
         z: 1
-        color: Theme.outlineVariant
+        color: _pal.outlineVariant
         visible: !root.editMode && root._hasQuery && !(Theme.focusRingWidth > 0 && searchInput.getActiveFocus())
     }
 

@@ -10,9 +10,11 @@ import qs.Modules.Plugins
 
 PluginComponent {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     Ref {
         service: TailscaleService
+        active: root.visible && (root.Window.window?.visible ?? false)
     }
 
     ccWidgetIcon: "device_hub"
@@ -85,7 +87,7 @@ PluginComponent {
                 buttonSize: Theme.iconButtonSize
                 iconSize: Theme.iconSize
                 iconName: "sync"
-                iconColor: Theme.surfaceText
+                iconColor: _pal.surfaceText
                 Accessible.name: I18n.tr("Refresh", "Refresh Tailscale device status")
                 onClicked: TailscaleService.refresh(null)
             }
@@ -111,7 +113,7 @@ PluginComponent {
 
                         CcToggleRow {
                             iconName: "device_hub"
-                            iconColor: TailscaleService.connected ? Theme.primary : Theme.surfaceText
+                            iconColor: TailscaleService.connected ? _pal.primary : _pal.surfaceText
                             text: TailscaleService.connected ? I18n.tr("Connected", "Tailscale connection status: connected") : I18n.tr("Disconnected", "Tailscale connection status: disconnected")
                             description: TailscaleService.connected ? TailscaleService.tailnetName : ""
                             checked: TailscaleService.connected
@@ -222,12 +224,12 @@ PluginComponent {
                                     return parts.join(" • ");
                                 }
                                 trailingBadge: isSelf ? I18n.tr("This device", "Label for the user's own device in Tailscale") : ""
-                                trailingBadgeColor: Theme.primary
+                                trailingBadgeColor: _pal.primary
                                 clickable: true
                                 onClicked: detailRoot.expandedHostname = isExpanded ? "" : modelData.hostname
 
                                 leading: CcStatusDot {
-                                    color: peerRow.modelData.online ? Theme.success : Theme.surfaceVariantText
+                                    color: peerRow.modelData.online ? _pal.success : _pal.surfaceVariantText
                                 }
 
                                 DActionButton {
@@ -235,7 +237,7 @@ PluginComponent {
                                     buttonSize: Theme.buttonHeightXS
                                     iconSize: Theme.iconSizeSmall
                                     iconName: "content_copy"
-                                    iconColor: Theme.surfaceText
+                                    iconColor: _pal.surfaceText
                                     Accessible.name: I18n.tr("Copy", "Copy to clipboard")
                                     onClicked: Quickshell.execDetached(["dms", "cl", "copy", peerRow.modelData.tailscaleIp])
                                 }
@@ -255,7 +257,7 @@ PluginComponent {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: peerRow.modelData.dnsName || ""
                                             font.pixelSize: Theme.fontSizeSmall
-                                            color: Theme.surfaceVariantText
+                                            color: _pal.surfaceVariantText
                                             elide: Text.ElideRight
                                         }
 
@@ -266,7 +268,7 @@ PluginComponent {
                                             iconSize: Theme.iconSizeSmall
                                             iconName: "content_copy"
                                             Accessible.name: I18n.tr("Copy")
-                                            iconColor: Theme.surfaceText
+                                            iconColor: _pal.surfaceText
                                             onClicked: Quickshell.execDetached(["dms", "cl", "copy", peerRow.modelData.dnsName])
                                         }
                                     }
@@ -276,7 +278,7 @@ PluginComponent {
                                         visible: (peerRow.modelData.tags || []).length > 0
                                         text: I18n.tr("Tags: %1", "Tailscale device tags").arg((peerRow.modelData.tags || []).join(", "))
                                         font.pixelSize: Theme.fontSizeSmall
-                                        color: Theme.surfaceVariantText
+                                        color: _pal.surfaceVariantText
                                         elide: Text.ElideRight
                                     }
 
@@ -285,7 +287,7 @@ PluginComponent {
                                         visible: (peerRow.modelData.owner || "").length > 0
                                         text: I18n.tr("Owner: %1", "Tailscale device owner").arg(peerRow.modelData.owner || "")
                                         font.pixelSize: Theme.fontSizeSmall
-                                        color: Theme.surfaceVariantText
+                                        color: _pal.surfaceVariantText
                                         elide: Text.ElideRight
                                     }
                                 }

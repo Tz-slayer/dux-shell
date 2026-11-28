@@ -11,10 +11,12 @@ Scope {
 
         PanelWindow {
             id: editorWindow
+            readonly property var _pal: dmsPalette
 
             required property var modelData
 
             screen: modelData
+            readonly property var dmsPalette: Theme.forScreen(modelData?.name ?? screen?.name ?? "")
             visible: true
 
             anchors {
@@ -53,8 +55,8 @@ Scope {
 
                 Rectangle {
                     anchors.fill: parent
-                    color: Theme.backdropColor
-                    opacity: Theme.scrimAlpha
+                    color: _pal.backdropColor
+                    opacity: Theme.scrimAlpha * 0.25
                 }
 
                 WidgetEditLayer {

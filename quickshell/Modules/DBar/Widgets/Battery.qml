@@ -30,10 +30,10 @@ BasePill {
     readonly property bool showPower: BatteryService.isCharging ? showPowerCharging : showPowerDischarging
     readonly property bool critical: SettingsData.batteryCriticalAnimation && BatteryService.isCriticalBattery && !BatteryService.isCharging
     property real criticalPulse: 0
-    readonly property color criticalForeground: noBackground ? battery.mixColor(Theme.error, defaultContentColor, criticalPulse) : battery.mixColor(Theme.error, Theme.surface, criticalPulse)
+    readonly property color criticalForeground: noBackground ? battery.mixColor(_pal.error, defaultContentColor, criticalPulse) : battery.mixColor(_pal.error, _pal.surface, criticalPulse)
 
-    fillColor: critical && !noBackground ? battery.mixColor(defaultFillColor, Theme.error, criticalPulse) : defaultFillColor
-    contentColor: critical ? (noBackground ? criticalForeground : battery.mixColor(defaultContentColor, Theme.surface, criticalPulse)) : defaultContentColor
+    fillColor: critical && !noBackground ? battery.mixColor(defaultFillColor, _pal.error, criticalPulse) : defaultFillColor
+    contentColor: critical ? (noBackground ? criticalForeground : battery.mixColor(defaultContentColor, _pal.surface, criticalPulse)) : defaultContentColor
 
     function mixColor(from, to, progress) {
         return Qt.rgba(from.r + (to.r - from.r) * progress, from.g + (to.g - from.g) * progress, from.b + (to.b - from.b) * progress, from.a + (to.a - from.a) * progress);
@@ -162,6 +162,7 @@ BasePill {
 
     content: Component {
         Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: battery.isVerticalOrientation ? (battery.widgetThickness - battery.horizontalPadding * 2) : batteryContent.implicitWidth
             implicitHeight: battery.isVerticalOrientation ? batteryColumn.implicitHeight : (battery.widgetThickness - battery.horizontalPadding * 2)
 
@@ -177,7 +178,7 @@ BasePill {
                     size: Theme.barIconSize(battery.barThickness, undefined, battery.barConfig?.maximizeWidgetIcons, battery.barConfig?.iconScale)
                     color: {
                         if (!BatteryService.batteryAvailable) {
-                            return Theme.widgetIconColor;
+                            return _pal.widgetIconColor;
                         }
 
                         if (battery.critical) {
@@ -189,14 +190,14 @@ BasePill {
                         }
 
                         if (BatteryService.isLowBattery && !BatteryService.isCharging) {
-                            return Theme.error;
+                            return _pal.error;
                         }
 
                         if (BatteryService.isCharging || BatteryService.isPluggedIn) {
-                            return Theme.primary;
+                            return _pal.primary;
                         }
 
-                        return Theme.widgetIconColor;
+                        return _pal.widgetIconColor;
                     }
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
@@ -235,7 +236,7 @@ BasePill {
                     size: Theme.barIconSize(battery.barThickness, -4, battery.barConfig?.maximizeWidgetIcons, battery.barConfig?.iconScale)
                     color: {
                         if (!BatteryService.batteryAvailable) {
-                            return Theme.widgetIconColor;
+                            return _pal.widgetIconColor;
                         }
 
                         if (battery.critical) {
@@ -247,14 +248,14 @@ BasePill {
                         }
 
                         if (BatteryService.isLowBattery && !BatteryService.isCharging) {
-                            return Theme.error;
+                            return _pal.error;
                         }
 
                         if (BatteryService.isCharging || BatteryService.isPluggedIn) {
-                            return Theme.primary;
+                            return _pal.primary;
                         }
 
-                        return Theme.widgetIconColor;
+                        return _pal.widgetIconColor;
                     }
                     anchors.verticalCenter: parent.verticalCenter
                 }

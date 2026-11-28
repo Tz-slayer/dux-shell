@@ -79,6 +79,7 @@ DModal {
     content: Component {
         FocusScope {
             id: pairingContent
+            readonly property var _pal: Theme.ofWindow(Window.window)
 
             property alias pinInputField: pinInputField
             property alias passkeyInputField: passkeyInputField
@@ -115,7 +116,7 @@ DModal {
                     StyledText {
                         text: I18n.tr("Pair Bluetooth Device")
                         font.pixelSize: Theme.fontSizeLarge
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         font.weight: Theme.fontWeightMedium
                     }
 
@@ -139,7 +140,7 @@ DModal {
                             }
                         }
                         font.pixelSize: Theme.fontSizeMedium
-                        color: Theme.surfaceTextMedium
+                        color: _pal.surfaceTextMedium
                         width: parent.width - 40
                         elide: Text.ElideRight
                     }
@@ -149,8 +150,8 @@ DModal {
                     width: parent.width
                     height: 50
                     radius: Theme.cornerRadius
-                    color: Theme.floatingWindowFieldColor
-                    border.color: pinInputField.activeFocus ? Theme.primary : Theme.outlineStrong
+                    color: _pal.floatingWindowFieldColor
+                    border.color: pinInputField.activeFocus ? _pal.primary : _pal.outlineStrong
                     border.width: pinInputField.activeFocus ? 2 : 1
                     visible: requestType === "pin"
 
@@ -166,7 +167,7 @@ DModal {
 
                         anchors.fill: parent
                         font.pixelSize: Theme.fontSizeMedium
-                        textColor: Theme.surfaceText
+                        textColor: _pal.surfaceText
                         text: pinInput
                         placeholderText: I18n.tr("Enter PIN")
                         backgroundColor: "transparent"
@@ -184,8 +185,8 @@ DModal {
                     width: parent.width
                     height: 50
                     radius: Theme.cornerRadius
-                    color: Theme.floatingWindowFieldColor
-                    border.color: passkeyInputField.activeFocus ? Theme.primary : Theme.outlineStrong
+                    color: _pal.floatingWindowFieldColor
+                    border.color: passkeyInputField.activeFocus ? _pal.primary : _pal.outlineStrong
                     border.width: passkeyInputField.activeFocus ? 2 : 1
                     visible: requestType === "passkey"
 
@@ -201,7 +202,7 @@ DModal {
 
                         anchors.fill: parent
                         font.pixelSize: Theme.fontSizeMedium
-                        textColor: Theme.surfaceText
+                        textColor: _pal.surfaceText
                         text: passkeyInput
                         placeholderText: I18n.tr("Enter 6-digit passkey")
                         backgroundColor: "transparent"
@@ -219,9 +220,9 @@ DModal {
                     width: parent.width
                     height: 56
                     radius: Theme.cornerRadius
-                    color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
+                    color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
                     border.width: Theme.layerOutlineWidth
-                    border.color: Theme.outlineMedium
+                    border.color: _pal.outlineMedium
                     visible: requestType === "confirm" || requestType === "display-passkey"
 
                     Column {
@@ -231,14 +232,14 @@ DModal {
                         StyledText {
                             text: I18n.tr("Passkey:", "bluetooth pairing dialog label before the passkey")
                             font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.surfaceTextMedium
+                            color: _pal.surfaceTextMedium
                             anchors.horizontalCenter: parent.horizontalCenter
                         }
 
                         StyledText {
                             text: String(passkey).padStart(6, "0")
                             font.pixelSize: Theme.fontSizeXLarge
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             font.weight: Theme.fontWeightMedium
                             anchors.horizontalCenter: parent.horizontalCenter
                         }
@@ -258,8 +259,8 @@ DModal {
                             width: Math.max(70, cancelText.contentWidth + Theme.spacingM * 2)
                             height: 36
                             radius: Theme.cornerRadius
-                            color: cancelArea.containsMouse ? Theme.surfaceTextHover : Theme.withAlpha(Theme.surfaceTextHover, 0)
-                            border.color: Theme.surfaceVariantAlpha
+                            color: cancelArea.containsMouse ? _pal.surfaceTextHover : _pal.withAlpha(_pal.surfaceTextHover, 0)
+                            border.color: _pal.surfaceVariantAlpha
                             border.width: 1
 
                             StyledText {
@@ -268,7 +269,7 @@ DModal {
                                 anchors.centerIn: parent
                                 text: I18n.tr("Cancel")
                                 font.pixelSize: Theme.fontSizeMedium
-                                color: Theme.surfaceText
+                                color: _pal.surfaceText
                                 font.weight: Theme.fontWeightMedium
                             }
 
@@ -294,7 +295,7 @@ DModal {
                             width: Math.max(80, pairText.contentWidth + Theme.spacingM * 2)
                             height: 36
                             radius: Theme.cornerRadius
-                            color: pairArea.containsMouse ? Qt.darker(Theme.primary, 1.1) : Theme.primary
+                            color: pairArea.containsMouse ? Qt.darker(_pal.primary, 1.1) : _pal.primary
                             enabled: {
                                 if (requestType === "pin")
                                     return pinInput.length > 0;
@@ -322,7 +323,7 @@ DModal {
                                     }
                                 }
                                 font.pixelSize: Theme.fontSizeMedium
-                                color: Theme.background
+                                color: _pal.background
                                 font.weight: Theme.fontWeightMedium
                             }
 
@@ -357,7 +358,7 @@ DModal {
                 iconName: "close"
                 Accessible.name: I18n.tr("Cancel")
                 iconSize: Theme.iconSize - 4
-                iconColor: Theme.surfaceText
+                iconColor: _pal.surfaceText
                 onClicked: () => {
                     if (token) {
                         DMSService.bluetoothCancelPairing(token);

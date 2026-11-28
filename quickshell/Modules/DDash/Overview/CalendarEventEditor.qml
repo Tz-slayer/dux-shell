@@ -6,6 +6,7 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -140,7 +141,7 @@ Column {
 
     SettingsGroup {
         width: parent.width
-        slotColor: Theme.chipSurface
+        slotColor: _pal.chipSurface
 
         SettingsTextFieldRow {
             text: I18n.tr("Title")
@@ -160,7 +161,7 @@ Column {
         SettingsRow {
             title: I18n.tr("Date")
             subtitle: Qt.formatDate(root.fDate, "ddd, MMM d yyyy")
-            subtitleColor: Theme.surfaceText
+            subtitleColor: _pal.surfaceText
 
             DActionButton {
                 iconName: I18n.isRtl ? "chevron_right" : "chevron_left"

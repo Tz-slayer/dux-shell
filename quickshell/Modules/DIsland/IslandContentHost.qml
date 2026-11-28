@@ -6,6 +6,7 @@ import qs.Modules.DIsland.Activities
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     x: Math.round(parent.x) - parent.x
     y: Math.round(parent.y) - parent.y
@@ -31,7 +32,7 @@ Item {
     property var resolveTarget: target => target
     // Embedded sheets grow by this on the near edge; the face keeps its content size below the fold.
     property real expandedInset: 0
-    property color foreground: Theme.surfaceText
+    property color foreground: _pal.surfaceText
     required property Component liveCompactComponent
     required property Component liveExpandedComponent
     required property Component homeCompactComponent

@@ -3,6 +3,7 @@ import qs.Common
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property int gridSize
     required property real extentWidth
@@ -19,7 +20,7 @@ Item {
             y: 0
             width: 1
             height: root.extentHeight
-            color: Theme.primary
+            color: _pal.primary
         }
     }
 
@@ -32,7 +33,7 @@ Item {
             y: index * root.gridSize
             width: root.extentWidth
             height: 1
-            color: Theme.primary
+            color: _pal.primary
         }
     }
 }

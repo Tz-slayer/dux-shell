@@ -7,6 +7,7 @@ import "../../Common/Format.js" as Format
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var desktopApps: []
     property var parentModal: null
@@ -26,15 +27,15 @@ Item {
         id: tile
 
         property string iconName: ""
-        property color iconColor: Theme.primary
+        property color iconColor: _pal.primary
         property string value: ""
         property string label: ""
 
         width: (parent.width - Theme.spacingM) / 2
         height: tileColumn.implicitHeight + Theme.spacingM * 2
         radius: Theme.cornerRadius
-        color: SettingsMetrics.controlColor
-        border.color: Theme.floatingWindowFieldBorderColor
+        color: SettingsMetrics.controlColorFor(_pal)
+        border.color: _pal.floatingWindowFieldBorderColor
         border.width: Theme.outlineWidth
 
         Column {
@@ -53,14 +54,14 @@ Item {
                 text: tile.value
                 font.pixelSize: Theme.fontSizeLarge
                 font.weight: Theme.fontWeightMedium
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 anchors.horizontalCenter: parent.horizontalCenter
             }
 
             StyledText {
                 text: tile.label
                 font.pixelSize: Theme.fontSizeSmall
-                color: Theme.surfaceVariantText
+                color: _pal.surfaceVariantText
                 anchors.horizontalCenter: parent.horizontalCenter
             }
         }
@@ -232,7 +233,7 @@ Item {
 
                     StatusTile {
                         iconName: NightModeService.gammaIsDay ? "wb_sunny" : "nightlight"
-                        iconColor: NightModeService.gammaIsDay ? Theme.warning : Theme.secondary
+                        iconColor: NightModeService.gammaIsDay ? _pal.warning : _pal.secondary
                         value: NightModeService.gammaIsDay ? I18n.tr("Daytime", "night mode status label, current period is day") : I18n.tr("Night")
                         label: I18n.tr("Current period")
                     }
@@ -246,7 +247,7 @@ Item {
                     StatusTile {
                         visible: NightModeService.gammaSunriseTime
                         iconName: "wb_twilight"
-                        iconColor: Theme.warning
+                        iconColor: _pal.warning
                         value: Format.formatIsoTime(NightModeService.gammaSunriseTime)
                         label: I18n.tr("Sunrise")
                     }
@@ -254,7 +255,7 @@ Item {
                     StatusTile {
                         visible: NightModeService.gammaSunsetTime
                         iconName: "wb_twilight"
-                        iconColor: Theme.secondary
+                        iconColor: _pal.secondary
                         value: Format.formatIsoTime(NightModeService.gammaSunsetTime)
                         label: I18n.tr("Sunset")
                     }
@@ -323,7 +324,7 @@ Item {
                     DActionButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconName: "delete"
-                        iconColor: Theme.error
+                        iconColor: _pal.error
                         Accessible.name: I18n.tr("Remove")
                         onClicked: SettingsData.removeNightModeExcludedApp(index)
                     }
@@ -333,7 +334,7 @@ Item {
             SettingsRow {
                 visible: !SettingsData.nightModeExcludedApps?.length
                 title: I18n.tr("No excluded apps configured", "night mode exceptions empty list placeholder")
-                titleColor: Theme.surfaceVariantText
+                titleColor: _pal.surfaceVariantText
             }
         }
     }

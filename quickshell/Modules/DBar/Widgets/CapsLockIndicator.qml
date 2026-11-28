@@ -47,6 +47,7 @@ BasePill {
 
     content: Component {
         Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: icon.width
             implicitHeight: root.contentThickness
 
@@ -55,7 +56,7 @@ BasePill {
                 anchors.centerIn: parent
                 name: "shift_lock"
                 size: Theme.barIconSize(root.barThickness, undefined, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
-                color: Theme.primary
+                color: _pal.primary
             }
         }
     }

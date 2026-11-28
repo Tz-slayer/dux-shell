@@ -89,6 +89,7 @@ Singleton {
     property bool _parseError: false
     property bool _pluginParseError: false
     property bool _hasLoaded: false
+    readonly property bool loaded: _hasLoaded && !_loading && _settingsStage === SettingsData.Stage.Ready
     property bool isReadOnly: false
     property bool unsavedUserChanges: false
     property var pluginSettings: ({})
@@ -174,6 +175,8 @@ Singleton {
     property string matugenSpec: Spec.SPEC.matugenSpec.def
     property bool runUserMatugenTemplates: Spec.SPEC.runUserMatugenTemplates.def
     property string matugenTargetMonitor: Spec.SPEC.matugenTargetMonitor.def
+    property string mainDisplay: Spec.SPEC.mainDisplay.def
+    property var independentThemeDisplays: Spec.SPEC.independentThemeDisplays.def
     property real popupTransparency: Spec.SPEC.popupTransparency.def
     property bool floatingWindowSyncGlobal: Spec.SPEC.floatingWindowSyncGlobal.def
     property bool floatingWindowTitleBars: Spec.SPEC.floatingWindowTitleBars.def
@@ -371,6 +374,14 @@ Singleton {
     property string wallpaperFillMode: Spec.SPEC.wallpaperFillMode.def
     property bool blurredWallpaperLayer: Spec.SPEC.blurredWallpaperLayer.def
     property bool blurWallpaperOnOverview: Spec.SPEC.blurWallpaperOnOverview.def
+    property bool wallpaperDepthOcclusion: Spec.SPEC.wallpaperDepthOcclusion.def
+    property string wallpaperDepthModel: Spec.SPEC.wallpaperDepthModel.def
+    property bool wallpaperDepthSpatial: Spec.SPEC.wallpaperDepthSpatial.def
+    property string wallpaperDepthSpatialModel: Spec.SPEC.wallpaperDepthSpatialModel.def
+    property int wallpaperDepthSpatialTravel: Spec.SPEC.wallpaperDepthSpatialTravel.def
+    property int wallpaperDepthThreshold: Spec.SPEC.wallpaperDepthThreshold.def
+    property int wallpaperDepthFeather: Spec.SPEC.wallpaperDepthFeather.def
+    property bool wallpaperDepthLegacyMigrated: Spec.SPEC.wallpaperDepthLegacyMigrated.def
     property string wallpaperBackgroundColorMode: Spec.SPEC.wallpaperBackgroundColorMode.def
     property string wallpaperBackgroundCustomColor: Spec.SPEC.wallpaperBackgroundCustomColor.def
     readonly property color effectiveWallpaperBackgroundColor: wallpaperBackgroundColorFor(wallpaperBackgroundColorMode)
@@ -814,9 +825,6 @@ Singleton {
     property var matugenTemplateNeovimSettings: Spec.SPEC.matugenTemplateNeovimSettings.def
     property bool matugenTemplateNeovimSetBackground: Spec.SPEC.matugenTemplateNeovimSetBackground.def
 
-    property bool notificationEdgeGlowEnabled: Spec.SPEC.notificationEdgeGlowEnabled.def
-    property real notificationEdgeGlowIntensity: Spec.SPEC.notificationEdgeGlowIntensity.def
-    property string notificationEdgeGlowStyle: Spec.SPEC.notificationEdgeGlowStyle.def
     property bool notificationOverlayEnabled: Spec.SPEC.notificationOverlayEnabled.def
     property bool notificationPopupShadowEnabled: Spec.SPEC.notificationPopupShadowEnabled.def
     property bool notificationPopupPrivacyMode: Spec.SPEC.notificationPopupPrivacyMode.def
@@ -1255,8 +1263,10 @@ Singleton {
     property var barConfigs: Spec.SPEC.barConfigs.def
 
     property var desktopWidgetInstances: Spec.SPEC.desktopWidgetInstances.def
+    property var desktopBackgroundStackOrder: Spec.SPEC.desktopBackgroundStackOrder.def
     property var desktopWidgetGroups: Spec.SPEC.desktopWidgetGroups.def
     property string desktopContextMenu: Spec.SPEC.desktopContextMenu.def
+    property string desktopWidgetOverviewAnimation: Spec.SPEC.desktopWidgetOverviewAnimation.def
     property var lockScreenWidgetInstances: Spec.SPEC.lockScreenWidgetInstances.def
     property var greeterWidgetInstances: Spec.SPEC.greeterWidgetInstances.def
     property bool greeterFollowLockScreen: Spec.SPEC.greeterFollowLockScreen.def
@@ -1556,6 +1566,13 @@ Singleton {
     function regenSystemThemes() {
         if (typeof Theme !== "undefined") {
             Theme.generateSystemThemesFromCurrentTheme();
+            Theme.syncAllScreenPalettes();
+        }
+    }
+
+    function syncScreenPalettes() {
+        if (typeof Theme !== "undefined") {
+            Theme.syncAllScreenPalettes();
         }
     }
 
@@ -1879,6 +1896,7 @@ Singleton {
             "applyInterfaceStyle": applyInterfaceStyle,
             "applyStoredTheme": applyStoredTheme,
             "regenSystemThemes": regenSystemThemes,
+            "syncScreenPalettes": syncScreenPalettes,
             "updateCompositorLayout": updateCompositorLayout,
             "updateCompositorInput": updateCompositorInput,
             "updateBlurStrength": updateBlurStrength,
@@ -3279,6 +3297,45 @@ Singleton {
         if (matugenTargetMonitor === monitorName)
             return;
         set("matugenTargetMonitor", monitorName);
+    }
+
+    function effectiveMainDisplay(screens) {
+        const list = screens || ((typeof ShellLayout !== "undefined" && ShellLayout.realScreens) ? ShellLayout.realScreens : (typeof Quickshell !== "undefined" ? Quickshell.screens : []));
+        if (!list || list.length === 0)
+            return mainDisplay || matugenTargetMonitor || "";
+        if (mainDisplay && list.some(s => s && s.name === mainDisplay))
+            return mainDisplay;
+        if (matugenTargetMonitor && list.some(s => s && s.name === matugenTargetMonitor))
+            return matugenTargetMonitor;
+        return list[0]?.name ?? "";
+    }
+
+    function setMainDisplay(screenName) {
+        const name = typeof screenName === "string" ? screenName : "";
+        if (!name || (mainDisplay === name && matugenTargetMonitor === name))
+            return;
+        set("mainDisplay", name);
+        if (matugenTargetMonitor !== name)
+            set("matugenTargetMonitor", name);
+    }
+
+    function isDisplayThemeIndependent(screenName) {
+        if (typeof SessionData === "undefined" || !SessionData.perMonitorWallpaper)
+            return false;
+        if (!screenName || screenName === effectiveMainDisplay())
+            return false;
+        return Boolean(independentThemeDisplays && independentThemeDisplays[screenName]);
+    }
+
+    function setDisplayThemeIndependent(screenName, independent) {
+        if (!screenName)
+            return;
+        const next = Object.assign({}, independentThemeDisplays || {});
+        if (independent)
+            next[screenName] = true;
+        else
+            delete next[screenName];
+        set("independentThemeDisplays", next);
     }
 
     function setCornerRadius(radius) {

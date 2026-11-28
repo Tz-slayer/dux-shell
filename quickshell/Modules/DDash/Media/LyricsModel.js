@@ -38,15 +38,31 @@ function plainItems(lines) {
 
 // The break being played wins over the line before it, and the line moving in early wins over the break.
 function centreItem(items, at, followIndex) {
-    let centre = 0;
-    for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        if (item.t > at && item.line > followIndex)
-            break;
-        if (item.t <= at || (item.kind === "line" && item.line <= followIndex))
-            centre = i;
+    let low = 0;
+    let high = items.length;
+    while (low < high) {
+        const mid = (low + high) >> 1;
+        if (items[mid].t <= at)
+            low = mid + 1;
+        else
+            high = mid;
     }
-    return centre;
+    let centre = low - 1;
+
+    low = 0;
+    high = items.length;
+    while (low < high) {
+        const mid = (low + high) >> 1;
+        if (items[mid].line <= followIndex)
+            low = mid + 1;
+        else
+            high = mid;
+    }
+    let followed = low - 1;
+    if (followed >= 0 && items[followed].kind === "break")
+        followed--;
+    centre = Math.max(centre, followed);
+    return Math.max(0, centre);
 }
 
 // Cues in text order, each with its character range and an end that never runs past the next cue.

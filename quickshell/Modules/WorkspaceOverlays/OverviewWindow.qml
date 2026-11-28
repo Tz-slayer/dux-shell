@@ -7,6 +7,7 @@ import qs.Common
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     property var toplevel
     property var scale
     required property bool overviewOpen
@@ -119,8 +120,8 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.cornerRadius
-                color: pressed ? Theme.withAlpha(Theme.surfaceContainerHigh, 0.5) : hovered ? Theme.withAlpha(Theme.surfaceVariant, 0.3) : Theme.withAlpha(Theme.surfaceContainer, 0.1)
-                border.color: Theme.withAlpha(Theme.outline, 0.3)
+                color: pressed ? _pal.withAlpha(_pal.surfaceContainerHigh, 0.5) : hovered ? _pal.withAlpha(_pal.surfaceVariant, 0.3) : _pal.withAlpha(_pal.surfaceContainer, 0.1)
+                border.color: _pal.withAlpha(_pal.outline, 0.3)
                 border.width: 1
             }
 

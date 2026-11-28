@@ -9,6 +9,7 @@ import qs.Modals.DLauncherV2.Components
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var controller: null
     property var keyForwardTargets: []
@@ -392,6 +393,7 @@ Item {
                 Loader {
                     active: delegateRoot.rowType === "list_item"
                     sourceComponent: Rectangle {
+                        readonly property var _pal: Theme.ofWindow(Window.window)
                         parent: mainListView.contentItem
                         x: delegateRoot.x
                         y: delegateRoot.y
@@ -400,9 +402,9 @@ Item {
                         z: -1
                         visible: delegateRoot.visible
                         opacity: delegateRoot.opacity
-                        color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
+                        color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
                         border.width: Theme.layerOutlineWidth
-                        border.color: Theme.outlineMedium
+                        border.color: _pal.outlineMedium
                         radius: Theme.groupedListInnerRadius
                         topLeftRadius: delegateRoot.rowData?.firstInGroup ? Theme.groupedListOuterRadius : radius
                         topRightRadius: topLeftRadius
@@ -468,6 +470,7 @@ Item {
                     active: delegateRoot.rowType === "grid_row"
                     visible: active
                     sourceComponent: Row {
+                        readonly property var _pal: Theme.ofWindow(Window.window)
                         Repeater {
                             model: delegateRoot.rowData?.items ?? []
 
@@ -491,9 +494,9 @@ Item {
                                     z: -1
                                     visible: delegateRoot.visible
                                     opacity: delegateRoot.opacity
-                                    color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
+                                    color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
                                     border.width: Theme.layerOutlineWidth
-                                    border.color: Theme.outlineMedium
+                                    border.color: _pal.outlineMedium
                                     radius: Theme.cornerRadiusL
                                 }
 
@@ -654,7 +657,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 name: getEmptyIcon()
                 size: LauncherMetrics.gridIconSize
-                color: Theme.outlineButton
+                color: _pal.outlineButton
 
                 function getEmptyIcon() {
                     if (root.controller?.activePluginId)
@@ -685,7 +688,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: getEmptyText()
                 font.pixelSize: Theme.fontSizeMedium
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
                 horizontalAlignment: Text.AlignHCenter
 
                 function getEmptyText() {

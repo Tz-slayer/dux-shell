@@ -46,17 +46,38 @@ DPopout {
     screen: triggerScreen
     shouldBeVisible: false
 
+    property bool refreshActive: false
+
+    Timer {
+        id: openSettleTimer
+        interval: Math.max(0, processListPopout.animationDuration) + 32
+        onTriggered: {
+            if (processListPopout.shouldBeVisible)
+                processListPopout.refreshActive = true;
+        }
+    }
+
     onBackgroundClicked: {
         processContextMenu.dismiss();
         close();
     }
 
     onShouldBeVisibleChanged: {
-        if (!shouldBeVisible) {
-            processContextMenu.dismiss();
-            searchText = "";
-            expandedPid = "";
+        if (shouldBeVisible) {
+            if (animationDuration <= 0 || SettingsData.reduceMotion) {
+                openSettleTimer.stop();
+                refreshActive = true;
+            } else {
+                refreshActive = false;
+                openSettleTimer.restart();
+            }
+            return;
         }
+        openSettleTimer.stop();
+        refreshActive = false;
+        processContextMenu.dismiss();
+        searchText = "";
+        expandedPid = "";
     }
 
     ProcessContextMenu {
@@ -157,7 +178,7 @@ DPopout {
                     id: processesView
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    active: processListPopout.shouldBeVisible
+                    active: processListPopout.refreshActive
                     searchText: processListPopout.searchText
                     expandedPid: processListPopout.expandedPid
                     contextMenu: processContextMenu

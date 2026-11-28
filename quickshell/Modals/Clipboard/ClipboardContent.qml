@@ -7,6 +7,7 @@ import qs.Services
 
 Item {
     id: clipboardContent
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var modal
     property var transientSurfaceTracker: null
@@ -180,8 +181,8 @@ Item {
                 anchors.rightMargin: Theme.spacingS
                 anchors.verticalCenter: parent.verticalCenter
                 iconName: "filter_list"
-                iconColor: modal.activeFilter !== "all" ? Theme.primary : Theme.surfaceText
-                backgroundColor: modal.activeFilter !== "all" ? Theme.primarySelected : Theme.withAlpha(Theme.primarySelected, 0)
+                iconColor: modal.activeFilter !== "all" ? _pal.primary : _pal.surfaceText
+                backgroundColor: modal.activeFilter !== "all" ? _pal.primarySelected : _pal.withAlpha(_pal.primarySelected, 0)
                 tooltipText: I18n.tr("Filter by type", "Clipboard history type filter button tooltip")
                 onClicked: filterMenuLoader.item?.openDropdownMenu()
             }
@@ -276,7 +277,7 @@ Item {
                 text: !clipboardContent.modal.clipboardAvailable ? I18n.tr("Connecting to clipboard service...") : clipboardContent.modal.activeTab === "saved" ? I18n.tr("No saved clipboard entries") : I18n.tr("No recent clipboard entries found")
                 anchors.centerIn: parent
                 font.pixelSize: Theme.fontSizeMedium
-                color: Theme.surfaceVariantText
+                color: _pal.surfaceVariantText
                 visible: clipboardContent.entries.length === 0
             }
 

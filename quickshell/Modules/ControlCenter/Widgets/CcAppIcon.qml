@@ -7,6 +7,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string appId: ""
     property real iconSize: Theme.iconSize
@@ -53,7 +54,7 @@ Item {
         anchors.centerIn: parent
         name: "apps"
         size: root.iconSize
-        color: Theme.onSurfaceVariant
+        color: _pal.onSurfaceVariant
         visible: image.status === Image.Error || image.source.toString() === ""
     }
 }

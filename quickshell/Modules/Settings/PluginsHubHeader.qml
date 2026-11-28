@@ -13,6 +13,7 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
     property bool _pluginBrowserShowQueued: false
@@ -368,7 +369,7 @@ Column {
             iconName: "error"
             title: I18n.tr("Incompatible plugins loaded")
             subtitle: I18n.tr("Some plugins require a newer version of DMS:") + " " + root.incompatiblePlugins.map(plugin => plugin.name + " (" + plugin.requires_dms + ")").join(", ")
-            subtitleColor: Theme.error
+            subtitleColor: _pal.error
         }
     }
 
@@ -428,12 +429,12 @@ Column {
         width: parent.width
         visible: text !== ""
         text: [root.actionError, DMSService.pluginUpdateCheckError].filter(Boolean).join("\n")
-        color: Theme.error
+        color: _pal.error
         wrapMode: Text.Wrap
     }
 
     DCard {
-        color: SettingsMetrics.rowColor
+        color: SettingsMetrics.rowColorFor(_pal)
         width: parent.width
         implicitHeight: undoRow.implicitHeight + pad * 2
         visible: PluginService.lastUninstalledPlugin !== null && DMSService.dmsAvailable
@@ -448,7 +449,7 @@ Column {
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.spacingS
                 text: I18n.tr("%1 uninstalled", "plugin removed notice, %1 is the plugin name").arg(PluginService.lastUninstalledPlugin?.name ?? "")
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 elide: Text.ElideRight
             }
 
@@ -464,7 +465,7 @@ Column {
 
     DCard {
         id: storeCard
-        color: SettingsMetrics.rowColor
+        color: SettingsMetrics.rowColorFor(_pal)
         width: parent.width
         implicitHeight: storeContent.implicitHeight + pad * 2
         visible: root.plugins.length === 0
@@ -611,7 +612,7 @@ Column {
         width: parent.width
         visible: root.plugins.length > 0 && root.filteredPlugins.length === 0
         text: I18n.tr("No plugins found", "empty plugin list")
-        color: Theme.onSurfaceVariant
+        color: _pal.onSurfaceVariant
         wrapMode: Text.Wrap
     }
 
@@ -641,7 +642,7 @@ Column {
                 pad: Theme.spacingL
                 radius: Theme.cornerRadiusM
                 readonly property string highlightKey: "installedPlugin:" + modelData.pluginId
-                color: SettingsSearchService.highlightSection === highlightKey ? Theme.blend(SettingsMetrics.rowColor, Theme.primary, SettingsMetrics.highlightBlend) : SettingsMetrics.rowColor
+                color: SettingsSearchService.highlightSection === highlightKey ? _pal.blend(SettingsMetrics.rowColorFor(_pal), _pal.primary, SettingsMetrics.highlightBlend) : SettingsMetrics.rowColorFor(_pal)
                 clickable: true
                 Accessible.name: modelData.text
                 onClicked: keyboard => root.parentModal?.navigateTo(modelData.id, keyboard)
@@ -676,7 +677,7 @@ Column {
                             Layout.topMargin: Math.max(0, (pluginTitle.implicitHeight - height) / 2)
                             name: installedCard.modelData.icon
                             size: Theme.iconSize
-                            color: Theme.primary
+                            color: _pal.primary
                         }
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -692,7 +693,7 @@ Column {
                                 wrapMode: Text.Wrap
                                 font.pixelSize: Theme.fontSizeMedium
                                 font.weight: Theme.fontWeightMedium
-                                color: Theme.onSurface
+                                color: _pal.onSurface
                                 elide: Text.ElideRight
                                 verticalAlignment: Text.AlignTop
                             }
@@ -710,7 +711,7 @@ Column {
                                     visible: text !== ""
                                     maximumWidth: parent.width
                                     color: installedCard.chipColor
-                                    textColor: Theme.onSurfaceVariant
+                                    textColor: _pal.onSurfaceVariant
                                     Accessible.name: I18n.tr("Version %1", "accessible name of plugin version badge, %1 is the version number").arg(text)
                                 }
 
@@ -722,7 +723,7 @@ Column {
                                     visible: root.sortKeys[root.sortIndex] === "author"
                                     text: I18n.tr("by %1", "author attribution").arg(installedCard.plugin.author || I18n.tr("Unknown", "unknown author"))
                                     font.pixelSize: Theme.fontSizeSmall
-                                    color: Theme.onSurfaceVariant
+                                    color: _pal.onSurfaceVariant
                                     wrapMode: Text.NoWrap
                                     elide: Text.ElideRight
                                 }
@@ -743,7 +744,7 @@ Column {
                         text: installedCard.modelData.hint
                         wrapMode: Text.Wrap
                         maximumLineCount: 2
-                        color: Theme.onSurfaceVariant
+                        color: _pal.onSurfaceVariant
                         font.pixelSize: Theme.fontSizeSmall
                         elide: Text.ElideRight
                         verticalAlignment: Text.AlignTop
@@ -757,14 +758,14 @@ Column {
                             visible: installedCard.problem !== ""
                             buttonSize: Theme.buttonHeightXS
                             iconName: "error"
-                            iconColor: Theme.error
+                            iconColor: _pal.error
                             tooltipText: installedCard.problem
                             onClicked: root.actionError = installedCard.modelData.text + ": " + installedCard.problem
                         }
                         StyledText {
                             Layout.fillWidth: true
                             text: root.uninstalling[installedCard.modelData.pluginId] ? I18n.tr("Uninstalling: %1", "uninstallation progress").arg(installedCard.modelData.text) : installedCard.problem
-                            color: installedCard.problem ? Theme.error : Theme.onSurfaceVariant
+                            color: installedCard.problem ? _pal.error : _pal.onSurfaceVariant
                             font.pixelSize: Theme.fontSizeSmall
                             wrapMode: Text.Wrap
                             maximumLineCount: 2

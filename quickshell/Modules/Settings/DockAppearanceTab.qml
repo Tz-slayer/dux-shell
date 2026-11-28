@@ -15,6 +15,33 @@ Item {
         SettingsCard {
             width: parent.width
             visible: dock.hasConfig
+            iconName: "tune"
+            title: I18n.tr("Appearance preset")
+            settingKey: "dockAppearancePreset"
+            tags: ["dock", "preset", "native", "goodui", "style", "interaction"]
+
+            SettingsButtonGroupRow {
+                settingKey: "dockAppearanceStyle"
+                tags: ["dock", "preset", "native", "goodui", "style", "interaction"]
+                resetKeys: []
+                text: I18n.tr("Style preset", "dock appearance preset selector label")
+                description: dock.isGoodUiPreset
+                    ? I18n.tr("Spring magnification, press feedback, launch bounce, and notification badges. Selecting a preset resets its options to defaults.")
+                    : I18n.tr("Classic dux-shell behavior with hover lift, magnification curves, and minimal chrome. Selecting a preset resets its options to defaults.")
+                model: [I18n.tr("Dux Shell Native", "dock appearance preset"), I18n.tr("GoodUI", "dock appearance preset")]
+                buttonPadding: Theme.spacingS
+                currentIndex: dock.isGoodUiPreset ? 1 : 0
+                onSelectionChanged: (index, selected) => {
+                    if (!selected)
+                        return;
+                    dock.applyAppearancePreset(index === 1 ? "goodui" : "native");
+                }
+            }
+        }
+
+        SettingsCard {
+            width: parent.width
+            visible: dock.hasConfig
             iconName: "photo_size_select_large"
             title: I18n.tr("Size")
             settingKey: "dockSizing"
@@ -76,7 +103,7 @@ Item {
 
         SettingsToggleCard {
             width: parent.width
-            visible: dock.hasConfig
+            visible: dock.hasConfig && dock.isNativePreset
             iconName: "zoom_in"
             settingKey: "dockMagnification"
             tags: ["dock", "zoom", "magnification", "hover", "scale", "fisheye"]
@@ -90,7 +117,7 @@ Item {
                 resetStore: dock
                 resetKeys: ["magnificationScale"]
                 text: I18n.tr("Scale")
-                value: dock.config?.magnificationScale ?? 130
+                value: Math.min(160, dock.config?.magnificationScale ?? 130)
                 minimum: 105
                 maximum: 160
                 step: 5
@@ -129,9 +156,188 @@ Item {
             SettingsToggleRow {
                 settingKey: "dockMagnificationExpand"
                 tags: ["dock", "zoom", "magnification", "expand", "displace", "shift"]
+                resetStore: dock
+                resetKeys: ["magnificationExpand"]
                 text: I18n.tr("Push neighboring icons", "dock setting: shift adjacent icons and expand dock to avoid overlap")
                 checked: dock.config?.magnificationExpand ?? false
                 onToggled: checked => dock.setOption("magnificationExpand", checked)
+            }
+        }
+
+        SettingsCard {
+            width: parent.width
+            visible: dock.hasConfig && dock.isNativePreset
+            iconName: "mouse"
+            title: I18n.tr("Hover behavior", "dock native hover settings card title")
+            settingKey: "dockNativeHover"
+            tags: ["dock", "hover", "lift", "bounce", "native"]
+
+            SettingsToggleRow {
+                settingKey: "dockNativeHoverLift"
+                tags: ["dock", "hover", "lift", "bounce"]
+                resetStore: dock
+                resetKeys: ["hoverLift"]
+                text: I18n.tr("Hover lift", "dock setting: lift icon on hover")
+                description: I18n.tr("Lift hovered icons slightly when magnification is disabled")
+                checked: dock.config?.hoverLift ?? true
+                onToggled: checked => dock.setOption("hoverLift", checked)
+            }
+        }
+
+        SettingsToggleCard {
+            width: parent.width
+            visible: dock.hasConfig && dock.isGoodUiPreset
+            iconName: "zoom_in"
+            settingKey: "dockGoodUiMagnification"
+            tags: ["dock", "zoom", "magnification", "spring", "goodui", "scale"]
+            title: I18n.tr("Spring magnification", "dock goodui magnification toggle")
+            checked: dock.config?.magnification ?? true
+            onToggled: checked => dock.setOption("magnification", checked)
+
+            SettingsButtonGroupRow {
+                readonly property var levelValues: [130, 150, 175]
+
+                settingKey: "dockGoodUiMagnificationLevel"
+                tags: ["dock", "zoom", "magnification", "preset", "subtle", "strong", "max"]
+                resetKeys: []
+                text: I18n.tr("Strength", "dock magnification strength preset")
+                model: [I18n.tr("Subtle", "magnification strength preset"), I18n.tr("Strong", "magnification strength preset"), I18n.tr("Max", "magnification strength preset")]
+                buttonPadding: Theme.spacingS
+                currentIndex: levelValues.indexOf(Math.round(dock.config?.magnificationScale ?? 150))
+                onSelectionChanged: (index, selected) => {
+                    if (!selected || index < 0 || index >= levelValues.length)
+                        return;
+                    dock.setOption("magnificationScale", levelValues[index]);
+                }
+            }
+
+            SettingsSliderRow {
+                settingKey: "dockGoodUiMagnificationScale"
+                tags: ["dock", "zoom", "magnification", "scale"]
+                resetStore: dock
+                resetKeys: ["magnificationScale"]
+                text: I18n.tr("Scale")
+                value: dock.config?.magnificationScale ?? 150
+                minimum: 105
+                maximum: 175
+                step: 5
+                unit: "%"
+                onSliderValueChanged: value => dock.setOption("magnificationScale", value)
+            }
+
+            SettingsToggleRow {
+                settingKey: "dockGoodUiMagnificationExpand"
+                tags: ["dock", "zoom", "magnification", "expand", "displace", "shift"]
+                resetStore: dock
+                resetKeys: ["magnificationExpand"]
+                text: I18n.tr("Push neighboring icons", "dock setting: shift adjacent icons and expand dock to avoid overlap")
+                checked: dock.config?.magnificationExpand ?? true
+                onToggled: checked => dock.setOption("magnificationExpand", checked)
+            }
+        }
+
+        SettingsCard {
+            width: parent.width
+            visible: dock.hasConfig && dock.isGoodUiPreset
+            iconName: "touch_app"
+            title: I18n.tr("Interactions", "dock goodui interaction card title")
+            settingKey: "dockGoodUiInteractions"
+            tags: ["dock", "interaction", "press", "bounce", "tooltip", "goodui"]
+
+            SettingsToggleRow {
+                settingKey: "dockGoodUiPressFeedback"
+                tags: ["dock", "press", "scale", "feedback"]
+                resetStore: dock
+                resetKeys: ["pressFeedback"]
+                text: I18n.tr("Press feedback", "dock press scale animation toggle")
+                description: I18n.tr("Shrink icons briefly when pressed")
+                checked: dock.config?.pressFeedback ?? true
+                onToggled: checked => dock.setOption("pressFeedback", checked)
+            }
+
+            SettingsToggleRow {
+                settingKey: "dockGoodUiLaunchBounce"
+                tags: ["dock", "launch", "click", "bounce", "animation"]
+                resetStore: dock
+                resetKeys: ["launchBounce"]
+                text: I18n.tr("Launch bounce", "dock click bounce animation toggle")
+                description: I18n.tr("Bounce icons on click or launch")
+                checked: dock.config?.launchBounce ?? true
+                onToggled: checked => dock.setOption("launchBounce", checked)
+            }
+
+            SettingsButtonGroupRow {
+                readonly property var delayValues: [0, 120, 250]
+
+                settingKey: "dockGoodUiTooltipDelay"
+                tags: ["dock", "tooltip", "delay", "hover"]
+                resetStore: dock
+                resetKeys: ["tooltipDelayMs"]
+                text: I18n.tr("Tooltip delay", "dock tooltip reveal delay setting")
+                model: [I18n.tr("Instant", "tooltip delay preset"), I18n.tr("Fast", "tooltip delay preset"), I18n.tr("Standard", "tooltip delay preset")]
+                buttonPadding: Theme.spacingS
+                currentIndex: delayValues.indexOf(dock.config?.tooltipDelayMs ?? 120)
+                onSelectionChanged: (index, selected) => {
+                    if (!selected || index < 0 || index >= delayValues.length)
+                        return;
+                    dock.setOption("tooltipDelayMs", delayValues[index]);
+                }
+            }
+        }
+
+        SettingsToggleCard {
+            width: parent.width
+            visible: dock.hasConfig && dock.isGoodUiPreset
+            iconName: "notifications_active"
+            settingKey: "dockGoodUiBadges"
+            tags: ["dock", "notification", "badge", "unread", "dot", "pulse", "goodui"]
+            title: I18n.tr("Notification badges", "dock unread notification badges card title")
+            checked: dock.config?.notificationBadges ?? true
+            onToggled: checked => dock.setOption("notificationBadges", checked)
+
+            SettingsButtonGroupRow {
+                settingKey: "dockGoodUiBadgeStyle"
+                tags: ["dock", "notification", "badge", "dot", "count"]
+                resetStore: dock
+                resetKeys: ["notificationBadgeStyle"]
+                text: I18n.tr("Badge style", "dock notification badge style setting")
+                model: [I18n.tr("Count", "dock badge style: unread count pill"), I18n.tr("Dot", "dock badge style: compact dot")]
+                buttonPadding: Theme.spacingS
+                currentIndex: (dock.config?.notificationBadgeStyle ?? "count") === "dot" ? 1 : 0
+                onSelectionChanged: (index, selected) => {
+                    if (!selected)
+                        return;
+                    dock.setOption("notificationBadgeStyle", index === 1 ? "dot" : "count");
+                }
+            }
+
+            SettingsButtonGroupRow {
+                readonly property var colorModes: ["primary", "primaryContainer", "error"]
+
+                settingKey: "dockGoodUiBadgeColor"
+                tags: ["dock", "notification", "badge", "color", "primary", "tonal", "error"]
+                resetStore: dock
+                resetKeys: ["notificationBadgeColor"]
+                text: I18n.tr("Badge color", "dock notification badge color setting")
+                model: [I18n.tr("Primary"), I18n.tr("Tonal", "material container badge color option"), I18n.tr("Error")]
+                buttonPadding: Theme.spacingS
+                currentIndex: Math.max(0, colorModes.indexOf(dock.config?.notificationBadgeColor ?? "primary"))
+                onSelectionChanged: (index, selected) => {
+                    if (!selected || index < 0 || index >= colorModes.length)
+                        return;
+                    dock.setOption("notificationBadgeColor", colorModes[index]);
+                }
+            }
+
+            SettingsToggleRow {
+                settingKey: "dockGoodUiBadgePulse"
+                tags: ["dock", "notification", "badge", "pulse", "ring"]
+                resetStore: dock
+                resetKeys: ["notificationBadgePulse"]
+                text: I18n.tr("Pulse ring", "dock notification badge pulse ring setting")
+                description: I18n.tr("Expand a brief ring when new unread notifications arrive")
+                checked: dock.config?.notificationBadgePulse ?? true
+                onToggled: checked => dock.setOption("notificationBadgePulse", checked)
             }
         }
 

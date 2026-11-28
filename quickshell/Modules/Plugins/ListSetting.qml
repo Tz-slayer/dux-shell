@@ -5,6 +5,7 @@ import "../../Common/QmlUtils.js" as QmlUtils
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property string settingKey
     required property string label
@@ -53,13 +54,13 @@ Column {
         text: root.label
         font.pixelSize: Theme.fontSizeMedium
         font.weight: Theme.fontWeightMedium
-        color: Theme.surfaceText
+        color: _pal.surfaceText
     }
 
     StyledText {
         text: root.description
         font.pixelSize: Theme.fontSizeSmall
-        color: Theme.surfaceVariantText
+        color: _pal.surfaceVariantText
         width: parent.width
         wrapMode: Text.WordWrap
         visible: root.description !== ""
@@ -84,7 +85,7 @@ Column {
         StyledText {
             text: I18n.tr("No items added yet")
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             visible: root.items.length === 0
         }
     }
@@ -95,7 +96,7 @@ Column {
             width: parent.width
             height: 40
             radius: Theme.cornerRadius
-            color: Theme.chipSurface
+            color: _pal.chipSurface
             border.width: 0
 
             StyledText {
@@ -103,7 +104,7 @@ Column {
                 anchors.leftMargin: Theme.spacingM
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData
-                color: Theme.surfaceText
+                color: _pal.surfaceText
             }
 
             ListSettingRemoveButton {

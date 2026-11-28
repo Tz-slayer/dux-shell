@@ -6,6 +6,7 @@ import qs.Modules.DDash
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var date: null
     property bool daily: true
@@ -55,11 +56,11 @@ Rectangle {
             }
         ];
     }
-    readonly property color foreground: isCurrent ? Theme.onPrimaryContainer : Theme.surfaceText
-    readonly property color muted: isCurrent ? Theme.withAlpha(Theme.onPrimaryContainer, DashMetrics.mutedAlpha) : Theme.onSurfaceVariant
+    readonly property color foreground: isCurrent ? _pal.onPrimaryContainer : _pal.surfaceText
+    readonly property color muted: isCurrent ? _pal.withAlpha(_pal.onPrimaryContainer, DashMetrics.mutedAlpha) : _pal.onSurfaceVariant
 
     radius: Theme.cornerRadiusL
-    color: isCurrent ? Theme.foregroundColor(Theme.primaryContainer, false) : DashMetrics.chipColor
+    color: isCurrent ? _pal.foregroundColor(_pal.primaryContainer, false) : DashMetrics.chipColorFor(_pal)
 
     Column {
         anchors.centerIn: parent
@@ -71,7 +72,7 @@ Rectangle {
             text: root.forecastData ? root.dateText : I18n.tr("Forecast Not Available")
             font.pixelSize: Theme.fontSizeSmall
             font.weight: Theme.fontWeightMedium
-            color: root.forecastData ? root.foreground : Theme.outline
+            color: root.forecastData ? root.foreground : _pal.outline
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
         }
@@ -80,7 +81,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             name: root.forecastData ? WeatherService.getWeatherIcon(root.forecastData.wCode || 0, root.forecastData.isDay ?? true) : "cloud"
             size: Theme.iconSizeLarge
-            color: root.isCurrent ? root.foreground : Theme.primary
+            color: root.isCurrent ? root.foreground : _pal.primary
             visible: root.forecastData !== null
         }
 

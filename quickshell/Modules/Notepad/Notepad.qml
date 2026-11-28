@@ -12,6 +12,7 @@ import "../../Common/Format.js" as Format
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool fileDialogOpen: false
     property string currentFileName: ""
@@ -329,8 +330,8 @@ Item {
             anchors.top: parent.top
             implicitHeight: bannerLayout.implicitHeight + Theme.spacingM * 2
             radius: Theme.cornerRadius
-            color: Theme.withAlpha(Theme.warning, 0.12)
-            border.color: Theme.withAlpha(Theme.warning, 0.5)
+            color: _pal.withAlpha(_pal.warning, 0.12)
+            border.color: _pal.withAlpha(_pal.warning, 0.5)
             border.width: 1
 
             ColumnLayout {
@@ -347,7 +348,7 @@ Item {
                         Layout.alignment: Qt.AlignVCenter
                         name: "sync_problem"
                         size: Theme.iconSize - 2
-                        color: Theme.warning
+                        color: _pal.warning
                     }
 
                     StyledText {
@@ -356,7 +357,7 @@ Item {
                         text: I18n.tr("File changed on disk")
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: Theme.fontWeightMedium
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         wrapMode: Text.NoWrap
                         elide: Text.ElideRight
                     }
@@ -366,7 +367,7 @@ Item {
                         iconName: "close"
                         Accessible.name: I18n.tr("Dismiss")
                         iconSize: Theme.iconSizeSmall
-                        iconColor: Theme.surfaceText
+                        iconColor: _pal.surfaceText
                         buttonSize: 28
                         onClicked: root.dismissConflictBanner()
                     }
@@ -388,13 +389,13 @@ Item {
                             height: 32
                             radius: Theme.cornerRadius
                             color: "transparent"
-                            border.color: Theme.outlineMedium
+                            border.color: _pal.outlineMedium
                             border.width: 1
 
                             StateLayer {
                                 anchors.fill: parent
                                 cornerRadius: parent.radius
-                                stateColor: Theme.surfaceText
+                                stateColor: _pal.surfaceText
                                 onClicked: root.resolveConflictKeepEdits()
                             }
 
@@ -404,7 +405,7 @@ Item {
                                 width: parent.width - Theme.spacingM
                                 text: I18n.tr("Keep My Edits")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceText
+                                color: _pal.surfaceText
                                 horizontalAlignment: Text.AlignHCenter
                                 elide: Text.ElideRight
                             }
@@ -414,12 +415,12 @@ Item {
                             width: Math.min(reloadText.implicitWidth + Theme.spacingM * 2, Math.max(116, (bannerActions.available - bannerActions.spacing) / 2))
                             height: 32
                             radius: Theme.cornerRadius
-                            color: Theme.primary
+                            color: _pal.primary
 
                             StateLayer {
                                 anchors.fill: parent
                                 cornerRadius: parent.radius
-                                stateColor: Theme.background
+                                stateColor: _pal.background
                                 onClicked: root.resolveConflictReload()
                             }
 
@@ -429,7 +430,7 @@ Item {
                                 width: parent.width - Theme.spacingM
                                 text: I18n.tr("Reload From Disk")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.background
+                                color: _pal.background
                                 horizontalAlignment: Text.AlignHCenter
                                 elide: Text.ElideRight
                             }
@@ -709,6 +710,7 @@ Item {
 
             content: Component {
                 FocusScope {
+                    readonly property var _pal: Theme.ofWindow(Window.window)
                     anchors.fill: parent
                     focus: true
                     implicitHeight: contentColumn.implicitHeight
@@ -730,14 +732,14 @@ Item {
                         StyledText {
                             text: I18n.tr("Unsaved changes")
                             font.pixelSize: Theme.fontSizeLarge
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             font.weight: Theme.fontWeightMedium
                         }
 
                         StyledText {
                             text: I18n.tr("You have unsaved changes. Save before continuing?")
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceTextMedium
+                            color: _pal.surfaceTextMedium
                             width: parent.width
                             wrapMode: Text.Wrap
                         }
@@ -755,8 +757,8 @@ Item {
                                     width: Math.max(80, discardText.contentWidth + Theme.spacingM * 2)
                                     height: 36
                                     radius: Theme.cornerRadius
-                                    color: discardArea.containsMouse ? Theme.surfaceTextHover : Theme.withAlpha(Theme.surfaceTextHover, 0)
-                                    border.color: Theme.surfaceVariantAlpha
+                                    color: discardArea.containsMouse ? _pal.surfaceTextHover : _pal.withAlpha(_pal.surfaceTextHover, 0)
+                                    border.color: _pal.surfaceVariantAlpha
                                     border.width: 1
 
                                     StyledText {
@@ -764,7 +766,7 @@ Item {
                                         anchors.centerIn: parent
                                         text: I18n.tr("Don't Save")
                                         font.pixelSize: Theme.fontSizeMedium
-                                        color: Theme.surfaceText
+                                        color: _pal.surfaceText
                                         font.weight: Theme.fontWeightMedium
                                     }
 
@@ -799,14 +801,14 @@ Item {
                                     width: Math.max(70, saveAsText.contentWidth + Theme.spacingM * 2)
                                     height: 36
                                     radius: Theme.cornerRadius
-                                    color: saveAsArea.containsMouse ? Qt.darker(Theme.primary, 1.1) : Theme.primary
+                                    color: saveAsArea.containsMouse ? Qt.darker(_pal.primary, 1.1) : _pal.primary
 
                                     StyledText {
                                         id: saveAsText
                                         anchors.centerIn: parent
                                         text: I18n.tr("Save")
                                         font.pixelSize: Theme.fontSizeMedium
-                                        color: Theme.background
+                                        color: _pal.background
                                         font.weight: Theme.fontWeightMedium
                                     }
 
@@ -844,7 +846,7 @@ Item {
                         iconName: "close"
                         Accessible.name: I18n.tr("Close")
                         iconSize: Theme.iconSize - 4
-                        iconColor: Theme.surfaceText
+                        iconColor: _pal.surfaceText
                         onClicked: {
                             confirmationDialog.close();
                             root.confirmationDialogOpen = false;

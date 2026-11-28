@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell
 import qs.Common
 import "../Common/settings/SettingsSpec.js" as Spec
+import "../Common/WidgetZOrder.js" as WidgetZOrder
 
 Singleton {
     id: root
@@ -15,6 +16,8 @@ Singleton {
     property string libraryScreen: ""
     property string optionsScreen: ""
     property string optionsInstanceId: ""
+    property var liveWidgetMetrics: ({})
+    property var liveGeometryOverrides: ({})
 
     signal registryChanged
 
@@ -24,6 +27,64 @@ Singleton {
         libraryScreen = "";
         optionsScreen = "";
         optionsInstanceId = "";
+        liveGeometryOverrides = ({});
+    }
+
+    function setLiveWidgetMetrics(key, metrics) {
+        if (!key || !metrics)
+            return;
+        const cur = liveWidgetMetrics[key];
+        if (cur && cur.minWidth === metrics.minWidth && cur.minHeight === metrics.minHeight && cur.forceSquare === metrics.forceSquare && cur.aspectRatio === metrics.aspectRatio && cur.resizable === metrics.resizable && cur.defaultWidth === metrics.defaultWidth && cur.defaultHeight === metrics.defaultHeight)
+            return;
+        const next = Object.assign({}, liveWidgetMetrics);
+        next[key] = metrics;
+        liveWidgetMetrics = next;
+    }
+
+    function clearLiveWidgetMetrics(key) {
+        if (!key || !(key in liveWidgetMetrics))
+            return;
+        const next = Object.assign({}, liveWidgetMetrics);
+        delete next[key];
+        liveWidgetMetrics = next;
+    }
+
+    function liveMetricsFor(screenName, instanceId) {
+        if (!instanceId)
+            return null;
+        return liveWidgetMetrics[(screenName || "") + ":" + instanceId] ?? null;
+    }
+
+    function liveMetricsForInstance(instanceId, screenName = "") {
+        if (!instanceId)
+            return null;
+        if (screenName) {
+            const exact = liveWidgetMetrics[screenName + ":" + instanceId];
+            if (exact)
+                return exact;
+        }
+        const suffix = ":" + instanceId;
+        for (const key in liveWidgetMetrics) {
+            if (key.endsWith(suffix))
+                return liveWidgetMetrics[key];
+        }
+        return null;
+    }
+
+    function setLiveGeometryOverride(instanceId, patch) {
+        if (!instanceId || !patch)
+            return;
+        const next = Object.assign({}, liveGeometryOverrides);
+        next[instanceId] = Object.assign({}, liveGeometryOverrides[instanceId] ?? {}, patch);
+        liveGeometryOverrides = next;
+    }
+
+    function clearLiveGeometryOverride(instanceId) {
+        if (!instanceId || !(instanceId in liveGeometryOverrides))
+            return;
+        const next = Object.assign({}, liveGeometryOverrides);
+        delete next[instanceId];
+        liveGeometryOverrides = next;
     }
 
     function startEditing(screen, openLibrary) {
@@ -46,7 +107,7 @@ Singleton {
     Connections {
         target: PluginService
         function onPluginLoaded(pluginId) {
-            if (PluginService.pluginDesktopComponents[pluginId] !== undefined)
+            if (PluginService.hasDesktopComponents(pluginId))
                 syncPluginWidgets();
         }
         function onPluginUnloaded(pluginId) {
@@ -149,6 +210,7 @@ Singleton {
         return {
             style: "analog",
             transparency: 0.8,
+            thickness: 0.5,
             colorMode: "primary",
             customColor: "#ffffff",
             showDate: true,
@@ -247,27 +309,29 @@ Singleton {
         const availablePlugins = PluginService.availablePlugins;
         const currentPluginIds = [];
 
-        for (const pluginId in desktopPlugins) {
-            currentPluginIds.push(pluginId);
-            const plugin = availablePlugins[pluginId];
+        for (const widgetType in desktopPlugins) {
+            currentPluginIds.push(widgetType);
+            const basePluginId = PluginService.pluginIdForWidgetType(widgetType);
+            const plugin = availablePlugins[basePluginId];
             if (!plugin)
                 continue;
 
-            if (registeredWidgets[pluginId]?.type === "plugin")
+            if (registeredWidgets[widgetType]?.type === "plugin")
                 continue;
 
+            const entry = (plugin.desktopWidgets || []).find(w => w.widgetType === widgetType) || null;
             registerWidget({
-                id: pluginId,
-                name: plugin.name || pluginId,
-                icon: plugin.icon || "extension",
-                description: plugin.description || "",
+                id: widgetType,
+                name: entry?.name || plugin.name || widgetType,
+                icon: entry?.icon || plugin.icon || "extension",
+                description: entry?.description ?? plugin.description ?? "",
                 type: "plugin",
                 component: null,
-                settingsComponent: PluginService.pluginComponentUrl(pluginId, plugin.settingsPath) || null,
+                settingsComponent: PluginService.pluginComponentUrl(basePluginId, entry?.settingsPath || plugin.settingsPath) || null,
                 defaultConfig: {
                     displayPreferences: ["all"]
                 },
-                defaultSize: {
+                defaultSize: entry?.defaultSize || {
                     width: 200,
                     height: 200
                 },
@@ -336,5 +400,152 @@ Singleton {
 
     function getAllWidgets() {
         return registeredWidgetsList;
+    }
+
+    function instanceDisplayName(inst) {
+        if (!inst)
+            return "";
+        return inst.name || getWidget(inst.widgetType)?.name || inst.widgetType || inst.id || "";
+    }
+
+    function _zOrderOptions(listKey, screen) {
+        const isDesktop = listKey === "desktopWidgetInstances";
+        if (isDesktop) {
+            void BackgroundLayerHost.surfaceRevision;
+            void SettingsData.desktopBackgroundStackOrder;
+        }
+        return {
+            isDesktop: isDesktop,
+            showsOnScreenFn: screen ? (prefs => showsOnScreen(prefs ?? ["all"], screen)) : null,
+            getNameFn: inst => instanceDisplayName(inst),
+            backgroundPlugins: isDesktop ? BackgroundLayerHost.pluginSurfacesForScreen(screen?.name ?? "") : [],
+            backgroundStackOrder: isDesktop ? (SettingsData.desktopBackgroundStackOrder || []) : []
+        };
+    }
+
+    function getZOrderInfo(instanceId, screen = null) {
+        if (!instanceId)
+            return null;
+        const listKey = SettingsData.widgetInstanceListKey(instanceId);
+        const instances = SettingsData[listKey] || [];
+        return WidgetZOrder.getZOrderInfo(instances, instanceId, _zOrderOptions(listKey, screen));
+    }
+
+    function moveWidgetZOrder(instanceId, action, screen = null) {
+        if (!instanceId)
+            return false;
+        const listKey = SettingsData.widgetInstanceListKey(instanceId);
+        const instances = SettingsData[listKey] || [];
+        const opts = _zOrderOptions(listKey, screen);
+        const target = instances.find(inst => inst && inst.id === instanceId);
+        if (opts.isDesktop && target && WidgetZOrder.normalizeLayer(target.config) === "background" && (opts.backgroundPlugins.length > 0 || opts.backgroundStackOrder.length > 0)) {
+            const result = WidgetZOrder.reorderBackgroundAction(instances, opts.backgroundStackOrder, instanceId, action, opts);
+            if (!result)
+                return false;
+            SettingsData.desktopBackgroundStackOrder = result.backgroundStackOrder;
+            if (result.instances)
+                SettingsData[listKey] = result.instances;
+            SettingsData.saveSettings();
+            return true;
+        }
+        const reordered = WidgetZOrder.reorderAction(instances, instanceId, action, opts);
+        if (!reordered)
+            return false;
+        SettingsData[listKey] = reordered;
+        if (opts.isDesktop) {
+            const bgIds = reordered.filter(inst => inst && inst.enabled !== false && WidgetZOrder.normalizeLayer(inst.config) === "background").map(inst => inst.id);
+            const nextOrder = WidgetZOrder.syncWidgetsInBackgroundOrder(SettingsData.desktopBackgroundStackOrder, bgIds);
+            if (nextOrder)
+                SettingsData.desktopBackgroundStackOrder = nextOrder;
+        }
+        SettingsData.saveSettings();
+        return true;
+    }
+
+    function setWidgetLayer(instanceId, targetLayer) {
+        if (!instanceId)
+            return;
+        SettingsData.updateDesktopWidgetInstanceConfig(instanceId, {
+            layer: targetLayer,
+            showOnOverlay: targetLayer === "overlay"
+        });
+        if (targetLayer !== "background") {
+            const trimmed = WidgetZOrder.removeFromBackgroundOrder(SettingsData.desktopBackgroundStackOrder, instanceId);
+            if (trimmed)
+                SettingsData.set("desktopBackgroundStackOrder", trimmed);
+        }
+    }
+
+    function reorderWidgetsInLayer(orderedWidgetIds) {
+        const instances = SettingsData.desktopWidgetInstances || [];
+        const reordered = WidgetZOrder.reorderLayerWidgets(instances, orderedWidgetIds);
+        if (!reordered)
+            return false;
+        SettingsData.set("desktopWidgetInstances", reordered);
+        return true;
+    }
+
+    function reorderBackgroundStack(orderedStackIds, orderedWidgetIds) {
+        const current = SettingsData.desktopBackgroundStackOrder || [];
+        const nextOrder = WidgetZOrder.mergeBackgroundOrder(current, orderedStackIds);
+        let changed = JSON.stringify(current) !== JSON.stringify(nextOrder);
+        if (changed)
+            SettingsData.desktopBackgroundStackOrder = nextOrder;
+
+        const instances = SettingsData.desktopWidgetInstances || [];
+        const reordered = WidgetZOrder.reorderLayerWidgets(instances, orderedWidgetIds);
+        if (reordered) {
+            SettingsData.desktopWidgetInstances = reordered;
+            changed = true;
+        }
+        if (changed)
+            SettingsData.saveSettings();
+        return changed;
+    }
+
+    function moveWidgetToLayerOrder(instanceId, targetLayer, orderedTargetWidgetIds, orderedBackgroundStackIds = []) {
+        if (!instanceId)
+            return false;
+        const instances = SettingsData.desktopWidgetInstances || [];
+        const updated = WidgetZOrder.moveWidgetToLayerOrder(instances, instanceId, targetLayer, orderedTargetWidgetIds);
+        if (!updated)
+            return false;
+        SettingsData.desktopWidgetInstances = updated;
+        if (targetLayer === "background" && Array.isArray(orderedBackgroundStackIds) && orderedBackgroundStackIds.length > 0) {
+            SettingsData.desktopBackgroundStackOrder = WidgetZOrder.mergeBackgroundOrder(SettingsData.desktopBackgroundStackOrder, orderedBackgroundStackIds);
+        } else if (targetLayer !== "background") {
+            const trimmed = WidgetZOrder.removeFromBackgroundOrder(SettingsData.desktopBackgroundStackOrder, instanceId);
+            if (trimmed)
+                SettingsData.desktopBackgroundStackOrder = trimmed;
+        }
+        SettingsData.saveSettings();
+        return true;
+    }
+
+    function getLayerTree(screen, includeDisabled = false) {
+        void BackgroundLayerHost.surfaceRevision;
+        const instances = SettingsData.desktopWidgetInstances || [];
+        const screenName = screen?.name ?? "";
+        const liveSurfaces = screenName ? BackgroundLayerHost.surfacesForScreen(screenName) : [];
+        const screenKey = screen ? SettingsData.getScreenDisplayName(screen) : "";
+        return WidgetZOrder.buildLayerTree(instances, liveSurfaces, {
+            showsOnScreenFn: screen ? (prefs => showsOnScreen(prefs ?? ["all"], screen)) : null,
+            getNameFn: inst => instanceDisplayName(inst),
+            subsurfaceSupported: BackgroundLayerHost.supported,
+            includeDisabled: includeDisabled,
+            backgroundStackOrder: SettingsData.desktopBackgroundStackOrder || [],
+            getGeometryFn: inst => {
+                if (!screenKey)
+                    return null;
+                const posMap = SessionData.desktopWidgetInstancePositions?.[inst.id];
+                const saved = posMap?.[screenKey] ?? posMap?.["_synced"];
+                const def = getWidget(inst.widgetType);
+                const w = saved?.width ?? def?.defaultSize?.width ?? 280;
+                const h = saved?.height ?? def?.defaultSize?.height ?? 180;
+                const x = saved?.x !== undefined ? saved.x : ((screen?.width ?? 1920) - w) / 2;
+                const y = saved?.y !== undefined ? saved.y : ((screen?.height ?? 1080) - h) / 2;
+                return { x: x, y: y, width: w, height: h };
+            }
+        });
     }
 }

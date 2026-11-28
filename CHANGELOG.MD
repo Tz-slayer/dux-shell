@@ -6,6 +6,7 @@ Work on `custom` only. Upstream's sections below stay untouched, so a merge conf
 in this one block and nowhere else.
 
 ## Features
+- core: replaced the entire Go backend (`core/cmd`, `core/internal`, `core/pkg`, `go.mod`, `go.sum`) with a C++20 implementation (`Qt6Core`/`Qt6Network`/`Qt6DBus` + `yyjson` + `sqlite3` + `wayland-client` + CMake/Ninja/CTest) producing `core/bin/dms` and `core/bin/duxinstall`; `dms run` keeps `BackendRuntime` in `MAINPID` for `systemd` `Type=notify` (`NotifyAccess=main`), forks `dms qs` for QML, and installs shared `libdux-qt-base.so.0` when built with `QTBASE=1`.
 - wallpaper: native depth and spatial effects were removed in `709d4cae9`;
   these effects are intended to be maintained as a plugin.
 - wallpaper: 43 transitions beyond upstream's 7 - skwd ports, nine of them native
@@ -22,6 +23,9 @@ in this one block and nowhere else.
 - wallpaper: wallpaper and its widgets blurred in one pass - `285ca38e9`
 - launcher: long highlighted names stay inside their row and tile - `66a05141e`
 - desktop widgets: editor edge guides snap to screen bounds instead of a 24px inset, allowing widgets to sit flush against display edges - `WidgetEditItem.qml`
+- wayland & core (`dux-qt-base`, `core/src/launcher/qtbase_runner.cpp`): added `Quickshell.Wayland.SubsurfaceWindow` and `Quickshell.subsurfaceSupported` in `dux-qt-base` (`src/wayland/subsurface/`, `src/core/qmlglobal.{hpp,cpp}`) with z-ordered `desync` `wl_subsurface` stacking and live `applyRestack()`; updated `findQtBaseLibrary` so `/usr/local/lib/libdux-qt-base.so.0` overrides `/usr/lib` under `/usr/bin/dms`
+- wallpaper & background layer: unified `Wallpaper` (`z: -1000`), `background`-layer desktop widgets, and background plugin subsurfaces per screen under one `inputOnly` `PanelWindow` (`dms:background` via `Services/BackgroundLayerHost.qml` and `Modules/BackgroundLayerRoot.qml`, keeping `PanelWindow` fallbacks on upstream `quickshell`), plus `^dms:background$` `place-within-backdrop` generation in `Services/NiriService.qml`
+- desktop widgets & layers UI: added Z-order controls with adjacent neighbor labels in `DesktopContextMenu.qml`, edit mode (`DesktopWidgetGridHint.qml`, `WidgetEditLayer.qml`, `WidgetEditorOverlay.qml`), and instance settings (`DesktopWidgetInstanceSettings.qml`); refactored desktop edit mode (`DesktopWidgetLayer.qml`, `DesktopWidgetEditor.qml`, `WidgetEditLayer.qml`, `WidgetEditItem.qml`) so live widgets remain rendered in their real Wayland layers/z-order while the `Overlay` editor supplies chrome, hover outlines, grid/snap guides, and live drag/resize overrides (`DesktopWidgetGeometry.qml`); replaced the legacy group/reorder section in `DesktopWidgetsTab.qml` with unified `Layers` management and minimap preview (`DesktopLayerManager.qml`, `DesktopLayerMinimap.qml`) across `Settings → Desktop widgets` and Edit Mode (`DashEditControls.qml`), featuring collapsible `Overlay`/`Bottom`/`Background` sections, full `DesktopWidgetInstanceCard` inline actions (settings, toggle, duplicate, confirm-delete), drag-to-reorder Z-ordering, cross-layer drops, and persisted user-editable `Background` stacking across widgets and background plugin subsurfaces (`SettingsData.desktopBackgroundStackOrder`, `BackgroundLayerHost.stackZFor`, `Common/WidgetZOrder.js`)
 - testing: nested niri seat per worktree, private state and config -
   `quickshell/scripts/dms-seat.sh`
 

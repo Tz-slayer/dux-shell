@@ -7,6 +7,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     readonly property bool greeterFprintToggleAvailable: SettingsData.greeterFingerprintCanEnable || SettingsData.greeterEnableFprint
     readonly property bool greeterU2fToggleAvailable: SettingsData.greeterU2fCanEnable || SettingsData.greeterEnableU2f
@@ -80,7 +81,7 @@ Item {
                 tags: ["greeter", "fingerprint", "fprintd", "login", "auth"]
                 text: I18n.tr("Fingerprint at login")
                 description: root.greeterFingerprintDescription()
-                descriptionColor: (SettingsData.greeterFingerprintReason === "ready" || SettingsData.greeterFingerprintReason === "configured_externally") ? Theme.surfaceVariantText : Theme.warning
+                descriptionColor: (SettingsData.greeterFingerprintReason === "ready" || SettingsData.greeterFingerprintReason === "configured_externally") ? _pal.surfaceVariantText : _pal.warning
                 checked: SettingsData.greeterEnableFprint
                 enabled: root.greeterFprintToggleAvailable && !SettingsData.greeterPamExternallyManaged
                 onToggled: checked => SettingsData.set("greeterEnableFprint", checked)
@@ -91,7 +92,7 @@ Item {
                 tags: ["greeter", "u2f", "security", "key", "login", "auth"]
                 text: I18n.tr("Security key at login")
                 description: root.greeterU2fDescription()
-                descriptionColor: (SettingsData.greeterU2fReason === "ready" || SettingsData.greeterU2fReason === "configured_externally") ? Theme.surfaceVariantText : Theme.warning
+                descriptionColor: (SettingsData.greeterU2fReason === "ready" || SettingsData.greeterU2fReason === "configured_externally") ? _pal.surfaceVariantText : _pal.warning
                 checked: SettingsData.greeterEnableU2f
                 enabled: root.greeterU2fToggleAvailable && !SettingsData.greeterPamExternallyManaged
                 onToggled: checked => SettingsData.set("greeterEnableU2f", checked)

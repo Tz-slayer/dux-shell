@@ -21,7 +21,7 @@ MediaChromeBase {
         anchors.rightMargin: Theme.spacingM
         y: (sourceGroup.height - height) / 2
         text: root.presentation?.identity ?? ""
-        color: Theme.onSurfaceVariant
+        color: _pal.onSurfaceVariant
         font.pixelSize: Theme.fontSizeMedium
         font.weight: Theme.fontWeightMedium
         wrapMode: Text.NoWrap
@@ -76,7 +76,7 @@ MediaChromeBase {
                 width: parent.width
                 text: root.title
                 fontToken: root.titleFontToken
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 font.pixelSize: Theme.fontSizeXXLarge
                 elide: Text.ElideRight
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -86,7 +86,7 @@ MediaChromeBase {
             StyledText {
                 width: parent.width
                 text: root.artist
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
                 font.pixelSize: Theme.fontSizeMedium
                 elide: Text.ElideRight
             }
@@ -94,7 +94,7 @@ MediaChromeBase {
             StyledText {
                 width: parent.width
                 text: root.album
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
                 font.pixelSize: Theme.fontSizeSmall
                 elide: Text.ElideRight
                 visible: text.length > 0
@@ -128,7 +128,7 @@ MediaChromeBase {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Format.formatDuration(Math.max(0, Math.min(root.activePlayer?.position ?? 0, root.player.stableLength || Infinity))) + " / " + durationText
                 reserveText: durationText + " / " + durationText
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Theme.fontWeightMedium
             }

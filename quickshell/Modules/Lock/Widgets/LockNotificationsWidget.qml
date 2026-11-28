@@ -10,6 +10,7 @@ import qs.DCommon.Session
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var instanceData: null
     property var lockHost: null
@@ -75,9 +76,9 @@ Item {
         height: Theme.buttonHeightXS
         width: contentWidth + Theme.spacingM * 2
         radius: Theme.cornerRadiusM
-        color: Theme.notificationFloatingSurface
+        color: _pal.notificationFloatingSurface
         border.width: Theme.layerOutlineWidth
-        border.color: Theme.outlineVariant
+        border.color: _pal.outlineVariant
 
         Row {
             id: chipContent
@@ -169,12 +170,12 @@ Item {
                                 visible: !appImage.visible
                                 iconValue: NotificationService.notificationFallbackIcon("", chip.appIcon)
                                 iconSize: Theme.iconSizeSmall
-                                iconColor: Theme.onSurfaceVariant
+                                iconColor: _pal.onSurfaceVariant
                                 colorOverride: "transparent"
                                 fallbackText: (chip.modelData.appName || "?").charAt(0).toUpperCase()
                                 fallbackRadius: Theme.fullRadius(width, height)
-                                fallbackBackgroundColor: Theme.secondaryContainer
-                                fallbackTextColor: Theme.onSecondaryContainer
+                                fallbackBackgroundColor: _pal.secondaryContainer
+                                fallbackTextColor: _pal.onSecondaryContainer
                             }
                         }
 
@@ -183,7 +184,7 @@ Item {
                             text: chip.modelData.appName
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Theme.fontWeightMedium
-                            color: Theme.onSurface
+                            color: _pal.onSurface
                         }
 
                         Rectangle {
@@ -192,7 +193,7 @@ Item {
                             width: Math.max(height, countText.implicitWidth + Theme.spacingXS * 2)
                             height: Theme.iconSizeSmall
                             radius: Theme.fullRadius(width, height)
-                            color: Theme.primary
+                            color: _pal.primary
 
                             StyledText {
                                 id: countText
@@ -200,7 +201,7 @@ Item {
                                 text: chip.modelData.count
                                 font.pixelSize: Theme.fontSizeSmall
                                 font.weight: Theme.fontWeightMedium
-                                color: Theme.onPrimary
+                                color: _pal.onPrimary
                             }
                         }
                     }
@@ -214,7 +215,7 @@ Item {
                         text: I18n.tr("+ %1 more", "lock screen notification list overflow, %1 is a count of hidden apps").arg(chipHost.hiddenCount)
                         font.pixelSize: Theme.fontSizeSmall
                         font.weight: Theme.fontWeightMedium
-                        color: Theme.onSurfaceVariant
+                        color: _pal.onSurfaceVariant
                     }
                 }
             }
@@ -234,9 +235,9 @@ Item {
                 width: countRow.implicitWidth + Theme.spacingL * 2
                 height: Theme.buttonHeightS
                 radius: Theme.fullRadius(width, height)
-                color: Theme.notificationFloatingSurface
+                color: _pal.notificationFloatingSurface
                 border.width: Theme.layerOutlineWidth
-                border.color: Theme.outlineVariant
+                border.color: _pal.outlineVariant
                 scale: Math.min(1, parent.width / width, parent.height / height)
                 Accessible.name: countLabel.text
 
@@ -248,7 +249,7 @@ Item {
                     DIcon {
                         name: "notifications"
                         size: Theme.iconSizeSmall + Theme.spacingXXS
-                        color: Theme.onSurfaceVariant
+                        color: _pal.onSurfaceVariant
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -257,7 +258,7 @@ Item {
                         text: root.editPlaceholder ? I18n.tr("Notifications") : root.totalCount === 1 ? I18n.tr("1 notification") : I18n.tr("%1 notifications").arg(root.totalCount)
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: Theme.fontWeightMedium
-                        color: Theme.onSurface
+                        color: _pal.onSurface
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
@@ -316,7 +317,7 @@ Item {
                             visible: root.appNameGroups.length > LockMetrics.notificationLimit
                             text: I18n.tr("+ %1 more", "lock screen notification list overflow, %1 is a count of hidden apps").arg(root.appNameGroups.length - LockMetrics.notificationLimit)
                             font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.lockScreenContentColor
+                            color: _pal.lockScreenContentColor
                             horizontalAlignment: Text.AlignHCenter
                         }
                     }

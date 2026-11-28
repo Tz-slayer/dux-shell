@@ -9,6 +9,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var modal
     property var keyController: null
@@ -267,7 +268,7 @@ Item {
                 iconName: "arrow_back"
                 Accessible.name: I18n.tr("Back")
                 iconSize: Theme.iconSize - 4
-                iconColor: Theme.surfaceText
+                iconColor: _pal.surfaceText
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: modal.mode = "history"
@@ -276,7 +277,7 @@ Item {
             StyledText {
                 text: I18n.tr("Edit Clipboard")
                 font.pixelSize: Theme.fontSizeLarge
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 font.weight: Theme.fontWeightMedium
                 anchors.centerIn: parent
             }
@@ -285,7 +286,7 @@ Item {
                 iconName: "close"
                 Accessible.name: I18n.tr("Close")
                 iconSize: Theme.iconSize - 4
-                iconColor: Theme.surfaceText
+                iconColor: _pal.surfaceText
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: modal.mode = "history"
@@ -298,9 +299,9 @@ Item {
             height: Math.max(Theme.fontSizeMedium * 8, parent.height - editorHeader.height - editorActions.height - PopoutMetrics.contentGap * 2)
             leftIconName: "edit"
             placeholderText: I18n.tr("Edit clipboard text")
-            backgroundColor: Theme.floatingWindowFieldColor
-            normalBorderColor: Theme.outlineMedium
-            focusedBorderColor: Theme.primary
+            backgroundColor: _pal.floatingWindowFieldColor
+            normalBorderColor: _pal.outlineMedium
+            focusedBorderColor: _pal.primary
             keyForwardTargets: [editorKeyHandler]
 
             onTextEdited: root.editorText = text
@@ -338,8 +339,8 @@ Item {
             DButton {
                 id: cancelButton
                 text: I18n.tr("Cancel")
-                backgroundColor: Theme.chipSurface
-                textColor: Theme.surfaceText
+                backgroundColor: _pal.chipSurface
+                textColor: _pal.surfaceText
                 onClicked: modal.mode = "history"
             }
 
@@ -373,8 +374,8 @@ Item {
 
             background: StyledRect {
                 radius: Theme.windowRadius
-                color: Theme.floatingWindowNestedSurface
-                border.color: Theme.outlineMedium
+                color: _pal.floatingWindowNestedSurface
+                border.color: _pal.outlineMedium
                 border.width: Theme.layerOutlineWidth
             }
 
@@ -386,7 +387,7 @@ Item {
                     implicitWidth: saveMenuRow.implicitWidth + Theme.spacingS * 2
                     implicitHeight: saveMenuRow.implicitHeight + Theme.spacingS * 2
                     radius: Theme.cornerRadius
-                    color: saveMenuSaveArea.containsMouse ? Theme.surfaceVariant : Theme.withAlpha(Theme.surfaceVariant, 0)
+                    color: saveMenuSaveArea.containsMouse ? _pal.surfaceVariant : _pal.withAlpha(_pal.surfaceVariant, 0)
 
                     Row {
                         id: saveMenuRow
@@ -398,13 +399,13 @@ Item {
                         DIcon {
                             name: "save"
                             size: Theme.iconSizeSmall
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                         }
 
                         StyledText {
                             text: I18n.tr("Save")
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                         }
                     }
 
@@ -424,7 +425,7 @@ Item {
                     implicitWidth: saveMenuCloseRow.implicitWidth + Theme.spacingS * 2
                     implicitHeight: saveMenuCloseRow.implicitHeight + Theme.spacingS * 2
                     radius: Theme.cornerRadius
-                    color: saveMenuCloseArea.containsMouse ? Theme.surfaceVariant : Theme.withAlpha(Theme.surfaceVariant, 0)
+                    color: saveMenuCloseArea.containsMouse ? _pal.surfaceVariant : _pal.withAlpha(_pal.surfaceVariant, 0)
 
                     Row {
                         id: saveMenuCloseRow
@@ -436,13 +437,13 @@ Item {
                         DIcon {
                             name: "close"
                             size: Theme.iconSizeSmall
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                         }
 
                         StyledText {
                             text: I18n.tr("Save and close")
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                         }
                     }
 
@@ -462,7 +463,7 @@ Item {
                     implicitWidth: saveMenuPasteRow.implicitWidth + Theme.spacingS * 2
                     implicitHeight: saveMenuPasteRow.implicitHeight + Theme.spacingS * 2
                     radius: Theme.cornerRadius
-                    color: saveMenuPasteArea.containsMouse ? Theme.surfaceVariant : Theme.withAlpha(Theme.surfaceVariant, 0)
+                    color: saveMenuPasteArea.containsMouse ? _pal.surfaceVariant : _pal.withAlpha(_pal.surfaceVariant, 0)
                     opacity: modal.pasteAvailable ? 1 : 0.5
 
                     Row {
@@ -475,13 +476,13 @@ Item {
                         DIcon {
                             name: "content_paste"
                             size: Theme.iconSizeSmall
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                         }
 
                         StyledText {
                             text: I18n.tr("Save and paste")
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                         }
                     }
 

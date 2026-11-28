@@ -8,6 +8,7 @@ import "../../Common/LauncherKeybinds.js" as LauncherKeybinds
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
     readonly property string defaultLauncherAction: "spawn dms ipc call spotlight toggle"
@@ -118,7 +119,7 @@ Item {
                 title: I18n.tr("Shortcut", "noun, keyboard shortcut row in launcher settings")
                 subtitle: root.keybindsAvailable ? "" : I18n.tr("Bind the %1 IPC action in your compositor config.", "launcher shortcut hint, %1 is the ipc target name").arg("spotlight")
                 trailingBadge: root.keysLabel(root.defaultLauncherAction)
-                trailingBadgeColor: Theme.primary
+                trailingBadgeColor: _pal.primary
                 showChevron: root.keybindsAvailable
                 clickable: root.keybindsAvailable
                 onClicked: root.openKeybindsSearch(root.defaultLauncherKeybindSearch)
@@ -382,8 +383,8 @@ Item {
 
                         anchors.verticalCenter: parent.verticalCenter
                         text: capturing ? I18n.tr("Press key...") : (keybindRow.combos.join(", ") || I18n.tr("Not bound"))
-                        backgroundColor: capturing ? Theme.selectedContainer : SettingsMetrics.controlColor
-                        textColor: Theme.surfaceText
+                        backgroundColor: capturing ? _pal.selectedContainer : SettingsMetrics.controlColorFor(_pal)
+                        textColor: _pal.surfaceText
                         onClicked: {
                             capturing = !capturing;
                             if (capturing)
@@ -458,7 +459,7 @@ Item {
                     width: parent.width
                     text: I18n.tr("Right-click an app in the launcher and choose 'Hide App'")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     wrapMode: Text.WordWrap
                 }
             }
@@ -484,7 +485,7 @@ Item {
                     DActionButton {
                         iconName: "visibility"
                         Accessible.name: I18n.tr("Show")
-                        iconColor: Theme.primary
+                        iconColor: _pal.primary
                         onClicked: SessionData.showApp(hiddenAppRow.modelData.id)
                     }
                 }
@@ -496,7 +497,7 @@ Item {
                     width: parent.width
                     text: I18n.tr("No hidden apps.")
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     horizontalAlignment: Text.AlignHCenter
                 }
             }
@@ -532,7 +533,7 @@ Item {
                     width: parent.width
                     text: I18n.tr("Right-click an app in the launcher and choose 'Edit App'")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     wrapMode: Text.WordWrap
                 }
             }
@@ -558,7 +559,7 @@ Item {
                     DActionButton {
                         iconName: "delete"
                         tooltipText: I18n.tr("Reset to default")
-                        iconColor: Theme.error
+                        iconColor: _pal.error
                         onClicked: SessionData.clearAppOverride(overrideRow.modelData.id)
                     }
                 }
@@ -570,7 +571,7 @@ Item {
                     width: parent.width
                     text: I18n.tr("No app customizations.")
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     horizontalAlignment: Text.AlignHCenter
                 }
             }
@@ -667,7 +668,7 @@ Item {
                     width: parent.width
                     text: I18n.tr("Plugins shown in All mode without a trigger. Drag to reorder")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     wrapMode: Text.WordWrap
                 }
             }
@@ -693,8 +694,8 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pluginRow.modelData.isBuiltIn
                         text: I18n.tr("Built-in", "badge on launcher plugins that ship with DMS")
-                        color: Theme.primaryHover
-                        textColor: Theme.primary
+                        color: _pal.primaryHover
+                        textColor: _pal.primary
                     }
 
                     DToggle {
@@ -732,7 +733,7 @@ Item {
                     width: parent.width
                     text: I18n.tr("No launcher plugins installed.")
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     horizontalAlignment: Text.AlignHCenter
                 }
             }
@@ -789,7 +790,7 @@ Item {
                 title: I18n.tr("Shortcut")
                 subtitle: root.keybindsAvailable ? "" : I18n.tr("Bind the %1 IPC action in your compositor config.").arg("spotlight-bar")
                 trailingBadge: root.keysLabel(root.spotlightBarAction)
-                trailingBadgeColor: Theme.primary
+                trailingBadgeColor: _pal.primary
                 showChevron: root.keybindsAvailable
                 clickable: root.keybindsAvailable
                 onClicked: root.openKeybindsSearch(root.spotlightBarKeybindSearch)
@@ -869,7 +870,7 @@ Item {
                         width: parent.width - clearAllButton.width - Theme.spacingM
                         text: I18n.tr("Apps are ordered by usage frequency, then last used, then alphabetically.")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         wrapMode: Text.WordWrap
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -879,7 +880,7 @@ Item {
                         iconName: "delete_sweep"
                         tooltipText: I18n.tr("Clear All")
                         iconSize: Theme.iconSizeMedium
-                        iconColor: Theme.error
+                        iconColor: _pal.error
                         anchors.verticalCenter: parent.verticalCenter
                         onClicked: AppUsageHistoryData.clear()
                     }
@@ -904,7 +905,7 @@ Item {
                             text: (rankedAppRow.index + 1).toString()
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Theme.fontWeightMedium
-                            color: Theme.primary
+                            color: _pal.primary
                         },
                         AppIconRenderer {
                             anchors.verticalCenter: parent.verticalCenter
@@ -919,7 +920,7 @@ Item {
                     DActionButton {
                         iconName: "close"
                         Accessible.name: I18n.tr("Remove")
-                        iconColor: Theme.error
+                        iconColor: _pal.error
                         onClicked: {
                             const currentRanking = Object.assign({}, AppUsageHistoryData.appUsageRanking || {});
                             delete currentRanking[rankedAppRow.modelData.id];
@@ -936,7 +937,7 @@ Item {
                     width: parent.width
                     text: I18n.tr("No apps have been launched yet.")
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     horizontalAlignment: Text.AlignHCenter
                 }
             }

@@ -24,7 +24,7 @@ LevelOSD {
         }
     }
     endIconLabel: I18n.tr("Brightness")
-    iconColor: Theme.onPrimary
+    iconColor: _pal.onPrimary
     value: displayLevel
     minimum: BrightnessService.brightnessMinimum(device)
     maximum: BrightnessService.brightnessMaximum(device)

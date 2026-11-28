@@ -6,6 +6,7 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
 
@@ -25,7 +26,7 @@ Column {
             leading: DCircularImage {
                 width: SettingsMetrics.avatarSize
                 ringWidth: Theme.avatarRingWidth
-                ringColor: Theme.avatarRingColor
+                ringColor: _pal.avatarRingColor
                 height: width
                 imageSource: PortalService.profileImage
                 fallbackIcon: "material:person"
@@ -80,7 +81,7 @@ Column {
                 for (const ring of rings) {
                     if (ring.value === "none")
                         continue;
-                    map[ring.label] = ring.value === "outline" ? Theme.surfaceVariant : Theme.roleColor(ring.value);
+                    map[ring.label] = ring.value === "outline" ? _pal.surfaceVariant : _pal.roleColor(ring.value);
                 }
                 return map;
             }

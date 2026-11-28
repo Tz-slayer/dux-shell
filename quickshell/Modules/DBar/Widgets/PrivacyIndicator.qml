@@ -65,6 +65,7 @@ BasePill {
 
     content: Component {
         Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: root.hasActivePrivacy ? root.contentWidth : 0
             implicitHeight: root.hasActivePrivacy ? root.contentHeight : 0
 
@@ -88,7 +89,7 @@ BasePill {
                             return "mic";
                         }
                         size: Theme.iconSizeSmall
-                        color: PrivacyService.microphoneActive ? Theme.error : Theme.surfaceText
+                        color: PrivacyService.microphoneActive ? _pal.error : _pal.surfaceText
                         filled: PrivacyService.microphoneActive
                         anchors.centerIn: parent
                     }
@@ -103,7 +104,7 @@ BasePill {
                     DIcon {
                         name: "camera_video"
                         size: Theme.iconSizeSmall
-                        color: PrivacyService.cameraActive ? Theme.error : Theme.surfaceText
+                        color: PrivacyService.cameraActive ? _pal.error : _pal.surfaceText
                         filled: PrivacyService.cameraActive
                         anchors.centerIn: parent
                     }
@@ -112,7 +113,7 @@ BasePill {
                         width: BarMetrics.indicatorDot
                         height: BarMetrics.indicatorDot
                         radius: Theme.cornerRadiusFull
-                        color: Theme.error
+                        color: _pal.error
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.rightMargin: -Theme.spacingXXS
@@ -130,7 +131,7 @@ BasePill {
                     DIcon {
                         name: "screen_share"
                         size: Theme.iconSizeSmall
-                        color: PrivacyService.screensharingActive ? Theme.warning : Theme.surfaceText
+                        color: PrivacyService.screensharingActive ? _pal.warning : _pal.surfaceText
                         filled: PrivacyService.screensharingActive
                         anchors.centerIn: parent
                     }
@@ -157,7 +158,7 @@ BasePill {
                             return "mic";
                         }
                         size: Theme.iconSizeSmall
-                        color: PrivacyService.microphoneActive ? Theme.error : Theme.surfaceText
+                        color: PrivacyService.microphoneActive ? _pal.error : _pal.surfaceText
                         filled: PrivacyService.microphoneActive
                         anchors.centerIn: parent
                     }
@@ -172,7 +173,7 @@ BasePill {
                     DIcon {
                         name: "camera_video"
                         size: Theme.iconSizeSmall
-                        color: PrivacyService.cameraActive ? Theme.error : Theme.surfaceText
+                        color: PrivacyService.cameraActive ? _pal.error : _pal.surfaceText
                         filled: PrivacyService.cameraActive
                         anchors.centerIn: parent
                     }
@@ -181,7 +182,7 @@ BasePill {
                         width: BarMetrics.indicatorDot
                         height: BarMetrics.indicatorDot
                         radius: Theme.cornerRadiusFull
-                        color: Theme.error
+                        color: _pal.error
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.rightMargin: -Theme.spacingXXS
@@ -199,7 +200,7 @@ BasePill {
                     DIcon {
                         name: "screen_share"
                         size: Theme.iconSizeSmall
-                        color: PrivacyService.screensharingActive ? Theme.warning : Theme.surfaceText
+                        color: PrivacyService.screensharingActive ? _pal.warning : _pal.surfaceText
                         filled: PrivacyService.screensharingActive
                         anchors.centerIn: parent
                     }
@@ -213,8 +214,8 @@ BasePill {
         width: tooltipText.contentWidth + Theme.spacingM * 2
         height: tooltipText.contentHeight + Theme.spacingS * 2
         radius: Theme.cornerRadius
-        color: Theme.readableSurface
-        border.color: Theme.outlineMedium
+        color: _pal.readableSurface
+        border.color: _pal.outlineMedium
         border.width: 1
         visible: false
         opacity: root.isMouseHovered && hasActivePrivacy ? 1 : 0

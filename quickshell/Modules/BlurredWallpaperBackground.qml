@@ -11,10 +11,12 @@ Variants {
 
     PanelWindow {
         id: blurWallpaperWindow
+        readonly property var _pal: dmsPalette
 
         required property var modelData
 
         screen: modelData
+        readonly property var dmsPalette: Theme.forScreen(screen?.name ?? "")
 
         WlrLayershell.layer: WlrLayer.Background
         WlrLayershell.namespace: "dms:blurwallpaper"
@@ -200,8 +202,8 @@ Variants {
             }
 
             // Theme changes repaint DBackdrop but nothing else wakes the render loop
-            readonly property color themePrimary: Theme.primary
-            readonly property color themeBackground: Theme.background
+            readonly property color themePrimary: _pal.primary
+            readonly property color themeBackground: _pal.background
             readonly property bool idleShellLocked: IdleService.isShellLocked
 
             onThemePrimaryChanged: {

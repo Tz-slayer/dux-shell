@@ -10,6 +10,7 @@ import "Wellbeing.js" as Wellbeing
 
 DCard {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var days: []
     property int firstDayOfWeek: 1
@@ -198,13 +199,13 @@ DCard {
             anchors.verticalCenter: parent.verticalCenter
             height: DashMetrics.meterBarThickness
             radius: Theme.fullRadius(width, height)
-            color: Theme.withAlpha(row.contentColor, Theme.stateLayerFocus)
+            color: _pal.withAlpha(row.contentColor, Theme.stateLayerFocus)
 
             Rectangle {
                 width: root.longest > 0 ? parent.width * row.modelData.seconds / root.longest : 0
                 height: parent.height
                 radius: parent.radius
-                color: row.overLimit ? Theme.error : Theme.primary
+                color: row.overLimit ? _pal.error : _pal.primary
 
                 Behavior on width {
                     enabled: DashMetrics.animationsEnabled
@@ -226,7 +227,7 @@ DCard {
             reserveText: WellbeingService.formatDuration(10 * Wellbeing.secondsPerHour)
             text: WellbeingService.formatDuration(row.modelData.seconds)
             font.pixelSize: Theme.fontSizeMedium
-            color: row.overLimit ? Theme.error : row.contentColor
+            color: row.overLimit ? _pal.error : row.contentColor
         }
 
         DActionButton {
@@ -236,7 +237,7 @@ DCard {
             anchors.verticalCenter: parent.verticalCenter
             buttonSize: Theme.buttonHeightXS
             iconName: row.limitMinutes > 0 ? "timer" : "timer_off"
-            iconColor: row.limitMinutes > 0 ? Theme.primary : row.supportingContentColor
+            iconColor: row.limitMinutes > 0 ? _pal.primary : row.supportingContentColor
             tooltipText: row.limitMinutes > 0 ? I18n.tr("%1 min").arg(row.limitMinutes) : I18n.tr("Set limit", "button that opens the per-app screen time limit editor")
             onClicked: root.limitRequested(row.appId)
         }

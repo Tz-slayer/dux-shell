@@ -9,6 +9,7 @@ import "../../Common/settings/DockConfig.js" as DockConfig
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
     property int catalogRevision: 0
@@ -172,7 +173,7 @@ Item {
                     title: root.widgetName(modelData.widgetId)
                     iconName: root.widgetIcon(modelData.widgetId)
                     subtitle: removeButton.confirming ? I18n.tr("Confirm Delete") : ""
-                    subtitleColor: Theme.error
+                    subtitleColor: _pal.error
                     body: SettingsSliderRow {
                         width: parent.width
                         visible: widgetRow.modelData.widgetId === "spacer"

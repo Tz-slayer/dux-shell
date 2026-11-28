@@ -12,6 +12,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: networkVpnTab
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -74,21 +75,21 @@ Item {
                         DIcon {
                             name: "vpn_key_off"
                             size: 36
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                             anchors.horizontalCenter: parent.horizontalCenter
                         }
 
                         StyledText {
                             text: I18n.tr("No VPN profiles")
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                             anchors.horizontalCenter: parent.horizontalCenter
                         }
 
                         StyledText {
                             text: I18n.tr("Click Import to add a %1 or %2 file", "VPN import hint, %1 and %2 are file extensions").arg(".ovpn").arg(".conf")
                             font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                             anchors.horizontalCenter: parent.horizontalCenter
                         }
                     }

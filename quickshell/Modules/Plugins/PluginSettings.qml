@@ -6,6 +6,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     readonly property var log: Log.scoped("PluginSettings")
 
     required property string pluginId
@@ -205,7 +206,7 @@ Item {
         visible: pluginService && !root.hasPermission
         anchors.fill: parent
         text: I18n.tr("This plugin does not have '%1' permission.\n\nAdd %2 to %3", "plugin settings write warning, %1 is a permission name, %2 a manifest snippet, %3 the manifest file").arg("settings_write").arg('"permissions": ["settings_read", "settings_write"]').arg("plugin.json")
-        color: Theme.error
+        color: _pal.error
         font.pixelSize: Theme.fontSizeMedium
         wrapMode: Text.WordWrap
         horizontalAlignment: Text.AlignHCenter
@@ -232,7 +233,7 @@ Item {
                 Rectangle {
                     width: parent.width
                     height: 1
-                    color: Theme.outline
+                    color: _pal.outline
                     opacity: 0.3
                     visible: root.content.length > 0
                 }
@@ -241,13 +242,13 @@ Item {
                     text: I18n.tr("Display Settings")
                     font.pixelSize: Theme.fontSizeMedium
                     font.weight: Theme.fontWeightMedium
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                 }
 
                 StyledText {
                     text: I18n.tr("Choose which displays show this widget")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     width: parent.width
                     wrapMode: Text.WordWrap
                 }

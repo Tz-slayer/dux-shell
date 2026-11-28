@@ -24,7 +24,7 @@ CcSheetDialog {
             return I18n.tr("No ports found", "audio port selector empty state");
         return I18n.tr("Current: %1", "audio port selector active port label, %1 is the port name").arg(choices.find(c => c.active)?.title ?? "");
     }
-    statusColor: isLoading ? Theme.primary : Theme.surfaceVariantText
+    statusColor: isLoading ? _pal.primary : _pal.surfaceVariantText
 
     function show(sinkNode) {
         if (!sinkNode || !sinkNode.isSink)

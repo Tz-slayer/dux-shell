@@ -10,6 +10,7 @@ import "../../../DCommon/Widgets/MaterialShapes.js" as Shapes
 
 ClippingRectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string artStyle: MediaOptions.defaultArtStyle
     property bool playing: false
@@ -161,6 +162,7 @@ ClippingRectangle {
         visible: false
 
         sourceComponent: Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             layer.enabled: true
 
             Shape {
@@ -182,7 +184,7 @@ ClippingRectangle {
                 ShapePath {
                     strokeWidth: 0
                     strokeColor: "transparent"
-                    fillColor: Theme.withAlpha(Theme.surface, 1)
+                    fillColor: _pal.withAlpha(_pal.surface, 1)
 
                     PathSvg {
                         path: Shapes.buildPath("slanted", root.width, root.height, Theme.shapeScale === 0)

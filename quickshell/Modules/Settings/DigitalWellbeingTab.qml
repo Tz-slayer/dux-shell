@@ -12,6 +12,7 @@ import "../DDash/Wellbeing/Wellbeing.js" as Wellbeing
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
     property var days: []
@@ -163,7 +164,7 @@ Item {
                     DActionButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconName: "close"
-                        iconColor: Theme.surfaceVariantText
+                        iconColor: _pal.surfaceVariantText
                         Accessible.name: I18n.tr("Remove")
                         onClicked: WellbeingService.setAppLimit(limitRow.modelData, 0)
                     }

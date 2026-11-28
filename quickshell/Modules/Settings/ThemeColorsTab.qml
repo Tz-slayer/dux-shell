@@ -12,6 +12,7 @@ import "../../Common/ThemePalette.js" as ThemePalette
 
 Item {
     id: themeColorsTab
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
     property string pendingExtractJson: ""
@@ -20,13 +21,13 @@ Item {
     readonly property bool matugenAvailable: Theme.matugenAvailable
     readonly property bool dynamicTheme: Theme.currentTheme === Theme.dynamic && Theme.currentThemeCategory !== "registry"
     readonly property var currentPalette: ThemePalette.pick({
-        "primary": Theme.primary,
-        "secondary": Theme.secondary,
-        "tertiary": Theme.tertiary,
-        "primaryContainer": Theme.primaryContainer,
-        "info": Theme.info,
-        "error": Theme.error,
-        "warning": Theme.warning
+        "primary": _pal.primary,
+        "secondary": _pal.secondary,
+        "tertiary": _pal.tertiary,
+        "primaryContainer": _pal.primaryContainer,
+        "info": _pal.info,
+        "error": _pal.error,
+        "warning": _pal.warning
     })
     onMatugenPreviewKeyChanged: MatugenPreviewService.refresh()
     onMatugenAvailableChanged: MatugenPreviewService.refresh()
@@ -88,7 +89,7 @@ Item {
                             return I18n.tr("Current Theme: %1", "current theme label").arg(Theme.currentThemeLabel);
                         }
                         font.pixelSize: Theme.fontSizeMedium
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         font.weight: Theme.fontWeightMedium
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
@@ -104,7 +105,7 @@ Item {
                             return I18n.tr("Material Design inspired color themes", "generic theme description");
                         }
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         anchors.horizontalCenter: parent.horizontalCenter
                         wrapMode: Text.WordWrap
                         width: Math.min(parent.width, 400)
@@ -193,7 +194,7 @@ Item {
                             return {
                                 "value": name,
                                 "label": colors.name,
-                                "primary": palette.primary ?? Theme.primary.toString(),
+                                "primary": palette.primary ?? _pal.primary.toString(),
                                 "secondary": palette.secondary,
                                 "tertiary": palette.tertiary
                             };
@@ -214,9 +215,9 @@ Item {
                         width: 120
                         height: 90
                         radius: Theme.cornerRadius
-                        color: SettingsMetrics.controlColor
+                        color: SettingsMetrics.controlColorFor(_pal)
                         border.width: Theme.layerOutlineWidth
-                        border.color: Theme.outlineMedium
+                        border.color: _pal.outlineMedium
 
                         ClippingRectangle {
                             anchors.fill: parent
@@ -246,7 +247,7 @@ Item {
                             anchors.fill: parent
                             anchors.margins: Theme.outlineWidth
                             radius: Theme.cornerRadius - Theme.outlineWidth
-                            color: Theme.wallpaperPath && Theme.wallpaperPath.startsWith("#") ? Theme.wallpaperPath : Theme.withAlpha(Theme.wallpaperPath, 0)
+                            color: Theme.wallpaperPath && Theme.wallpaperPath.startsWith("#") ? Theme.wallpaperPath : _pal.withAlpha(Theme.wallpaperPath, 0)
                             visible: Theme.wallpaperPath && Theme.wallpaperPath.startsWith("#")
                         }
 
@@ -254,7 +255,7 @@ Item {
                             anchors.centerIn: parent
                             name: (ToastService.wallpaperErrorStatus === "error" || ToastService.wallpaperErrorStatus === "matugen_missing") ? "error" : "palette"
                             size: Theme.iconSizeLarge
-                            color: (ToastService.wallpaperErrorStatus === "error" || ToastService.wallpaperErrorStatus === "matugen_missing") ? Theme.error : Theme.surfaceVariantText
+                            color: (ToastService.wallpaperErrorStatus === "error" || ToastService.wallpaperErrorStatus === "matugen_missing") ? _pal.error : _pal.surfaceVariantText
                             visible: !Theme.wallpaperPath
                         }
                     }
@@ -275,7 +276,7 @@ Item {
                                 return I18n.tr("Material", "wallpaper type");
                             }
                             font.pixelSize: Theme.fontSizeLarge
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             elide: Text.ElideMiddle
                             maximumLineCount: 1
                             width: parent.width
@@ -293,7 +294,7 @@ Item {
                                 return I18n.tr("Dynamic colors from wallpaper", "dynamic colors description");
                             }
                             font.pixelSize: Theme.fontSizeSmall
-                            color: (ToastService.wallpaperErrorStatus === "error" || ToastService.wallpaperErrorStatus === "matugen_missing") ? Theme.error : Theme.surfaceVariantText
+                            color: (ToastService.wallpaperErrorStatus === "error" || ToastService.wallpaperErrorStatus === "matugen_missing") ? _pal.error : _pal.surfaceVariantText
                             elide: Text.ElideMiddle
                             maximumLineCount: 2
                             width: parent.width
@@ -305,8 +306,8 @@ Item {
                         buttonSize: 36
                         iconName: "download"
                         iconSize: Theme.iconSize
-                        backgroundColor: Theme.primaryHover
-                        iconColor: Theme.primary
+                        backgroundColor: _pal.primaryHover
+                        iconColor: _pal.primary
                         tooltipText: I18n.tr("Extract theme to JSON", "extract theme tooltip")
                         anchors.bottom: parent.bottom
                         onClicked: {
@@ -408,7 +409,7 @@ Item {
                 options: [
                     {
                         "value": "default",
-                        "previewColor": (!Theme.rawWallpaperPath ? Theme.materialWallpaperSeed : Theme.getMatugenColor("source_color", Theme.primary)),
+                        "previewColor": (!Theme.rawWallpaperPath ? Theme.materialWallpaperSeed : Theme.getMatugenColor("source_color", _pal.primary)),
                         "label": Theme.rawWallpaperPath ? I18n.tr("From wallpaper", "matugen seed color option") : I18n.tr("Material", "wallpaper type")
                     },
                     {
@@ -417,7 +418,7 @@ Item {
                     }
                 ]
                 currentMode: SettingsData.matugenSeedColor ? "custom" : "default"
-                customColor: SettingsData.matugenSeedColor || (!Theme.rawWallpaperPath ? Theme.materialWallpaperSeed : Theme.getMatugenColor("source_color", Theme.primary))
+                customColor: SettingsData.matugenSeedColor || (!Theme.rawWallpaperPath ? Theme.materialWallpaperSeed : Theme.getMatugenColor("source_color", _pal.primary))
                 pickerTitle: I18n.tr("Seed color", "color picker title, the color the dynamic palette is built from")
                 onModeSelected: mode => {
                     if (mode !== "custom") {
@@ -426,9 +427,9 @@ Item {
                     }
                     if (SettingsData.matugenSeedColor)
                         return;
-                    SettingsData.setMatugenSeedColor((!Theme.rawWallpaperPath ? Theme.materialWallpaperSeed : Theme.getMatugenColor("source_color", Theme.primary)).toString());
+                    SettingsData.setMatugenSeedColor((!Theme.rawWallpaperPath ? Theme.materialWallpaperSeed : Theme.getMatugenColor("source_color", _pal.primary)).toString());
                 }
-                onCustomColorSelected: selectedColor => SettingsData.setMatugenSeedColor(Theme.withAlpha(selectedColor, 1).toString())
+                onCustomColorSelected: selectedColor => SettingsData.setMatugenSeedColor(_pal.withAlpha(selectedColor, 1).toString())
             }
 
             SettingsSliderRow {
@@ -465,8 +466,8 @@ Item {
                             iconName: "folder_open"
                             Accessible.name: I18n.tr("Browse Files")
                             iconSize: Theme.iconSize
-                            backgroundColor: Theme.primaryHover
-                            iconColor: Theme.primary
+                            backgroundColor: _pal.primaryHover
+                            iconColor: _pal.primary
                             onClicked: fileBrowserModal.open()
                         }
 
@@ -489,7 +490,7 @@ Item {
                             StyledText {
                                 text: SettingsData.customThemeFile ? SettingsData.customThemeFile.split('/').pop() : I18n.tr("No custom theme file", "no custom theme file status")
                                 font.pixelSize: Theme.fontSizeLarge
-                                color: Theme.surfaceText
+                                color: _pal.surfaceText
                                 elide: Text.ElideMiddle
                                 maximumLineCount: 1
                                 width: parent.width
@@ -498,7 +499,7 @@ Item {
                             StyledText {
                                 text: SettingsData.customThemeFile || I18n.tr("Click to select a custom theme JSON file", "custom theme file hint")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                                 elide: Text.ElideMiddle
                                 maximumLineCount: 1
                                 width: parent.width
@@ -533,7 +534,7 @@ Item {
                             const variantCount = theme.variants?.type === "multi" ? theme.variants?.accents?.length : theme.variants?.options?.length;
                             return {
                                 "preview": themeColorsTab.registryThemeDir(theme) + "/preview-" + (variant ? variant + "-" : "") + mode + ".svg",
-                                "primary": palette.primary ?? Theme.primary.toString(),
+                                "primary": palette.primary ?? _pal.primary.toString(),
                                 "secondary": palette.secondary,
                                 "tertiary": palette.tertiary,
                                 "badge": theme.hasVariants && variantCount ? String(variantCount) : ""
@@ -563,7 +564,7 @@ Item {
                     StyledText {
                         text: I18n.tr("No themes installed. Browse themes to install from the registry.", "no registry themes installed hint")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         wrapMode: Text.WordWrap
                         width: parent.width
                         visible: themeColorsTab.installedRegistryThemes.length === 0
@@ -724,7 +725,7 @@ Item {
 
                                     width: accentColorsGrid.dotSize
                                     height: accentColorsGrid.dotSize
-                                    swatchColor: modelData.color || modelData[variantSelector.selectedFlavor]?.primary || Theme.primary
+                                    swatchColor: modelData.color || modelData[variantSelector.selectedFlavor]?.primary || _pal.primary
                                     selected: accentId === variantSelector.selectedAccent
                                     tooltipText: modelData.name
                                     onClicked: {

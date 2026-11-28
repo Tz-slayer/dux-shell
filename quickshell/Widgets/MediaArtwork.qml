@@ -7,6 +7,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string artUrl: ""
     property real placeholderIconSize: Math.min(width, height) * 0.46
@@ -17,14 +18,14 @@ Item {
     ClippingRectangle {
         anchors.fill: parent
         radius: root.cornerRadius
-        color: Theme.primaryContainer
+        color: _pal.primaryContainer
         antialiasing: true
 
         DIcon {
             anchors.centerIn: parent
             name: "music_note"
             size: root.placeholderIconSize
-            color: Theme.accentOnPrimaryContainer
+            color: _pal.accentOnPrimaryContainer
             visible: artwork.status !== Image.Ready
         }
 

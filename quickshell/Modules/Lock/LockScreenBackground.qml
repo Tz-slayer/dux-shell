@@ -10,6 +10,7 @@ import qs.DCommon.Session
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     property string screenName: ""
     property bool asynchronous: false
     readonly property bool hasCustomWallpaper: SettingsData.lockScreenWallpaperPath !== ""
@@ -147,7 +148,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Theme.screenOffColor
+        color: _pal.screenOffColor
         opacity: Theme.lockScreenScrimAlpha
     }
 }

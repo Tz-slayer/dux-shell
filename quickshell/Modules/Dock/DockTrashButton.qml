@@ -6,6 +6,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     required property var options
 
     clip: false
@@ -21,6 +22,9 @@ Item {
         hovered: root.isHovered
         suppressed: mouseArea.pressed
         barHosted: root.dockApps?.barHosted ?? false
+        magnificationActive: root.options.magnification ?? false
+        hoverLiftEnabled: root.options.hoverLift ?? true
+        launchBounceEnabled: root.options.launchBounce ?? false
         position: root.options.position
         distance: root.actualIconSize
     }
@@ -32,6 +36,7 @@ Item {
     readonly property bool isVertical: root.options.position === SettingsData.Position.Left || root.options.position === SettingsData.Position.Right
 
     function activate() {
+        hoverBounce.triggerLaunchBounce();
         TrashService.openTrash(root.options);
     }
 
@@ -45,6 +50,7 @@ Item {
         onClicked: mouse => {
             switch (mouse.button) {
             case Qt.LeftButton:
+                hoverBounce.triggerLaunchBounce();
                 TrashService.openTrash(root.options);
                 break;
             case Qt.RightButton:
@@ -67,7 +73,23 @@ Item {
             anchors.centerIn: parent
             width: actualIconSize - 4
             height: actualIconSize - 4
-            scale: root.options?.enlargeOnHover && root.isHovered ? (root.options?.enlargePercentage ?? 125) / 100 : 1
+            readonly property real hoverEnlarge: root.options?.enlargeOnHover && root.isHovered ? (root.options?.enlargePercentage ?? 125) / 100 : 1
+            readonly property real pressScale: (root.options.pressFeedback ?? false) && mouseArea.pressed ? 0.88 : 1
+            readonly property real targetSlotScale: hoverEnlarge * pressScale
+
+            SpringMotion {
+                id: trashScaleSpring
+                enabled: ((root.options.pressFeedback ?? false) || (root.options.enlargeOnHover ?? false)) && !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+                stiffness: 520
+                damping: 24
+                mass: 0.65
+                positionEpsilon: 0.001
+                velocityEpsilon: 0.005
+                value: 1
+            }
+
+            onTargetSlotScaleChanged: trashScaleSpring.retarget(targetSlotScale)
+            scale: trashScaleSpring.value
 
             readonly property string iconPath: Paths.resolveIconPath(TrashService.isEmpty ? "user-trash" : "user-trash-full")
 
@@ -87,7 +109,7 @@ Item {
                 visible: parent.iconPath === "" || trashIcon.status !== Image.Ready
                 name: "delete"
                 size: actualIconSize - 8
-                color: TrashService.isEmpty ? Theme.surfaceText : Theme.primary
+                color: TrashService.isEmpty ? _pal.surfaceText : _pal.primary
             }
         }
     }

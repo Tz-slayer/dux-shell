@@ -18,7 +18,9 @@ FocusScope {
     property QtObject resizeGeometry: null
     property bool editMode: false
     property bool contentStaged: false
-    readonly property bool live: root.controller.expanded && root.controller.activeActivity === root.activityId
+    readonly property bool active: root.controller.expanded && root.controller.activeActivity === root.activityId
+    // Keep live until the host face finishes fading out so closing does not reset transient views like lyrics.
+    readonly property bool live: active || (parent?.visible ?? false)
     readonly property var tab: tabLoader.item
     readonly property real tabHeight: tab?.implicitHeight ?? 0
     readonly property real contentHeight: DashMetrics.panelHeightFor(entryId, tabHeight)
@@ -95,8 +97,8 @@ FocusScope {
 
     onContentHeightChanged: reportHeight()
     onChromeHeightChanged: reportHeight()
-    onLiveChanged: {
-        if (live)
+    onActiveChanged: {
+        if (active)
             return;
         editMode = false;
         pageActions.closeMenu();
@@ -104,7 +106,7 @@ FocusScope {
     }
     // A switched-to face stays disabled until its fade is halfway, so take focus then.
     onEnabledChanged: {
-        if (enabled && live && root.controller.keyboardDismissRequested && !activeFocus)
+        if (enabled && active && root.controller.keyboardDismissRequested && !activeFocus)
             focusFace();
     }
     onEditModeChanged: {
@@ -112,7 +114,7 @@ FocusScope {
         if (!editMode)
             panelResizer.cancel();
         Qt.callLater(() => {
-            if (root.live)
+            if (root.active)
                 root.focusFace();
         });
     }
@@ -122,7 +124,7 @@ FocusScope {
     DashKeyboard {
         id: keyboard
 
-        active: root.live
+        active: root.active
         editable: root.entryId !== ""
         editMode: root.editMode
         optionsShown: tabOptions.shown
@@ -239,7 +241,7 @@ FocusScope {
             }
             onLoaded: {
                 root.reportHeight();
-                if (root.live)
+                if (root.active)
                     root.focusFace();
             }
         }

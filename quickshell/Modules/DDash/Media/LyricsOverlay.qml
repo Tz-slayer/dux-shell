@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import qs.Common
 import qs.DCommon.Widgets
@@ -12,11 +13,12 @@ import "LyricsModel.js" as LyricsModel
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var player: null
     property var lyrics: null
     property real radius: DashMetrics.mediaInnerRadius
-    property color backgroundColor: DashMetrics.cardColor
+    property color backgroundColor: DashMetrics.cardColorFor(_pal)
     property bool following: true
     property real now: 0
     property int pushedItem: -1
@@ -375,7 +377,7 @@ FocusScope {
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width - Theme.spacingM * 2
             text: I18n.tr("Unsynced", "Lyrics have no timestamps")
-            color: Theme.onSurfaceVariant
+            color: _pal.onSurfaceVariant
             font.pixelSize: Theme.fontSizeSmall
             horizontalAlignment: Text.AlignHCenter
             visible: root.unsynced && !root.compact
@@ -423,6 +425,7 @@ FocusScope {
                     height: root.endPadding
                 }
                 footer: Item {
+                    readonly property var _pal: Theme.ofWindow(Window.window)
                     width: transcript.width
                     height: Math.max(root.endPadding, credit.implicitHeight + Theme.spacingM * 2)
 
@@ -433,7 +436,7 @@ FocusScope {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: Math.min(implicitWidth, parent.width)
                         text: root.controller.attributionName
-                        color: Theme.outline
+                        color: _pal.outline
                         font.pixelSize: Theme.fontSizeSmall
                         elide: Text.ElideRight
                     }
@@ -442,7 +445,7 @@ FocusScope {
                         anchors.fill: credit
                         anchors.margins: -Theme.spacingXS
                         cornerRadius: Theme.cornerRadius
-                        stateColor: Theme.outline
+                        stateColor: _pal.outline
                         visible: root.controller.attributionUrl !== ""
                         tooltipText: root.controller.attributionText || root.controller.attributionUrl
                         onClicked: Qt.openUrlExternally(root.controller.attributionUrl)
@@ -520,8 +523,8 @@ FocusScope {
             visible: root.ready && root.hasSecondaryLyrics
             opacity: displayHover.hovered || activeFocus ? 1 : 0
             iconName: "translate"
-            backgroundColor: root.controller.showTranslation || root.controller.showPronunciation ? MediaAccentService.accentContainer : Theme.chipSurface
-            iconColor: root.controller.showTranslation || root.controller.showPronunciation ? MediaAccentService.onAccentContainer : Theme.onSurface
+            backgroundColor: root.controller.showTranslation || root.controller.showPronunciation ? MediaAccentService.accentContainer : _pal.chipSurface
+            iconColor: root.controller.showTranslation || root.controller.showPronunciation ? MediaAccentService.onAccentContainer : _pal.onSurface
             tooltipText: I18n.tr("Lyrics display options")
             Accessible.name: tooltipText
 
@@ -595,12 +598,14 @@ FocusScope {
         }
 
         Column {
+            id: statusColumn
+
             readonly property bool shown: !root.ready && root.message !== ""
 
             anchors.centerIn: parent
             width: parent.width - Theme.spacingL * 2
             spacing: Theme.spacingM
-            visible: shown
+            visible: opacity > 0
             opacity: shown ? 1 : 0
 
             Behavior on opacity {
@@ -612,10 +617,19 @@ FocusScope {
                 }
             }
 
+            Loader {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Theme.iconSizeLarge * 1.5
+                height: width
+                active: statusColumn.visible
+                Accessible.ignored: true
+                sourceComponent: statusMorphShape
+            }
+
             StyledText {
                 width: parent.width
                 text: root.message
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
                 font.pixelSize: Theme.fontSizeMedium
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -627,6 +641,284 @@ FocusScope {
                 text: I18n.tr("Retry")
                 visible: root.controller.state === "error"
                 onClicked: root.controller.request()
+            }
+        }
+    }
+
+    Component {
+        id: statusMorphShape
+
+        Item {
+            id: statusShape
+
+            readonly property string stateKey: root.controller.state
+            readonly property string targetShape: stateKey === "none" ? "cookie9" : stateKey === "instrumental" ? "clover4" : "sunny"
+            readonly property color badgeColor: stateKey === "error" ? _pal.errorContainer : MediaAccentService.accentSecondaryContainer
+            readonly property color glyphColor: stateKey === "error" ? _pal.onErrorContainer : MediaAccentService.onAccentSecondaryContainer
+            property string fromShape: "circle"
+            property string currentShape: targetShape
+            property real morphProgress: root.animationsEnabled ? 0 : 1
+            property real glyphScale: root.animationsEnabled ? 0.72 : 1
+            property bool completed: false
+
+            function triggerMorph(nextShape) {
+                fromShape = currentShape;
+                currentShape = nextShape;
+                if (!root.animationsEnabled) {
+                    enterAnim.stop();
+                    morphProgress = 1;
+                    glyphScale = 1;
+                    return;
+                }
+                enterAnim.restart();
+            }
+
+            onTargetShapeChanged: {
+                if (completed)
+                    triggerMorph(targetShape);
+            }
+
+            Component.onCompleted: {
+                completed = true;
+                currentShape = targetShape;
+                if (root.animationsEnabled)
+                    enterAnim.restart();
+            }
+
+            ParallelAnimation {
+                id: enterAnim
+
+                NumberAnimation {
+                    target: statusShape
+                    property: "morphProgress"
+                    from: 0
+                    to: 1
+                    duration: Theme.expressiveDurations.expressiveDefaultSpatial
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
+                }
+
+                NumberAnimation {
+                    target: statusShape
+                    property: "glyphScale"
+                    from: 0.72
+                    to: 1
+                    duration: Theme.expressiveDurations.expressiveDefaultSpatial
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
+                }
+            }
+
+            MorphShape {
+                anchors.fill: parent
+                fromShape: statusShape.fromShape
+                toShape: statusShape.currentShape
+                color: statusShape.badgeColor
+                progress: statusShape.morphProgress
+
+                Behavior on color {
+                    enabled: root.animationsEnabled
+                    ColorAnimation {
+                        duration: Theme.expressiveDurations.expressiveEffects
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
+                    }
+                }
+            }
+
+            component VectorGlyph: Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+            }
+
+            // Self-drawn 24x24 semantic vector shapes (avoid Material icon font glyphs).
+            Item {
+                anchors.centerIn: parent
+                width: 24
+                height: 24
+                scale: (Theme.iconSize / 24) * statusShape.glyphScale
+
+                // "none": magnifying glass with diagonal slash
+                VectorGlyph {
+                    visible: statusShape.stateKey === "none"
+
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: statusShape.glyphColor
+                        strokeWidth: 2.0
+                        capStyle: ShapePath.RoundCap
+                        joinStyle: ShapePath.RoundJoin
+
+                        PathAngleArc {
+                            centerX: 10.5
+                            centerY: 10.5
+                            radiusX: 5.0
+                            radiusY: 5.0
+                            startAngle: 0
+                            sweepAngle: 360
+                        }
+                    }
+
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: statusShape.glyphColor
+                        strokeWidth: 2.0
+                        capStyle: ShapePath.RoundCap
+                        startX: 14.1
+                        startY: 14.1
+
+                        PathLine {
+                            x: 19.0
+                            y: 19.0
+                        }
+                    }
+
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: statusShape.glyphColor
+                        strokeWidth: 2.0
+                        capStyle: ShapePath.RoundCap
+                        startX: 17.0
+                        startY: 5.0
+
+                        PathLine {
+                            x: 5.0
+                            y: 17.0
+                        }
+                    }
+                }
+
+                // "instrumental": beamed eighth notes
+                VectorGlyph {
+                    visible: statusShape.stateKey === "instrumental"
+
+                    ShapePath {
+                        fillColor: statusShape.glyphColor
+                        strokeColor: "transparent"
+
+                        PathAngleArc {
+                            centerX: 7.8
+                            centerY: 17.6
+                            radiusX: 2.6
+                            radiusY: 2.1
+                            startAngle: 0
+                            sweepAngle: 360
+                        }
+                    }
+
+                    ShapePath {
+                        fillColor: statusShape.glyphColor
+                        strokeColor: "transparent"
+
+                        PathAngleArc {
+                            centerX: 15.8
+                            centerY: 15.6
+                            radiusX: 2.6
+                            radiusY: 2.1
+                            startAngle: 0
+                            sweepAngle: 360
+                        }
+                    }
+
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: statusShape.glyphColor
+                        strokeWidth: 1.9
+                        capStyle: ShapePath.RoundCap
+                        startX: 9.8
+                        startY: 17.3
+
+                        PathLine {
+                            x: 9.8
+                            y: 7.6
+                        }
+                    }
+
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: statusShape.glyphColor
+                        strokeWidth: 1.9
+                        capStyle: ShapePath.RoundCap
+                        startX: 17.8
+                        startY: 15.3
+
+                        PathLine {
+                            x: 17.8
+                            y: 5.6
+                        }
+                    }
+
+                    ShapePath {
+                        fillColor: statusShape.glyphColor
+                        strokeColor: statusShape.glyphColor
+                        strokeWidth: 2.6
+                        capStyle: ShapePath.RoundCap
+                        joinStyle: ShapePath.RoundJoin
+                        startX: 9.8
+                        startY: 7.6
+
+                        PathLine {
+                            x: 17.8
+                            y: 5.6
+                        }
+                    }
+                }
+
+                // "error": rounded alert triangle with exclamation mark
+                VectorGlyph {
+                    visible: statusShape.stateKey === "error"
+
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: statusShape.glyphColor
+                        strokeWidth: 1.9
+                        capStyle: ShapePath.RoundCap
+                        joinStyle: ShapePath.RoundJoin
+                        startX: 12.0
+                        startY: 5.0
+
+                        PathLine {
+                            x: 18.9
+                            y: 17.6
+                        }
+                        PathLine {
+                            x: 5.1
+                            y: 17.6
+                        }
+                        PathLine {
+                            x: 12.0
+                            y: 5.0
+                        }
+                    }
+
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: statusShape.glyphColor
+                        strokeWidth: 2.0
+                        capStyle: ShapePath.RoundCap
+                        startX: 12.0
+                        startY: 9.0
+
+                        PathLine {
+                            x: 12.0
+                            y: 12.3
+                        }
+                    }
+
+                    ShapePath {
+                        fillColor: statusShape.glyphColor
+                        strokeColor: "transparent"
+
+                        PathAngleArc {
+                            centerX: 12.0
+                            centerY: 14.9
+                            radiusX: 1.0
+                            radiusY: 1.0
+                            startAngle: 0
+                            sweepAngle: 360
+                        }
+                    }
+                }
             }
         }
     }

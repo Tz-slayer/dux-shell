@@ -6,6 +6,7 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
     readonly property bool followsSurfaces: SettingsData.floatingWindowSyncGlobal ?? true
@@ -191,10 +192,10 @@ Column {
                 alignPopupRight: !I18n.isRtl
                 options: [I18n.tr("Outline", "surface border color"), I18n.tr("Primary", "surface border color"), I18n.tr("Secondary", "surface border color"), I18n.tr("Text Color", "surface border color"), I18n.tr("Custom", "surface border color")]
                 optionColorMap: ({
-                        [I18n.tr("Outline", "surface border color")]: Theme.outline,
-                        [I18n.tr("Primary", "surface border color")]: Theme.primary,
-                        [I18n.tr("Secondary", "surface border color")]: Theme.secondary,
-                        [I18n.tr("Text Color", "surface border color")]: Theme.surfaceText,
+                        [I18n.tr("Outline", "surface border color")]: _pal.outline,
+                        [I18n.tr("Primary", "surface border color")]: _pal.primary,
+                        [I18n.tr("Secondary", "surface border color")]: _pal.secondary,
+                        [I18n.tr("Text Color", "surface border color")]: _pal.surfaceText,
                         [I18n.tr("Custom", "surface border color")]: SettingsData.blurBorderCustomColor ?? "#ffffff"
                     })
                 currentValue: {
@@ -267,8 +268,8 @@ Column {
         SettingsNoteRow {
             visible: BlurService.probed && !BlurService.available
             noteIconName: "info"
-            tint: Theme.surfaceVariantText
-            tintBackground: Theme.surfaceVariantAlpha
+            tint: _pal.surfaceVariantText
+            tintBackground: _pal.surfaceVariantAlpha
             text: I18n.tr("Your compositor does not support ext-background blur")
         }
 
@@ -394,10 +395,10 @@ Column {
                 text: I18n.tr("Color")
                 options: [I18n.tr("Primary", "surface border color"), I18n.tr("Secondary", "surface border color"), I18n.tr("Outline", "surface border color"), I18n.tr("Text Color", "surface border color")]
                 optionColorMap: ({
-                        [I18n.tr("Primary", "surface border color")]: Theme.primary,
-                        [I18n.tr("Secondary", "surface border color")]: Theme.secondary,
-                        [I18n.tr("Outline", "surface border color")]: Theme.outline,
-                        [I18n.tr("Text Color", "surface border color")]: Theme.surfaceText
+                        [I18n.tr("Primary", "surface border color")]: _pal.primary,
+                        [I18n.tr("Secondary", "surface border color")]: _pal.secondary,
+                        [I18n.tr("Outline", "surface border color")]: _pal.outline,
+                        [I18n.tr("Text Color", "surface border color")]: _pal.surfaceText
                     })
                 currentValue: {
                     switch (SettingsData.focusRingColor) {
@@ -497,7 +498,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     name: targetCard.showHidden ? "expand_less" : "expand_more"
                     size: Theme.iconSize
-                    color: Theme.onSurfaceVariant
+                    color: _pal.onSurfaceVariant
                 }
             }
 
@@ -629,10 +630,10 @@ Column {
             text: I18n.tr("Button color")
             options: [I18n.tr("Primary", "button color option"), I18n.tr("Primary Container", "button color option"), I18n.tr("Secondary", "button color option"), I18n.tr("Surface Variant", "button color option")]
             optionColorMap: ({
-                    [I18n.tr("Primary", "button color option")]: Theme.roleColor("primary"),
-                    [I18n.tr("Primary Container", "button color option")]: Theme.roleColor("primaryContainer"),
-                    [I18n.tr("Secondary", "button color option")]: Theme.roleColor("secondary"),
-                    [I18n.tr("Surface Variant", "button color option")]: Theme.roleColor("surfaceVariant")
+                    [I18n.tr("Primary", "button color option")]: _pal.roleColor("primary"),
+                    [I18n.tr("Primary Container", "button color option")]: _pal.roleColor("primaryContainer"),
+                    [I18n.tr("Secondary", "button color option")]: _pal.roleColor("secondary"),
+                    [I18n.tr("Surface Variant", "button color option")]: _pal.roleColor("surfaceVariant")
                 })
             currentValue: {
                 switch (SettingsData.buttonColorMode) {
@@ -689,10 +690,10 @@ Column {
             text: I18n.tr("Tile color", "control center tile color dropdown label")
             options: [I18n.tr("Primary", "tile color option"), I18n.tr("Primary Container", "tile color option"), I18n.tr("Secondary", "tile color option"), I18n.tr("Surface Variant", "tile color option")]
             optionColorMap: ({
-                    [I18n.tr("Primary", "tile color option")]: Theme.roleColor("primary"),
-                    [I18n.tr("Primary Container", "tile color option")]: Theme.roleColor("primaryContainer"),
-                    [I18n.tr("Secondary", "tile color option")]: Theme.roleColor("secondary"),
-                    [I18n.tr("Surface Variant", "tile color option")]: Theme.roleColor("surfaceVariant")
+                    [I18n.tr("Primary", "tile color option")]: _pal.roleColor("primary"),
+                    [I18n.tr("Primary Container", "tile color option")]: _pal.roleColor("primaryContainer"),
+                    [I18n.tr("Secondary", "tile color option")]: _pal.roleColor("secondary"),
+                    [I18n.tr("Surface Variant", "tile color option")]: _pal.roleColor("surfaceVariant")
                 })
             currentValue: {
                 switch (SettingsData.controlCenterTileColorMode) {

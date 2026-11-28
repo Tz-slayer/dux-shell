@@ -6,6 +6,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
     property var templateDetection: []
@@ -35,8 +36,8 @@ Item {
 
     function getTemplateDescriptionColor(templateId) {
         if (isTemplateDetected(templateId))
-            return Theme.surfaceVariantText;
-        return Theme.warning;
+            return _pal.surfaceVariantText;
+        return _pal.warning;
     }
 
     Component.onCompleted: {
@@ -91,12 +92,12 @@ Item {
 
             SettingsRow {
                 body: StyledText {
-                    text: I18n.tr('Generate baseline GTK3/4, QT5/QT6, or qtengine configurations to follow DMS colors (only qt6ct requires qt6ct-kde). Only needed once.<br /><br />It is recommended to configure %1 prior to applying GTK themes.', 'app theming help text, %1 is a link to adw-gtk3').arg(`<a href="https://duxlabs.dev/docs/dms/application-themes#gtk-applications" style="text-decoration:none; color:${Theme.primary};">adw-gtk3</a>`)
+                    text: I18n.tr('Generate baseline GTK3/4, QT5/QT6, or qtengine configurations to follow DMS colors (only qt6ct requires qt6ct-kde). Only needed once.<br /><br />It is recommended to configure %1 prior to applying GTK themes.', 'app theming help text, %1 is a link to adw-gtk3').arg(`<a href="https://duxlabs.dev/docs/dms/application-themes#gtk-applications" style="text-decoration:none; color:${_pal.primary};">adw-gtk3</a>`)
                     textFormat: Text.RichText
-                    linkColor: Theme.primary
+                    linkColor: _pal.primary
                     onLinkActivated: url => Qt.openUrlExternally(url)
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     wrapMode: Text.WordWrap
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter

@@ -8,6 +8,7 @@ import qs.Modals.DLauncherV2.Components
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -122,9 +123,9 @@ Rectangle {
 
     width: parent?.width ?? Theme.fieldDefaultWidth
     height: expanded && hasActions ? LauncherMetrics.rowHeight : 0
-    color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
+    color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
     border.width: Theme.layerOutlineWidth
-    border.color: Theme.outlineMedium
+    border.color: _pal.outlineMedium
     radius: Theme.cornerRadius
 
     clip: true
@@ -141,7 +142,7 @@ Rectangle {
         anchors.top: parent.top
         width: parent.width
         height: Theme.outlineWidth
-        color: Theme.outlineMedium
+        color: _pal.outlineMedium
     }
 
     Item {
@@ -178,8 +179,8 @@ Rectangle {
                         text: modelData?.name ?? ""
                         iconName: modelData?.icon ?? "play_arrow"
                         buttonHeight: Theme.buttonHeightXS
-                        backgroundColor: index === root.selectedActionIndex ? Theme.secondaryContainer : "transparent"
-                        textColor: index === root.selectedActionIndex ? Theme.onSecondaryContainer : Theme.onSurfaceVariant
+                        backgroundColor: index === root.selectedActionIndex ? _pal.secondaryContainer : "transparent"
+                        textColor: index === root.selectedActionIndex ? _pal.onSecondaryContainer : _pal.onSurfaceVariant
                         onHoveredChanged: {
                             if (hovered)
                                 root.selectedActionIndex = index;
@@ -200,7 +201,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.hasActions
             text: I18n.tr("Tab", "keyboard tab key name", true)
-            textColor: Theme.onSurfaceVariant
+            textColor: _pal.onSurfaceVariant
         }
     }
 

@@ -7,6 +7,7 @@ import qs.DCommon.Widgets
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -411,7 +412,7 @@ FocusScope {
                         iconName: I18n.isRtl ? "arrow_forward" : "arrow_back"
                         Accessible.name: I18n.tr("Back")
                         iconSize: Theme.iconSize
-                        iconColor: Theme.surfaceText
+                        iconColor: _pal.surfaceText
                         visible: host.showBack
                         onClicked: root.goBack()
                     }
@@ -425,7 +426,7 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     text: host.pageTitle
                     font.pixelSize: Theme.fontSizeXXLarge
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     visible: host.pageTitle !== ""
                 }
             }

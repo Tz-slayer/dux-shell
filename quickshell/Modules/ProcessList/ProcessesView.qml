@@ -8,6 +8,7 @@ import "ProcessColumns.js" as ProcessColumns
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     color: "transparent"
     radius: Theme.cornerRadiusL
@@ -192,7 +193,7 @@ Rectangle {
                 text: sh.label
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Theme.fontWeightMedium
-                color: sh.sorted ? Theme.primary : headerHover.hovered ? Theme.surfaceText : Theme.surfaceVariantText
+                color: sh.sorted ? _pal.primary : headerHover.hovered ? _pal.surfaceText : _pal.surfaceVariantText
                 wrapMode: Text.NoWrap
                 elide: Text.ElideRight
             }
@@ -202,7 +203,7 @@ Rectangle {
                 visible: sh.sorted
                 name: sh.ascending ? "arrow_upward" : "arrow_downward"
                 size: Theme.fontSizeSmall
-                color: Theme.primary
+                color: _pal.primary
             }
         }
     }
@@ -564,7 +565,7 @@ Rectangle {
                 Layout.bottomMargin: Theme.spacingM
                 implicitHeight: header.implicitHeight
                 radius: Theme.cornerRadiusS
-                color: Theme.surfaceContainerHigh
+                color: _pal.surfaceContainerHigh
 
                 RowLayout {
                     id: header
@@ -602,7 +603,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                reuseItems: true
+                reuseItems: false
                 cacheBuffer: Math.round(height)
                 activeFocusOnTab: true
                 focus: true
@@ -671,7 +672,7 @@ Rectangle {
                 StyledText {
                     anchors.centerIn: parent
                     text: I18n.tr("No matching processes", "empty state in process list")
-                    color: Theme.onSurfaceVariant
+                    color: _pal.onSurfaceVariant
                     visible: processListView.count === 0 && !listSpinner.visible
                 }
 

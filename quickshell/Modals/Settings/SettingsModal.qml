@@ -10,6 +10,8 @@ import "../../Common/WallpaperFormats.js" as WallpaperFormats
 
 DFloatingWindow {
     id: settingsModal
+    dmsPalette: Theme.forScreen(SettingsUiState.activeScreenName || (screen?.name ?? ""))
+    readonly property var _pal: dmsPalette
 
     property var profileBrowser: profileBrowserLoader.item
     property var wallpaperBrowser: wallpaperBrowserLoader.item
@@ -53,6 +55,7 @@ DFloatingWindow {
     signal closingModal
 
     function show() {
+        SettingsUiState.ensureScreenContext();
         if (visible && !backingWindowVisible) {
             visible = false;
         }
@@ -288,6 +291,15 @@ DFloatingWindow {
 
         anchors.fill: parent
         focus: true
+        opacity: settingsModal.visible ? 1 : 0
+
+        Behavior on opacity {
+            enabled: !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+            NumberAnimation {
+                duration: 110
+                easing.type: Easing.OutCubic
+            }
+        }
 
         Keys.onBackPressed: event => {
             settingsModal.goBack();
@@ -298,13 +310,33 @@ DFloatingWindow {
             anchors.fill: parent
             spacing: 0
 
-            DWindowHeader {
-                id: titleBar
+            Item {
+                id: headerBar
+
                 width: parent.width
+                height: Math.max(titleBar.implicitHeight, contextSwitcher.shown ? contextSwitcher.implicitHeight + Theme.windowInset * 2 : 0)
                 z: 10
-                controls: windowControls
-                title: I18n.tr("Settings")
-                onCloseRequested: settingsModal.hide()
+
+                DWindowHeader {
+                    id: titleBar
+
+                    anchors.fill: parent
+                    controls: windowControls
+                    title: I18n.tr("Settings")
+                    onCloseRequested: settingsModal.hide()
+                }
+
+                SettingsContextBanner {
+                    id: contextSwitcher
+
+                    z: 2
+                    anchors.left: parent.left
+                    anchors.leftMargin: body.paneInset
+                    anchors.verticalCenter: parent.verticalCenter
+                    currentPage: settingsModal.currentPage
+                    compact: settingsModal.isCompactMode
+                    maxTotalWidth: Math.max(120, Math.floor(parent.width / 2) - body.paneInset - Theme.spacingXL * 2)
+                }
             }
 
             Item {
@@ -322,9 +354,9 @@ DFloatingWindow {
                     anchors.leftMargin: body.paneInset
                     anchors.rightMargin: body.paneInset
                     radius: SettingsMetrics.paneRadius
-                    color: SettingsMetrics.paneColor
+                    color: SettingsMetrics.paneColorFor(_pal)
                     border.width: Theme.layerOutlineWidth
-                    border.color: Theme.outlineMedium
+                    border.color: _pal.outlineMedium
                 }
 
                 Behavior on height {
@@ -349,7 +381,7 @@ DFloatingWindow {
                     DIcon {
                         name: "info"
                         size: Theme.iconSize
-                        color: Theme.warning
+                        color: _pal.warning
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -358,7 +390,7 @@ DFloatingWindow {
 
                         text: I18n.tr("Settings are read-only. Changes will not persist.", "read-only settings warning for NixOS home-manager users")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.max(SettingsMetrics.bannerTextMinWidth, parent.width - (copySettingsButton.visible ? copySettingsButton.width + Theme.spacingM : 0) - (copySessionButton.visible ? copySessionButton.width + Theme.spacingM : 0) - Theme.spacingM * 2 - Theme.iconSize)
                         wrapMode: Text.WordWrap
@@ -403,7 +435,7 @@ DFloatingWindow {
                 readonly property real paneSpace: width - sidebar.width - paneInset
 
                 width: parent.width
-                height: parent.height - titleBar.height - readOnlyBanner.height
+                height: parent.height - headerBar.height - readOnlyBanner.height
                 clip: true
 
                 SettingsSidebar {
@@ -436,9 +468,9 @@ DFloatingWindow {
                     width: settingsModal.isCompactMode ? body.width - body.paneInset * 2 : Math.min(body.paneSpace, SettingsMetrics.paneMaxWidth)
                     height: body.height - body.paneInset
                     radius: SettingsMetrics.paneRadius
-                    color: SettingsMetrics.paneColor
+                    color: SettingsMetrics.paneColorFor(_pal)
                     border.width: Theme.layerOutlineWidth
-                    border.color: Theme.outlineMedium
+                    border.color: _pal.outlineMedium
                     clip: true
 
                     Behavior on x {

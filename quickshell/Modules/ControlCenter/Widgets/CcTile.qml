@@ -6,6 +6,7 @@ import qs.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -63,7 +64,7 @@ Item {
     }
     property bool showExpand: false
     property bool opensPage: false
-    property color restIconColor: CcMetrics.tileInactiveIcon
+    property color restIconColor: CcMetrics.tileInactiveIconFor(_pal)
     property Component tallContent: null
     // The tile's own state. The island disables a face while it fades in, and that must not restyle the tile.
     property bool available: true
@@ -90,35 +91,35 @@ Item {
         if (bare)
             return "transparent";
         if (!available)
-            return Theme.onSurface_12;
-        return bodyActive ? CcMetrics.tileActiveColor : CcMetrics.tileInactiveColor;
+            return _pal.onSurface_12;
+        return bodyActive ? CcMetrics.tileActiveColorFor(_pal) : CcMetrics.tileInactiveColorFor(_pal);
     }
     readonly property color contentColor: {
         if (!available)
-            return Theme.onSurface_38;
-        return bodyActive ? CcMetrics.tileActiveContent : CcMetrics.tileInactiveContent;
+            return _pal.onSurface_38;
+        return bodyActive ? CcMetrics.tileActiveContentFor(_pal) : CcMetrics.tileInactiveContentFor(_pal);
     }
     readonly property color subtitleColor: {
         if (!available)
-            return Theme.onSurface_38;
-        return bodyActive ? CcMetrics.tileActiveContent : CcMetrics.tileInactiveSubtitle;
+            return _pal.onSurface_38;
+        return bodyActive ? CcMetrics.tileActiveContentFor(_pal) : CcMetrics.tileInactiveSubtitleFor(_pal);
     }
     readonly property color iconColor: {
         if (!available)
-            return Theme.onSurface_38;
+            return _pal.onSurface_38;
         if (hasIconBox)
-            return showsActive ? CcMetrics.tileActiveContent : CcMetrics.tileInactiveContent;
+            return showsActive ? CcMetrics.tileActiveContentFor(_pal) : CcMetrics.tileInactiveContentFor(_pal);
         // Without a body, toggles show their state in the icon tint alone.
         if (bare && showsActive)
-            return CcMetrics.bareActiveIcon;
+            return CcMetrics.bareActiveIconFor(_pal);
         if (bare && toggle)
-            return CcMetrics.tileInactiveContent;
-        return bodyActive ? CcMetrics.tileActiveContent : root.restIconColor;
+            return CcMetrics.tileInactiveContentFor(_pal);
+        return bodyActive ? CcMetrics.tileActiveContentFor(_pal) : root.restIconColor;
     }
     readonly property color iconBoxColor: {
         if (!available)
-            return Theme.onSurface_12;
-        return showsActive ? CcMetrics.tileActiveColor : CcMetrics.iconBoxInactiveColor;
+            return _pal.onSurface_12;
+        return showsActive ? CcMetrics.tileActiveColorFor(_pal) : CcMetrics.iconBoxInactiveColorFor(_pal);
     }
 
     property real bodyRadius: bodyLayer.pressed && Theme.shapeMorph ? Math.min(Theme.cornerRadiusM, width / 2, bodyHeight / 2) : restRadius
@@ -211,7 +212,7 @@ Item {
         radius: root.bodyRadius
         color: root.bodyColor
         border.width: root.bare ? 0 : Theme.layerOutlineWidth
-        border.color: Theme.outlineMedium
+        border.color: _pal.outlineMedium
 
         Behavior on color {
             enabled: CcMetrics.animationsEnabled && !SettingsData.reduceMotion
@@ -296,7 +297,7 @@ Item {
                 radius: root.hasIconBox ? root.iconBoxRadius : 0
                 color: root.hasIconBox ? root.iconBoxColor : "transparent"
                 border.width: root.hasIconBox ? Theme.layerOutlineWidth : 0
-                border.color: Theme.outlineMedium
+                border.color: _pal.outlineMedium
                 activeFocusOnTab: root.showExpand && root.toggle && root.acceptsInput
                 Accessible.role: root.toggle ? Accessible.CheckBox : Accessible.Button
                 Accessible.name: root.title

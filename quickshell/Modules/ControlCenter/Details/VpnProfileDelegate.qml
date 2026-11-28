@@ -67,11 +67,11 @@ CcListRow {
     }
 
     iconName: isConnecting ? "" : (isActive ? "vpn_lock" : (hasError ? "error" : "vpn_key_off"))
-    iconColor: hasError ? Theme.error : contentColor
+    iconColor: hasError ? _pal.error : contentColor
     active: isActive
     title: profile?.name ?? ""
     subtitle: isConnecting ? I18n.tr("Connecting...") : (hasError ? DMSNetworkService.vpnError : VPNService.getVpnTypeFromProfile(profile))
-    subtitleColor: isConnecting ? Theme.warning : (hasError ? Theme.error : Theme.surfaceVariantText)
+    subtitleColor: isConnecting ? _pal.warning : (hasError ? _pal.error : _pal.surfaceVariantText)
     enabled: !(DMSNetworkService.isBusy && !isConnecting)
     clickable: true
     onClicked: DMSNetworkService.toggle(profile.uuid)
@@ -79,7 +79,7 @@ CcListRow {
     leading: DSpinner {
         size: Theme.iconSizeMedium
         strokeWidth: CcMetrics.spinnerStroke
-        color: Theme.warning
+        color: _pal.warning
         visible: root.isConnecting
         running: visible
     }
@@ -103,7 +103,7 @@ CcListRow {
         iconSize: Theme.iconSizeMedium
         iconName: root.isExpanded ? "expand_less" : "expand_more"
         Accessible.name: root.isExpanded ? I18n.tr("Collapse") : I18n.tr("Expand")
-        iconColor: Theme.surfaceText
+        iconColor: _pal.surfaceText
         onClicked: root.toggleExpand()
     }
 
@@ -113,7 +113,7 @@ CcListRow {
         buttonSize: Theme.buttonHeightXS
         iconSize: Theme.iconSizeMedium
         iconName: "delete"
-        iconColor: Theme.error
+        iconColor: _pal.error
         Accessible.name: I18n.tr("Delete")
         onClicked: root.deleteRequested()
     }
@@ -144,7 +144,7 @@ CcListRow {
 
                     label: modelData.label
                     value: modelData.value
-                    color: Theme.chipSurface
+                    color: _pal.chipSurface
                     border.width: 0
                 }
             }
@@ -168,7 +168,7 @@ CcListRow {
             StyledText {
                 text: root.hasError ? DMSNetworkService.vpnError : I18n.tr("Credentials", "noun, label above vpn username and password fields")
                 font.pixelSize: Theme.fontSizeSmall
-                color: root.hasError ? Theme.error : Theme.surfaceVariantText
+                color: root.hasError ? _pal.error : _pal.surfaceVariantText
             }
 
             DTextField {
@@ -184,7 +184,7 @@ CcListRow {
                 placeholderText: I18n.tr("Password")
                 echoMode: TextInput.Password
                 showPasswordToggle: true
-                normalBorderColor: root.hasError ? Theme.error : Theme.outlineMedium
+                normalBorderColor: root.hasError ? _pal.error : _pal.outlineMedium
             }
 
             DButton {

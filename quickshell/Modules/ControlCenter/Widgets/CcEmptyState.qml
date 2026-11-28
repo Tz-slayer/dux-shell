@@ -5,12 +5,13 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string iconName: ""
     property string title: ""
     property string subtitle: ""
     property bool spinning: false
-    property color iconColor: Theme.surfaceVariantText
+    property color iconColor: _pal.surfaceVariantText
     default property alias content: column.data
 
     width: parent?.width ?? 0
@@ -27,7 +28,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             size: CcMetrics.emptyStateIconSize
             strokeWidth: CcMetrics.spinnerStroke
-            color: Theme.primary
+            color: _pal.primary
             visible: root.spinning
             running: visible
         }
@@ -45,7 +46,7 @@ Item {
             text: root.title
             font.pixelSize: Theme.fontSizeMedium
             font.weight: Theme.fontWeightMedium
-            color: Theme.surfaceText
+            color: _pal.surfaceText
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             visible: root.title !== ""
@@ -55,7 +56,7 @@ Item {
             width: parent.width
             text: root.subtitle
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             visible: root.subtitle !== ""

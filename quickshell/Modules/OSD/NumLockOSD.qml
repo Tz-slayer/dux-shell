@@ -29,11 +29,12 @@ DOSD {
     }
 
     content: Item {
+        readonly property var _pal: Theme.ofWindow(Window.window)
         OsdIcon {
             tonal: false
             anchors.centerIn: parent
             iconName: "dialpad"
-            iconColor: root.currentNumLockState ? Theme.primary : Theme.outline
+            iconColor: root.currentNumLockState ? _pal.primary : _pal.outline
         }
     }
 }

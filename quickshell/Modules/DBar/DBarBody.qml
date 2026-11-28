@@ -8,6 +8,7 @@ import qs.Widgets
 
 Item {
     id: barWindow
+    readonly property var _pal: Theme.ofWindow(Window.window)
     readonly property var log: Log.scoped("DBarBody")
 
     required property var hostWindow
@@ -48,11 +49,11 @@ Item {
         if (islandHost)
             return islandHost.surfaceColor;
         if (!isIsland)
-            return Theme.hostSurface;
+            return _pal.hostSurface;
         if (SettingsData.islandSetting(barConfig, "islandHighContrast"))
-            return Theme.surfaceContainerHighest;
+            return _pal.surfaceContainerHighest;
         const palette = SettingsData.islandSetting(barConfig, "islandPalette");
-        return palette === "bright" ? Theme.surfaceBright : palette === "dim" ? Theme.surfaceDim : _hostSurface;
+        return palette === "bright" ? _pal.surfaceBright : palette === "dim" ? _pal.surfaceDim : _hostSurface;
     }
     readonly property real islandSatelliteOpacity: isIsland ? SettingsData.islandSatelliteTransparency(barConfig) : 1
     readonly property real islandChromePad: isIsland ? Theme.snap((barConfig?.innerPadding ?? SettingsData.barInnerPaddingDefault) + Theme.spacingXS, _dpr) : 0
@@ -169,8 +170,6 @@ Item {
         loader.item.triggerScreen = screen;
         positionUnresolvedPopout(loader.item, controlCenterButtonRef);
         loader.item.toggle();
-        if (loader.item.shouldBeVisible && NetworkService.wifiEnabled)
-            NetworkService.scanWifi();
     }
 
     function runBarClickAction(action, clickItem, clickX, clickY) {
@@ -187,7 +186,7 @@ Item {
             ToplevelManager.activeToplevel?.close();
             return true;
         case "settings":
-            PopoutService.toggleSettings();
+            PopoutService.toggleSettings({ screen: barWindow.screen, barId: barWindow.barConfig?.id ?? "" });
             return true;
         }
         return false;
@@ -220,8 +219,6 @@ Item {
         }
         loader.item.triggerScreen = screen;
         loader.item.toggle();
-        if (loader.item.shouldBeVisible && NetworkService.wifiEnabled)
-            NetworkService.scanWifi();
         return true;
     }
 
@@ -249,13 +246,30 @@ Item {
         return section;
     }
 
+    property string _pendingDashTab: ""
+    property string _pendingDashPosition: ""
+
+    Connections {
+        target: PopoutService.dankDashPopoutLoader
+        enabled: barWindow._pendingDashTab !== ""
+        function onLoaded() {
+            const tab = barWindow._pendingDashTab;
+            const pos = barWindow._pendingDashPosition;
+            barWindow._pendingDashTab = "";
+            barWindow._pendingDashPosition = "";
+            barWindow.triggerDashTab(tab, pos);
+        }
+    }
+
     function triggerDashTab(tabId, position) {
         const loader = PopoutService.dankDashPopoutLoader;
         if (!loader)
             return false;
         loader.active = true;
         if (!loader.item) {
-            return false;
+            _pendingDashTab = tabId || "";
+            _pendingDashPosition = position || "";
+            return true;
         }
 
         revealWidgetItem(null);
@@ -725,7 +739,7 @@ Item {
     readonly property color _hostSurface: SettingsData.barSurfaceColor(barConfig)
     readonly property string _barId: barConfig?.id ?? "default"
     readonly property real _backgroundAlpha: SettingsData.barTransparency(barConfig)
-    readonly property color _bgColor: (FrameTransitionState.effectiveFrameEnabled && usesFrameBarChrome) ? Theme.frameSurfaceColor : Theme.withAlpha(_hostSurface, _backgroundAlpha)
+    readonly property color _bgColor: (FrameTransitionState.effectiveFrameEnabled && usesFrameBarChrome) ? Theme.frameSurfaceColor : _pal.withAlpha(_hostSurface, _backgroundAlpha)
     readonly property real _dpr: CompositorService.getScreenScale(barWindow.screen)
 
     property string screenName: modelData?.name ?? ""
@@ -939,7 +953,7 @@ Item {
 
     // Outlives the close so moving between popouts doesn't resize the window.
     Timer {
-        interval: 1000
+        interval: 10000
         running: barWindow.popoutRoomState !== "" && !barWindow.popoutOut
         onTriggered: {
             if (!barWindow.popoutRoomAlwaysHeld)
@@ -1342,7 +1356,7 @@ Item {
                         windowHeight: barWindow.height
                         alongExtent: barWindow.isVertical ? barUnitInset.height : barUnitInset.width
                         dpr: barWindow._dpr
-                        fillColor: barWindow.isIsland ? Theme.withAlpha(barWindow.islandSurfaceColor, barWindow.islandSatelliteOpacity) : barWindow._bgColor
+                        fillColor: barWindow.isIsland ? _pal.withAlpha(barWindow.islandSurfaceColor, barWindow.islandSatelliteOpacity) : barWindow._bgColor
                         edgeRadius: barWindow.isIsland ? barChromeLoader.satelliteEdgeRadius : (barChromeLoader.touchesEdge ? barBackground.wing : 0)
                         endRadiusStart: barWindow.isIsland ? barChromeLoader.satelliteEdgeRadius : (!barBackground.alongWings && barBackground.leadingWing.shaped ? barBackground.wing : 0)
                         endRadiusEnd: barWindow.isIsland ? barChromeLoader.satelliteEdgeRadius : (!barBackground.alongWings && barBackground.trailingWing.shaped ? barBackground.wing : 0)
@@ -1399,7 +1413,7 @@ Item {
                         pad: barWindow.islandChromePad
                         sweep: barWindow.islandGothRadius
                         gothEnabled: barWindow.isIsland && SettingsData.islandSetting(barConfig, "islandSatelliteGothCorners")
-                        fillColor: Theme.withAlpha(barWindow.islandSurfaceColor, barWindow.islandSatelliteOpacity)
+                        fillColor: _pal.withAlpha(barWindow.islandSurfaceColor, barWindow.islandSatelliteOpacity)
                         dpr: barWindow._dpr
                         clearEdge: barWindow.islandSatellitesClipToIsland ? barWindow.islandHost.currentAlongPos - barWindow.islandSatelliteGap - barWindow.islandFlareClearance - (barWindow.isVertical ? barUnitInset.y : barUnitInset.x) : NaN
                     }
@@ -1420,7 +1434,7 @@ Item {
                         pad: barWindow.islandChromePad
                         sweep: barWindow.islandGothRadius
                         gothEnabled: barWindow.isIsland && SettingsData.islandSetting(barConfig, "islandSatelliteGothCorners")
-                        fillColor: Theme.withAlpha(barWindow.islandSurfaceColor, barWindow.islandSatelliteOpacity)
+                        fillColor: _pal.withAlpha(barWindow.islandSurfaceColor, barWindow.islandSatelliteOpacity)
                         dpr: barWindow._dpr
                         clearEdge: barWindow.islandSatellitesClipToIsland ? barWindow.islandHost.currentAlongPos + barWindow.islandHost.currentVisualAlong + barWindow.islandSatelliteGap + barWindow.islandFlareClearance - (barWindow.isVertical ? barUnitInset.y : barUnitInset.x) : NaN
                     }

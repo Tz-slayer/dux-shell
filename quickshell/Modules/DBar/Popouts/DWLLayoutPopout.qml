@@ -7,6 +7,7 @@ import qs.Widgets
 
 DPopout {
     id: root
+    readonly property var _pal: dmsPalette
 
     layerNamespace: "dms:layout"
 
@@ -85,6 +86,7 @@ DPopout {
 
     Connections {
         target: MangoService
+        enabled: root.shouldBeVisible
         function onStateChanged() {
             updateOutputState();
         }
@@ -112,6 +114,7 @@ DPopout {
     content: Component {
         Rectangle {
             id: layoutContent
+            readonly property var _pal: Theme.ofWindow(Window.window)
 
             implicitHeight: contentColumn.implicitHeight + PopoutMetrics.contentPadding * 2
             color: "transparent"
@@ -152,7 +155,7 @@ DPopout {
                 StyledText {
                     text: I18n.tr("Available Layouts")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceTextMedium
+                    color: _pal.surfaceTextMedium
                     font.weight: Theme.fontWeightMedium
                 }
 
@@ -223,7 +226,7 @@ DPopout {
                 StyledText {
                     text: I18n.tr("Right-click bar widget to cycle")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.outline
+                    color: _pal.outline
                     width: parent.width
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignHCenter

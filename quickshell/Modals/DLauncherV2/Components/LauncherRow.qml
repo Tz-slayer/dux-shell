@@ -8,6 +8,7 @@ import "../../../Common/htmlElide.js" as HtmlElide
 
 DListItem {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -82,8 +83,8 @@ DListItem {
         fallbackBottomMargin: root.iconFallbackBottomMargin
         unicodeIconScale: root.iconUnicodeScale
         fallbackRadius: Theme.fullRadius(width, height)
-        fallbackBackgroundColor: Theme.primaryContainer
-        fallbackTextColor: Theme.onPrimaryContainer
+        fallbackBackgroundColor: _pal.primaryContainer
+        fallbackTextColor: _pal.onPrimaryContainer
         iconSize: root.iconSize
         fallbackText: (root.item?.name?.length > 0) ? root.item.name.charAt(0).toUpperCase() : "?"
         materialIconSizeAdjustment: root.iconMaterialSizeAdjustment
@@ -109,7 +110,7 @@ DListItem {
             font.pixelSize: Theme.fontSizeLarge
             font.weight: (root.item?.type === "dmenu" && root.item?.data?.urgent) ? Theme.fontWeightBold : Theme.fontWeightMedium
             font.family: Theme.fontFamily
-            color: (root.item?.type === "dmenu" && root.item?.data?.urgent) ? Theme.error : root.item?.data?.active ? Theme.primary : root.contentColor
+            color: (root.item?.type === "dmenu" && root.item?.data?.urgent) ? _pal.error : root.item?.data?.active ? _pal.primary : root.contentColor
             // Qt ignores maximumLineCount for rich text, so the row relies on a
             // character budget plus NoWrap to stay on one line.
             wrapMode: Text.NoWrap
@@ -185,7 +186,7 @@ DListItem {
         DIcon {  // dmenu --multi-select checkbox
             name: root.item?.data?.checked ? "check_box" : "check_box_outline_blank"
             size: Theme.iconSizeSmall
-            color: root.item?.data?.checked ? Theme.primary : root.contentColor
+            color: root.item?.data?.checked ? _pal.primary : root.contentColor
             visible: root.item?.type === "dmenu" && root.controller?.dmenuMultiSelect === true
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -222,6 +223,7 @@ DListItem {
             anchors.verticalCenter: parent.verticalCenter
             sourceComponent: Rectangle {
                 id: toggleButton
+                readonly property var _pal: Theme.ofWindow(Window.window)
                 Accessible.role: Accessible.Button
                 Accessible.name: toggleButton.isAllowed ? I18n.tr("Hide") : I18n.tr("Show")
                 readonly property alias hovered: allModeToggleArea.containsMouse
@@ -231,13 +233,13 @@ DListItem {
                     return pluginId.length > 0 && SettingsData.getPluginAllowWithoutTrigger(pluginId);
                 }
                 radius: Theme.fullRadius(width, height)
-                color: allModeToggleArea.containsMouse ? Theme.surfaceHover : Theme.withAlpha(Theme.surfaceHover, 0)
+                color: allModeToggleArea.containsMouse ? _pal.surfaceHover : _pal.withAlpha(_pal.surfaceHover, 0)
 
                 DIcon {
                     anchors.centerIn: parent
                     name: toggleButton.isAllowed ? "visibility" : "visibility_off"
                     size: Theme.chipIconSize
-                    color: toggleButton.isAllowed ? Theme.primary : Theme.onSurfaceVariant
+                    color: toggleButton.isAllowed ? _pal.primary : _pal.onSurfaceVariant
                 }
 
                 MouseArea {
@@ -259,7 +261,7 @@ DListItem {
             width: typeBadge.implicitWidth + Theme.spacingS * 2
             height: Theme.iconSizeMedium
             radius: Theme.fullRadius(width, height)
-            color: Theme.chipSurface
+            color: _pal.chipSurface
             anchors.verticalCenter: parent.verticalCenter
 
             StyledText {

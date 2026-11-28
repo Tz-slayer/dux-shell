@@ -4,6 +4,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: actions
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var modal
     readonly property real sideWidth: Math.max(leading.width, trailing.width)
@@ -20,8 +21,8 @@ Item {
         DActionButton {
             Keys.forwardTo: [actions.modal.modalFocusScope]
             iconName: "push_pin"
-            iconColor: actions.modal.activeTab === "saved" ? Theme.onPrimary : Theme.onSurfaceVariant
-            backgroundColor: actions.modal.activeTab === "saved" ? Theme.primary : "transparent"
+            iconColor: actions.modal.activeTab === "saved" ? _pal.onPrimary : _pal.onSurfaceVariant
+            backgroundColor: actions.modal.activeTab === "saved" ? _pal.primary : "transparent"
             visible: actions.modal.pinnedCount > 0 || actions.modal.activeTab === "saved"
             tooltipText: actions.modal.activeTab === "saved" ? I18n.tr("Recent", "clipboard button tooltip, switches to recent entries") : I18n.tr("Saved", "clipboard button tooltip, switches to saved entries")
             onClicked: actions.modal.activeTab = actions.modal.activeTab === "saved" ? "recents" : "saved"
@@ -31,8 +32,8 @@ Item {
             Keys.forwardTo: [actions.modal.modalFocusScope]
             objectName: "keyboardHints"
             iconName: "info"
-            iconColor: actions.modal.showKeyboardHints ? Theme.onSecondaryContainer : Theme.onSurfaceVariant
-            backgroundColor: actions.modal.showKeyboardHints ? Theme.secondaryContainer : "transparent"
+            iconColor: actions.modal.showKeyboardHints ? _pal.onSecondaryContainer : _pal.onSurfaceVariant
+            backgroundColor: actions.modal.showKeyboardHints ? _pal.secondaryContainer : "transparent"
             tooltipText: I18n.tr("Keyboard shortcuts")
             onClicked: actions.modal.showKeyboardHints = !actions.modal.showKeyboardHints
         }
@@ -55,8 +56,8 @@ Item {
             Keys.forwardTo: [actions.modal.modalFocusScope]
             iconName: "delete_sweep"
             enabled: actions.modal.canClear
-            iconColor: Theme.onSecondaryContainer
-            backgroundColor: Theme.secondaryContainer
+            iconColor: _pal.onSecondaryContainer
+            backgroundColor: _pal.secondaryContainer
             tooltipText: actions.modal.clearsFilteredOnly ? I18n.tr("Clear Filtered", "clipboard modal: clear button tooltip while a search filter is active") : I18n.tr("Clear All")
             onClicked: actions.modal.confirmClearAll()
         }

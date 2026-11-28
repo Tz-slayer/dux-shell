@@ -21,7 +21,7 @@ CcTileContent {
 
                 title: modelData.text
                 singleLineTitle: true
-                rowColor: Theme.foregroundColor(Theme.chipSurface)
+                rowColor: _pal.foregroundColor(_pal.chipSurface)
                 Accessible.role: modelData.active === undefined ? Accessible.Button : modelData.toggle ? Accessible.CheckBox : Accessible.RadioButton
                 Accessible.checkable: modelData.active !== undefined
                 Accessible.checked: active

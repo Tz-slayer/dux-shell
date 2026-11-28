@@ -10,6 +10,7 @@ import "../../Common/FluidGeometry.js" as FluidGeometry
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     readonly property bool isFloatingWindowSurface: !frameOwnsConnectedChrome
     readonly property var log: Log.scoped("DModalHost")
 
@@ -65,7 +66,7 @@ Item {
     property real borderWidth: modalHandle.borderWidth
     property real cornerRadius: modalHandle.cornerRadius
     readonly property color effectiveBackgroundColor: frameOwnsConnectedChrome ? Theme.connectedSurfaceColor : backgroundColor
-    readonly property color effectiveBorderColor: frameOwnsConnectedChrome ? Theme.withAlpha(borderColor, 0) : borderColor
+    readonly property color effectiveBorderColor: frameOwnsConnectedChrome ? _pal.withAlpha(borderColor, 0) : borderColor
     readonly property real effectiveBorderWidth: frameOwnsConnectedChrome ? 0 : borderWidth
     readonly property real effectiveCornerRadius: frameOwnsConnectedChrome ? Theme.connectedSurfaceRadius : cornerRadius
     property bool enableShadow: modalHandle.enableShadow
@@ -468,6 +469,8 @@ Item {
 
     PanelWindow {
         id: contentWindow
+        readonly property var _pal: dmsPalette
+        readonly property var dmsPalette: Theme.forScreen(screen?.name ?? "")
         visible: false
         color: "transparent"
 
@@ -529,7 +532,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             z: -1
-            color: Theme.backdropColor
+            color: _pal.backdropColor
             opacity: root.useBackground ? root.backgroundOpacity * contentFade.value : 0
             visible: root.useBackground
         }
@@ -725,8 +728,8 @@ Item {
                             level: root.shadowLevel
                             fallbackOffset: root.shadowFallbackOffset
                             targetRadius: root.effectiveCornerRadius
-                            targetColor: root.frameOwnsConnectedChrome ? Theme.withAlpha(root.effectiveBackgroundColor, 0) : root.effectiveBackgroundColor
-                            borderColor: root.frameOwnsConnectedChrome ? Theme.withAlpha(root.effectiveBorderColor, 0) : root.effectiveBorderColor
+                            targetColor: root.frameOwnsConnectedChrome ? _pal.withAlpha(root.effectiveBackgroundColor, 0) : root.effectiveBackgroundColor
+                            borderColor: root.frameOwnsConnectedChrome ? _pal.withAlpha(root.effectiveBorderColor, 0) : root.effectiveBorderColor
                             borderWidth: root.frameOwnsConnectedChrome ? 0 : root.effectiveBorderWidth
                             shadowEnabled: !root.frameOwnsConnectedChrome && root.enableShadow && Theme.elevationEnabled && SettingsData.modalElevationEnabled && Quickshell.env("DMS_DISABLE_LAYER") !== "true" && Quickshell.env("DMS_DISABLE_LAYER") !== "1"
                         }
@@ -741,7 +744,7 @@ Item {
                             opacity: root._fluidMotionActive ? FluidGeometry.chromeOpacity(morph.value) : 1
                             radius: root.effectiveCornerRadius
                             color: "transparent"
-                            border.color: root.frameOwnsConnectedChrome ? Theme.withAlpha(BlurService.borderColor, 0) : BlurService.borderColor
+                            border.color: root.frameOwnsConnectedChrome ? _pal.withAlpha(BlurService.borderColor, 0) : BlurService.borderColor
                             border.width: root.frameOwnsConnectedChrome ? 0 : BlurService.borderWidth
                             z: 100
                         }

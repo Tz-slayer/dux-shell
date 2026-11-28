@@ -7,8 +7,8 @@ SettingsRow {
 
     property string text: ""
     property string noteIconName: "warning"
-    property color tint: Theme.warning
-    property color tintBackground: Theme.warningHover
+    property color tint: _pal.warning
+    property color tintBackground: _pal.warningHover
     property bool monospace: false
     property real maxHeight: 0
 

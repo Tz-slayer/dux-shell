@@ -65,6 +65,7 @@ BasePill {
 
     content: Component {
         Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: root.isVerticalOrientation ? root.contentThickness : contentRow.implicitWidth
             implicitHeight: root.isVerticalOrientation ? contentColumn.implicitHeight : root.contentThickness
 
@@ -77,21 +78,21 @@ BasePill {
                 DIcon {
                     name: "network_check"
                     size: Theme.barIconSize(root.barThickness, undefined, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
-                    color: Theme.widgetIconColor
+                    color: _pal.widgetIconColor
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
 
                 NumericText {
                     text: root.verticalRate(DgopService.networkRxRate)
                     font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
-                    color: Theme.info
+                    color: _pal.info
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
 
                 NumericText {
                     text: root.verticalRate(DgopService.networkTxRate)
                     font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
-                    color: Theme.error
+                    color: _pal.error
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
             }
@@ -105,7 +106,7 @@ BasePill {
                 DIcon {
                     name: "network_check"
                     size: Theme.barIconSize(root.barThickness, undefined, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
-                    color: Theme.widgetIconColor
+                    color: _pal.widgetIconColor
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -116,7 +117,7 @@ BasePill {
                     StyledText {
                         text: "↓"
                         font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
-                        color: Theme.info
+                        color: _pal.info
                     }
 
                     NumericText {
@@ -137,7 +138,7 @@ BasePill {
                     StyledText {
                         text: "↑"
                         font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
-                        color: Theme.error
+                        color: _pal.error
                     }
 
                     NumericText {

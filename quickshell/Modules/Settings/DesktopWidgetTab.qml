@@ -10,6 +10,7 @@ import qs.Modules.Settings.DesktopWidgetSettings as DWS
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
 
@@ -106,7 +107,7 @@ Item {
                         text: root.overlayCommand
                         font.pixelSize: Theme.fontSizeSmall
                         font.family: Theme.monoFontFamily
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         elide: Text.ElideMiddle
                     }
 

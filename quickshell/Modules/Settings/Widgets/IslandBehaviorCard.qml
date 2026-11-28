@@ -5,6 +5,7 @@ import qs.Modules.DDash
 
 SettingsCard {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var store
     property string keyPrefix: "island"
@@ -142,7 +143,7 @@ SettingsCard {
         body: StyledText {
             width: parent.width
             text: I18n.tr("Hybrid peeks the current compact face on hover. Click pins a destination so it stays open", "island settings: hybrid mode hint")
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             font.pixelSize: Theme.fontSizeSmall
             wrapMode: Text.WordWrap
         }

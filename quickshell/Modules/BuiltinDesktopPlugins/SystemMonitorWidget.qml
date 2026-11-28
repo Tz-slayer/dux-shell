@@ -7,6 +7,7 @@ import "../../Common/Format.js" as Format
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property real widgetWidth: 320
     property real widgetHeight: 480
@@ -60,18 +61,18 @@ Item {
     readonly property color accentColor: {
         switch (colorMode) {
         case "secondary":
-            return Theme.secondary;
+            return _pal.secondary;
         case "custom":
             return customColor;
         default:
-            return Theme.primary;
+            return _pal.primary;
         }
     }
 
-    readonly property color bgColor: Theme.withAlpha(Theme.hostSurface, root.transparency)
-    readonly property color tileBg: Theme.withAlpha(Theme.cardSurface, root.transparency)
-    readonly property color textColor: Theme.surfaceText
-    readonly property color dimColor: Theme.surfaceVariantText
+    readonly property color bgColor: _pal.withAlpha(_pal.hostSurface, root.transparency)
+    readonly property color tileBg: _pal.withAlpha(_pal.cardSurface, root.transparency)
+    readonly property color textColor: _pal.surfaceText
+    readonly property color dimColor: _pal.surfaceVariantText
 
     property string currentGpuPciIdRef: ""
     property var activeModuleRefs: []
@@ -410,8 +411,8 @@ Item {
 
                                 var c = root.accentColor;
                                 var grad = ctx.createLinearGradient(0, 0, 0, height);
-                                grad.addColorStop(0, Theme.withAlpha(c, 0.3));
-                                grad.addColorStop(1, Theme.withAlpha(c, 0.05));
+                                grad.addColorStop(0, _pal.withAlpha(c, 0.3));
+                                grad.addColorStop(1, _pal.withAlpha(c, 0.05));
 
                                 ctx.fillStyle = grad;
                                 ctx.beginPath();
@@ -425,7 +426,7 @@ Item {
                                 ctx.closePath();
                                 ctx.fill();
 
-                                ctx.strokeStyle = Theme.withAlpha(c, 0.6);
+                                ctx.strokeStyle = _pal.withAlpha(c, 0.6);
                                 ctx.lineWidth = 1.5;
                                 ctx.beginPath();
                                 for (var j = 0; j < hist.length; j++) {
@@ -436,7 +437,7 @@ Item {
                                 ctx.stroke();
 
                                 if (hist2 && hist2.length >= 2) {
-                                    ctx.strokeStyle = Theme.withAlpha(c, 0.3);
+                                    ctx.strokeStyle = _pal.withAlpha(c, 0.3);
                                     ctx.lineWidth = 1;
                                     ctx.beginPath();
                                     for (var m = 0; m < hist2.length; m++) {
@@ -475,7 +476,7 @@ Item {
                                     text: DgopService.cpuTemperature.toFixed(0) + "°"
                                     isMonospace: true
                                     font.pixelSize: Theme.fontSizeSmall
-                                    color: DgopService.cpuTemperature > 80 ? Theme.error : (DgopService.cpuTemperature > 60 ? Theme.warning : root.dimColor)
+                                    color: DgopService.cpuTemperature > 80 ? _pal.error : (DgopService.cpuTemperature > 60 ? _pal.warning : root.dimColor)
                                 }
 
                                 StyledText {
@@ -606,14 +607,14 @@ Item {
                                 Layout.fillWidth: true
                                 height: 4
                                 radius: Theme.fullRadius(width, height)
-                                color: Theme.withAlpha(Theme.outline, 0.2)
+                                color: _pal.withAlpha(_pal.outline, 0.2)
 
                                 Rectangle {
                                     property real pct: tile.tileType === "cpu" ? DgopService.cpuUsage / 100 : DgopService.memoryUsage / 100
                                     width: parent.width * Math.min(1, pct)
                                     height: parent.height
                                     radius: Theme.fullRadius(width, height)
-                                    color: pct > 0.8 ? Theme.error : (pct > 0.6 ? Theme.warning : root.accentColor)
+                                    color: pct > 0.8 ? _pal.error : (pct > 0.6 ? _pal.warning : root.accentColor)
                                     Behavior on width {
                                         NumberAnimation {
                                             duration: 150
@@ -634,7 +635,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     height: 1
-                    color: Theme.withAlpha(Theme.outline, 0.15)
+                    color: _pal.withAlpha(_pal.outline, 0.15)
                 }
 
                 RowLayout {
@@ -699,7 +700,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     height: 1
-                    color: Theme.withAlpha(Theme.outline, 0.15)
+                    color: _pal.withAlpha(_pal.outline, 0.15)
                 }
 
                 Repeater {
@@ -721,14 +722,14 @@ Item {
                             Layout.fillWidth: true
                             height: 4
                             radius: Theme.fullRadius(width, height)
-                            color: Theme.withAlpha(Theme.outline, 0.2)
+                            color: _pal.withAlpha(_pal.outline, 0.2)
 
                             Rectangle {
                                 property real pct: (modelData.used || 0) / Math.max(1, modelData.total || 1)
                                 width: parent.width * pct
                                 height: parent.height
                                 radius: Theme.fullRadius(width, height)
-                                color: pct > 0.9 ? Theme.error : (pct > 0.75 ? Theme.warning : root.accentColor)
+                                color: pct > 0.9 ? _pal.error : (pct > 0.75 ? _pal.warning : root.accentColor)
                             }
                         }
 

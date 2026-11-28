@@ -23,11 +23,12 @@ DOSD {
     }
 
     content: Item {
+        readonly property var _pal: Theme.ofWindow(Window.window)
         OsdIcon {
             tonal: false
             anchors.centerIn: parent
             iconName: "local_cafe"
-            iconColor: SessionService.idleInhibited ? Theme.primary : Theme.outline
+            iconColor: SessionService.idleInhibited ? _pal.primary : _pal.outline
             filled: SessionService.idleInhibited
         }
     }

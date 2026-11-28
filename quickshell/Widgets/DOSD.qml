@@ -6,6 +6,7 @@ import qs.Services
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property alias content: contentLoader.sourceComponent
     property alias contentLoader: contentLoader
@@ -19,7 +20,7 @@ Item {
     property bool enableMouseInteraction: false
     property real osdWidth: Theme.osdHeight
     property real osdHeight: Theme.osdHeight
-    property color surfaceColor: Theme.hostSurface
+    property color surfaceColor: _pal.hostSurface
     property real surfaceRadius: Theme.fullRadius(alignedWidth, alignedHeight)
     property int animationDuration: Theme.mediumDuration
     property var animationEasing: Theme.emphasizedEasing
@@ -156,7 +157,7 @@ Item {
         id: blur
         targetWindow: root.surface
         applyToWindow: false
-        surfaceColor: Theme.withAlpha(root.surfaceColor, osdContainer.popupSurfaceAlpha)
+        surfaceColor: _pal.withAlpha(root.surfaceColor, osdContainer.popupSurfaceAlpha)
         blurX: root.frameX + root.shadowBuffer
         blurY: root.frameY + root.shadowBuffer
         blurWidth: root.presented ? root.alignedWidth : 0
@@ -348,8 +349,8 @@ Item {
                 level: Theme.elevationLevel2
                 fallbackOffset: Theme.spacingXS
                 targetRadius: root.surfaceRadius
-                targetColor: Theme.withAlpha(root.surfaceColor, osdContainer.popupSurfaceAlpha)
-                borderColor: Theme.outlineVariant
+                targetColor: _pal.withAlpha(root.surfaceColor, osdContainer.popupSurfaceAlpha)
+                borderColor: _pal.outlineVariant
                 borderWidth: 0
                 shadowEnabled: Theme.elevationEnabled && SettingsData.popoutElevationEnabled && Quickshell.env("DMS_DISABLE_LAYER") !== "true" && Quickshell.env("DMS_DISABLE_LAYER") !== "1"
             }

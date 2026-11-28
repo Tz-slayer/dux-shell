@@ -11,6 +11,7 @@ import "../../Common/settings/DockConfig.js" as DockConfig
 
 FocusScope {
     id: dock
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var hostWindow
     required property var config
@@ -63,8 +64,7 @@ FocusScope {
     }
     function openWidgetSettings() {
         editMode = false;
-        SettingsUiState.dockHubSelection = config.id;
-        PopoutService.openSettingsWithTab("dock_widgets");
+        PopoutService.openSettingsWithTab("dock_widgets", null, null, { screen: dock.screen, dockId: dock.config.id });
     }
     property var expansionOwner: null
     readonly property string chromeOwnerId: dockLease.claimId
@@ -198,7 +198,7 @@ FocusScope {
     readonly property real animatedSurfaceRadius: Math.max(0, surfaceMotion.currentTopLeftRadius, surfaceMotion.currentTopRightRadius, surfaceMotion.currentBottomLeftRadius, surfaceMotion.currentBottomRightRadius)
     onAnimatedSurfaceRadiusChanged: dockChromeSync.schedule()
     readonly property real surfaceRadius: config.mode === "taskbar" ? (usesConnectedFrameChrome ? Theme.connectedSurfaceRadius : 0) : Theme.windowRadius
-    readonly property color surfaceColor: usesConnectedFrameChrome ? Theme.connectedSurfaceColor : Theme.withAlpha(Theme.hostSurface, backgroundTransparency)
+    readonly property color surfaceColor: usesConnectedFrameChrome ? Theme.connectedSurfaceColor : _pal.withAlpha(_pal.hostSurface, backgroundTransparency)
     readonly property real surfaceTopLeftRadius: usesConnectedFrameChrome && (dock.config.position === SettingsData.Position.Top || dock.config.position === SettingsData.Position.Left) ? 0 : surfaceRadius
     readonly property real surfaceTopRightRadius: usesConnectedFrameChrome && (dock.config.position === SettingsData.Position.Top || dock.config.position === SettingsData.Position.Right) ? 0 : surfaceRadius
     readonly property real surfaceBottomLeftRadius: usesConnectedFrameChrome && (dock.config.position === SettingsData.Position.Bottom || dock.config.position === SettingsData.Position.Left) ? 0 : surfaceRadius
@@ -459,7 +459,20 @@ FocusScope {
             tooltipRevealDelay.restart();
         }
     }
-    onHoveredButtonChanged: showTooltipForHoveredButton()
+    onHoveredButtonChanged: {
+        if (!hoveredButton) {
+            tooltipRevealDelay.stop();
+            dockTooltip.hide();
+            return;
+        }
+        const delay = Math.max(0, dock.config.tooltipDelayMs ?? 120);
+        if (DockConfig.resolveAppearancePreset(dock.config.appearancePreset) === "native" || delay === 0 || dockTooltip.shown) {
+            tooltipRevealDelay.stop();
+            showTooltipForHoveredButton();
+            return;
+        }
+        tooltipRevealDelay.restart();
+    }
     onWidthChanged: dock._syncDockChromeState()
     onHeightChanged: dock._syncDockChromeState()
     onVisibleChanged: dock._syncDockChromeState()
@@ -503,7 +516,8 @@ FocusScope {
         return dock.dockReserveZone;
     }
 
-    property real animationHeadroom: Math.ceil(dock.config.iconSize * 0.35)
+    readonly property real _magnificationHeadroom: (dock.config.magnification ?? false) ? Math.max(0, (dock.config.magnificationScale ?? 150) / 100 - 1) * dock.config.iconSize : 0
+    property real animationHeadroom: Math.ceil(Math.max(dock.config.iconSize * 0.35, _magnificationHeadroom + dock.config.iconSize * 0.15))
     readonly property real stripOverflow: animationHeadroom + dock.config.spacing
 
     readonly property real surfaceImplicitWidth: isVertical ? (Theme.px(dockGeometry.surfaceThickness + dock.config.iconSize * 0.3, _dpr) + animationHeadroom) : 0
@@ -582,11 +596,13 @@ FocusScope {
         id: dockTooltip
         targetScreen: dock.screen
         persistent: dock.config.enabled && (dock.hostWindow?.visible ?? false) && !dock.fullscreenOnScreen
+        animated: DockConfig.resolveAppearancePreset(dock.config.appearancePreset) === "goodui"
+        edgePosition: dock.config.position
     }
 
     Timer {
         id: tooltipRevealDelay
-        interval: 250
+        interval: Math.max(0, dock.config.tooltipDelayMs ?? 120)
         repeat: false
         onTriggered: dock.showTooltipForHoveredButton()
     }
@@ -607,12 +623,13 @@ FocusScope {
         const bgMargin = dockGeometry.bodyEdgeMargin;
         const btnW = dock.hoveredButton.width;
         const btnH = dock.hoveredButton.height;
+        const magLift = (dock.config.magnification ?? false) ? Math.max(0, (dock.config.magnificationScale ?? 150) / 100 - 1) * dock.config.iconSize : 0;
 
         if (!dock.isVertical) {
             const isBottom = dock.config.position === SettingsData.Position.Bottom;
             const tooltipX = buttonLocalPos.x + btnW / 2 + adjacentLeftBarWidth;
             const tooltipHeight = 32;
-            const totalFromEdge = bgMargin + dockBackground.height + dock.borderThickness + gap;
+            const totalFromEdge = bgMargin + dockBackground.height + dock.borderThickness + magLift + gap;
             const screenRelativeY = isBottom ? (screenHeight - totalFromEdge - tooltipHeight) : totalFromEdge;
             dockTooltip.show(tooltipText, tooltipX, screenRelativeY, dock.screen, false, false);
             return;
@@ -620,7 +637,7 @@ FocusScope {
 
         const isLeft = dock.config.position === SettingsData.Position.Left;
         const screenWidth = dock.screen ? dock.screen.width : 0;
-        const totalFromEdge = bgMargin + dockBackground.width + dock.borderThickness + gap;
+        const totalFromEdge = bgMargin + dockBackground.width + dock.borderThickness + magLift + gap;
         const tooltipX = isLeft ? totalFromEdge : (screenWidth - totalFromEdge);
         const screenRelativeY = buttonLocalPos.y + btnH / 2 + adjacentTopBarHeight;
         dockTooltip.show(tooltipText, tooltipX, screenRelativeY, dock.screen, isLeft, !isLeft);
@@ -628,7 +645,7 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        color: Theme.withAlpha(Theme.backdropColor, Theme.scrimAlpha)
+        color: _pal.withAlpha(_pal.backdropColor, Theme.scrimAlpha)
         opacity: dock.editMode ? 1 : 0
         visible: opacity > 0
 
@@ -684,14 +701,22 @@ FocusScope {
                 const w = dockBackground.width;
                 return Math.min(w + dock.config.spacing * 2, dock.availablePrimary);
             }
-            x: !dock.isVertical ? Math.round((parent.width - width + dock.primaryStartInset - dock.primaryEndInset) / 2) : (dock.config.position === SettingsData.Position.Right ? parent.width - width : 0)
-            y: dock.isVertical ? Math.round((parent.height - height + dock.primaryStartInset - dock.primaryEndInset) / 2) : (dock.config.position === SettingsData.Position.Bottom ? parent.height - height : 0)
+            readonly property bool magnificationExpandingActive: (dock.config.magnification ?? false) && (dock.config.magnificationExpand ?? false) && (widgetStrip.hoverActive || widgetStrip.totalMagnificationExpansion > 0.01)
+
+            x: {
+                const rawX = !dock.isVertical ? (parent.width - width + dock.primaryStartInset - dock.primaryEndInset) / 2 : (dock.config.position === SettingsData.Position.Right ? parent.width - width : 0);
+                return !dock.isVertical && widgetStrip.totalMagnificationExpansion <= 0.01 ? Math.round(rawX) : rawX;
+            }
+            y: {
+                const rawY = dock.isVertical ? (parent.height - height + dock.primaryStartInset - dock.primaryEndInset) / 2 : (dock.config.position === SettingsData.Position.Bottom ? parent.height - height : 0);
+                return dock.isVertical && widgetStrip.totalMagnificationExpansion <= 0.01 ? Math.round(rawY) : rawY;
+            }
             hoverEnabled: true
             acceptedButtons: dock.config.editOnRightClick ? Qt.RightButton : Qt.NoButton
             onClicked: dock.editMode = !dock.editMode
 
             Behavior on height {
-                enabled: !dock._switchingPosition
+                enabled: !dock._switchingPosition && !dockCore.magnificationExpandingActive
                 NumberAnimation {
                     duration: Theme.shortDuration
                     easing.type: Easing.OutCubic
@@ -699,7 +724,7 @@ FocusScope {
             }
 
             Behavior on width {
-                enabled: !dock._switchingPosition
+                enabled: !dock._switchingPosition && !dockCore.magnificationExpandingActive
                 NumberAnimation {
                     duration: Theme.shortDuration
                     easing.type: Easing.OutCubic
@@ -765,8 +790,14 @@ FocusScope {
                     id: dockBackground
                     objectName: "dockBackground"
                     visible: dock.hasApps
-                    x: !dock.isVertical ? Math.round((parent.width - width + dock.primaryStartInset - dock.primaryEndInset) / 2) : (dock.config.position === SettingsData.Position.Right ? parent.width - width - dockGeometry.bodyEdgeMargin : dockGeometry.bodyEdgeMargin)
-                    y: dock.isVertical ? Math.round((parent.height - height + dock.primaryStartInset - dock.primaryEndInset) / 2) : (dock.config.position === SettingsData.Position.Bottom ? parent.height - height - dockGeometry.bodyEdgeMargin : dockGeometry.bodyEdgeMargin)
+                    x: {
+                        const rawX = !dock.isVertical ? (parent.width - width + dock.primaryStartInset - dock.primaryEndInset) / 2 : (dock.config.position === SettingsData.Position.Right ? parent.width - width - dockGeometry.bodyEdgeMargin : dockGeometry.bodyEdgeMargin);
+                        return !dock.isVertical && widgetStrip.totalMagnificationExpansion <= 0.01 ? Math.round(rawX) : rawX;
+                    }
+                    y: {
+                        const rawY = dock.isVertical ? (parent.height - height + dock.primaryStartInset - dock.primaryEndInset) / 2 : (dock.config.position === SettingsData.Position.Bottom ? parent.height - height - dockGeometry.bodyEdgeMargin : dockGeometry.bodyEdgeMargin);
+                        return dock.isVertical && widgetStrip.totalMagnificationExpansion <= 0.01 ? Math.round(rawY) : rawY;
+                    }
 
                     readonly property real targetPrimary: dock.config.mode === "taskbar" ? dock.availablePrimary : Math.min(widgetStrip.restLength + dock.config.spacing * 2, dock.availablePrimary)
                     readonly property real targetWidth: dock.isVertical ? dock.effectiveBarThickness + dock.expansionExtent : targetPrimary
@@ -838,11 +869,11 @@ FocusScope {
                         const opacity = dock.config.borderOpacity;
                         switch (dock.config.borderColor) {
                         case "secondary":
-                            return Theme.withAlpha(Theme.secondary, opacity);
+                            return _pal.withAlpha(_pal.secondary, opacity);
                         case "primary":
-                            return Theme.withAlpha(Theme.primary, opacity);
+                            return _pal.withAlpha(_pal.primary, opacity);
                         default:
-                            return Theme.withAlpha(Theme.surfaceText, opacity);
+                            return _pal.withAlpha(_pal.surfaceText, opacity);
                         }
                     }
                 }

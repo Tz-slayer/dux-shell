@@ -25,10 +25,10 @@ BasePill {
     readonly property real textSize: Theme.barTextSize(barThickness, barConfig?.fontScale, barConfig?.maximizeWidgetText)
     readonly property color levelColor: {
         if (level > dangerLevel)
-            return Theme.tempDanger;
+            return _pal.tempDanger;
         if (level > warnLevel)
-            return Theme.tempWarning;
-        return Theme.widgetIconColor;
+            return _pal.tempWarning;
+        return _pal.widgetIconColor;
     }
 
     signal activated
@@ -41,6 +41,7 @@ BasePill {
 
     content: Component {
         Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: root.isVerticalOrientation ? root.contentThickness : row.implicitWidth
             implicitHeight: root.isVerticalOrientation ? column.implicitHeight : row.implicitHeight
 
@@ -68,7 +69,7 @@ BasePill {
                     visible: root.verticalSecondaryText !== ""
                     text: root.verticalSecondaryText
                     font.pixelSize: root.textSize
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
             }

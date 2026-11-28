@@ -50,6 +50,7 @@ DModal {
     content: Component {
         FocusScope {
             id: confirmContent
+            readonly property var _pal: Theme.ofWindow(Window.window)
 
             anchors.fill: parent
             focus: true
@@ -80,7 +81,7 @@ DModal {
                 StyledText {
                     text: I18n.tr("Confirm Display Changes")
                     font.pixelSize: Theme.fontSizeLarge
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     font.weight: Theme.fontWeightMedium
                 }
 
@@ -88,15 +89,15 @@ DModal {
                     width: parent.width
                     height: 70
                     radius: Theme.cornerRadius
-                    color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
+                    color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
                     border.width: Theme.layerOutlineWidth
-                    border.color: Theme.outlineMedium
+                    border.color: _pal.outlineMedium
 
                     StyledText {
                         anchors.centerIn: parent
                         text: root.countdown + "s"
                         font.pixelSize: Theme.fontSizeXLarge * 1.5
-                        color: Theme.primary
+                        color: _pal.primary
                         font.weight: Theme.fontWeightMedium
                     }
                 }
@@ -113,7 +114,7 @@ DModal {
                             required property var modelData
                             text: modelData
                             font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                         }
                     }
                 }
@@ -131,8 +132,8 @@ DModal {
                             width: Math.max(70, revertText.contentWidth + Theme.spacingM * 2)
                             height: 36
                             radius: Theme.cornerRadius
-                            color: revertArea.containsMouse ? Theme.surfaceTextHover : Theme.withAlpha(Theme.surfaceTextHover, 0)
-                            border.color: Theme.surfaceVariantAlpha
+                            color: revertArea.containsMouse ? _pal.surfaceTextHover : _pal.withAlpha(_pal.surfaceTextHover, 0)
+                            border.color: _pal.surfaceVariantAlpha
                             border.width: 1
 
                             StyledText {
@@ -141,7 +142,7 @@ DModal {
                                 anchors.centerIn: parent
                                 text: I18n.tr("Revert", "verb, undo display changes in confirmation dialog")
                                 font.pixelSize: Theme.fontSizeMedium
-                                color: Theme.surfaceText
+                                color: _pal.surfaceText
                                 font.weight: Theme.fontWeightMedium
                             }
 
@@ -162,7 +163,7 @@ DModal {
                             width: Math.max(80, confirmText.contentWidth + Theme.spacingM * 2)
                             height: 36
                             radius: Theme.cornerRadius
-                            color: confirmArea.containsMouse ? Qt.darker(Theme.primary, 1.1) : Theme.primary
+                            color: confirmArea.containsMouse ? Qt.darker(_pal.primary, 1.1) : _pal.primary
 
                             StyledText {
                                 id: confirmText
@@ -170,7 +171,7 @@ DModal {
                                 anchors.centerIn: parent
                                 text: I18n.tr("Keep Changes")
                                 font.pixelSize: Theme.fontSizeMedium
-                                color: Theme.background
+                                color: _pal.background
                                 font.weight: Theme.fontWeightMedium
                             }
 
@@ -205,7 +206,7 @@ DModal {
                 iconName: "close"
                 Accessible.name: I18n.tr("Close")
                 iconSize: Theme.iconSize - 4
-                iconColor: Theme.surfaceText
+                iconColor: _pal.surfaceText
                 onClicked: {
                     root.reverted();
                     root.close();

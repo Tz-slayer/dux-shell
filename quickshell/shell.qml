@@ -55,11 +55,18 @@ ShellRoot {
         void PolkitService.agent;
     }
 
+    Binding {
+        target: DC.Style
+        property: "paletteRevision"
+        value: Theme.screenPaletteRevision
+    }
+
     Loader {
         id: wallpaperLoader
         asynchronous: false
 
         sourceComponent: Scope {
+            BackgroundLayerRoot {}
             WallpaperBackground {}
             LockPlacementPreparer {}
 

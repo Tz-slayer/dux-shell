@@ -4,6 +4,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: header
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var modal
     readonly property bool savedTab: modal.activeTab === "saved"
@@ -22,7 +23,7 @@ Item {
         text: (header.savedTab ? I18n.tr("Clipboard Saved") : I18n.tr("Clipboard History")) + ` (${header.savedTab ? header.modal.pinnedEntries.length : header.modal.unpinnedTotal})`
         font.pixelSize: Theme.fontSizeMedium
         font.weight: Theme.fontWeightMedium
-        color: Theme.surfaceText
+        color: _pal.surfaceText
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
     }

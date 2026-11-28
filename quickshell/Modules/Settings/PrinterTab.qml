@@ -9,6 +9,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: printerTab
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -143,7 +144,7 @@ Item {
                 trailingBadge: CupsService.cupsAvailable ? I18n.tr("Available") : I18n.tr("Unavailable")
 
                 DBadge {
-                    color: CupsService.cupsAvailable ? Theme.success : Theme.error
+                    color: CupsService.cupsAvailable ? _pal.success : _pal.error
                 }
             }
 
@@ -279,7 +280,7 @@ Item {
 
                 visible: printerTab.showAddPrinter && printerTab.manualEntryMode
                 title: result !== null ? (reachable ? I18n.tr("Printer reachable", "Status message when test connection to printer succeeds") : I18n.tr("Connection failed", "Status message when test connection to printer fails")) : ""
-                titleColor: reachable ? Theme.success : Theme.error
+                titleColor: reachable ? _pal.success : _pal.error
                 subtitle: {
                     const details = reachable ? (result?.data?.makeModel || result?.data?.info || "") : "";
                     const error = result?.data?.error || result?.error || "";
@@ -287,7 +288,7 @@ Item {
                 }
                 leading: DBadge {
                     visible: printerTab.testConnectionResult !== null
-                    color: printerTab.testConnectionResult?.success ? Theme.success : Theme.error
+                    color: printerTab.testConnectionResult?.success ? _pal.success : _pal.error
                 }
 
                 DButton {
@@ -434,7 +435,7 @@ Item {
                         return (count === 1 ? I18n.tr("%1 printer", "singular, %1 is 1, printer count") : I18n.tr("%1 printers", "plural, %1 is a count of printers")).arg(count);
                     }
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     anchors.verticalCenter: parent.verticalCenter
                 },
                 DActionButton {
@@ -454,14 +455,14 @@ Item {
                     DIcon {
                         name: "print_disabled"
                         size: 32
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
 
                     StyledText {
                         text: I18n.tr("No printer found", "empty state in printer list")
                         font.pixelSize: Theme.fontSizeMedium
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
                 }
@@ -472,6 +473,7 @@ Item {
 
                 delegate: Column {
                     id: printerDelegate
+                    readonly property var _pal: Theme.ofWindow(Window.window)
                     required property string modelData
                     required property int index
 
@@ -486,20 +488,20 @@ Item {
 
                     SettingsRow {
                         iconName: printerDelegate.isStopped ? "print_disabled" : "print"
-                        iconColor: printerDelegate.isStopped ? Theme.error : (printerDelegate.isIdle ? Theme.primary : Theme.warning)
+                        iconColor: printerDelegate.isStopped ? _pal.error : (printerDelegate.isIdle ? _pal.primary : _pal.warning)
                         title: printerDelegate.modelData
-                        titleColor: CupsService.selectedPrinter === printerDelegate.modelData ? Theme.primary : Theme.surfaceText
+                        titleColor: CupsService.selectedPrinter === printerDelegate.modelData ? _pal.primary : _pal.surfaceText
                         subtitle: CupsService.getPrinterStateTranslation(printerDelegate.printerData?.state || "")
                         subtitleColor: {
                             switch (printerDelegate.printerData?.state) {
                             case "idle":
-                                return Theme.primary;
+                                return _pal.primary;
                             case "stopped":
-                                return Theme.error;
+                                return _pal.error;
                             case "processing":
-                                return Theme.warning;
+                                return _pal.warning;
                             default:
-                                return Theme.surfaceVariantText;
+                                return _pal.surfaceVariantText;
                             }
                         }
                         trailingBadge: printerDelegate.hasJobs ? ((printerDelegate.printerData?.jobs?.length ?? 0) === 1 ? I18n.tr("%1 job", "singular, %1 is 1, print job count badge") : I18n.tr("%1 jobs", "plural, %1 is a count of print jobs")).arg(printerDelegate.printerData?.jobs?.length ?? 0) : ""
@@ -590,8 +592,8 @@ Item {
                                     text: printerDelegate.isStopped ? I18n.tr("Resume", "verb, button that resumes a paused printer") : I18n.tr("Pause")
                                     iconName: printerDelegate.isStopped ? "play_arrow" : "pause"
                                     buttonHeight: Theme.buttonHeightXS
-                                    backgroundColor: SettingsMetrics.controlSurface
-                                    textColor: Theme.surfaceText
+                                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                                    textColor: _pal.surfaceText
                                     onClicked: {
                                         if (printerDelegate.isStopped) {
                                             CupsService.resumePrinter(printerDelegate.modelData);
@@ -605,8 +607,8 @@ Item {
                                     text: I18n.tr("Test page")
                                     iconName: "description"
                                     buttonHeight: Theme.buttonHeightXS
-                                    backgroundColor: SettingsMetrics.controlSurface
-                                    textColor: Theme.surfaceText
+                                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                                    textColor: _pal.surfaceText
                                     onClicked: CupsService.printTestPage(printerDelegate.modelData)
                                 }
 
@@ -614,8 +616,8 @@ Item {
                                     text: printerDelegate.printerData?.accepting ? I18n.tr("Reject jobs") : I18n.tr("Accept jobs")
                                     iconName: printerDelegate.printerData?.accepting ? "block" : "check_circle"
                                     buttonHeight: Theme.buttonHeightXS
-                                    backgroundColor: SettingsMetrics.controlSurface
-                                    textColor: Theme.surfaceText
+                                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                                    textColor: _pal.surfaceText
                                     onClicked: {
                                         if (printerDelegate.printerData?.accepting) {
                                             CupsService.rejectJobs(printerDelegate.modelData);
@@ -635,7 +637,7 @@ Item {
                                     text: I18n.tr("Jobs", "noun, print jobs section label")
                                     font.pixelSize: Theme.fontSizeSmall
                                     font.weight: Theme.fontWeightMedium
-                                    color: Theme.surfaceText
+                                    color: _pal.surfaceText
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
 
@@ -643,8 +645,8 @@ Item {
                                     text: I18n.tr("Clear All")
                                     iconName: "delete_sweep"
                                     buttonHeight: Theme.buttonHeightXS
-                                    backgroundColor: SettingsMetrics.controlSurface
-                                    textColor: Theme.surfaceText
+                                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                                    textColor: _pal.surfaceText
                                     onClicked: {
                                         purgeJobsConfirm.showWithOptions({
                                             title: I18n.tr("Clear all jobs"),
@@ -669,7 +671,7 @@ Item {
 
                             visible: printerDelegate.isExpanded
                             iconName: "description"
-                            iconColor: Theme.surfaceVariantText
+                            iconColor: _pal.surfaceVariantText
                             title: "[" + modelData.id + "] " + CupsService.getJobStateTranslation(modelData.state)
                             subtitle: {
                                 const size = Math.round((modelData.size || 0) / 1024);
@@ -712,7 +714,7 @@ Item {
                 StyledText {
                     text: (CupsService.printerClasses.length === 1 ? I18n.tr("%1 class", "singular, %1 is 1, printer class count") : I18n.tr("%1 classes", "plural, %1 is a count of printer classes")).arg(CupsService.printerClasses.length)
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     anchors.verticalCenter: parent.verticalCenter
                 },
                 DActionButton {
@@ -732,7 +734,7 @@ Item {
                     required property int index
 
                     iconName: "workspaces"
-                    iconColor: Theme.surfaceText
+                    iconColor: _pal.surfaceText
                     title: modelData.name || I18n.tr("Unknown")
                     subtitle: ((modelData.members?.length ?? 0) === 1 ? I18n.tr("%1 printer") : I18n.tr("%1 printers")).arg(modelData.members?.length ?? 0)
 

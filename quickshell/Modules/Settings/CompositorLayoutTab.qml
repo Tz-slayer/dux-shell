@@ -7,6 +7,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     readonly property var log: Log.scoped("CompositorLayoutTab")
     property var parentModal: null
@@ -53,8 +54,8 @@ awk '$1 == "xray" { print FILENAME ":" FNR; exit }' $files 2>/dev/null`;
             width: parent.width
             height: xrayConflictRow.implicitHeight + Theme.spacingL * 2
             radius: Theme.cornerRadius
-            color: Theme.withAlpha(Theme.primary, 0.15)
-            border.color: Theme.withAlpha(Theme.primary, 0.3)
+            color: _pal.withAlpha(_pal.primary, 0.15)
+            border.color: _pal.withAlpha(_pal.primary, 0.3)
             border.width: Theme.outlineWidth
             visible: root.xrayConflictSource !== ""
 
@@ -67,7 +68,7 @@ awk '$1 == "xray" { print FILENAME ":" FNR; exit }' $files 2>/dev/null`;
                 DIcon {
                     name: "warning"
                     size: Theme.iconSize
-                    color: Theme.primary
+                    color: _pal.primary
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -76,7 +77,7 @@ awk '$1 == "xray" { print FILENAME ":" FNR; exit }' $files 2>/dev/null`;
                     anchors.verticalCenter: parent.verticalCenter
                     text: I18n.tr("An xray rule at %1 may conflict with the Xray settings below", "compositor layout warning, %1 is a config location").arg(root.xrayConflictSource)
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     wrapMode: Text.WordWrap
                 }
             }

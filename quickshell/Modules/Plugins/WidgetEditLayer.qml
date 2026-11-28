@@ -5,10 +5,12 @@ import Quickshell
 import qs.Common
 import qs.Services
 import "../../Common/WidgetPlacement.js" as Placement
+import "../../Common/WidgetZOrder.js" as WidgetZOrder
 import qs.DCommon.Session
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property string screenName
     property bool lockScreen: false
@@ -19,6 +21,17 @@ FocusScope {
     property bool preview: false
     property string selectedInstanceId: ""
     property real selectionFrameGap: 0
+    readonly property bool liveDesktopMode: editMode && !lockScreen && !greeter && !preview
+    readonly property var selectedZInfo: {
+        void SettingsData.desktopWidgetInstances;
+        void SettingsData.desktopBackgroundStackOrder;
+        void SettingsData.lockScreenWidgetInstances;
+        void SettingsData.greeterWidgetInstances;
+        void BackgroundLayerHost.surfaceRevision;
+        return (editMode && selectedInstanceId !== "") ? DesktopWidgetRegistry.getZOrderInfo(selectedInstanceId, screen) : null;
+    }
+    readonly property string selectedAboveId: selectedZInfo?.aboveId ?? ""
+    readonly property string selectedBelowId: selectedZInfo?.belowId ?? ""
 
     readonly property var screen: Quickshell.screens.find(s => s.name === screenName) ?? null
     readonly property string listKey: greeter ? "greeterWidgetInstances" : (lockScreen ? "lockScreenWidgetInstances" : "desktopWidgetInstances")
@@ -84,7 +97,7 @@ FocusScope {
 
     // Called by the common ancestor of this layer and the editor bar, since either side can hold focus.
     function handleKey(event) {
-        if (!editMode)
+        if (!editMode || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)))
             return false;
         switch (event.key) {
         case Qt.Key_G:
@@ -96,6 +109,18 @@ FocusScope {
         case Qt.Key_X:
             stepGrid(10);
             return true;
+        case Qt.Key_C:
+            if (selectedInstanceId !== "") {
+                DesktopWidgetRegistry.moveWidgetZOrder(selectedInstanceId, "down", screen);
+                return true;
+            }
+            return false;
+        case Qt.Key_V:
+            if (selectedInstanceId !== "") {
+                DesktopWidgetRegistry.moveWidgetZOrder(selectedInstanceId, "up", screen);
+                return true;
+            }
+            return false;
         }
         return false;
     }
@@ -170,7 +195,7 @@ FocusScope {
     readonly property string placementKey: lockScreen ? JSON.stringify(instances.map(instance => {
         const item = itemById(instance.id);
         return [instance.id, instance.enabled, instance.config, item?.width, item?.height, item?.automaticPlacement ? null : item?.x, item?.automaticPlacement ? null : item?.y, item?.hasSavedPosition, item?.contrastColors];
-    }).concat([width, height, Theme.primary.toString(), Theme.secondary.toString(), Theme.lockScreenContentColor.toString(), SessionData.desktopWidgetInstancePositions])) : ""
+    }).concat([width, height, _pal.primary.toString(), _pal.secondary.toString(), _pal.lockScreenContentColor.toString(), SessionData.desktopWidgetInstancePositions])) : ""
 
     function itemById(id) {
         for (let i = 0; i < repeater.count; i++) {
@@ -292,7 +317,7 @@ FocusScope {
         width: Theme.dividerWidth
         height: parent.height
         visible: root.editMode && root.draggedItem !== null
-        color: root.draggedItem?.snappedCenterX ? Theme.primary : Theme.withAlpha(Theme.primary, Theme.stateLayerDrag)
+        color: root.draggedItem?.snappedCenterX ? _pal.primary : _pal.withAlpha(_pal.primary, Theme.stateLayerDrag)
     }
 
     Rectangle {
@@ -300,7 +325,7 @@ FocusScope {
         width: parent.width
         height: Theme.dividerWidth
         visible: root.editMode && root.draggedItem !== null
-        color: root.draggedItem?.snappedCenterY ? Theme.primary : Theme.withAlpha(Theme.primary, Theme.stateLayerDrag)
+        color: root.draggedItem?.snappedCenterY ? _pal.primary : _pal.withAlpha(_pal.primary, Theme.stateLayerDrag)
     }
 
     Loader {
@@ -326,6 +351,7 @@ FocusScope {
             required property int index
 
             readonly property var liveInstanceData: root.instances.find(inst => inst.id === modelData.id) ?? modelData
+            readonly property bool overviewOnly: liveInstanceData.config?.showOnOverviewOnly ?? false
 
             instanceData: liveInstanceData
             screen: root.screen
@@ -333,8 +359,25 @@ FocusScope {
             selectionFrameGap: root.selectionFrameGap
             lockHost: root.lockHost
             editMode: root.editMode
-            visible: liveInstanceData.enabled !== false && DesktopWidgetRegistry.showsOnScreen(liveInstanceData.config?.displayPreferences, root.screen)
-            z: interacting ? repeater.count + 1 : repeater.count - index
+            neighborRole: liveInstanceData.id === root.selectedAboveId ? "above" : (liveInstanceData.id === root.selectedBelowId ? "below" : "")
+            visible: liveInstanceData.enabled !== false
+                && DesktopWidgetRegistry.showsOnScreen(liveInstanceData.config?.displayPreferences, root.screen)
+                && (!root.liveDesktopMode || !overviewOnly || CompositorService.inOverview || root.selectedInstanceId === liveInstanceData.id)
+            z: {
+                if (interacting)
+                    return 5000;
+                if (selected)
+                    return 4000;
+                const layer = WidgetZOrder.normalizeLayer(liveInstanceData.config);
+                const layerBase = root.lockScreen ? 0 : (({
+                    "background": 0,
+                    "bottom": 1000,
+                    "overlay": 2000
+                }[layer] ?? 1000));
+                if (!root.lockScreen && layer === "background")
+                    return layerBase + BackgroundLayerHost.stackZFor(liveInstanceData.id, repeater.count - index);
+                return layerBase + (repeater.count - index);
+            }
             onRemoveRequested: SettingsData.removeDesktopWidgetInstance(liveInstanceData.id)
             onOptionsRequested: root.optionsRequested(liveInstanceData.id)
         }

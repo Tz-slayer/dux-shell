@@ -7,6 +7,7 @@ import "../../Common/settings/DockConfig.js" as DockConfig
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     required property var surfaceContext
     required property var components
     property var model: []
@@ -120,6 +121,7 @@ FocusScope {
             cancelDrag();
     }
     readonly property bool vertical: surfaceContext.isVertical
+    readonly property bool goodUiMotion: (root.surfaceContext.config?.appearancePreset ?? "goodui") === "goodui"
     readonly property bool magnificationEnabled: (root.surfaceContext.config?.magnification ?? false) && !root.surfaceContext.editMode && root.surfaceContext.live
     readonly property bool magnificationExpand: (root.surfaceContext.config?.magnificationExpand ?? false) && root.magnificationEnabled && !root.fillAvailable
     readonly property string magnificationProfile: root.surfaceContext.config?.magnificationProfile ?? "parabolic"
@@ -128,7 +130,7 @@ FocusScope {
         const baseSize = root.vertical ? root.width : root.height;
         return baseSize > 0 ? baseSize : 42;
     }
-    readonly property real influenceRadius: DockConfig.magnificationRadius(baseSlotSize, magnificationProfile)
+    readonly property real influenceRadius: DockConfig.magnificationRadius(baseSlotSize, magnificationProfile, goodUiMotion)
     readonly property int itemTransformOrigin: {
         const edge = root.surfaceContext.config?.position;
         switch (edge) {
@@ -155,14 +157,14 @@ FocusScope {
         target: root
         property: "restOriginX"
         value: stripHoverHandler.point.scenePosition.x - stripHoverHandler.point.position.x
-        when: root.magnificationProgress <= 0.001
+        when: root.hoverActive && (root.goodUiMotion ? (root.totalMagnificationExpansion <= 0.5 || (root.restOriginX === 0 && root.restOriginY === 0)) : root.magnificationProgress <= 0.001)
         restoreMode: Binding.RestoreNone
     }
     Binding {
         target: root
         property: "restOriginY"
         value: stripHoverHandler.point.scenePosition.y - stripHoverHandler.point.position.y
-        when: root.magnificationProgress <= 0.001
+        when: root.hoverActive && (root.goodUiMotion ? (root.totalMagnificationExpansion <= 0.5 || (root.restOriginX === 0 && root.restOriginY === 0)) : root.magnificationProgress <= 0.001)
         restoreMode: Binding.RestoreNone
     }
     readonly property bool hoverActive: stripHoverHandler.hovered && !root.dragActive
@@ -170,11 +172,11 @@ FocusScope {
     Binding {
         target: root
         property: "magnificationProgress"
-        value: (root.hoverActive && root.magnificationEnabled) ? 1.0 : 0.0
+        value: (root.hoverActive && root.magnificationEnabled && !root.goodUiMotion) ? 1.0 : 0.0
         restoreMode: Binding.RestoreNone
     }
     Behavior on magnificationProgress {
-        enabled: !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+        enabled: !root.goodUiMotion && !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
         NumberAnimation {
             duration: root.hoverActive ? Theme.shorterDuration : Theme.shortDuration
             easing.type: root.hoverActive ? Easing.OutCubic : Easing.InCubic
@@ -194,7 +196,15 @@ FocusScope {
     // Scales depend only on the pointer in the rest frame (strip origin latched before the dock grows)
     // and on unaligned rest positions, so the displaced layout cannot feed back into them.
     readonly property var magnificationScales: {
-        if (!magnificationExpand || magnificationProgress <= 0.001)
+        if (!magnificationExpand)
+            return allocatedSizes.map(() => 1.0);
+        if (goodUiMotion) {
+            const scales = [];
+            for (let i = 0; i < allocatedSizes.length; i++)
+                scales.push(repeater.itemAt(i)?.actualScale ?? 1.0);
+            return scales;
+        }
+        if (magnificationProgress <= 0.001)
             return allocatedSizes.map(() => 1.0);
         const cursor = vertical ? restCursorY : restCursorX;
         return allocatedSizes.map((size, i) => {
@@ -322,6 +332,7 @@ FocusScope {
             }
             delegate: FocusScope {
                 id: slot
+                readonly property var _pal: Theme.ofWindow(Window.window)
                 required property int index
                 required property var modelData
                 readonly property var widgetItem: appLoader.item ?? loader.item
@@ -332,18 +343,50 @@ FocusScope {
                 readonly property bool unitDragging: root.draggingUnit === unitId
                 readonly property bool animatesShift: root.dragActive && !dragging && !unitDragging && !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
                 readonly property real layoutPosition: unitDragging ? root.positionAt(index) + root.dragOffset : (root.previewPositions[index] ?? 0)
-                readonly property real targetScale: {
-                    if (!root.magnificationEnabled || root.magnificationProgress <= 0.001 || slot.flexible)
+                readonly property bool nonZoomSlot: slot.flexible || slot.modelData?.appData?.type === "separator"
+                readonly property real rawTargetScale: {
+                    if (!root.goodUiMotion || !root.magnificationEnabled || !root.hoverActive || nonZoomSlot)
+                        return 1.0;
+                    const size = root.allocatedSizes[index] ?? 0;
+                    if (size <= 0)
+                        return 1.0;
+                    const center = root.magnificationExpand ? ((root.unalignedPositions[index] ?? 0) + size / 2) : (root.vertical ? (slot.y + slot.height / 2) : (slot.x + slot.width / 2));
+                    const cursor = root.magnificationExpand ? (root.vertical ? root.restCursorY : root.restCursorX) : (root.vertical ? root.hoverCursorY : root.hoverCursorX);
+                    const factor = DockConfig.magnificationFactor(Math.abs(center - cursor), root.influenceRadius, "cosine");
+                    return 1.0 + (root.maxMagnification - 1.0) * factor;
+                }
+                readonly property real legacyTargetScale: {
+                    if (root.goodUiMotion || !root.magnificationEnabled || root.magnificationProgress <= 0.001 || nonZoomSlot)
                         return 1.0;
                     if (root.magnificationExpand)
                         return root.magnificationScales[index] ?? 1.0;
                     const center = root.vertical ? (slot.y + slot.height / 2) : (slot.x + slot.width / 2);
                     const cursor = root.vertical ? root.hoverCursorY : root.hoverCursorX;
-                    const dist = Math.abs(center - cursor);
-                    const factor = DockConfig.magnificationFactor(dist, root.influenceRadius, root.magnificationProfile);
+                    const factor = DockConfig.magnificationFactor(Math.abs(center - cursor), root.influenceRadius, root.magnificationProfile);
                     return 1.0 + (root.maxMagnification - 1.0) * factor * root.magnificationProgress;
                 }
-                z: dragging || unitDragging ? 100 : (targetScale > 1.01 ? Math.round(targetScale * 10) : 0)
+                readonly property bool _goodUiActive: root.goodUiMotion
+
+                SpringMotion {
+                    id: scaleSpring
+                    enabled: root.goodUiMotion && !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+                    stiffness: 150
+                    damping: 12
+                    mass: 0.1
+                    positionEpsilon: 0.001
+                    velocityEpsilon: 0.005
+                    value: 1.0
+                }
+
+                on_GoodUiActiveChanged: scaleSpring.retarget(rawTargetScale)
+                onRawTargetScaleChanged: {
+                    if (root.goodUiMotion)
+                        scaleSpring.retarget(rawTargetScale);
+                }
+
+                readonly property real actualScale: root.goodUiMotion ? scaleSpring.value : legacyTargetScale
+                readonly property real targetScale: actualScale
+                z: dragging || unitDragging ? 100 : (actualScale > 1.01 ? Math.round(actualScale * 10) : 0)
 
                 Binding {
                     target: slot
@@ -425,7 +468,7 @@ FocusScope {
                     anchors.centerIn: parent
                     width: parent.width
                     height: parent.height
-                    scale: slot.targetScale
+                    scale: slot.actualScale
                     transformOrigin: root.itemTransformOrigin
 
                     Loader {
@@ -468,7 +511,7 @@ FocusScope {
                     color: "transparent"
                     radius: Theme.cornerRadiusS
                     border.width: slot.activeFocus ? Theme.focusRingWidth : 0
-                    border.color: Theme.focusRingColor
+                    border.color: _pal.focusRingColor
                 }
                 MouseArea {
                     property real pressPosition: 0
@@ -507,8 +550,8 @@ FocusScope {
                     buttonSize: Theme.iconSizeMedium
                     iconSize: Theme.iconSizeSmall
                     iconName: "close"
-                    backgroundColor: Theme.errorContainer
-                    iconColor: Theme.onErrorContainer
+                    backgroundColor: _pal.errorContainer
+                    iconColor: _pal.onErrorContainer
                     Accessible.name: I18n.tr("Remove")
                     onClicked: root.removeRequested(slot.modelData.id)
                 }
@@ -517,6 +560,7 @@ FocusScope {
         Repeater {
             model: root.surfaceContext.editMode ? root.unitIds : []
             delegate: Rectangle {
+                readonly property var _pal: Theme.ofWindow(Window.window)
                 required property string modelData
                 readonly property rect bounds: root.unitBounds(modelData)
                 x: bounds.x
@@ -526,7 +570,7 @@ FocusScope {
                 color: "transparent"
                 radius: Theme.cornerRadiusS
                 border.width: Theme.dividerWidth
-                border.color: root.draggingUnit === modelData ? Theme.primary : Theme.outline
+                border.color: root.draggingUnit === modelData ? _pal.primary : _pal.outline
             }
         }
     }

@@ -12,6 +12,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -98,7 +99,7 @@ Item {
 
             CcListRow {
                 iconName: "vpn_key"
-                iconColor: DMSNetworkService.connected ? Theme.primary : Theme.surfaceText
+                iconColor: DMSNetworkService.connected ? _pal.primary : _pal.surfaceText
                 title: {
                     if (!DMSNetworkService.connected)
                         return I18n.tr("Active: None");
@@ -115,8 +116,8 @@ Item {
                     iconName: "link_off"
                     iconSize: Theme.iconSizeSmall
                     text: I18n.tr("Disconnect", "verb, button or menu action for network, vpn or bluetooth")
-                    backgroundColor: Theme.errorHover
-                    textColor: Theme.error
+                    backgroundColor: _pal.errorHover
+                    textColor: _pal.error
                     enabled: !DMSNetworkService.isBusy
                     onClicked: DMSNetworkService.disconnectAllActive()
                 }

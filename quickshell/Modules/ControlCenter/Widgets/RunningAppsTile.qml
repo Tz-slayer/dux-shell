@@ -95,7 +95,7 @@ CcTile {
                         width: body.iconBox
                         height: width
                         radius: Theme.fullRadius(width, height)
-                        color: CcMetrics.iconBoxInactiveColor
+                        color: CcMetrics.iconBoxInactiveColorFor(_pal)
 
                         CcAppIcon {
                             anchors.centerIn: parent
@@ -129,7 +129,7 @@ CcTile {
                 anchors.verticalCenter: parent.verticalCenter
                 name: I18n.isRtl ? "chevron_left" : "chevron_right"
                 size: Theme.iconSizeSmall
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
                 visible: body.showChevron
             }
         }

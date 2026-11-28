@@ -6,6 +6,7 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var focusedColorOptions: []
     property var occupiedColorOptions: []
@@ -68,7 +69,7 @@ Column {
         settingKey: root.unfocusedColorModeKey
         tags: ["workspace", "unfocused", "color", "custom"].concat(root.extraTags)
         options: root.unfocusedColorOptions
-        defaultColor: Theme.surfaceText
+        defaultColor: _pal.surfaceText
         resetStore: root.store
         resetKeys: [root.unfocusedColorModeKey, root.unfocusedCustomColorKey]
         currentMode: root.store.get(root.unfocusedColorModeKey)
@@ -87,7 +88,7 @@ Column {
         tags: ["workspace", "urgent", "color", "custom"].concat(root.extraTags)
         visible: root.urgentColorVisible
         options: root.urgentColorOptions
-        defaultColor: Theme.error
+        defaultColor: _pal.error
         resetStore: root.store
         resetKeys: [root.urgentColorModeKey, root.urgentCustomColorKey]
         currentMode: root.store.get(root.urgentColorModeKey)

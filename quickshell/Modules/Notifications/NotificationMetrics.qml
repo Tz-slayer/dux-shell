@@ -59,24 +59,6 @@ Singleton {
     readonly property real lineHeight: 1.2
     readonly property real estimatedCardHeight: cardPadding * 2 + controlSize + contentSpacing * 3 + summarySize * lineHeight + bodySize * lineHeight * collapsedLines + actionHeight
     readonly property bool animationsEnabled: !SettingsData.reduceMotion && Theme.notificationAnimationBaseDuration > 0
-    // Edge glow: a per-pixel gaussian light field on each screen side edge
-    // (Shaders/frag/edge_glow.frag); the falloff math lives in the shader,
-    // these are its inputs.
-    // Inward reach, as a fraction of screen width.
-    readonly property real edgeGlowSpreadRatio: 0.16
-    // Vertical falloff: scales with the island height, floored and capped so
-    // a tiny card or a tall stack both read as one light.
-    readonly property real edgeGlowSigmaMinPx: 140
-    readonly property real edgeGlowSigmaIslandMul: 1.2
-    readonly property real edgeGlowSigmaScreenCap: 0.45
-    readonly property int edgeGlowMaxPulses: 3
-    readonly property int edgeGlowMinIntervalMs: 420
-    // A glow the user is meant to notice keeps a floor even when animation speed is zero.
-    readonly property int edgeGlowStaticMs: 1100
-    readonly property int edgeGlowInhaleMs: Math.round(Theme.notificationAnimationBaseDuration * 1.1)
-    readonly property int edgeGlowHoldMs: Math.round(Theme.notificationAnimationBaseDuration * 0.5)
-    // Slower than the inhale: the soft release is what reads as breathing.
-    readonly property int edgeGlowExhaleMs: Math.round(Theme.notificationAnimationBaseDuration * 2.2)
     readonly property var heightCurve: Theme.expressiveCurves.standard
     readonly property var enterCurve: Theme.expressiveCurves.emphasizedDecel
     readonly property var exitCurve: Theme.expressiveCurves.standardAccel

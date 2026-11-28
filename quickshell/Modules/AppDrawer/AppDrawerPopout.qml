@@ -55,8 +55,8 @@ DPopout {
         close();
     }
 
-    onOpened: {
-        var lc = contentLoader.item?.launcherContent;
+    function _syncLauncherContent() {
+        const lc = contentLoader.item?.launcherContent;
         if (!lc)
             return;
 
@@ -82,6 +82,16 @@ DPopout {
         }
         lc.resetScroll?.();
         lc.actionPanel?.hide();
+    }
+
+    onOpened: _syncLauncherContent()
+
+    Connections {
+        target: appDrawerPopout.contentLoader
+        function onLoaded() {
+            if (appDrawerPopout.shouldBeVisible)
+                appDrawerPopout._syncLauncherContent();
+        }
     }
 
     Connections {

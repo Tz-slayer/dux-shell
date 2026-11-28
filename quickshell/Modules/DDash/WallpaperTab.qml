@@ -16,6 +16,7 @@ import "../../Common/WallpaperFormats.js" as WallpaperFormats
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -941,7 +942,7 @@ Item {
                         buttonHeight: DashMetrics.wallpaperControlSize
                         horizontalPadding: Theme.spacingS
                         backgroundColor: "transparent"
-                        textColor: Theme.onSurfaceVariant
+                        textColor: _pal.onSurfaceVariant
                         onClicked: {
                             if (root.totalPages <= 1)
                                 return;
@@ -1003,7 +1004,7 @@ Item {
                     FooterButton {
                         id: folderButton
                         iconName: "folder_open"
-                        iconColor: root.useLibrary && WallpaperLibraryService.filtering ? Theme.primary : Theme.onSurfaceVariant
+                        iconColor: root.useLibrary && WallpaperLibraryService.filtering ? _pal.primary : _pal.onSurfaceVariant
                         tooltipText: I18n.tr("Choose wallpaper folder")
                         onClicked: root.openFolderMenu(folderButton.visualFocus)
                         Keys.onDownPressed: event => {
@@ -1081,7 +1082,7 @@ Item {
                 height: DashMetrics.wallpaperFilenameHeight
                 text: root.selectedFileName
                 font.pixelSize: Theme.fontSizeSmall
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
                 visible: root.selectedFileName !== "" && root.options.filename !== false
                 elide: Text.ElideMiddle
                 horizontalAlignment: Text.AlignHCenter
@@ -1120,9 +1121,9 @@ Item {
         id: pageJumpPopup
         width: DashMetrics.pageJumpWidth
         height: jumpColumn.height + Theme.spacingM * 2
-        color: Theme.nestedSurface
+        color: _pal.nestedSurface
         border.width: Theme.layerOutlineWidth
-        border.color: Theme.outlineMedium
+        border.color: _pal.outlineMedium
         radius: Theme.cornerRadiusM
         visible: false
         z: DashMetrics.overlayZ + 1
@@ -1150,7 +1151,7 @@ Item {
                 text: I18n.tr("Jump to page (1 - %1)", "wallpaper page jump prompt, %1 is the last page number").arg(root.totalPages)
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Theme.fontWeightMedium
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
             }
 
             DTextField {

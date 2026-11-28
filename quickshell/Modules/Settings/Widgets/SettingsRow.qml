@@ -8,6 +8,7 @@ import qs.DCommon.Widgets
 
 T.Control {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -33,14 +34,14 @@ T.Control {
     property real paddingH: SettingsMetrics.rowPaddingH
     property real paddingV: SettingsMetrics.rowPaddingV
     readonly property Item groupHost: groupItem.parent?.isSettingsGroupHost ? groupItem.parent : groupItem.parent?.parent?.isSettingsGroupHost ? groupItem.parent.parent : null
-    readonly property color slotColor: groupHost?.slotColor ?? SettingsMetrics.rowColor
+    readonly property color slotColor: groupHost?.slotColor ?? SettingsMetrics.rowColorFor(_pal)
     property color rowColor: slotColor
     property bool active: false
-    property color selectedRowColor: Theme.selectedContainer
-    property color selectedContentColor: Theme.onSelectedContainer
-    readonly property color contentColor: active ? selectedContentColor : Theme.surfaceText
-    readonly property color supportingContentColor: active ? selectedContentColor : Theme.surfaceVariantText
-    property color iconColor: active ? Theme.accentOnSelectedContainer : Theme.primary
+    property color selectedRowColor: _pal.selectedContainer
+    property color selectedContentColor: _pal.onSelectedContainer
+    readonly property color contentColor: active ? selectedContentColor : _pal.surfaceText
+    readonly property color supportingContentColor: active ? selectedContentColor : _pal.surfaceVariantText
+    property color iconColor: active ? _pal.accentOnSelectedContainer : _pal.primary
     property color titleColor: contentColor
 
     property var resetStore: SettingsData
@@ -149,16 +150,16 @@ T.Control {
     Rectangle {
         anchors.fill: parent
         visible: root.paintBackground
-        color: root.active ? root.selectedRowColor : root.highlighted ? Theme.blend(root.rowColor, Theme.primary, SettingsMetrics.highlightBlend) : root.rowColor
+        color: root.active ? root.selectedRowColor : root.highlighted ? _pal.blend(root.rowColor, _pal.primary, SettingsMetrics.highlightBlend) : root.rowColor
         border.width: root.inGroup ? SettingsMetrics.groupEdgeWidth : Theme.layerOutlineWidth
-        border.color: Theme.outlineMedium
+        border.color: _pal.outlineMedium
 
         Rectangle {
             x: root.paddingH
             width: parent.width - root.paddingH * 2
             height: Theme.dividerWidth
             visible: SettingsMetrics.continuousGroups && root.dividerBefore
-            color: SettingsMetrics.groupDividerColor
+            color: SettingsMetrics.groupDividerColorFor(_pal)
         }
         topLeftRadius: root.topLeftRadius
         topRightRadius: root.topRightRadius
@@ -169,7 +170,7 @@ T.Control {
     Rectangle {
         anchors.fill: parent
         visible: !root.paintBackground && (root.active || root.highlighted)
-        color: root.active ? root.selectedRowColor : SettingsMetrics.rowHighlightColor
+        color: root.active ? root.selectedRowColor : SettingsMetrics.rowHighlightColorFor(_pal)
         topLeftRadius: root.topLeftRadius
         topRightRadius: root.topRightRadius
         bottomLeftRadius: root.bottomLeftRadius
@@ -244,7 +245,7 @@ T.Control {
         bottomRightRadius: Math.max(0, root.bottomRightRadius - Theme.focusRingWidth / 2)
         color: "transparent"
         border.width: Theme.focusRingWidth
-        border.color: Theme.focusRingColor
+        border.color: _pal.focusRingColor
         visible: root.visualFocus && root.clickable
     }
 
@@ -292,7 +293,7 @@ T.Control {
                     width: root.iconBox ? SettingsMetrics.heroLeadingSize : Theme.iconSize
                     height: width
                     radius: Theme.fullRadius(width, height)
-                    color: root.iconBox ? Theme.withAlpha(root.iconColor, Theme.tonalTintAlpha) : "transparent"
+                    color: root.iconBox ? _pal.withAlpha(root.iconColor, Theme.tonalTintAlpha) : "transparent"
                     visible: root.iconName !== ""
 
                     DIcon {
@@ -350,7 +351,7 @@ T.Control {
                     buttonSize: Theme.iconButtonSize
                     iconName: "restart_alt"
                     iconSize: Theme.iconSizeMedium
-                    iconColor: Theme.surfaceVariantText
+                    iconColor: _pal.surfaceVariantText
                     tooltipText: I18n.tr("Reset to default")
                     Accessible.name: I18n.tr("Reset to default")
                     enabled: root.enabled

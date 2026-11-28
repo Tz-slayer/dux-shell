@@ -9,6 +9,7 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     readonly property bool isSettingsRow: true
 
@@ -22,7 +23,7 @@ Column {
     property color customColor: "#6750A4"
     property string pickerTitle: text
     property int dropdownWidth: 230
-    property color defaultColor: Theme.primary
+    property color defaultColor: _pal.primary
 
     readonly property var optionColorMap: {
         var map = {};
@@ -42,7 +43,7 @@ Column {
         case "default":
             return root.defaultColor;
         default:
-            return Theme.roleColor(value);
+            return _pal.roleColor(value);
         }
     }
 
@@ -135,7 +136,7 @@ Column {
             width: parent.width - SettingsMetrics.rowPaddingH * 2
             height: Theme.listItemHeight
             radius: Theme.cornerRadiusM
-            color: SettingsMetrics.controlColor
+            color: SettingsMetrics.controlColorFor(_pal)
             activeFocusOnTab: root.currentMode === "custom"
             Accessible.role: Accessible.Button
             Accessible.name: I18n.tr("Custom color")
@@ -165,7 +166,7 @@ Column {
                         anchors.centerIn: parent
                         name: "colorize"
                         size: Theme.iconSizeSmall
-                        color: Theme.isLightColor(root.customColor) ? Theme.contrastDark : Theme.contrastLight
+                        color: _pal.isLightColor(root.customColor) ? _pal.contrastDark : _pal.contrastLight
                     }
                 }
 
@@ -178,7 +179,7 @@ Column {
                         text: I18n.tr("Custom color")
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: Theme.fontWeightMedium
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         width: parent.width
                         horizontalAlignment: Text.AlignLeft
                     }
@@ -186,7 +187,7 @@ Column {
                     StyledText {
                         text: root.customColor.toString()
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         width: parent.width
                         elide: Text.ElideRight
                         horizontalAlignment: Text.AlignLeft
@@ -197,13 +198,13 @@ Column {
                     id: editIcon
                     name: "edit"
                     size: Theme.iconSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
 
             StateLayer {
-                stateColor: Theme.surfaceText
+                stateColor: _pal.surfaceText
                 cornerRadius: customChip.radius
                 focused: chipRing.visible
                 onClicked: {

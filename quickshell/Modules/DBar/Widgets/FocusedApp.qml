@@ -109,6 +109,7 @@ BasePill {
 
     content: Component {
         Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             readonly property bool iconShown: horizontalAppIcon.visible || horizontalSteamIcon.visible
             readonly property real appTextNatural: appText.visible ? Math.min(appText.implicitWidth, root.appNameMaxWidth) : 0
             readonly property real naturalWidth: {
@@ -155,7 +156,7 @@ BasePill {
                 layer.effect: MultiEffect {
                     saturation: 0
                     colorization: 1
-                    colorizationColor: Theme.primary
+                    colorizationColor: _pal.primary
                 }
             }
 
@@ -215,7 +216,7 @@ BasePill {
                         layer.effect: MultiEffect {
                             saturation: 0
                             colorization: 1
-                            colorizationColor: Theme.primary
+                            colorizationColor: _pal.primary
                         }
                     }
 
@@ -259,7 +260,7 @@ BasePill {
                         id: appSeparator
                         text: "•"
                         font.pixelSize: root.textSize
-                        color: Theme.outlineButton
+                        color: _pal.outlineButton
                         anchors.verticalCenter: parent.verticalCenter
                         visible: appText.visible && titleText.visible
                     }

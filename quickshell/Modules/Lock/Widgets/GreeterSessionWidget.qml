@@ -8,6 +8,7 @@ import qs.DCommon.Session
 // Settings preview of the greeter session picker. The greeter renders the real dropdown.
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var instanceData: null
     property var lockHost: null
@@ -28,9 +29,9 @@ Item {
         anchors.fill: parent
         text: ""
         description: ""
-        backgroundColor: Theme.cardSurface
-        hoverBackgroundColor: Theme.blend(Theme.cardSurface, Theme.onSurface, Theme.stateLayerHover)
-        normalBorderColor: Theme.outlineMedium
+        backgroundColor: _pal.cardSurface
+        hoverBackgroundColor: _pal.blend(_pal.cardSurface, _pal.onSurface, Theme.stateLayerHover)
+        normalBorderColor: _pal.outlineMedium
         currentValue: root.sessionName
         options: [root.sessionName]
         popupWidthOffset: 0

@@ -10,6 +10,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     readonly property var log: Log.scoped("AutoStartTab")
     property var parentModal: null
@@ -476,7 +477,7 @@ Item {
                         width: parent.width
                         text: I18n.tr("These add entries to the XDG autostart directory (%1)", "autostart note, %1 is a path").arg("~/.config/autostart/*.desktop")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignHCenter
                     }
@@ -514,7 +515,7 @@ Item {
                             width: parent.width - clearAllButton.width - Theme.spacingM
                             text: I18n.tr("Applications and commands to start automatically when you log in")
                             font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                             wrapMode: Text.WordWrap
                             anchors.verticalCenter: parent.verticalCenter
                         }
@@ -524,7 +525,7 @@ Item {
                             iconName: "delete_sweep"
                             tooltipText: I18n.tr("Clear All")
                             iconSize: Theme.iconSizeMedium
-                            iconColor: Theme.error
+                            iconColor: _pal.error
                             anchors.verticalCenter: parent.verticalCenter
                             onClicked: {
                                 for (let i = 0; i < root.entries.length; i++) {
@@ -544,7 +545,7 @@ Item {
                         required property var modelData
 
                         title: modelData.name
-                        titleColor: modelData.hidden ? Theme.surfaceVariantText : Theme.surfaceText
+                        titleColor: modelData.hidden ? _pal.surfaceVariantText : _pal.surfaceText
                         subtitle: modelData.hidden ? I18n.tr("Disabled") : modelData.exec
                         singleLineTitle: true
                         leading: AppIconRenderer {
@@ -564,7 +565,7 @@ Item {
 
                         DActionButton {
                             iconName: "delete"
-                            iconColor: Theme.error
+                            iconColor: _pal.error
                             tooltipText: I18n.tr("Remove")
                             onClicked: root.removeEntry(entryRow.modelData.filePath)
                         }
@@ -594,7 +595,7 @@ Item {
                             width: parent.width
                             text: I18n.tr("If autostart app icons don't appear in the system tray, generate a systemd override to ensure DMS starts before autostart apps")
                             font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                             wrapMode: Text.WordWrap
                         }
 

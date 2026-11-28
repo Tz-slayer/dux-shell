@@ -8,13 +8,14 @@ import "../../../DCommon/Common/FocusNavigation.js" as FocusNavigation
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     default property alias content: cardBody.data
 
     required property var player
     property real artSize: DashMetrics.mediaArtSizeDash
     property real backdropRadius: DashMetrics.surfaceRadius
-    property color surfaceColor: DashMetrics.cardColor
+    property color surfaceColor: DashMetrics.cardColorFor(_pal)
     property real baseHeight: DashMetrics.tabMinHeight
     property var focusTargets: []
     property var panelButtons: []
@@ -67,7 +68,7 @@ Item {
         radius: root.backdropRadius
         color: root.surfaceColor
         border.width: Theme.layerOutlineWidth
-        border.color: Theme.outlineMedium
+        border.color: _pal.outlineMedium
 
         Loader {
             anchors.fill: parent

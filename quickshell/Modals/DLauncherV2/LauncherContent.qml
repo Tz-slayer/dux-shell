@@ -11,6 +11,7 @@ import "../../Common/LauncherKeybinds.js" as LauncherKeybinds
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -320,9 +321,9 @@ FocusScope {
                 anchors.topMargin: -Theme.windowRadius
 
                 visible: !(root.parentModal?.frameOwnsConnectedChrome ?? false) && !Theme.blurLayersActive
-                color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
+                color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
                 border.width: Theme.layerOutlineWidth
-                border.color: Theme.outlineMedium
+                border.color: _pal.outlineMedium
                 radius: Theme.windowRadius
             }
             DFilterChips {
@@ -360,14 +361,14 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "↑↓ " + I18n.tr("nav", "launcher footer hint after arrow keys, short for navigate")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.onSurfaceVariant
+                    color: _pal.onSurfaceVariant
                 }
 
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
                     text: I18n.tr("Tab", "keyboard tab key name", true) + " " + I18n.tr("Actions", "noun, launcher footer hint after the tab key, also section label")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.onSurfaceVariant
+                    color: _pal.onSurfaceVariant
                     visible: actionPanel.hasActions
                 }
             }
@@ -389,7 +390,7 @@ FocusScope {
                 pluginIcon: _isDmenu ? controller.dmenuIcon : (controller.activePluginId ? controller.getPluginMetadata(controller.activePluginId).icon : "")
                 pluginIconVisible: _isDmenu ? !!controller.dmenuIcon : true
                 width: parent.width
-                textColor: Theme.onSurface
+                textColor: _pal.onSurface
                 font.pixelSize: Theme.fontSizeLarge
                 enabled: root.parentModal ? (root.parentModal.spotlightOpen || root.parentModal.isClosing) : true
                 placeholderText: _isDmenu ? controller.dmenuPlaceholder : (I18n.tr("Search", "search field placeholder") + "…")
@@ -453,7 +454,7 @@ FocusScope {
                 anchors.topMargin: Theme.spacingS
                 text: controller.dmenuMesg
                 wrapMode: Text.WordWrap
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
                 font.pixelSize: Theme.fontSizeSmall
             }
         }
@@ -643,7 +644,7 @@ FocusScope {
                         Layout.minimumWidth: 0
                         Layout.preferredHeight: fileFilterContent.height
                         cornerRadius: Theme.fullRadius(width, height)
-                        backgroundColor: Theme.floatingWindowFieldColor
+                        backgroundColor: _pal.floatingWindowFieldColor
                         placeholderText: I18n.tr("ext", "launcher file search placeholder, short for file extension")
                         font.pixelSize: Theme.fontSizeMedium
                         showClearButton: text.length > 0

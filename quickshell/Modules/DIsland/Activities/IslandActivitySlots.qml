@@ -8,9 +8,10 @@ import "../../../Common/IslandActivities.js" as Activities
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     required property var controller
     required property string position
-    property color foreground: Theme.surfaceText
+    property color foreground: _pal.surfaceText
     readonly property var entries: controller.stableActivities.filter(entry => entry.position === position)
     readonly property bool vertical: controller.isVertical
     readonly property bool occupied: slotModel.count > 0
@@ -116,7 +117,7 @@ Item {
                     anchors.fill: parent
                     padding: 0
                     radius: Theme.cornerRadius
-                    color: hovered || pressed ? Theme.surfaceTextHover : "transparent"
+                    color: hovered || pressed ? _pal.surfaceTextHover : "transparent"
                     Accessible.name: face.activity?.title ?? ""
                     Accessible.description: face.activity?.subtitle ?? ""
                     onPressed: root.controller.hoverOpenTimer.stop()

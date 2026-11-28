@@ -93,7 +93,9 @@ Scope {
 
             PanelWindow {
                 id: overlayWindow
+                readonly property var _pal: dmsPalette
                 required property var modelData
+                readonly property var dmsPalette: Theme.forScreen(screen?.name ?? "")
 
                 readonly property real dpr: CompositorService.getScreenScale(screen)
                 readonly property bool isActiveScreen: screen.name === NiriService.currentOutput
@@ -163,7 +165,7 @@ Scope {
 
                 WindowBlur {
                     targetWindow: overlayWindow
-                    surfaceColor: Theme.floatingWindowSurface
+                    surfaceColor: _pal.floatingWindowSurface
                     readonly property real s: Math.min(1, spotlightContainer.scale)
                     readonly property bool active: overlayWindow.shouldShowSpotlight && spotlightContainer.opacity > 0
                     blurX: spotlightContainer.x + spotlightContainer.width * (1 - s) * 0.5
@@ -357,11 +359,11 @@ Scope {
 
                     Rectangle {
                         anchors.fill: parent
-                        color: Theme.floatingWindowSurface
+                        color: _pal.floatingWindowSurface
                         radius: spotlightContainer.cornerRadius
                         bottomLeftRadius: spotlightContainer.bottomRadius
                         bottomRightRadius: spotlightContainer.bottomRadius
-                        border.color: Theme.outlineMedium
+                        border.color: _pal.outlineMedium
                         border.width: overlayWindow.useSpotlightStyle ? 0 : 1
                     }
 

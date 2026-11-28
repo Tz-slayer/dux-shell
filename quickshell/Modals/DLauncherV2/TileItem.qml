@@ -64,9 +64,9 @@ LauncherTile {
             id: imageContainer
             anchors.fill: parent
             radius: Theme.cornerRadiusM
-            color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
+            color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
             border.width: Theme.layerOutlineWidth
-            border.color: Theme.outlineMedium
+            border.color: _pal.outlineMedium
 
             ScreencopyView {
                 id: screencopyView
@@ -77,7 +77,7 @@ LauncherTile {
 
                 Rectangle {
                     anchors.fill: parent
-                    color: root.isHovered ? Theme.withAlpha(Theme.onSurface, Theme.stateLayerHover) : Theme.withAlpha(Theme.surfaceVariant, 0)
+                    color: root.isHovered ? _pal.withAlpha(_pal.onSurface, Theme.stateLayerHover) : _pal.withAlpha(_pal.surfaceVariant, 0)
                 }
             }
 
@@ -96,7 +96,7 @@ LauncherTile {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: labelText.implicitHeight + Theme.spacingS * 2
-                color: root.isSelected ? Theme.selectedContainer : Theme.foregroundColor(Theme.chipSurface, Theme.isFloatingWindow(root))
+                color: root.isSelected ? _pal.selectedContainer : _pal.foregroundColor(_pal.chipSurface, Theme.isFloatingWindow(root))
                 visible: root.item?.name?.length > 0
 
                 StyledText {
@@ -121,14 +121,14 @@ LauncherTile {
                 width: Theme.iconSizeMedium
                 height: Theme.iconSizeMedium
                 radius: Theme.fullRadius(width, height)
-                color: Theme.primary
+                color: _pal.primary
                 visible: root.isSelected
 
                 DIcon {
                     anchors.centerIn: parent
                     name: "check"
                     size: Theme.iconSizeSmall
-                    color: Theme.primaryText
+                    color: _pal.primaryText
                 }
             }
 
@@ -140,7 +140,7 @@ LauncherTile {
                 width: root.hasScreencopy ? Theme.buttonHeightXS : Theme.buttonHeightS
                 height: root.hasScreencopy ? Theme.buttonHeightXS : Theme.iconSizeSmall
                 radius: root.hasScreencopy ? Theme.fullRadius(width, height) : Theme.cornerRadiusXS
-                color: root.hasScreencopy ? Theme.chipSurface : Theme.withAlpha(Theme.chipSurface, 0)
+                color: root.hasScreencopy ? _pal.chipSurface : _pal.withAlpha(_pal.chipSurface, 0)
                 visible: attributionImage.status === Image.Ready
 
                 Image {

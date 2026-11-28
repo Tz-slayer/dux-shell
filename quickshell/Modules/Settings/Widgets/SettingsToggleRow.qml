@@ -7,7 +7,7 @@ SettingsRow {
 
     property string text: ""
     property string description: ""
-    property color descriptionColor: Theme.surfaceVariantText
+    property color descriptionColor: _pal.surfaceVariantText
     property bool checked: false
     property bool toggling: false
     property alias accessory: accessorySlot.data

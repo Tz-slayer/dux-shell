@@ -4,6 +4,7 @@ import qs.DCommon.Widgets
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string headerText: ""
     property string detailsText: ""
@@ -30,7 +31,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             text: root.headerText
             font.pixelSize: Theme.fontSizeLarge + 4
-            color: Theme.surfaceText
+            color: _pal.surfaceText
         }
 
         Loader {
@@ -47,7 +48,7 @@ Column {
         bottomPadding: Theme.spacingS
         text: root.detailsText
         font.pixelSize: Theme.fontSizeMedium
-        color: Theme.surfaceVariantText
+        color: _pal.surfaceVariantText
         visible: detailsText.length > 0
         wrapMode: Text.WordWrap
     }

@@ -6,6 +6,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     readonly property var log: Log.scoped("GreeterDoctorPage")
 
     property bool isRunning: false
@@ -58,7 +59,7 @@ Item {
                     radius: root.pulseRingSize / 2
                     color: "transparent"
                     border.width: Math.round(Theme.spacingXS * 0.75)
-                    border.color: Theme.primary
+                    border.color: _pal.primary
                     opacity: 0
 
                     OpacityAnimator on opacity {
@@ -88,7 +89,7 @@ Item {
                     radius: root.pulseRingSize / 2
                     color: "transparent"
                     border.width: Math.round(Theme.spacingXS * 0.75)
-                    border.color: Theme.secondary
+                    border.color: _pal.secondary
                     opacity: 0
 
                     OpacityAnimator on opacity {
@@ -115,13 +116,13 @@ Item {
                     width: root.centerIconContainerSize
                     height: root.centerIconContainerSize
                     radius: root.centerIconContainerSize / 2
-                    color: Theme.primaryContainer
+                    color: _pal.primaryContainer
 
                     DIcon {
                         anchors.centerIn: parent
                         name: "vital_signs"
                         size: Theme.iconSizeLarge
-                        color: Theme.accentOnPrimaryContainer
+                        color: _pal.accentOnPrimaryContainer
                     }
 
                     SequentialAnimation on scale {
@@ -150,14 +151,14 @@ Item {
                 StyledText {
                     text: I18n.tr("System check", "greeter doctor page title")
                     font.pixelSize: Theme.fontSizeXLarge
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
 
                 StyledText {
                     text: I18n.tr("Analyzing configuration...", "greeter doctor page loading text")
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
             }
@@ -195,14 +196,14 @@ Item {
                     width: root.headerIconContainerSize
                     height: root.headerIconContainerSize
                     radius: Math.round(root.headerIconContainerSize * 0.29)
-                    color: root.errorCount > 0 ? Theme.errorContainer : Theme.primaryContainer
+                    color: root.errorCount > 0 ? _pal.errorContainer : _pal.primaryContainer
                     anchors.verticalCenter: parent.verticalCenter
 
                     DIcon {
                         anchors.centerIn: parent
                         name: root.errorCount > 0 ? "warning" : "check_circle"
                         size: Theme.iconSize + 4
-                        color: root.errorCount > 0 ? Theme.onErrorContainer : Theme.accentOnPrimaryContainer
+                        color: root.errorCount > 0 ? _pal.onErrorContainer : _pal.accentOnPrimaryContainer
                     }
                 }
 
@@ -213,7 +214,7 @@ Item {
                     StyledText {
                         text: I18n.tr("System check", "greeter doctor page title")
                         font.pixelSize: Theme.fontSizeXLarge
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                     }
 
                     StyledText {
@@ -223,7 +224,7 @@ Item {
                             return root.errorCount === 1 ? I18n.tr("%1 issue found", "greeter doctor page error count").arg(root.errorCount) : I18n.tr("%1 issues found", "greeter doctor page error count").arg(root.errorCount);
                         }
                         font.pixelSize: Theme.fontSizeMedium
-                        color: root.errorCount > 0 ? Theme.error : Theme.surfaceVariantText
+                        color: root.errorCount > 0 ? _pal.error : _pal.surfaceVariantText
                     }
                 }
             }
@@ -237,8 +238,8 @@ Item {
                     count: root.errorCount
                     label: I18n.tr("Errors", "greeter doctor page status card")
                     iconName: "error"
-                    iconColor: Theme.error
-                    bgColor: Theme.errorContainer || Theme.withAlpha(Theme.error, 0.15)
+                    iconColor: _pal.error
+                    bgColor: _pal.errorContainer || _pal.withAlpha(_pal.error, 0.15)
                     selected: root.selectedFilter === "error"
                     onClicked: root.selectedFilter = "error"
                 }
@@ -248,8 +249,8 @@ Item {
                     count: root.warningCount
                     label: I18n.tr("Warnings", "greeter doctor page status card")
                     iconName: "warning"
-                    iconColor: Theme.warning
-                    bgColor: Theme.withAlpha(Theme.warning, 0.15)
+                    iconColor: _pal.warning
+                    bgColor: _pal.withAlpha(_pal.warning, 0.15)
                     selected: root.selectedFilter === "warn"
                     onClicked: root.selectedFilter = "warn"
                 }
@@ -259,8 +260,8 @@ Item {
                     count: root.infoCount
                     label: I18n.tr("Info", "greeter doctor page status card")
                     iconName: "info"
-                    iconColor: Theme.secondary
-                    bgColor: Theme.withAlpha(Theme.secondary, 0.15)
+                    iconColor: _pal.secondary
+                    bgColor: _pal.withAlpha(_pal.secondary, 0.15)
                     selected: root.selectedFilter === "info"
                     onClicked: root.selectedFilter = "info"
                 }
@@ -270,8 +271,8 @@ Item {
                     count: root.okCount
                     label: I18n.tr("OK", "greeter doctor page status card")
                     iconName: "check_circle"
-                    iconColor: Theme.success
-                    bgColor: Theme.withAlpha(Theme.success, 0.15)
+                    iconColor: _pal.success
+                    bgColor: _pal.withAlpha(_pal.success, 0.15)
                     selected: root.selectedFilter === "ok"
                     onClicked: root.selectedFilter = "ok"
                 }
@@ -289,9 +290,9 @@ Item {
             anchors.leftMargin: Theme.spacingXL
             anchors.rightMargin: Theme.spacingXL
             radius: Theme.cornerRadius
-            color: Theme.floatingWindowNestedSurface
+            color: _pal.floatingWindowNestedSurface
             border.width: Theme.layerOutlineWidth
-            border.color: Theme.outlineMedium
+            border.color: _pal.outlineMedium
             clip: true
 
             Column {
@@ -313,7 +314,7 @@ Item {
                         }
                     }
                     size: Math.round(Theme.iconSize * 1.67)
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
 
@@ -331,7 +332,7 @@ Item {
                         }
                     }
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
             }
@@ -371,8 +372,8 @@ Item {
             DButton {
                 text: I18n.tr("Run Again", "greeter doctor page button")
                 iconName: "refresh"
-                backgroundColor: Theme.chipSurface
-                textColor: Theme.surfaceText
+                backgroundColor: _pal.chipSurface
+                textColor: _pal.surfaceText
                 onClicked: root.runDoctor()
             }
         }

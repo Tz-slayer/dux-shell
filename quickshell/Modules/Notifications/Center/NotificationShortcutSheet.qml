@@ -9,6 +9,7 @@ import "../NotificationShortcuts.js" as Shortcuts
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property real bottomInset: 0
     property bool alignEnd: false
@@ -140,9 +141,9 @@ FocusScope {
         width: Math.min(parent.width, Math.max(title.implicitWidth, root.tileActions.length * (NotificationMetrics.shortcutTileWidth + Theme.spacingS) - Theme.spacingS) + Theme.spacingL * 2)
         height: Math.min(content.implicitHeight + Theme.spacingL * 2, Math.max(0, root.height - root.bottomInset - Theme.spacingS))
         radius: Theme.cornerRadiusXL
-        color: Theme.foregroundColor(Theme.chipSurface, Theme.isFloatingWindow(root))
+        color: _pal.foregroundColor(_pal.chipSurface, Theme.isFloatingWindow(root))
         border.width: Theme.layerOutlineWidth
-        border.color: Theme.outlineMedium
+        border.color: _pal.outlineMedium
         opacity: root.progress
         scale: Theme.popupEnterScale + (1 - Theme.popupEnterScale) * root.progress
         transformOrigin: root.alignEnd !== I18n.isRtl ? Item.BottomRight : Item.BottomLeft
@@ -175,7 +176,7 @@ FocusScope {
                     text: root.editing ? I18n.tr("Edit shortcut") : I18n.tr("Add shortcut")
                     font.pixelSize: Theme.fontSizeLarge
                     font.weight: Theme.fontWeightMedium
-                    color: Theme.onSurface
+                    color: _pal.onSurface
                     elide: Text.ElideRight
                 }
 
@@ -202,8 +203,8 @@ FocusScope {
                                 size: "m"
                                 width: Theme.buttonHeightM
                                 variant: "tonal"
-                                containerColor: Theme.foregroundColor(Theme.chipSurfaceNested, Theme.isFloatingWindow(root))
-                                contentColor: Theme.onSurfaceVariant
+                                containerColor: _pal.foregroundColor(_pal.chipSurfaceNested, Theme.isFloatingWindow(root))
+                                contentColor: _pal.onSurfaceVariant
                                 iconName: Shortcuts.icon(tile.modelData)
                                 Accessible.name: root.label(tile.modelData)
                                 onClicked: root.chosen(tile.modelData)
@@ -215,7 +216,7 @@ FocusScope {
                                 width: parent.width
                                 text: root.label(tile.modelData)
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.onSurfaceVariant
+                                color: _pal.onSurfaceVariant
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.WordWrap
                                 maximumLineCount: 2

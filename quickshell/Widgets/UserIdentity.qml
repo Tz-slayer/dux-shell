@@ -6,6 +6,7 @@ import qs.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool live: Window.window?.visible ?? false
     property var options: ({})
@@ -14,11 +15,11 @@ Item {
     property bool narrow: false
     property bool tall: false
     property bool stacked: false
-    property color contentColor: Theme.surfaceText
-    property color mutedColor: Theme.surfaceVariantText
-    property color badgeColor: Theme.primaryContainer
-    property color badgeContentColor: Theme.onPrimaryContainer
-    property color ringColor: Theme.avatarRingColor
+    property color contentColor: _pal.surfaceText
+    property color mutedColor: _pal.surfaceVariantText
+    property color badgeColor: _pal.primaryContainer
+    property color badgeContentColor: _pal.onPrimaryContainer
+    property color ringColor: _pal.avatarRingColor
 
     readonly property real avatarDiameter: Math.min(avatarSize, width, height)
     readonly property real badgeSize: Math.round(Math.max(Theme.iconSizeSmall + Theme.spacingXS, avatarDiameter / 3))

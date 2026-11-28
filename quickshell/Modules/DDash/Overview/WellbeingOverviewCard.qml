@@ -11,6 +11,7 @@ import "../Wellbeing/Wellbeing.js" as Wellbeing
 
 Card {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool live: Window.window?.visible ?? false
 
@@ -62,7 +63,7 @@ Card {
         text: WellbeingService.formatDuration(root.today.active)
         font.pixelSize: root.wide ? Theme.fontSizeXXLarge : DashMetrics.tileValueSizeCompact
         font.weight: Theme.fontWeightMedium
-        color: root.overLimit ? Theme.error : root.contentColor
+        color: root.overLimit ? _pal.error : root.contentColor
         elide: Text.ElideRight
     }
 

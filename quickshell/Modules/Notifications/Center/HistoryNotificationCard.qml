@@ -10,8 +10,8 @@ Notifications.NotificationCard {
     property bool keyboardNavigationActive: false
     property bool nested: false
 
-    surfaceColor: Theme.foregroundColor(nested ? Theme.chipSurface : Theme.cardSurface, Theme.isFloatingWindow(root))
-    chipColor: nested ? Theme.withAlpha(Theme.onSurface, Theme.stateLayerFocus) : Theme.foregroundColor(Theme.chipSurface, Theme.isFloatingWindow(root))
+    surfaceColor: _pal.foregroundColor(nested ? _pal.chipSurface : _pal.cardSurface, Theme.isFloatingWindow(root))
+    chipColor: nested ? _pal.withAlpha(_pal.onSurface, Theme.stateLayerFocus) : _pal.foregroundColor(_pal.chipSurface, Theme.isFloatingWindow(root))
 
     notificationData: ({
             appName: historyItem.appName || "",

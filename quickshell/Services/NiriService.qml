@@ -147,6 +147,9 @@ Singleton {
             root._lastGapValue = newGaps;
             generateNiriLayoutConfig();
         }
+        function onBlurredWallpaperLayerChanged() {
+            generateNiriLayoutConfig();
+        }
     }
 
     Connections {
@@ -1341,6 +1344,13 @@ window-rule {
             layoutLines.push(`    gaps ${gaps}`, "");
         layoutLines.push("    border {", `        width ${borderSize}`, "    }", "", "    focus-ring {", `        width ${borderSize}`, "    }");
 
+        const bgBackdropRule = (typeof SettingsData !== "undefined" && SettingsData.blurredWallpaperLayer) ? "" : `
+
+layer-rule {
+    match namespace="^dms:background$" layer="background"
+    place-within-backdrop true
+}`;
+
         const configContent = dmsWarning + `layout {
 ${layoutLines.join("\n")}
 }
@@ -1350,7 +1360,7 @@ window-rule {
     clip-to-geometry true
     tiled-state true
     draw-border-with-background false
-}` + niriBlurBlock(typeof SettingsData !== "undefined" ? SettingsData.blurStrength : 0) + xrayRules + `
+}` + niriBlurBlock(typeof SettingsData !== "undefined" ? SettingsData.blurStrength : 0) + xrayRules + bgBackdropRule + `
 
 layer-rule {
     match namespace="^dms:desktop-widget:" layer="background"

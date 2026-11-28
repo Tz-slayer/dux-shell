@@ -19,6 +19,7 @@ BasePill {
 
     content: Component {
         Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: root.isVerticalOrientation ? root.contentThickness : layout.implicitWidth
             implicitHeight: root.isVerticalOrientation ? layout.implicitHeight : root.contentThickness
 
@@ -45,7 +46,7 @@ BasePill {
                     fontSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
                     availableWidth: root.widgetThickness
                     textColor: root.contentColor
-                    dateColor: vertical ? Theme.primary : root.contentColor
+                    dateColor: vertical ? _pal.primary : root.contentColor
                 }
 
                 Rectangle {
@@ -53,7 +54,7 @@ BasePill {
                     width: Math.max(height, badgeText.implicitWidth + Theme.spacingXS * 2)
                     height: badgeText.implicitHeight + Theme.spacingXXS * 2
                     radius: Theme.fullRadius(width, height)
-                    color: Theme.error
+                    color: _pal.error
 
                     StyledText {
                         id: badgeText
@@ -61,7 +62,7 @@ BasePill {
                         text: root.notificationCount
                         font.pixelSize: Math.round(clock.fontSize * 0.75)
                         font.weight: Theme.fontWeightMedium
-                        color: Theme.onError
+                        color: _pal.onError
                     }
                 }
             }

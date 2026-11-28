@@ -8,6 +8,7 @@ import qs.Services
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var desktopApps: []
     property var parentModal: null
@@ -76,7 +77,7 @@ Item {
                 tags: ["bluetooth", "headphones", "media", "mpris", "avrcp"]
                 text: I18n.tr("Bluetooth media controls", "Title for the setting that routes Bluetooth headset media buttons through DMS")
                 description: root.mprisProxyRunning ? I18n.tr("%1 is running and will create duplicate Bluetooth players. Disable it with: %2", "Warning shown when the legacy BlueZ MPRIS proxy conflicts with DMS Bluetooth media controls, %1 is the service name, %2 a shell command").arg("mpris-proxy").arg("systemctl --user disable --now mpris-proxy.service") : I18n.tr("Route Bluetooth headset controls to the active DMS media player", "Description of how Bluetooth headset media buttons select a player")
-                descriptionColor: root.mprisProxyRunning ? Theme.error : Theme.surfaceVariantText
+                descriptionColor: root.mprisProxyRunning ? _pal.error : _pal.surfaceVariantText
                 checked: SettingsData.bluetoothMprisEnabled
                 onToggled: checked => SettingsData.set("bluetoothMprisEnabled", checked)
             }
@@ -217,7 +218,7 @@ Item {
                     DActionButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconName: "delete"
-                        iconColor: Theme.error
+                        iconColor: _pal.error
                         Accessible.name: I18n.tr("Remove")
                         onClicked: SettingsData.removeMediaExcludePlayer(index)
                     }
@@ -227,7 +228,7 @@ Item {
             SettingsRow {
                 visible: !SettingsData.mediaExcludePlayers?.length
                 title: I18n.tr("No excluded players configured")
-                titleColor: Theme.surfaceVariantText
+                titleColor: _pal.surfaceVariantText
             }
         }
     }

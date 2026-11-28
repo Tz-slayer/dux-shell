@@ -7,6 +7,7 @@ import qs.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property int selected: SettingsData.Position.BottomCenter
     readonly property var positions: [SettingsData.Position.Left, SettingsData.Position.TopCenter, SettingsData.Position.Top, SettingsData.Position.LeftCenter, SettingsData.Position.RightCenter, SettingsData.Position.Bottom, SettingsData.Position.BottomCenter, SettingsData.Position.Right]
@@ -132,9 +133,9 @@ Item {
         width: Math.min(root.width, SettingsMetrics.positionPickerMaxWidth)
         height: Math.round(width * SettingsMetrics.choiceCardPreviewRatio)
         radius: Theme.cornerRadiusM
-        color: SettingsMetrics.controlColor
+        color: SettingsMetrics.controlColorFor(_pal)
         border.width: Theme.outlineWidth
-        border.color: Theme.outlineVariant
+        border.color: _pal.outlineVariant
 
         Repeater {
             model: root.positions
@@ -148,7 +149,7 @@ Item {
                 width: area.width
                 height: area.height
                 radius: Theme.fullRadius(width, height)
-                color: root.enabled ? Theme.outlineVariant : Theme.onSurface_12
+                color: root.enabled ? _pal.outlineVariant : _pal.onSurface_12
             }
         }
 
@@ -160,7 +161,7 @@ Item {
             x: Math.max(inset, Math.min(indicatorSpring.value.x, screenMock.width - width - inset))
             y: Math.max(inset, Math.min(indicatorSpring.value.y, screenMock.height - height - inset))
             radius: Theme.fullRadius(width, height)
-            color: root.enabled ? Theme.primary : Theme.onSurface_38
+            color: root.enabled ? _pal.primary : _pal.onSurface_38
         }
 
         Repeater {
@@ -199,7 +200,7 @@ Item {
                     StateLayer {
                         control: slot
                         disabled: !slot.enabled
-                        stateColor: slot.isSelected ? Theme.onPrimary : Theme.onSurface
+                        stateColor: slot.isSelected ? _pal.onPrimary : _pal.onSurface
                     }
 
                     FocusRing {

@@ -7,6 +7,7 @@ import "../Common/PamStack.js" as PamStack
 
 DDialog {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var currentFlow: PolkitService.agent?.flow
     property string passwordInput: ""
@@ -139,7 +140,7 @@ DDialog {
     StyledText {
         text: root.currentFlow?.supplementaryMessage ?? ""
         font.pixelSize: Theme.fontSizeSmall
-        color: (root.currentFlow?.supplementaryIsError ?? false) ? Theme.error : Theme.onSurfaceVariant
+        color: (root.currentFlow?.supplementaryIsError ?? false) ? _pal.error : _pal.onSurfaceVariant
         width: parent.width
         wrapMode: Text.Wrap
         visible: text !== ""
@@ -156,7 +157,7 @@ DDialog {
         supportingText: isError ? I18n.tr("Authentication failed - try again") : ""
         leftIconName: root.polkitPamHasFprint ? "fingerprint" : "lock"
         font.pixelSize: Theme.fontSizeMedium
-        textColor: Theme.surfaceText
+        textColor: _pal.surfaceText
         text: root.passwordInput
         showPasswordToggle: !(root.currentFlow?.responseVisible ?? false)
         echoMode: (root.currentFlow?.responseVisible ?? false) || passwordVisible ? TextInput.Normal : TextInput.Password

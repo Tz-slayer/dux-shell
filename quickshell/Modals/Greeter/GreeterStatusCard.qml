@@ -4,12 +4,13 @@ import qs.DCommon.Widgets
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property int count: 0
     property string label: ""
     property string iconName: ""
-    property color iconColor: Theme.surfaceText
-    property color bgColor: Theme.floatingWindowNestedSurface
+    property color iconColor: _pal.surfaceText
+    property color bgColor: _pal.floatingWindowNestedSurface
     property bool selected: false
 
     signal clicked
@@ -18,7 +19,7 @@ Rectangle {
     radius: Theme.cornerRadius
     color: bgColor
     border.width: selected ? Theme.outlineWidthFocused : Theme.layerOutlineWidth
-    border.color: selected ? iconColor : Theme.outlineMedium
+    border.color: selected ? iconColor : _pal.outlineMedium
     scale: mouseArea.pressed ? 0.97 : 1
 
     Behavior on scale {
@@ -68,7 +69,7 @@ Rectangle {
         StyledText {
             text: root.label
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.surfaceText
+            color: _pal.surfaceText
             anchors.horizontalCenter: parent.horizontalCenter
         }
     }

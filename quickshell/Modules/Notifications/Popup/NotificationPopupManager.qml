@@ -326,25 +326,7 @@ DIdleSurface {
             win.setStackPosition(position);
             currentY = position + _popupHeight(win);
         }
-        _publishIslandAnchor();
         _scheduleNotificationChromeSync();
-    }
-
-    // The edge glow centres on the corner popup, so republish its screen-space
-    // rect on every layout pass (height animations included). The anchor
-    // outlives the stack — popups regrow from the same corner — and only a
-    // layout with no windows clears it, so a moved bar or a changed popup
-    // position cannot leave a stale anchor behind.
-    function _publishIslandAnchor() {
-        const screenName = manager.modelData?.name || "";
-        if (!screenName)
-            return;
-        const rect = _popupChromeRect(_layoutWindows()[0], false);
-        if (!rect) {
-            NotificationService.clearPopupIslandAnchor(screenName);
-            return;
-        }
-        NotificationService.setPopupIslandAnchor(screenName, (rect.x + rect.right) / 2, (rect.y + rect.bottom) / 2, rect.right - rect.x, rect.bottom - rect.y);
     }
 
     function _scheduleNotificationChromeSync() {
@@ -630,10 +612,8 @@ DIdleSurface {
         for (const p of popupWindows)
             p?.destroy();
         const screenName = manager.modelData?.name || "";
-        if (screenName) {
+        if (screenName)
             ConnectedModeState.releaseSurface(screenName, "notification", "notification:" + screenName);
-            NotificationService.clearPopupIslandAnchor(screenName);
-        }
     }
     onPopupSpacingChanged: _repositionAll()
     onPopupPositionChanged: _repositionAll()

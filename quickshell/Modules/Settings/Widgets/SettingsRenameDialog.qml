@@ -5,6 +5,7 @@ import qs.DCommon.Widgets
 // Parent to the modal focus scope so it covers the window; focus returns to the opener on close
 Loader {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string title: I18n.tr("Rename")
     property string supportingText: ""
@@ -55,7 +56,7 @@ Loader {
         embedded: nativeWindow
         opened: nativeWindow
         maximumWidth: SettingsMetrics.formDialogWidth
-        surfaceColor: Theme.hostSurface
+        surfaceColor: _pal.hostSurface
         title: root.title
         supportingText: root.supportingText
         acceptEnabled: root.text.trim() !== ""

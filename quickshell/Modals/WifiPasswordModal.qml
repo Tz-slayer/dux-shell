@@ -337,13 +337,13 @@ DModal {
         Rectangle {
             id: certificateWarningBox
 
-            readonly property color warningTone: isCertificateChangedPrompt ? Theme.error : Theme.warning
+            readonly property color warningTone: isCertificateChangedPrompt ? _pal.error : _pal.warning
 
             width: parent.width
             height: certificateWarningHeight
             radius: Theme.cornerRadius
-            color: Theme.withAlpha(warningTone, 0.12)
-            border.color: Theme.withAlpha(warningTone, 0.5)
+            color: _pal.withAlpha(warningTone, 0.12)
+            border.color: _pal.withAlpha(warningTone, 0.5)
             border.width: 1
             visible: isCertificatePrompt
 
@@ -359,7 +359,7 @@ DModal {
                     text: isCertificateChangedPrompt ? I18n.tr("The server certificate has changed since it was last trusted. Only continue if you recognize the new fingerprint.", "Warning shown when a trusted VPN server certificate no longer matches") : I18n.tr("Only continue if you recognize this server certificate fingerprint.", "Warning shown before trusting an unverified VPN server certificate")
                     wrapMode: Text.Wrap
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                 }
 
                 StyledText {
@@ -382,7 +382,7 @@ DModal {
 
             width: parent.width
             font.pixelSize: Theme.fontSizeMedium
-            textColor: Theme.surfaceText
+            textColor: _pal.surfaceText
             labelText: I18n.tr("Network Name (SSID)")
             enabled: root.shouldBeVisible
 
@@ -402,7 +402,7 @@ DModal {
                 leftIconName: modelData.isSecret ? "lock" : "person"
                 width: contentFocusScope.contentItem.width
                 font.pixelSize: Theme.fontSizeMedium
-                textColor: Theme.surfaceText
+                textColor: _pal.surfaceText
                 showPasswordToggle: modelData.isSecret
                 isError: modelData.isSecret && isPromptMode && promptReason === "wrong-password" && text.length === 0
                 supportingText: isError ? I18n.tr("Incorrect password") : ""
@@ -442,7 +442,7 @@ DModal {
                 StyledText {
                     text: I18n.tr("Authentication")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                 }
 
                 DDropdown {
@@ -466,7 +466,7 @@ DModal {
                 StyledText {
                     text: I18n.tr("Inner authentication", "802.1X phase 2 authentication method")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                 }
 
                 DDropdown {
@@ -489,7 +489,7 @@ DModal {
 
             width: parent.width
             font.pixelSize: Theme.fontSizeMedium
-            textColor: Theme.surfaceText
+            textColor: _pal.surfaceText
             text: wifiUsernameInput
             labelText: I18n.tr("Username", "text field label for network, vpn and account forms")
             enabled: root.shouldBeVisible
@@ -507,7 +507,7 @@ DModal {
 
             width: parent.width
             font.pixelSize: Theme.fontSizeMedium
-            textColor: Theme.surfaceText
+            textColor: _pal.surfaceText
             text: wifiPasswordInput
             showPasswordToggle: true
             isError: isPromptMode && promptReason === "wrong-password" && text.length === 0
@@ -535,7 +535,7 @@ DModal {
 
             width: parent.width
             font.pixelSize: Theme.fontSizeMedium
-            textColor: Theme.surfaceText
+            textColor: _pal.surfaceText
             text: wifiAnonymousIdentityInput
             labelText: I18n.tr("Anonymous Identity (optional)")
             enabled: root.shouldBeVisible
@@ -553,7 +553,7 @@ DModal {
 
             width: parent.width
             font.pixelSize: Theme.fontSizeMedium
-            textColor: Theme.surfaceText
+            textColor: _pal.surfaceText
             text: wifiDomainInput
             labelText: I18n.tr("Domain (optional)")
             enabled: root.shouldBeVisible

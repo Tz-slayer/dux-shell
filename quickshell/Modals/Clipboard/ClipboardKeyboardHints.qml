@@ -4,6 +4,7 @@ import qs.Widgets
 
 Rectangle {
     id: keyboardHints
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool pasteAvailable: false
     property bool enterToPaste: false
@@ -11,8 +12,8 @@ Rectangle {
 
     implicitHeight: hints.implicitHeight + Theme.spacingM * 2
     radius: Theme.cornerRadius
-    color: Theme.floatingWindowNestedSurface
-    border.color: Theme.primary
+    color: _pal.floatingWindowNestedSurface
+    border.color: _pal.primary
     border.width: 2
     opacity: visible ? 1 : 0
     z: 100

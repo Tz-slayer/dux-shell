@@ -19,7 +19,7 @@ Variants {
                 continue;
             if (inst.widgetType === "desktopClock" || inst.widgetType === "systemMonitor")
                 continue;
-            pluginTypes.add(inst.widgetType);
+            pluginTypes.add(PluginService.pluginIdForWidgetType(inst.widgetType));
         }
 
         for (const pluginId of pluginTypes) {
@@ -53,9 +53,13 @@ Variants {
             const instances = SettingsData.desktopWidgetInstances || [];
             let sig = "";
             for (const inst of instances) {
+                const rawLayer = inst.config?.layer;
+                const layer = rawLayer === "wallpaper" ? "background" : (rawLayer ?? (inst.config?.showOnOverlay ? "overlay" : "bottom"));
+                // Background widgets use SubsurfaceWindow Z-ordering, so only layer-surface widgets need rebuilds.
+                if (BackgroundLayerHost.supported && layer === "background")
+                    continue;
                 const prefs = inst.config?.displayPreferences ?? ["all"];
                 const prefsKey = Array.isArray(prefs) ? prefs.join(",") : "all";
-                const layer = inst.config?.layer ?? (inst.config?.showOnOverlay ? "overlay" : "bottom");
                 sig += inst.id + ":" + (inst.enabled ? "1" : "0") + ":" + layer + ":" + prefsKey + "|";
             }
             return sig;
@@ -116,10 +120,16 @@ Variants {
                 }
 
                 readonly property bool shouldBeVisible: {
-                    if (!liveInstanceData.enabled || DesktopWidgetRegistry.editing)
+                    if (!liveInstanceData.enabled)
                         return false;
                     const prefs = liveInstanceData.config?.displayPreferences ?? ["all"];
                     return DesktopWidgetRegistry.showsOnScreen(prefs, screenDelegate.screen);
+                }
+
+                readonly property int frontRank: {
+                    const instances = SettingsData.desktopWidgetInstances || [];
+                    const i = instances.findIndex(inst => inst.id === instanceIdRef);
+                    return i >= 0 ? (instances.length - i) : 0;
                 }
 
                 pluginId: liveInstanceData.widgetType
@@ -127,6 +137,7 @@ Variants {
                 instanceData: liveInstanceData
                 screen: screenDelegate.screen
                 widgetEnabled: shouldBeVisible
+                widgetZ: frontRank
             }
         }
     }

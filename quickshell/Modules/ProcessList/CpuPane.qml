@@ -125,7 +125,7 @@ DevicePane {
         width: parent.width
         height: Math.max(root.chartCardHeight, threadGrid.implicitHeight + Theme.spacingL * 2)
         radius: Theme.cornerRadiusL
-        color: Theme.surfaceContainerLow
+        color: _pal.surfaceContainerLow
 
         Grid {
             id: threadGrid
@@ -154,7 +154,7 @@ DevicePane {
                     width: threadGrid.cellWidth
                     height: threadGrid.cellHeight
                     radius: Theme.cornerRadiusS
-                    color: Theme.surfaceContainer
+                    color: _pal.surfaceContainer
                     clip: true
 
                     MetricChart {
@@ -172,7 +172,7 @@ DevicePane {
                         topPadding: Theme.spacingXS
                         text: String(thread.index)
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                     }
 
                     NumericText {
@@ -181,7 +181,7 @@ DevicePane {
                         topPadding: Theme.spacingXS
                         text: Math.round(thread.usage) + "%"
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                     }
 
                     MouseArea {

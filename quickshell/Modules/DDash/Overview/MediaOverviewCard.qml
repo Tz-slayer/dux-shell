@@ -13,6 +13,7 @@ import "../../../Common/Format.js" as Format
 
 Card {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property MprisPlayer activePlayer: MprisController.activePlayer
     property bool live: Window.window?.visible ?? false
@@ -271,7 +272,7 @@ Card {
                 variant: root.bento ? "tonal" : "standard"
                 radius: Theme.buttonRadius(width, height, buttonSize, pressed, true)
                 containerColor: root.bento ? MediaAccentService.accentContainer : MediaAccentService.accentSecondaryContainer
-                contentColor: root.bento ? MediaAccentService.onAccentContainer : Theme.onSecondaryContainer
+                contentColor: root.bento ? MediaAccentService.onAccentContainer : _pal.onSecondaryContainer
                 iconFilled: root.bento
                 iconName: "skip_previous"
                 Accessible.name: I18n.tr("Previous")

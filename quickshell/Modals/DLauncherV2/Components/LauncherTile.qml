@@ -8,6 +8,7 @@ import "../../../Common/htmlElide.js" as HtmlElide
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -23,7 +24,7 @@ Rectangle {
     property real maxIconSize: LauncherMetrics.gridIconSize
     property real iconSizeRatio: Theme.launcherImageRatio
     property bool externalHighlight: false
-    readonly property color contentColor: isSelected ? Theme.onSelectedContainer : Theme.onSurface
+    readonly property color contentColor: isSelected ? _pal.onSelectedContainer : _pal.onSurface
     property var item: null
     property bool isSelected: false
     property bool isHovered: itemArea.containsMouse
@@ -54,15 +55,15 @@ Rectangle {
     readonly property int computedIconSize: Math.min(root.maxIconSize, Math.max(root.minIconSize, width * root.iconSizeRatio))
 
     radius: Theme.cornerRadiusL
-    color: externalHighlight ? "transparent" : isSelected ? Theme.selectedContainer : Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
+    color: externalHighlight ? "transparent" : isSelected ? _pal.selectedContainer : _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
     border.width: externalHighlight ? 0 : Theme.layerOutlineWidth
-    border.color: Theme.outlineMedium
+    border.color: _pal.outlineMedium
     opacity: (root.item?.type === "dmenu" && root.item?.data?.nonSelectable) ? 0.5 : 1.0
 
     Rectangle {
         anchors.fill: parent
         radius: root.radius
-        color: Theme.withAlpha(root.contentColor, itemArea.pressed ? Theme.stateLayerPressed : Theme.stateLayerHover)
+        color: _pal.withAlpha(root.contentColor, itemArea.pressed ? Theme.stateLayerPressed : Theme.stateLayerHover)
         visible: root.isHovered || itemArea.pressed
     }
 
@@ -95,7 +96,7 @@ Rectangle {
         DIcon {  // dmenu --multi-select checkbox
             name: root.item?.data?.checked ? "check_box" : "check_box_outline_blank"
             size: Theme.iconSizeSmall
-            color: root.item?.data?.checked ? Theme.primary : root.contentColor
+            color: root.item?.data?.checked ? _pal.primary : root.contentColor
             visible: root.item?.type === "dmenu" && root.controller?.dmenuMultiSelect === true
         }
     }
@@ -104,6 +105,7 @@ Rectangle {
         anchors.fill: parent
         active: !root.imageTile
         sourceComponent: Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             Column {
                 anchors.centerIn: parent
                 spacing: Theme.spacingS
@@ -112,8 +114,8 @@ Rectangle {
                 AppIconRenderer {
                     visible: !(root.item?.type === "dmenu" && root.item?.data?.nonSelectable && !root.item?.icon)
                     fallbackRadius: Theme.fullRadius(width, height)
-                    fallbackBackgroundColor: Theme.primaryContainer
-                    fallbackTextColor: Theme.onPrimaryContainer
+                    fallbackBackgroundColor: _pal.primaryContainer
+                    fallbackTextColor: _pal.onPrimaryContainer
                     width: root.computedIconSize
                     height: root.computedIconSize
                     anchors.horizontalCenter: parent.horizontalCenter

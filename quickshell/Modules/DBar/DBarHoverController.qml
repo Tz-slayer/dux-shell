@@ -343,11 +343,7 @@ Item {
             controlCenterButton: {
                 loader: "controlCenterLoader",
                 triggerSource: "controlCenter",
-                setTriggerScreen: true,
-                afterOpen: loader => {
-                    if (loader.item?.shouldBeVisible && NetworkService.wifiEnabled)
-                        NetworkService.scanWifi();
-                }
+                setTriggerScreen: true
             },
             systemUpdate: {
                 loader: "systemUpdateLoader",

@@ -4,6 +4,7 @@ import qs.DCommon.Widgets
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var resultData: null
 
@@ -23,19 +24,19 @@ Rectangle {
     readonly property color statusColor: {
         switch (status) {
         case "error":
-            return Theme.error;
+            return _pal.error;
         case "warn":
-            return Theme.warning;
+            return _pal.warning;
         case "info":
-            return Theme.secondary;
+            return _pal.secondary;
         default:
-            return Theme.success;
+            return _pal.success;
         }
     }
 
     height: Math.round(Theme.fontSizeMedium * 3.4)
     radius: Theme.cornerRadius
-    color: Theme.withAlpha(statusColor, 0.08)
+    color: _pal.withAlpha(statusColor, 0.08)
 
     DIcon {
         id: statusIcon
@@ -60,7 +61,7 @@ Rectangle {
             text: root.resultData?.name || ""
             font.pixelSize: Theme.fontSizeSmall
             font.weight: Theme.fontWeightMedium
-            color: Theme.surfaceText
+            color: _pal.surfaceText
             elide: Text.ElideRight
         }
 
@@ -68,7 +69,7 @@ Rectangle {
             width: parent.width
             text: root.resultData?.message || ""
             font.pixelSize: Theme.fontSizeXSmall
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             elide: Text.ElideRight
             visible: text.length > 0
         }
@@ -82,7 +83,7 @@ Rectangle {
         height: Math.round(Theme.fontSizeSmall * 1.67)
         width: categoryText.implicitWidth + Theme.spacingS
         radius: Theme.spacingXS
-        color: Theme.chipSurface
+        color: _pal.chipSurface
         visible: !!(root.resultData?.category)
 
         StyledText {
@@ -91,7 +92,7 @@ Rectangle {
             text: root.resultData?.category || ""
             font.pixelSize: Theme.fontSizeXSmall
             font.weight: Theme.fontWeightMedium
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
         }
     }
 

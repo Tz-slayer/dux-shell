@@ -24,11 +24,12 @@ DOSD {
     }
 
     content: Item {
+        readonly property var _pal: Theme.ofWindow(Window.window)
         OsdIcon {
             tonal: false
             anchors.centerIn: parent
             iconName: NiriService.touchpadEnabled ? "touchpad_mouse" : "touchpad_mouse_off"
-            iconColor: NiriService.touchpadEnabled ? Theme.primary : Theme.outline
+            iconColor: NiriService.touchpadEnabled ? _pal.primary : _pal.outline
         }
     }
 }

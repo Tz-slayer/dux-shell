@@ -7,6 +7,7 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -39,10 +40,33 @@ Column {
     SettingsCard {
         width: parent.width
         title: DisplayConfigState.getOutputDisplayName(root.outputData, root.outputName)
+        headerActions: Row {
+            spacing: Theme.spacingXS
+
+            DDetailChip {
+                visible: root.isActive && root.outputName === Theme.mainDisplayScreen
+                label: I18n.tr("Display")
+                value: I18n.tr("Main")
+            }
+
+            DButton {
+                visible: root.isActive && ShellLayout.realScreens.length > 1 && root.outputName !== Theme.mainDisplayScreen
+                text: I18n.tr("Set as main")
+                buttonHeight: Theme.buttonHeightXS
+                horizontalPadding: Theme.spacingM
+                onClicked: SettingsData.setMainDisplay(root.outputName)
+            }
+
+            DDetailChip {
+                visible: ShellLayout.realScreens.length > 1 && root.outputName === SettingsUiState.activeScreenName
+                label: I18n.tr("Display")
+                value: I18n.tr("Active")
+            }
+        }
 
         SettingsRow {
             iconName: root.isActive ? "desktop_windows" : "desktop_access_disabled"
-            iconColor: root.isActive ? Theme.primary : Theme.surfaceVariantText
+            iconColor: root.isActive ? _pal.primary : _pal.surfaceVariantText
             title: [root.outputData?.model, root.outputData?.make].filter(part => !!part).join(" - ") || root.outputName
             subtitle: {
                 if (!root.isConnected)
@@ -64,7 +88,7 @@ Column {
                 buttonSize: Theme.iconButtonSize
                 iconName: "delete"
                 iconSize: Theme.iconSizeMedium
-                iconColor: Theme.error
+                iconColor: _pal.error
                 Accessible.name: I18n.tr("Delete")
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: DisplayConfigState.deleteDisconnectedOutput(root.outputName)
@@ -158,7 +182,7 @@ Column {
             DDropdown {
                 id: scaleDropdown
                 downKeyOpens: false
-                backgroundColor: SettingsMetrics.controlSurface
+                backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
                 visible: !scaleRow.customMode
                 width: Math.min(dropdownWidth, scaleRow.width - SettingsMetrics.rowPaddingH * 2)
                 Accessible.name: scaleRow.title
@@ -269,7 +293,7 @@ Column {
                     return I18n.tr("No profile", "Display Config output card ICC row when the output has no profile applied");
                 return iccInfo.description || iccInfo.path || I18n.tr("Active", "Active");
             }
-            subtitleColor: hasProfile ? Theme.success : Theme.surfaceVariantText
+            subtitleColor: hasProfile ? _pal.success : _pal.surfaceVariantText
 
             DActionButton {
                 visible: colorProfileRow.hasProfile
@@ -286,7 +310,7 @@ Column {
                 buttonSize: Theme.iconButtonSize
                 iconName: "close"
                 iconSize: Theme.iconSizeMedium
-                iconColor: Theme.error
+                iconColor: _pal.error
                 Accessible.name: I18n.tr("Remove")
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: ICCService.removeICC(root.outputName)

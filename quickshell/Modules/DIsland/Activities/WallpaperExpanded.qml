@@ -11,7 +11,7 @@ DashTabFace {
     activityId: "wallpaper"
     tabComponent: Component {
         WallpaperTab {
-            active: root.live
+            active: root.active
             pagerCachePages: 0
             targetScreen: root.effectiveScreen
             parentPopout: hostContract

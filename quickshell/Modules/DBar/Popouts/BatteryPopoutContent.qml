@@ -11,6 +11,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool active: false
     property bool batteryRefHeld: false
@@ -26,7 +27,7 @@ Item {
                 value: root.formatPercent(health),
                 icon: "ecg_heart",
                 ratio: health / 100,
-                color: health < 80 ? Theme.error : Theme.onSurface
+                color: health < 80 ? _pal.error : _pal.onSurface
             });
         if (history.temperature !== 0)
             values.push({
@@ -34,7 +35,7 @@ Item {
                 value: Math.round(history.temperature) + "°C",
                 icon: "device_thermostat",
                 ratio: -1,
-                color: Theme.onSurface
+                color: _pal.onSurface
             });
         if (BatteryService.batteryCapacity > 0)
             values.push({
@@ -42,7 +43,7 @@ Item {
                 value: root.formatCapacity(BatteryService.batteryCapacity),
                 icon: "battery_full",
                 ratio: -1,
-                color: Theme.onSurface
+                color: _pal.onSurface
             });
         if (Math.abs(BatteryService.signedChangeRate) > 0.05)
             values.push({
@@ -50,12 +51,12 @@ Item {
                 value: (BatteryService.signedChangeRate > 0 ? "+" : "") + BatteryService.signedChangeRate.toFixed(1) + " W",
                 icon: "electrical_services",
                 ratio: -1,
-                color: Theme.onSurface
+                color: _pal.onSurface
             });
         return values;
     }
     readonly property bool levelLow: BatteryService.isLowBattery && !BatteryService.isCharging
-    readonly property color levelColor: levelLow ? Theme.error : Theme.onSurface
+    readonly property color levelColor: levelLow ? _pal.error : _pal.onSurface
     readonly property string timeInfo: {
         if (!BatteryService.batteryAvailable)
             return PowerProfileWatcher.available ? I18n.tr("Power profile management available") : I18n.tr("power-profiles-daemon not available");
@@ -132,20 +133,20 @@ Item {
             values.push({
                 label: I18n.tr("Health"),
                 value: root.formatPercent(device.healthPercentage),
-                color: device.healthPercentage < 80 ? Theme.error : Theme.onSurface
+                color: device.healthPercentage < 80 ? _pal.error : _pal.onSurface
             });
         if (device.energyCapacity > 0)
             values.push({
                 label: I18n.tr("Capacity"),
                 value: root.formatCapacity(device.energyCapacity),
-                color: Theme.onSurface
+                color: _pal.onSurface
             });
         const time = root.deviceTime(device);
         if (time !== I18n.tr("Unknown"))
             values.push({
                 label: device.state === UPowerDeviceState.Charging ? I18n.tr("To Full") : I18n.tr("Left"),
                 value: time,
-                color: Theme.onSurface
+                color: _pal.onSurface
             });
         return values;
     }
@@ -206,14 +207,14 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         value: BatteryService.hasBatteryReading ? BatteryService.displayBatteryLevel / 100 : -1
                         trackGap: Theme.spacingXXS
-                        ringColor: root.levelLow ? Theme.error : Theme.primary
+                        ringColor: root.levelLow ? _pal.error : _pal.primary
                         animated: root.active
 
                         DIcon {
                             anchors.centerIn: parent
                             name: BatteryService.isCharging ? "bolt" : BatteryService.getBatteryIcon()
                             size: Theme.iconSize
-                            color: root.levelLow ? Theme.error : Theme.primary
+                            color: root.levelLow ? _pal.error : _pal.primary
                         }
                     }
 
@@ -235,7 +236,7 @@ Item {
                             text: root.timeInfo
                             visible: text !== ""
                             font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.onSurfaceVariant
+                            color: _pal.onSurfaceVariant
                             wrapMode: Text.WordWrap
                         }
                     }
@@ -293,7 +294,7 @@ Item {
                         text: I18n.tr("Power profile")
                         font.pixelSize: Theme.fontSizeSmall
                         font.weight: Theme.fontWeightMedium
-                        color: Theme.primary
+                        color: _pal.primary
                     }
 
                     DButtonGroup {
@@ -342,7 +343,7 @@ Item {
                             name: modelData.name
                             percentage: modelData.percentage
                             iconName: modelData.charging ? "bolt" : modelData.icon
-                            accent: index % 2 === 0 ? Theme.primary : Theme.tertiary
+                            accent: index % 2 === 0 ? _pal.primary : _pal.tertiary
                             animated: root.active
                         }
                     }
@@ -351,13 +352,13 @@ Item {
 
             SettingsGroup {
                 visible: typeof PowerProfiles !== "undefined" && PowerProfiles.degradationReason !== PerformanceDegradationReason.None
-                slotColor: Theme.errorContainer
+                slotColor: _pal.errorContainer
 
                 SettingsRow {
                     iconName: "warning"
-                    iconColor: Theme.onErrorContainer
-                    titleColor: Theme.onErrorContainer
-                    subtitleColor: Theme.onErrorContainer
+                    iconColor: _pal.onErrorContainer
+                    titleColor: _pal.onErrorContainer
+                    subtitleColor: _pal.onErrorContainer
                     title: I18n.tr("Power Profile Degradation")
                     subtitle: {
                         if (typeof PowerProfiles === "undefined")
@@ -414,7 +415,7 @@ Item {
                                             text: deviceCard.modelData.model || I18n.tr("Battery %1", "fallback battery device name, %1 is the battery number").arg(deviceCard.index + 1)
                                             font.pixelSize: Theme.fontSizeMedium
                                             font.weight: Theme.fontWeightMedium
-                                            color: Theme.onSurface
+                                            color: _pal.onSurface
                                             wrapMode: Text.WordWrap
                                         }
 
@@ -422,7 +423,7 @@ Item {
                                             width: parent.width
                                             text: deviceCard.modelData.nativePath
                                             font.pixelSize: Theme.fontSizeSmall
-                                            color: Theme.onSurfaceVariant
+                                            color: _pal.onSurfaceVariant
                                             elide: Text.ElideMiddle
                                         }
                                     }
@@ -433,7 +434,7 @@ Item {
                                         visible: deviceCard.modelData.ready && (deviceCard.modelData.percentage > 0 || deviceCard.modelData.state === UPowerDeviceState.Empty)
                                         font.pixelSize: Theme.fontSizeLarge
                                         font.weight: Theme.fontWeightMedium
-                                        color: Theme.onSurface
+                                        color: _pal.onSurface
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
                                 }
@@ -442,7 +443,7 @@ Item {
                                     width: parent.width
                                     text: BatteryService.translateBatteryState(deviceCard.modelData.state)
                                     font.pixelSize: Theme.fontSizeSmall
-                                    color: Theme.primary
+                                    color: _pal.primary
                                     wrapMode: Text.WordWrap
                                 }
 
@@ -478,7 +479,7 @@ Item {
         property string name: ""
         property int percentage: 0
         property string iconName: ""
-        property color accent: Theme.primary
+        property color accent: _pal.primary
         property bool animated: true
         readonly property bool low: percentage <= SettingsData.batteryLowThreshold
         implicitHeight: deviceName.y + deviceName.implicitHeight
@@ -493,14 +494,14 @@ Item {
             spanAngle: 270
             strokeWidth: Theme.spacingXS + Theme.spacingXXS
             trackGap: Theme.spacingXXS
-            ringColor: device.low ? Theme.error : device.accent
+            ringColor: device.low ? _pal.error : device.accent
             animated: device.animated
 
             DIcon {
                 anchors.centerIn: parent
                 name: device.iconName
                 size: Theme.iconSize
-                color: device.low ? Theme.error : device.accent
+                color: device.low ? _pal.error : device.accent
             }
         }
 
@@ -511,7 +512,7 @@ Item {
             text: String(device.percentage)
             font.pixelSize: Theme.fontSizeMedium
             font.weight: Theme.fontWeightMedium
-            color: Theme.onSurface
+            color: _pal.onSurface
         }
 
         StyledText {
@@ -520,7 +521,7 @@ Item {
             width: parent.width
             text: device.name
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.onSurfaceVariant
+            color: _pal.onSurfaceVariant
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
@@ -533,7 +534,7 @@ Item {
         property string value: ""
         property string iconName: ""
         property real ratio: -1
-        property color valueColor: Theme.onSurface
+        property color valueColor: _pal.onSurface
         property bool first: false
         property bool last: false
         readonly property real startRadius: first ? Theme.cornerRadiusL : Theme.groupedListInnerRadius
@@ -558,14 +559,14 @@ Item {
                 value: tile.ratio
                 strokeWidth: Theme.outlineWidthFocused + Theme.dividerWidth
                 trackGap: Theme.spacingXXS
-                ringColor: tile.valueColor === Theme.error ? Theme.error : Theme.primary
+                ringColor: tile.valueColor === _pal.error ? _pal.error : _pal.primary
                 animated: root.active
 
                 DIcon {
                     anchors.centerIn: parent
                     name: tile.iconName
                     size: tile.ratio >= 0 ? Theme.iconSizeSmall : Theme.iconSize
-                    color: tile.valueColor === Theme.error ? Theme.error : Theme.primary
+                    color: tile.valueColor === _pal.error ? _pal.error : _pal.primary
                 }
             }
 
@@ -583,7 +584,7 @@ Item {
                 width: parent.width
                 text: tile.label
                 font.pixelSize: Theme.fontSizeSmall
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
             }
@@ -594,7 +595,7 @@ Item {
         id: detail
         property string label: ""
         property string value: ""
-        property color valueColor: Theme.onSurface
+        property color valueColor: _pal.onSurface
         spacing: Theme.spacingXXS
 
         StyledText {
@@ -610,7 +611,7 @@ Item {
             width: parent.width
             text: detail.label
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.onSurfaceVariant
+            color: _pal.onSurfaceVariant
             wrapMode: Text.WordWrap
         }
     }

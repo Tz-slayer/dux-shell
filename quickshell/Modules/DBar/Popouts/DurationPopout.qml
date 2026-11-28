@@ -7,6 +7,7 @@ import qs.Widgets
 
 DPopout {
     id: root
+    readonly property var _pal: dmsPalette
 
     property var triggerScreen: null
     property string triggerSource: "dndDuration"
@@ -36,6 +37,7 @@ DPopout {
 
     content: Component {
         Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitHeight: contentColumn.implicitHeight + PopoutMetrics.contentPadding * 2
             focus: true
 
@@ -116,7 +118,7 @@ DPopout {
                                 id: turnOffIcon
                                 name: "power_settings_new"
                                 size: Theme.iconSizeSmall
-                                color: Theme.error
+                                color: _pal.error
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -129,7 +131,7 @@ DPopout {
                                     text: I18n.tr("Turn off now")
                                     font.pixelSize: Theme.fontSizeMedium
                                     font.weight: Theme.fontWeightMedium
-                                    color: Theme.error
+                                    color: _pal.error
                                 }
 
                                 StyledText {

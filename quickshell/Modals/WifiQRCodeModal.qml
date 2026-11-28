@@ -89,6 +89,7 @@ DModal {
     content: Component {
         Item {
             id: theItem
+            readonly property var _pal: Theme.ofWindow(Window.window)
             property alias themedQrCodePath: qrCodeImg.source
             property var saveBrowserLoader: null
             property string wifiSSID: ""
@@ -106,7 +107,7 @@ DModal {
                     StyledText {
                         text: I18n.tr("WiFi QR code for %1", "%1 is the network name").arg(theItem.wifiSSID)
                         font.pixelSize: Theme.fontSizeLarge
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         font.weight: Theme.fontWeightMedium
                         Layout.alignment: Qt.AlignLeft
                     }
@@ -115,7 +116,7 @@ DModal {
                         iconName: "save"
                         Accessible.name: I18n.tr("Save QR Code")
                         iconSize: Theme.iconSize - 4
-                        iconColor: Theme.surfaceText
+                        iconColor: _pal.surfaceText
                         onClicked: {
                             saveBrowserLoader.active = true;
                             if (saveBrowserLoader.item) {
@@ -129,7 +130,7 @@ DModal {
                         iconName: "close"
                         Accessible.name: I18n.tr("Close")
                         iconSize: Theme.iconSize - 4
-                        iconColor: Theme.surfaceText
+                        iconColor: _pal.surfaceText
                         onClicked: root.hide()
                         Layout.alignment: Qt.AlignRight
                     }
@@ -145,7 +146,7 @@ DModal {
                         source: qrCodeImg
                         anchors.fill: source
                         colorization: 1.0
-                        colorizationColor: Theme.primary
+                        colorizationColor: _pal.primary
                     }
                 }
             }

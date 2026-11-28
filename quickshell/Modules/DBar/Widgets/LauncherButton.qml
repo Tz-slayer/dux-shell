@@ -17,6 +17,7 @@ BasePill {
 
     content: Component {
         Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: root.contentThickness
             implicitHeight: root.contentThickness
 
@@ -25,7 +26,7 @@ BasePill {
                 mode: root.opt("launcherLogoMode")
                 size: Theme.barIconSize(root.barThickness, root.opt("launcherLogoSizeOffset"), root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
                 appsIconSize: Theme.barIconSize(root.barThickness, -4, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
-                appsIconColor: Theme.widgetIconColor
+                appsIconColor: _pal.widgetIconColor
                 colorOverride: root.opt("launcherLogoColorOverride")
                 brightness: root.opt("launcherLogoBrightness")
                 contrast: root.opt("launcherLogoContrast")

@@ -30,6 +30,7 @@ CcTile {
 
     Ref {
         service: BatteryService
+        active: root.live
     }
     title: {
         if (!BluetoothService.available)

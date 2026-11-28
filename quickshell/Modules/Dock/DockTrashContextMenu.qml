@@ -40,7 +40,7 @@ DockContextMenuBase {
     Rectangle {
         width: parent.width
         height: 1
-        color: Theme.outlineHeavy
+        color: _pal.outlineHeavy
     }
 
     DockTrashMenuItem {
@@ -49,7 +49,7 @@ DockContextMenuBase {
         text: I18n.tr("Settings")
         onTriggered: {
             SettingsSearchService.navigateToSection("dockTrash");
-            PopoutService.openSettingsWithTab("dock_widgets");
+            PopoutService.openSettingsWithTab("dock_widgets", null, null, { screen: root.screen });
             root.close();
         }
     }

@@ -5,6 +5,7 @@ import "../../Common/QmlUtils.js" as QmlUtils
 
 Row {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property string settingKey
     required property string label
@@ -48,14 +49,14 @@ Row {
             text: root.label
             font.pixelSize: Theme.fontSizeLarge
             font.weight: Theme.fontWeightMedium
-            color: Theme.surfaceText
+            color: _pal.surfaceText
             width: parent.width
         }
 
         StyledText {
             text: root.description
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             width: parent.width
             wrapMode: Text.WordWrap
             visible: root.description !== ""

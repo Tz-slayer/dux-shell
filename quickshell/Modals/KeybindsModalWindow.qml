@@ -7,6 +7,7 @@ import qs.Widgets
 
 DFloatingWindow {
     id: win
+    readonly property var _pal: dmsPalette
 
     property alias shouldBeVisible: win.visible
 
@@ -60,7 +61,7 @@ DFloatingWindow {
                 iconName: "close_fullscreen"
                 buttonSize: Theme.buttonHeightXXS
                 iconSize: Theme.iconSizeSmall
-                iconColor: Theme.surfaceText
+                iconColor: _pal.surfaceText
                 tooltipText: I18n.tr("Dock window")
                 onClicked: win.floatingToggleRequested()
             }

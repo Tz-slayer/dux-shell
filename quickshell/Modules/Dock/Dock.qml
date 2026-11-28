@@ -41,6 +41,7 @@ Variants {
             config = resolvedConfig
 
         screen: dock.targetScreen
+        readonly property var dmsPalette: Theme.forScreen((dock.targetScreen ?? dock.screen)?.name ?? "")
         color: "transparent"
 
         WlrLayershell.namespace: "dms:dock"

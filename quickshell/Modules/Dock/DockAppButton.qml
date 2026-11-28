@@ -6,6 +6,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     required property var options
 
     clip: false
@@ -51,15 +52,20 @@ Item {
     readonly property bool coreIconHasCustomColor: coreIconColorOverride !== "" && coreIconColorOverride !== "primary" && coreIconColorOverride !== "surface"
     readonly property color effectiveCoreIconColor: {
         if (coreIconColorOverride === "primary")
-            return Theme.primary;
+            return _pal.primary;
         if (coreIconColorOverride === "surface")
-            return Theme.surfaceText;
+            return _pal.surfaceText;
         if (coreIconColorOverride !== "")
             return coreIconColorOverride;
-        return Theme.surfaceText;
+        return _pal.surfaceText;
     }
     readonly property real effectiveCoreIconBrightness: coreIconHasCustomColor ? root.options.launcherLogoBrightness : 0.0
     readonly property real effectiveCoreIconContrast: coreIconHasCustomColor ? root.options.launcherLogoContrast : 0.0
+    readonly property int badgeCount: {
+        if ((root.dockApps?.barHosted ?? false) || !(root.options.notificationBadges ?? false) || !appData || !appData.appId || appData.appId === "__SEPARATOR__" || appData.isCoreApp)
+            return 0;
+        return NotificationService.unreadCountForApp(appData.appId, cachedDesktopEntry);
+    }
 
     function updateDesktopEntry() {
         dockApps?.refreshDesktopEntries();
@@ -199,22 +205,22 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.cornerRadiusS
-        color: Theme.withAlpha(root.activeColor, Theme.stateLayerPressed)
+        color: _pal.withAlpha(root.activeColor, Theme.stateLayerPressed)
         visible: root.options.colorizeActive && root.isWindowFocused
         z: -1
     }
     readonly property color activeColor: {
         switch (root.options.activeColorMode) {
         case "secondary":
-            return Theme.secondary;
+            return _pal.secondary;
         case "primaryContainer":
-            return Theme.primaryContainer;
+            return _pal.primaryContainer;
         case "error":
-            return Theme.error;
+            return _pal.error;
         case "success":
-            return Theme.success;
+            return _pal.success;
         default:
-            return Theme.primary;
+            return _pal.primary;
         }
     }
     StyledText {
@@ -225,7 +231,7 @@ Item {
         text: root.windowTitle || root.tooltipText
         elide: Text.ElideRight
         maximumLineCount: 1
-        color: Theme.surfaceText
+        color: _pal.surfaceText
         font.pixelSize: Theme.fontSizeSmall
     }
 
@@ -294,6 +300,8 @@ Item {
         function handleLeftClick() {
             if (!appData)
                 return;
+
+            hoverBounce.triggerLaunchBounce();
 
             switch (appData.type) {
             case "pinned":
@@ -424,6 +432,9 @@ Item {
         hovered: root.isHovered
         suppressed: mouseArea.pressed || root.dragging
         barHosted: root.dockApps?.barHosted ?? false
+        magnificationActive: root.options.magnification ?? false
+        hoverLiftEnabled: root.options.hoverLift ?? true
+        launchBounceEnabled: root.options.launchBounce ?? false
         position: root.options.position
         distance: root.actualIconSize
     }
@@ -456,9 +467,9 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: Theme.cornerRadius
-            color: Theme.primarySelected
+            color: _pal.primarySelected
             border.width: 2
-            border.color: Theme.primary
+            border.color: _pal.primary
             visible: dragging
             z: -1
         }
@@ -467,7 +478,23 @@ Item {
             id: iconSlot
 
             anchors.fill: parent
-            scale: root.options?.enlargeOnHover && root.isHovered ? (root.options?.enlargePercentage ?? 125) / 100 : 1
+            readonly property real hoverEnlarge: root.options?.enlargeOnHover && root.isHovered ? (root.options?.enlargePercentage ?? 125) / 100 : 1
+            readonly property real pressScale: (root.options.pressFeedback ?? false) && mouseArea.pressed && !root.dragging ? 0.88 : 1
+            readonly property real targetSlotScale: hoverEnlarge * pressScale
+
+            SpringMotion {
+                id: iconSlotScaleSpring
+                enabled: ((root.options.pressFeedback ?? false) || (root.options.enlargeOnHover ?? false)) && !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+                stiffness: 520
+                damping: 24
+                mass: 0.65
+                positionEpsilon: 0.001
+                velocityEpsilon: 0.005
+                value: 1
+            }
+
+            onTargetSlotScaleChanged: iconSlotScaleSpring.retarget(targetSlotScale)
+            scale: iconSlotScaleSpring.value
 
             AppIconRenderer {
                 id: coreIcon
@@ -512,7 +539,7 @@ Item {
                 layer.effect: MultiEffect {
                     saturation: 0
                     colorization: 1
-                    colorizationColor: Theme.primary
+                    colorizationColor: _pal.primary
                 }
             }
 
@@ -522,10 +549,10 @@ Item {
                 anchors.centerIn: parent
                 visible: !coreIcon.visible && iconImg.status !== Image.Ready && appData && appData.appId && !Paths.isSteamApp(appData.appId)
                 opacity: root.isMinimized ? 0.4 : 1
-                color: Theme.surfaceLight
+                color: _pal.surfaceLight
                 radius: Theme.cornerRadius
                 border.width: 1
-                border.color: Theme.primarySelected
+                border.color: _pal.primarySelected
 
                 StyledText {
                     anchors.centerIn: parent
@@ -543,7 +570,7 @@ Item {
                         return appName.charAt(0).toUpperCase();
                     }
                     font.pixelSize: Math.max(8, parent.width * 0.35)
-                    color: Theme.primary
+                    color: _pal.primary
                     font.weight: Theme.fontWeightMedium
                 }
             }
@@ -552,9 +579,21 @@ Item {
                 anchors.centerIn: parent
                 size: actualIconSize
                 name: "sports_esports"
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 visible: !coreIcon.visible && iconImg.status !== Image.Ready && appData && appData.appId && Paths.isSteamApp(appData.appId)
                 opacity: root.isMinimized ? 0.4 : 1
+            }
+
+            DockNotificationBadge {
+                id: unreadBadge
+                count: root.badgeCount
+                dot: (root.options.notificationBadgeStyle ?? "count") === "dot"
+                colorMode: root.options.notificationBadgeColor ?? "primary"
+                pulse: root.options.notificationBadgePulse ?? true
+                iconSize: root.actualIconSize
+                z: 10
+                x: Math.round((parent.width + root.actualIconSize) / 2 - width + insetOffset)
+                y: Math.round((parent.height - root.actualIconSize) / 2 - insetOffset)
             }
         }
 
@@ -625,7 +664,7 @@ Item {
                         return Math.max(2, actualIconSize * 0.05);
                     }
                     radius: height / 2
-                    color: !appData ? "transparent" : (dotFocused ? Theme.primary : Theme.surfaceTextSecondary)
+                    color: !appData ? "transparent" : (dotFocused ? _pal.primary : _pal.surfaceTextSecondary)
 
                     Behavior on width {
                         NumberAnimation {
@@ -685,7 +724,7 @@ Item {
                     }
                     height: dotFocused ? baseHeight * 3 : baseHeight
                     radius: width / 2
-                    color: !appData ? "transparent" : (dotFocused ? Theme.primary : Theme.surfaceTextSecondary)
+                    color: !appData ? "transparent" : (dotFocused ? _pal.primary : _pal.surfaceTextSecondary)
 
                     Behavior on height {
                         NumberAnimation {

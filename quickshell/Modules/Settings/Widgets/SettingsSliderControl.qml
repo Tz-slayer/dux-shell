@@ -4,6 +4,7 @@ import qs.DCommon.Widgets
 
 Row {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property real value: 0
     property alias minimum: slider.minimum
@@ -48,7 +49,7 @@ Row {
         iconName: "remove"
         Accessible.name: I18n.tr("Decrease", "verb, minus button next to a settings slider")
         iconSize: Theme.iconSizeMedium
-        iconColor: Theme.surfaceVariantText
+        iconColor: _pal.surfaceVariantText
         enabled: root.enabled && slider.value > slider.minimum
         anchors.verticalCenter: parent.verticalCenter
         onClicked: root.nudge(-1)
@@ -79,7 +80,7 @@ Row {
         iconName: "add"
         Accessible.name: I18n.tr("Increase", "verb, plus button next to a settings slider")
         iconSize: Theme.iconSizeMedium
-        iconColor: Theme.surfaceVariantText
+        iconColor: _pal.surfaceVariantText
         enabled: root.enabled && slider.value < slider.maximum
         anchors.verticalCenter: parent.verticalCenter
         onClicked: root.nudge(1)

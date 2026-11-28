@@ -6,26 +6,27 @@ import qs.DCommon.Widgets
 
 Rectangle {
     id: card
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool compact: false
     property string title: ""
     property string icon: ""
     property string value: ""
     property string subtitle: ""
-    property color accentColor: Theme.primary
+    property color accentColor: _pal.primary
     property var history: []
     property var history2: null
     property real maxValue: 100
     property bool showSecondary: false
     property string extraInfo: ""
-    property color extraInfoColor: Theme.surfaceVariantText
+    property color extraInfoColor: _pal.surfaceVariantText
 
     implicitHeight: cardContent.implicitHeight + Theme.spacingM * 2
     radius: Theme.cornerRadiusL
     property bool floatingWindow: (typeof root !== "undefined" && typeof root.isFloatingWindowSurface === "boolean") ? root.isFloatingWindowSurface : Theme.isFloatingWindow(card)
-    color: Theme.foregroundColor(Theme.cardSurface, floatingWindow)
+    color: _pal.foregroundColor(_pal.cardSurface, floatingWindow)
     border.width: Theme.layerOutlineWidth
-    border.color: Theme.outlineMedium
+    border.color: _pal.outlineMedium
 
     Connections {
         target: DgopService
@@ -77,8 +78,8 @@ Rectangle {
 
             const c = card.accentColor;
             const grad = ctx.createLinearGradient(0, 0, 0, height);
-            grad.addColorStop(0, Theme.withAlpha(c, 0.25));
-            grad.addColorStop(1, Theme.withAlpha(c, 0.02));
+            grad.addColorStop(0, _pal.withAlpha(c, 0.25));
+            grad.addColorStop(1, _pal.withAlpha(c, 0.02));
 
             ctx.fillStyle = grad;
             ctx.beginPath();
@@ -92,7 +93,7 @@ Rectangle {
             ctx.closePath();
             ctx.fill();
 
-            ctx.strokeStyle = Theme.withAlpha(c, 0.8);
+            ctx.strokeStyle = _pal.withAlpha(c, 0.8);
             ctx.lineWidth = 2;
             ctx.beginPath();
             for (let j = 0; j < hist.length; j++) {
@@ -103,7 +104,7 @@ Rectangle {
             ctx.stroke();
 
             if (hist2 && hist2.length >= 2 && card.showSecondary) {
-                ctx.strokeStyle = Theme.withAlpha(c, 0.4);
+                ctx.strokeStyle = _pal.withAlpha(c, 0.4);
                 ctx.lineWidth = 1.5;
                 ctx.setLineDash([4, 4]);
                 ctx.beginPath();
@@ -140,7 +141,7 @@ Rectangle {
                 text: card.title
                 font.pixelSize: card.compact ? Theme.fontSizeSmall : Theme.fontSizeLarge
                 font.weight: Theme.fontWeightMedium
-                color: Theme.surfaceText
+                color: _pal.surfaceText
             }
 
             Item {
@@ -166,14 +167,14 @@ Rectangle {
             text: card.value
             font.pixelSize: Theme.fontSizeXLarge
             font.weight: Theme.fontWeightMedium
-            color: Theme.surfaceText
+            color: _pal.surfaceText
         }
 
         StyledText {
             visible: !card.compact
             text: card.subtitle
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
             Layout.fillWidth: true

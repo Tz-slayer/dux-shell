@@ -50,8 +50,8 @@ CcTile {
                 value: root.selectedMount ? root.usagePercent / 100 : -1
                 ringColor: {
                     if (root.usagePercent >= CcMetrics.diskCriticalPercent)
-                        return Theme.error;
-                    return root.usagePercent >= CcMetrics.diskWarnPercent ? Theme.warning : Theme.primary;
+                        return _pal.error;
+                    return root.usagePercent >= CcMetrics.diskWarnPercent ? _pal.warning : _pal.primary;
                 }
 
                 StyledText {
@@ -79,7 +79,7 @@ CcTile {
                 width: Math.min(parent.width, parent.height)
                 height: width
                 value: root.selectedMount ? root.usagePercent / 100 : -1
-                ringColor: root.usagePercent >= CcMetrics.diskCriticalPercent ? Theme.error : root.usagePercent >= CcMetrics.diskWarnPercent ? Theme.warning : Theme.primary
+                ringColor: root.usagePercent >= CcMetrics.diskCriticalPercent ? _pal.error : root.usagePercent >= CcMetrics.diskWarnPercent ? _pal.warning : _pal.primary
                 trackGap: Theme.spacingXS
                 strokeWidth: Theme.spacingS
 

@@ -10,6 +10,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
     property bool pageActive: false
@@ -67,7 +68,7 @@ Item {
 
                     title: name
                     subtitle: unavailable ? I18n.tr("%1 not available", "%1 is a folder name").arg(name) : folder.path
-                    subtitleColor: unavailable ? Theme.warning : supportingContentColor
+                    subtitleColor: unavailable ? _pal.warning : supportingContentColor
                     iconName: unavailable ? "folder_off" : folder.hidden ? "visibility_off" : "folder"
                     checked: !folder.hidden
                     onToggled: toggled => WallpaperLibraryService.setFolderHidden(folder.path, !toggled)

@@ -12,7 +12,7 @@ CcTile {
     tooltips: !finishing
     iconName: finishing ? "check" : widgetDef?.icon ?? ""
     title: widgetDef?.text ?? ""
-    restIconColor: action === "power" ? Theme.error : CcMetrics.tileInactiveIcon
+    restIconColor: action === "power" ? _pal.error : CcMetrics.tileInactiveIconFor(_pal)
 
     onClicked: {
         switch (action) {

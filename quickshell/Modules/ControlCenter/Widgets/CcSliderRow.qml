@@ -5,6 +5,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -48,9 +49,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: root.bodyRadius
-        color: CcMetrics.tileInactiveColor
+        color: CcMetrics.tileInactiveColorFor(_pal)
         border.width: Theme.layerOutlineWidth
-        border.color: Theme.outlineMedium
+        border.color: _pal.outlineMedium
         visible: root.tall
     }
 
@@ -65,12 +66,12 @@ Item {
             x: root.vertical ? (parent.width - width) / 2 : root.LayoutMirroring.enabled ? parent.width - width : 0
             y: root.vertical ? parent.height - height : root.tall ? 0 : (parent.height - height) / 2
             buttonSize: root.actionSize
-            backgroundColor: root.tall ? CcMetrics.iconBoxInactiveColor : CcMetrics.tileInactiveColor
+            backgroundColor: root.tall ? CcMetrics.iconBoxInactiveColorFor(_pal) : CcMetrics.tileInactiveColorFor(_pal)
             border.width: Theme.layerOutlineWidth
-            border.color: Theme.outlineMedium
+            border.color: _pal.outlineMedium
             iconName: root.iconName
             iconSize: CcMetrics.iconBoxIconSize
-            iconColor: CcMetrics.tileInactiveContent
+            iconColor: CcMetrics.tileInactiveContentFor(_pal)
             enabled: root.sliderEnabled && root.interactive
             tooltipText: root.iconTooltip || root.iconLabel
             Accessible.name: root.iconLabel
@@ -91,7 +92,7 @@ Item {
                 text: root.sliderLabel
                 font.pixelSize: CcMetrics.denseTileText ? Theme.fontSizeMedium : Theme.fontSizeLarge
                 font.weight: Theme.fontWeightMedium
-                color: root.sliderEnabled ? Theme.surfaceText : Theme.onSurface_38
+                color: root.sliderEnabled ? _pal.surfaceText : _pal.onSurface_38
                 elide: Text.ElideRight
                 visible: root.showLabel
             }
@@ -100,7 +101,7 @@ Item {
                 width: parent.width
                 text: slider.formatValue(slider.valueOverride >= 0 ? slider.valueOverride : slider.value)
                 font.pixelSize: root.vertical ? Theme.fontSizeLarge : CcMetrics.denseTileText ? Theme.fontSizeSmall : Theme.fontSizeMedium
-                color: root.sliderEnabled ? Theme.surfaceVariantText : Theme.onSurface_38
+                color: root.sliderEnabled ? _pal.surfaceVariantText : _pal.onSurface_38
                 horizontalAlignment: root.vertical ? Text.AlignHCenter : Text.AlignLeft
                 visible: root.showNumber
             }

@@ -6,6 +6,7 @@ import qs.Services
 
 SettingsCard {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var updatesList: []
     property bool isUpdating: false
@@ -23,7 +24,7 @@ SettingsCard {
     headerActions: DActionButton {
         iconName: "close"
         tooltipText: I18n.tr("Close")
-        iconColor: Theme.surfaceVariantText
+        iconColor: _pal.surfaceVariantText
         enabled: !root.isUpdating && !root.operationsBlocked
         onClicked: root.hide()
     }
@@ -99,7 +100,7 @@ SettingsCard {
     SettingsRow {
         visible: Object.keys(root.updateErrors).length > 0
         subtitle: Object.values(root.updateErrors).join("\n")
-        subtitleColor: Theme.error
+        subtitleColor: _pal.error
     }
 
     Repeater {
@@ -113,7 +114,7 @@ SettingsCard {
             iconName: modelData.icon || "extension"
             title: modelData.name || ""
             subtitle: !compatible ? I18n.tr("Requires DMS %1", "plugin incompatibility notice, %1 is the required DMS version").arg(modelData.requires_dms) : modelData.author ? I18n.tr("by %1", "author attribution").arg(modelData.author) : ""
-            subtitleColor: compatible ? supportingContentColor : Theme.error
+            subtitleColor: compatible ? supportingContentColor : _pal.error
 
             DActionButton {
                 iconName: "open_in_new"

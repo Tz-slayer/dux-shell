@@ -11,6 +11,7 @@ import "../../../Common/QmlUtils.js" as QmlUtils
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     implicitHeight: column.height
 
@@ -33,7 +34,7 @@ Item {
         buttonSize: CcMetrics.headerActionSize
         iconSize: CcMetrics.headerActionIconSize
         iconName: "keep_off"
-        iconColor: Theme.surfaceText
+        iconColor: _pal.surfaceText
         tooltipText: I18n.tr("Clear All")
         Accessible.name: I18n.tr("Clear All")
         onClicked: root.clearScreenPins()
@@ -147,7 +148,7 @@ Item {
             CcEmptyState {
                 visible: !BrightnessService.brightnessAvailable || root.devices.length === 0
                 iconName: BrightnessService.brightnessAvailable ? "brightness_6" : "error"
-                iconColor: BrightnessService.brightnessAvailable ? Theme.primary : Theme.error
+                iconColor: BrightnessService.brightnessAvailable ? _pal.primary : _pal.error
                 title: BrightnessService.brightnessAvailable ? I18n.tr("No brightness devices available") : I18n.tr("Brightness control not available")
             }
 

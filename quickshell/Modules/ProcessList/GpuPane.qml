@@ -142,7 +142,7 @@ DevicePane {
         width: parent.width
         text: root.off ? I18n.tr("Monitoring off", "GPU monitoring is turned off in settings") : I18n.tr("Idle", "adjective, printer state", true)
         font.pixelSize: Theme.fontSizeLarge
-        color: Theme.surfaceVariantText
+        color: _pal.surfaceVariantText
     }
 
     topContent: SettingsGroup {

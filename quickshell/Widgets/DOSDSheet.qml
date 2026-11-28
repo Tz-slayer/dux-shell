@@ -8,6 +8,7 @@ import "../Common/FluidGeometry.js" as FluidGeometry
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var host
 
@@ -134,7 +135,7 @@ Item {
         id: blur
         targetWindow: root.host.surface
         applyToWindow: false
-        surfaceColor: Theme.withAlpha(root.host.surfaceColor, Theme.popupTransparency)
+        surfaceColor: _pal.withAlpha(root.host.surfaceColor, Theme.popupTransparency)
         blurX: surface.x
         blurY: surface.y
         blurWidth: surface.opacity < 1 ? 0 : surface.width
@@ -185,8 +186,8 @@ Item {
                 level: Theme.elevationLevel2
                 fallbackOffset: Theme.spacingXS
                 targetRadius: root.surfaceRadius
-                targetColor: Theme.withAlpha(root.host.surfaceColor, Theme.popupTransparency)
-                borderColor: Theme.outlineVariant
+                targetColor: _pal.withAlpha(root.host.surfaceColor, Theme.popupTransparency)
+                borderColor: _pal.outlineVariant
                 borderWidth: 0
                 shadowEnabled: Theme.elevationEnabled && SettingsData.popoutElevationEnabled && Quickshell.env("DMS_DISABLE_LAYER") !== "true" && Quickshell.env("DMS_DISABLE_LAYER") !== "1"
             }

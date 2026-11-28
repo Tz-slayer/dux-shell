@@ -13,10 +13,11 @@ import "./utils/widgets.js" as WidgetUtils
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var host
 
-    property bool live: Window.window?.visible ?? false
+    property bool live: (host.shouldBeVisible ?? false) && (Window.window?.visible ?? false)
     readonly property bool hostOpen: host.shouldBeVisible ?? false
     property bool audioRefHeld: false
 
@@ -400,7 +401,7 @@ FocusScope {
         topRightRadius: root.surfaceCornerRadii.y
         bottomRightRadius: root.surfaceCornerRadii.z
         bottomLeftRadius: root.surfaceCornerRadii.w
-        color: Theme.withAlpha(Theme.backdropColor, Theme.scrimAlpha)
+        color: _pal.withAlpha(_pal.backdropColor, Theme.scrimAlpha)
         opacity: root.host.powerMenuOpen ? 1 : 0
         visible: opacity > 0
         z: CcMetrics.overlayZ
@@ -539,7 +540,7 @@ FocusScope {
         joined: root.editRoom === 0
         above: root.stripAbove
         // Joined, the popout host paints the surface under the strip.
-        backgroundColor: joined ? "transparent" : Theme.foregroundColor(Theme.cardSurface)
+        backgroundColor: joined ? "transparent" : _pal.foregroundColor(_pal.cardSurface)
         cornerRadii: root.surfaceCornerRadii
         opacity: body.opacity
         canUndo: root.canUndo
@@ -603,7 +604,7 @@ FocusScope {
         sourceComponent: CcWidgetSheet {
             scrimRadii: root.surfaceCornerRadii
             scrimVisible: root.sheetsDim
-            surfaceColor: CcMetrics.dialogColor
+            surfaceColor: CcMetrics.dialogColorFor(_pal)
             widgets: {
                 const existingIds = root.placedWidgetIds.split(",");
                 const allWidgets = widgetModel.baseWidgetDefinitions.concat(widgetModel.getPluginWidgets());

@@ -14,6 +14,7 @@ BasePill {
 
     content: Component {
         Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: icon.width
             implicitHeight: root.contentThickness
 
@@ -22,7 +23,7 @@ BasePill {
 
                 name: DMSNetworkService.connected ? "vpn_lock" : "vpn_key_off"
                 size: Theme.barIconSize(root.barThickness, -4, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
-                color: DMSNetworkService.connected ? Theme.primary : Theme.widgetIconColor
+                color: DMSNetworkService.connected ? _pal.primary : _pal.widgetIconColor
                 opacity: DMSNetworkService.isBusy ? 0.5 : 1.0
                 anchors.centerIn: parent
 

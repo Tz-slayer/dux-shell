@@ -17,6 +17,7 @@ PanelWindow {
     readonly property bool _row: band === "top" || band === "bottom" || band === "row"
     readonly property real screenWidth: screen?.width ?? 0
     readonly property real screenHeight: screen?.height ?? 0
+    readonly property var dmsPalette: Theme.forScreen(screen?.name ?? "")
     readonly property int bandExtent: Math.max(1, Math.ceil(bandSize))
     readonly property real bandX: bounded ? renderBounds.x : band === "right" ? screenWidth - bandExtent : band === "column" ? Math.round((screenWidth - bandExtent) / 2) : 0
     readonly property real bandY: bounded ? renderBounds.y : band === "bottom" ? screenHeight - bandExtent : band === "row" ? Math.round((screenHeight - bandExtent) / 2) : 0

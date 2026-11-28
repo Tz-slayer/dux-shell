@@ -282,7 +282,7 @@ DEditableGrid {
         radius: DashMetrics.cardRadius
         color: "transparent"
         border.width: Theme.focusRingWidth
-        border.color: Theme.focusRingColor
+        border.color: _pal.focusRingColor
         visible: root.flashSlot !== null && opacity > 0
         opacity: ringHold.running ? 1 : 0
 

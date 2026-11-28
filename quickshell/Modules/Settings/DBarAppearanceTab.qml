@@ -6,6 +6,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -119,7 +120,7 @@ Item {
                 tags: ["frame", "background", "color", "surface"]
                 visible: !!root.frameBar
                 text: I18n.tr("Background")
-                defaultColor: Theme.hostSurface
+                defaultColor: _pal.hostSurface
                 currentMode: root.frameBar?.surfaceColor ?? "default"
                 customColor: root.frameBar?.surfaceCustomColor ?? SettingsData.barConfigDefault("surfaceCustomColor")
                 pickerTitle: I18n.tr("Background")
@@ -201,7 +202,7 @@ Item {
                 resetStore: bar
                 resetKeys: ["surfaceColor", "surfaceCustomColor"]
                 text: I18n.tr("Background")
-                defaultColor: Theme.hostSurface
+                defaultColor: _pal.hostSurface
                 currentMode: bar.selectedBarConfig?.surfaceColor ?? "default"
                 customColor: bar.selectedBarConfig?.surfaceCustomColor ?? SettingsData.barConfigDefault("surfaceCustomColor")
                 pickerTitle: I18n.tr("Background")

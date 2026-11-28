@@ -20,7 +20,7 @@ DOSD {
 
     osdWidth: useVertical ? Theme.osdHeight : Math.min(Theme.osdMediaWidth, screenWidth - Theme.spacingM * 2)
     osdHeight: Theme.osdHeight
-    surfaceColor: useVertical ? MediaAccentService.accent : Theme.hostSurface
+    surfaceColor: useVertical ? MediaAccentService.accent : _pal.hostSurface
     surfaceRadius: useVertical ? (contentLoader.item?.surfaceRadius ?? Theme.cornerRadiusM) : Theme.fullRadius(alignedWidth, alignedHeight)
     autoHideInterval: 3000
     enableMouseInteraction: true
@@ -268,7 +268,7 @@ DOSD {
                 Rectangle {
                     anchors.fill: parent
                     radius: Theme.fullRadius(width, height)
-                    color: Theme.hostSurface
+                    color: _pal.hostSurface
                     opacity: 0.3
                 }
             }
@@ -286,7 +286,7 @@ DOSD {
                     objectName: "previousTrack"
                     iconName: "skip_previous"
                     iconSize: Theme.iconSizeSmall
-                    iconColor: Theme.onSurface
+                    iconColor: _pal.onSurface
                     Accessible.name: I18n.tr("Previous")
                     enabled: root.player?.canGoPrevious ?? false
                     onClicked: {
@@ -319,7 +319,7 @@ DOSD {
                     anchors.verticalCenter: parent.verticalCenter
                     iconName: "skip_next"
                     iconSize: Theme.iconSizeSmall
-                    iconColor: Theme.onSurface
+                    iconColor: _pal.onSurface
                     Accessible.name: I18n.tr("Next")
                     enabled: root.player?.canGoNext ?? false
                     onClicked: {
@@ -341,7 +341,7 @@ DOSD {
                     text: player ? (root._displayTitle || I18n.tr("Unknown Title")) : ""
                     font.pixelSize: Theme.fontSizeMedium
                     font.weight: Theme.fontWeightMedium
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }
@@ -352,7 +352,7 @@ DOSD {
                     text: player ? ((root._displayArtist || I18n.tr("Unknown Artist")) + (root._displayAlbum ? ` • ${root._displayAlbum}` : "")) : ""
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Theme.fontWeight
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }

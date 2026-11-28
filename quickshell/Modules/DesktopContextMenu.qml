@@ -62,12 +62,12 @@ DContextMenu {
             type: "item",
             icon: "extension",
             text: I18n.tr("Plugins"),
-            action: () => PopoutService.openSettingsWithTab("plugins")
+            action: () => PopoutService.openSettingsWithTab("plugins", null, null, { screen: root.targetScreen })
         }, {
             type: "item",
             icon: "palette",
             text: I18n.tr("Wallpaper & colors"),
-            action: () => PopoutService.openSettingsWithTab("personalization")
+            action: () => PopoutService.openSettingsWithTab("personalization", null, null, { screen: root.targetScreen })
         });
         if (wallpaperDir || materialWallpaper)
             items.push({
@@ -104,7 +104,7 @@ DContextMenu {
         text: I18n.tr("All settings")
         indent: Theme.spacingS
         hidden: !root.settingsExpanded
-        action: () => PopoutService.openSettings()
+        action: () => PopoutService.openSettings({ screen: root.targetScreen })
     }
 
     MenuEntry {
@@ -113,7 +113,7 @@ DContextMenu {
         text: I18n.tr("Desktop widgets")
         indent: Theme.spacingS
         hidden: !root.settingsExpanded
-        action: () => PopoutService.openSettingsWithTab("desktop_widgets")
+        action: () => PopoutService.openSettingsWithTab("desktop_widgets", null, null, { screen: root.targetScreen })
     }
 
     MenuEntry {
@@ -122,7 +122,7 @@ DContextMenu {
         text: I18n.tr("Displays")
         indent: Theme.spacingS
         hidden: !root.settingsExpanded
-        action: () => PopoutService.openSettingsWithTab("displays")
+        action: () => PopoutService.openSettingsWithTab("displays", null, null, { screen: root.targetScreen })
     }
 
     onBackdropRightClicked: (x, y) => openForWidget(targetScreen, x, y, "")
@@ -269,7 +269,7 @@ DContextMenu {
                         width: Theme.iconSizeLarge
                         height: width
                         radius: width / 2
-                        color: Theme.primaryContainer
+                        color: _pal.primaryContainer
                         scale: thumb.current ? 1 : 0
                         visible: scale > 0
 
@@ -285,7 +285,7 @@ DContextMenu {
                             anchors.centerIn: parent
                             name: "check"
                             size: Theme.iconSizeMedium
-                            color: Theme.onPrimaryContainer
+                            color: _pal.onPrimaryContainer
                         }
                     }
                 }

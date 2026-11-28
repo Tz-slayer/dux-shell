@@ -9,6 +9,7 @@ import qs.Modules.DDash
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var paths: []
     property int currentIndex: 0
@@ -40,6 +41,7 @@ Item {
         anchors.fill: parent
         active: root.paths.length > 0
         sourceComponent: ClippingRectangle {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             radius: DashMetrics.surfaceRadius
             color: "transparent"
 
@@ -56,7 +58,7 @@ Item {
                 gradient: Gradient {
                     GradientStop {
                         position: 0
-                        color: Theme.hostSurface
+                        color: _pal.hostSurface
                     }
                     GradientStop {
                         position: 0.5
@@ -64,7 +66,7 @@ Item {
                     }
                     GradientStop {
                         position: 1
-                        color: Theme.hostSurface
+                        color: _pal.hostSurface
                     }
                 }
             }
@@ -94,6 +96,7 @@ Item {
 
         delegate: Item {
             id: slide
+            readonly property var _pal: Theme.ofWindow(Window.window)
 
             required property int index
             required property string modelData
@@ -125,7 +128,7 @@ Item {
                 width: parent.width
                 height: Math.min(parent.height - Theme.spacingS * 2, parent.width * DashMetrics.carouselAspect)
                 radius: DashMetrics.surfaceRadius
-                color: DashMetrics.chipColor
+                color: DashMetrics.chipColorFor(_pal)
 
                 ClippingRectangle {
                     anchors.fill: parent
@@ -155,7 +158,7 @@ Item {
                     radius: parent.radius
                     color: "transparent"
                     border.width: slide.selected ? Theme.outlineWidthFocused : 0
-                    border.color: Theme.primary
+                    border.color: _pal.primary
                 }
 
                 Rectangle {
@@ -165,20 +168,20 @@ Item {
                     width: Theme.iconSize
                     height: Theme.iconSize
                     radius: Theme.fullRadius(width, height)
-                    color: Theme.primary
+                    color: _pal.primary
                     visible: slide.selected
 
                     DIcon {
                         anchors.centerIn: parent
                         name: "check"
                         size: Theme.iconSizeSmall
-                        color: Theme.onPrimary
+                        color: _pal.onPrimary
                     }
                 }
 
                 StateLayer {
                     cornerRadius: frame.radius
-                    stateColor: Theme.primary
+                    stateColor: _pal.primary
                     onClicked: {
                         root.indexRequested(slide.index);
                         root.activated(slide.modelData);

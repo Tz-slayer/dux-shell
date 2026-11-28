@@ -104,9 +104,10 @@ Singleton {
         return Theme.windowRadius;
     }
 
-    function widgetFill(barConfig) {
+    function widgetFill(barConfig, c) {
+        const pal = c || Theme;
         const transparency = SettingsData.barWidgetTransparency(barConfig);
-        return Theme.widgetBackgroundHasAlpha ? Theme.blendAlpha(Theme.widgetBaseBackgroundColor, transparency) : Theme.withAlpha(Theme.widgetBaseBackgroundColor, transparency);
+        return Theme.widgetBackgroundHasAlpha ? pal.blendAlpha(pal.widgetBaseBackgroundColor, transparency) : pal.withAlpha(pal.widgetBaseBackgroundColor, transparency);
     }
 
     function compactFaceThickness(compact) {

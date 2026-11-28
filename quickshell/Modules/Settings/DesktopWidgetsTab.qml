@@ -5,59 +5,24 @@ import Quickshell
 import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
+import qs.Modules.Plugins
 import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
-    property var groupCollapsedStates: ({})
     property var parentModal: null
-    property string newGroupName: ""
-    property string renamingGroupId: ""
 
     readonly property var allInstances: SettingsData.desktopWidgetInstances || []
-    readonly property var allGroups: SettingsData.desktopWidgetGroups || []
-
-    readonly property bool dragActive: dragGroup.active
-    property alias reorderGroup: dragGroup
-
-    SettingsReorderGroup {
-        id: dragGroup
-
-        coordinateItem: root
-        onTransferred: (source, sourceIndex, target, targetIndex) => SettingsData.moveDesktopWidgetInstanceToGroup(source.model[sourceIndex].id, target.groupKey || null, targetIndex)
-    }
-
-    function storageKeyFor(sectionKey) {
-        return sectionKey === "" ? "_ungrouped" : sectionKey;
-    }
-
-    function toggleCollapsed(sectionKey) {
-        const key = storageKeyFor(sectionKey);
-        var states = Object.assign({}, groupCollapsedStates);
-        states[key] = !(states[key] ?? false);
-        groupCollapsedStates = states;
-    }
 
     function configureWidget(instanceId, title) {
         SettingsUiState.selectedDesktopWidgetId = instanceId;
         SettingsUiState.selectedWidgetTitle = title;
         parentModal?.navigateTo("desktop_widget");
-    }
-
-    function openRenameDialog(group) {
-        renamingGroupId = group.id;
-        renameDialog.show(group.name);
-    }
-
-    function saveGroupName(name) {
-        SettingsData.updateDesktopWidgetGroup(renamingGroupId, {
-            name: name
-        });
-        renameDialog.hide();
     }
 
     function showWidgetBrowser() {
@@ -99,7 +64,7 @@ Item {
 
         SettingsCard {
             settingKey: "desktopGeneral"
-            tags: ["desktop", "context", "menu", "right click", "wallpaper"]
+            tags: ["desktop", "context", "menu", "right click", "wallpaper", "overview", "animation", "aperture", "apparition", "doom", "glitch", "glide", "hexagon", "morph", "tv", "wormhole", "pixel"]
             width: parent.width
             iconName: "mouse"
             title: I18n.tr("General")
@@ -113,137 +78,58 @@ Item {
                 currentValue: options[Math.max(0, values.indexOf(SettingsData.desktopContextMenu))]
                 onValueChanged: value => SettingsData.set("desktopContextMenu", values[options.indexOf(value)])
             }
+
+            SettingsDropdownRow {
+                settingKey: "desktopWidgetOverviewAnimation"
+                text: I18n.tr("Overview animation")
+                description: I18n.tr("Transition used when desktop widgets hide or reappear in overview", "desktop widget overview animation dropdown description")
+                options: [
+                    I18n.tr("Minimal"),
+                    I18n.tr("Aperture Panels"),
+                    I18n.tr("Apparition"),
+                    I18n.tr("Doom"),
+                    I18n.tr("Glitch"),
+                    I18n.tr("Glide"),
+                    I18n.tr("Hexagon"),
+                    I18n.tr("Morph"),
+                    I18n.tr("TV Glitch"),
+                    I18n.tr("Wormhole"),
+                    I18n.tr("TV Effect"),
+                    I18n.tr("Pixel Wipe")
+                ]
+                readonly property var values: [
+                    "minimal",
+                    "aperture-panels",
+                    "apparition",
+                    "doom",
+                    "glitch",
+                    "glide",
+                    "hexagon",
+                    "morph",
+                    "tv-glitch",
+                    "wormhole",
+                    "tv-effect",
+                    "pixel-wipe"
+                ]
+                currentValue: options[Math.max(0, values.indexOf(SettingsData.desktopWidgetOverviewAnimation))]
+                onValueChanged: value => SettingsData.set("desktopWidgetOverviewAnimation", values[options.indexOf(value)])
+            }
         }
 
         SettingsCard {
-            settingKey: "desktopWidgetGroups"
-            tags: ["groups", "profiles", "layouts"]
+            settingKey: "desktopLayersManager"
+            tags: ["layer", "layers", "z-index", "background", "bottom", "overlay", "preview"]
             width: parent.width
-            iconName: "folder"
-            title: I18n.tr("Groups", "noun, card title for desktop widget groups")
+            iconName: "layers"
+            title: I18n.tr("Layers")
             collapsible: true
-            expanded: root.allGroups.length > 0
+            expanded: true
 
-            SettingsRow {
-                body: Row {
-                    spacing: Theme.spacingS
-                    width: parent.width
-
-                    DTextField {
-                        id: newGroupField
-                        outlined: true
-                        leftIconName: "folder"
-                        labelText: I18n.tr("Name")
-                        width: parent.width - addGroupBtn.width - Theme.spacingS
-                        text: root.newGroupName
-                        onTextChanged: root.newGroupName = text
-                        onAccepted: {
-                            if (!text.trim())
-                                return;
-                            SettingsData.createDesktopWidgetGroup(text.trim());
-                            root.newGroupName = "";
-                            text = "";
-                        }
-                    }
-
-                    DButton {
-                        id: addGroupBtn
-                        iconName: "add"
-                        text: I18n.tr("Add")
-                        enabled: root.newGroupName.trim().length > 0
-                        onClicked: {
-                            SettingsData.createDesktopWidgetGroup(root.newGroupName.trim());
-                            root.newGroupName = "";
-                            newGroupField.text = "";
-                        }
-                    }
-                }
-            }
-
-            Repeater {
-                model: root.allGroups
-
-                delegate: SettingsRow {
-                    id: groupRow
-
-                    required property var modelData
-
-                    iconName: "folder"
-                    title: modelData.name
-                    singleLineTitle: true
-
-                    DActionButton {
-                        iconName: "edit"
-                        tooltipText: I18n.tr("Rename")
-                        onClicked: root.openRenameDialog(groupRow.modelData)
-                    }
-
-                    DActionButton {
-                        iconName: "delete"
-                        iconColor: Theme.error
-                        tooltipText: I18n.tr("Delete")
-                        onClicked: {
-                            SettingsData.removeDesktopWidgetGroup(groupRow.modelData.id);
-                            ToastService.showInfo(I18n.tr("Group removed"));
-                        }
-                    }
-                }
-            }
-        }
-
-        Repeater {
-            id: groupsRepeater
-            model: root.allGroups
-
-            DesktopWidgetGroupSection {
-                required property var modelData
-                required property int index
-
-                width: mainColumn.columnWidth
-                reorderGroup: dragGroup
-                groupId: modelData.id
-                groupName: modelData.name
-                isUngrouped: false
-                showHeader: true
-                collapsed: root.groupCollapsedStates[modelData.id] ?? false
-                instances: root.allInstances.filter(inst => inst.group === modelData.id)
-                visible: instances.length > 0 || root.dragActive
-
-                onCollapseToggled: key => root.toggleCollapsed(key)
+            DesktopLayerManager {
+                width: parent.width
+                showMinimap: true
+                allowConfigure: true
                 onConfigureRequested: (instanceId, title) => root.configureWidget(instanceId, title)
-                onDuplicateRequested: instanceId => SettingsData.duplicateDesktopWidgetInstance(instanceId)
-                onDeleteRequested: instanceId => {
-                    SettingsData.removeDesktopWidgetInstance(instanceId);
-                    ToastService.showInfo(I18n.tr("Widget removed"));
-                }
-            }
-        }
-
-        DesktopWidgetGroupSection {
-            id: ungroupedSection
-
-            readonly property var ungroupedInstances: root.allInstances.filter(inst => {
-                if (!inst.group)
-                    return true;
-                return !root.allGroups.some(g => g.id === inst.group);
-            })
-
-            width: mainColumn.columnWidth
-            reorderGroup: dragGroup
-            groupId: null
-            groupName: I18n.tr("Ungrouped", "section header for desktop widgets without a group")
-            isUngrouped: true
-            showHeader: root.allGroups.length > 0
-            collapsed: root.groupCollapsedStates["_ungrouped"] ?? false
-            instances: ungroupedInstances
-            visible: ungroupedInstances.length > 0 || root.dragActive
-
-            onCollapseToggled: key => root.toggleCollapsed(key)
-            onConfigureRequested: (instanceId, title) => root.configureWidget(instanceId, title)
-            onDuplicateRequested: instanceId => SettingsData.duplicateDesktopWidgetInstance(instanceId)
-            onDeleteRequested: instanceId => {
-                SettingsData.removeDesktopWidgetInstance(instanceId);
-                ToastService.showInfo(I18n.tr("Widget removed"));
             }
         }
 
@@ -251,7 +137,7 @@ Item {
             visible: root.allInstances.length === 0
             text: I18n.tr("No widgets added. Click \"Add widget\" to get started.")
             font.pixelSize: Theme.fontSizeMedium
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             width: parent.width
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignLeft
@@ -265,8 +151,8 @@ Item {
             SettingsRow {
                 iconName: "drag_indicator"
                 iconBox: true
-                title: I18n.tr("Reorder & group")
-                subtitle: I18n.tr("Drag a widget by its handle here to reorder it or drop it into another group")
+                title: I18n.tr("Drag to reorder")
+                subtitle: I18n.tr("Drag the handle to reorder stacking or move a widget to another layer")
             }
         }
 
@@ -291,17 +177,5 @@ Item {
                 onClicked: root.showWidgetBrowser()
             }
         }
-    }
-
-    SettingsReorderPreview {
-        group: dragGroup
-    }
-
-    SettingsRenameDialog {
-        id: renameDialog
-        parent: root.parentModal?.modalFocusScope ?? root
-        supportingText: root.allGroups.find(g => g.id === root.renamingGroupId)?.name ?? ""
-        leftIconName: "folder"
-        onAccepted: name => root.saveGroupName(name)
     }
 }

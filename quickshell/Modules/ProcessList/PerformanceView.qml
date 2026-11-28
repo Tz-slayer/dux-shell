@@ -9,6 +9,7 @@ import "Drives.js" as Drives
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     readonly property bool isFloatingWindowSurface: true
 
@@ -177,9 +178,9 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: SettingsMetrics.paneRadius
-            color: SettingsMetrics.paneColor
+            color: SettingsMetrics.paneColorFor(_pal)
             border.width: Theme.layerOutlineWidth
-            border.color: Theme.outlineMedium
+            border.color: _pal.outlineMedium
             clip: true
 
             Loader {

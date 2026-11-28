@@ -6,6 +6,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
     property bool editorOpen: false
@@ -197,7 +198,7 @@ Item {
                 tooltipText: I18n.tr("Reset to default")
                 iconSize: 20
                 visible: JSON.stringify(SettingsData.notificationRules) !== JSON.stringify(SettingsData.getDefaultNotificationRules())
-                iconColor: Theme.surfaceVariantText
+                iconColor: _pal.surfaceVariantText
                 onClicked: SettingsData.resetNotificationRules()
             }
 
@@ -217,7 +218,7 @@ Item {
                     readonly property var badges: root.outcomeBadges(rule)
 
                     title: rule.pattern || I18n.tr("Rule %1", "notification rule heading, %1 is the rule number").arg(index + 1)
-                    titleColor: rule.enabled !== false ? Theme.surfaceText : Theme.surfaceVariantText
+                    titleColor: rule.enabled !== false ? _pal.surfaceText : _pal.surfaceVariantText
                     subtitle: root.matchSummary(rule)
 
                     DToggle {
@@ -238,7 +239,7 @@ Item {
                     DActionButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconName: "delete"
-                        iconColor: Theme.error
+                        iconColor: _pal.error
                         Accessible.name: I18n.tr("Delete rule")
                         onClicked: SettingsData.removeNotificationRule(ruleRow.index)
                     }
@@ -254,8 +255,8 @@ Item {
                             delegate: DBadge {
                                 required property string modelData
                                 text: modelData
-                                color: Theme.primaryContainer
-                                textColor: Theme.onPrimaryContainer
+                                color: _pal.primaryContainer
+                                textColor: _pal.onPrimaryContainer
                             }
                         }
                     }

@@ -108,6 +108,7 @@ function normalize(input, defaults) {
         // Chrome hung off the body; only the blur covers it.
         "overflowTop": Math.max(0, _number(source.overflowTop, _number(base.overflowTop, 0))),
         "overflowBottom": Math.max(0, _number(source.overflowBottom, _number(base.overflowBottom, 0))),
+        "blurReady": _bool(source.blurReady, _bool(base.blurReady, true)),
         "revision": Math.max(0, Math.floor(_number(source.revision, _number(base.revision, 0))))
     };
 }
@@ -154,5 +155,6 @@ function same(a, b, threshold) {
         && a.omitEndConnector === b.omitEndConnector
         && Math.abs(a.overflowTop - b.overflowTop) < epsilon
         && Math.abs(a.overflowBottom - b.overflowBottom) < epsilon
+        && a.blurReady === b.blurReady
         && a.dockRetractSide === b.dockRetractSide;
 }

@@ -9,6 +9,7 @@ import "../DBar/OverflowLayout.js" as OverflowLayout
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     readonly property var log: Log.scoped("WidgetsTabSection")
 
     Component.onCompleted: DgopService.ensureMeta()
@@ -73,7 +74,7 @@ Column {
                 tooltipText: I18n.tr("Overflow")
                 Accessible.name: root.title + ": " + I18n.tr("Overflow")
                 iconSize: Theme.iconSizeSmall
-                iconColor: root.overflowSettingsExpanded ? Theme.primary : Theme.outline
+                iconColor: root.overflowSettingsExpanded ? _pal.primary : _pal.outline
                 visible: root.barId !== "" && root.overflowAvailable
                 onClicked: root.overflowSettingsExpanded = !root.overflowSettingsExpanded
             },
@@ -82,7 +83,7 @@ Column {
                 iconName: "format_list_numbered"
                 tooltipText: I18n.tr("Index centering")
                 iconSize: Theme.iconSizeSmall
-                iconColor: SettingsData.centeringMode === "index" ? Theme.primary : Theme.outline
+                iconColor: SettingsData.centeringMode === "index" ? _pal.primary : _pal.outline
                 visible: root.sectionId === "center"
                 onClicked: SettingsData.set("centeringMode", "index")
             },
@@ -91,7 +92,7 @@ Column {
                 iconName: "center_focus_weak"
                 tooltipText: I18n.tr("Geometric centering")
                 iconSize: Theme.iconSizeSmall
-                iconColor: SettingsData.centeringMode === "geometric" ? Theme.primary : Theme.outline
+                iconColor: SettingsData.centeringMode === "geometric" ? _pal.primary : _pal.outline
                 visible: root.sectionId === "center"
                 onClicked: SettingsData.set("centeringMode", "geometric")
             }
@@ -151,8 +152,8 @@ Column {
             opacity: dragging && reorderArea.crossSectionActive ? 0 : 1
             title: modelData.text
             iconName: modelData.icon
-            iconColor: modelData.enabled ? Theme.primary : Theme.onSurfaceVariant
-            titleColor: modelData.enabled ? Theme.onSurface : Theme.onSurfaceVariant
+            iconColor: modelData.enabled ? _pal.primary : _pal.onSurfaceVariant
+            titleColor: modelData.enabled ? _pal.onSurface : _pal.onSurfaceVariant
             subtitle: {
                 if (modelData.id !== "gpuTemp")
                     return modelData.description ?? "";
@@ -173,7 +174,7 @@ Column {
                 DIcon {
                     name: "warning"
                     size: Theme.iconSizeMedium
-                    color: Theme.error
+                    color: _pal.error
                     anchors.centerIn: parent
                 }
 
@@ -193,7 +194,7 @@ Column {
             DIcon {
                 name: "chevron_right"
                 size: Theme.iconSize
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
                 rotation: I18n.isRtl ? 180 : 0
                 visible: widgetRow.configurable
                 anchors.verticalCenter: parent.verticalCenter
@@ -218,7 +219,7 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "lock"
                 size: Theme.iconSizeMedium
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
                 visible: widgetRow.modelData.locked === true
             }
 
@@ -232,7 +233,7 @@ Column {
 
             DActionButton {
                 iconName: "close"
-                iconColor: Theme.error
+                iconColor: _pal.error
                 visible: widgetRow.modelData.locked !== true
                 Accessible.name: I18n.tr("Remove")
                 anchors.verticalCenter: parent.verticalCenter

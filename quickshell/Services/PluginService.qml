@@ -340,7 +340,39 @@ Singleton {
         return "widget";
     }
 
-    function _resolveComponentPaths(manifest, dir) {
+    function _resolveDesktopWidgets(manifest, dir) {
+        if (!Array.isArray(manifest.desktopWidgets))
+            return [];
+        const list = [];
+        for (const entry of manifest.desktopWidgets) {
+            if (!entry || !entry.id || !entry.component)
+                continue;
+            const id = String(entry.id).trim();
+            if (!id)
+                continue;
+            const compPath = _pluginFilePath(dir, entry.component);
+            if (!compPath)
+                continue;
+            const settingsPath = entry.settings ? _pluginFilePath(dir, entry.settings) : "";
+            const defSize = entry.defaultSize && typeof entry.defaultSize === "object" ? {
+                width: Number(entry.defaultSize.width) || 200,
+                height: Number(entry.defaultSize.height) || 200
+            } : null;
+            list.push({
+                id: id,
+                widgetType: manifest.id + ":" + id,
+                name: entry.name || manifest.name || id,
+                description: entry.description !== undefined ? entry.description : (manifest.description || ""),
+                icon: entry.icon || manifest.icon || "extension",
+                componentPath: compPath,
+                settingsPath: settingsPath || null,
+                defaultSize: defSize
+            });
+        }
+        return list;
+    }
+
+    function _resolveComponentPaths(manifest, dir, desktopWidgets) {
         const paths = {};
         if (manifest.components && typeof manifest.components === "object") {
             for (const surface in manifest.components) {
@@ -358,11 +390,13 @@ Singleton {
                 log.warn("widget surface reuses the desktop component, ignoring it in", dir);
                 delete paths.widget;
             }
-            return paths;
+        } else {
+            const legacyPath = _pluginFilePath(dir, manifest.component);
+            if (legacyPath)
+                paths[_deriveLegacySurface(manifest.type, manifest.capabilities)] = legacyPath;
         }
-        const legacyPath = _pluginFilePath(dir, manifest.component);
-        if (legacyPath)
-            paths[_deriveLegacySurface(manifest.type, manifest.capabilities)] = legacyPath;
+        for (const dw of (desktopWidgets || []))
+            paths["desktop:" + dw.id] = dw.componentPath;
         return paths;
     }
 
@@ -381,7 +415,8 @@ Singleton {
         const settingsPath = _pluginFilePath(dir, manifest.settings);
         const startupCheckPath = _pluginFilePath(dir, manifest.startupCheck);
 
-        const componentPaths = _resolveComponentPaths(manifest, dir);
+        const desktopWidgets = _resolveDesktopWidgets(manifest, dir);
+        const componentPaths = _resolveComponentPaths(manifest, dir, desktopWidgets);
         const surfaces = Object.keys(componentPaths);
         if (surfaces.length === 0 && !manifest.lyrics?.command && !manifest.weather?.command) {
             log.error("no valid component surfaces in manifest:", absPath);
@@ -409,6 +444,7 @@ Singleton {
         info.manifestPath = absPath;
         info.pluginDirectory = dir;
         info.componentPaths = componentPaths;
+        info.desktopWidgets = desktopWidgets;
         info.surfaces = surfaces;
         info.componentPath = componentPaths.widget || componentPaths[surfaces[0]];
         info.settingsPath = settingsPath || null;
@@ -435,7 +471,7 @@ Singleton {
             };
             _updateAvailablePluginsList();
             _loadPluginTranslations(manifest.id, dir);
-            const isPureDesktop = surfaces.length === 1 && surfaces[0] === "desktop";
+            const isPureDesktop = surfaces.length > 0 && surfaces.every(s => s === "desktop" || s.startsWith("desktop:"));
             const enabled = isPureDesktop || SettingsData.getPluginSetting(manifest.id, "enabled", false);
             if (enabled && !info.loaded && !installingPlugins[manifest.id])
                 runStartupGate(manifest.id);
@@ -580,6 +616,10 @@ Singleton {
                 newWidgets[pluginId] = comps.widget;
             if (comps.desktop)
                 newDesktop[pluginId] = comps.desktop;
+            for (const surface in comps) {
+                if (surface.startsWith("desktop:"))
+                    newDesktop[pluginId + ":" + surface.slice(8)] = comps[surface];
+            }
             if (comps.dash)
                 newDash[pluginId] = comps.dash;
             if (comps.dashCard)
@@ -653,7 +693,8 @@ Singleton {
         IslandActivityService.clearSource(pluginId);
         NotificationInterceptorService.clearSource(pluginId);
         try {
-            const components = [pluginDaemonComponents, pluginLauncherComponents, pluginDesktopComponents, pluginWidgetComponents, pluginDashComponents, pluginDashCardComponents].map(map => map[pluginId]).filter(comp => !!comp);
+            const desktopKeys = Object.keys(pluginDesktopComponents).filter(key => key === pluginId || key.startsWith(pluginId + ":"));
+            const components = [pluginDaemonComponents, pluginLauncherComponents, pluginWidgetComponents, pluginDashComponents, pluginDashCardComponents].map(map => map[pluginId]).concat(desktopKeys.map(key => pluginDesktopComponents[key])).filter(comp => !!comp);
             const instance = pluginInstances[pluginId];
             if (instance) {
                 instance.destroy();
@@ -680,9 +721,10 @@ Singleton {
                 delete newLaunchers[pluginId];
                 pluginLauncherComponents = newLaunchers;
             }
-            if (pluginDesktopComponents[pluginId]) {
+            if (desktopKeys.length > 0) {
                 const newDesktop = Object.assign({}, pluginDesktopComponents);
-                delete newDesktop[pluginId];
+                for (const key of desktopKeys)
+                    delete newDesktop[key];
                 pluginDesktopComponents = newDesktop;
             }
             if (pluginWidgetComponents[pluginId]) {
@@ -727,6 +769,21 @@ Singleton {
 
     function getDaemonComponents() {
         return pluginDaemonComponents;
+    }
+
+    function pluginIdForWidgetType(widgetType) {
+        const str = String(widgetType || "");
+        const idx = str.indexOf(":");
+        return idx > 0 ? str.slice(0, idx) : str;
+    }
+
+    function hasDesktopComponents(pluginId) {
+        if (!pluginId)
+            return false;
+        if (pluginDesktopComponents[pluginId] !== undefined)
+            return true;
+        const prefix = pluginId + ":";
+        return Object.keys(pluginDesktopComponents).some(key => key.startsWith(prefix));
     }
 
     function getDesktopComponents() {
@@ -930,6 +987,11 @@ Singleton {
     }
 
     function runStartupGate(pluginId, onResult) {
+        if (pluginId === "depthscape" && DMSService?.capabilities?.includes?.("depthscape")) {
+            if (onResult)
+                onResult(false);
+            return false;
+        }
         const plugin = availablePlugins[pluginId];
         if (!plugin) {
             if (onResult)
@@ -1683,6 +1745,14 @@ Singleton {
             const err = errObj ? (errObj.title || "") : "";
             const safeErr = String(err).replace(/[\t\n\r]/g, " ");
             return `${plugin.loaded ? "loaded" : "unloaded"}\t${plugin.type || ""}\t${safeErr}`;
+        }
+    }
+
+    Connections {
+        target: DMSService
+        function onCapabilitiesReceived() {
+            if (DMSService?.capabilities?.includes?.("depthscape") && root.isPluginLoaded("depthscape"))
+                root.unloadPlugin("depthscape");
         }
     }
 }

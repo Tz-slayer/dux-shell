@@ -10,6 +10,7 @@ import "../utils/widgets.js" as WidgetUtils
 
 DBottomSheet {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var widgets: []
     readonly property var addable: widgets.filter(widget => widget.enabled !== false)
@@ -99,13 +100,13 @@ DBottomSheet {
                     height: width
                     radius: item.modelData.id === "user" ? Theme.fullRadius(width, height) : Theme.cornerRadiusLIncreased
                     // Solid: translucent, it vanishes against the card in light mode.
-                    color: Theme.chipSurfaceNested
+                    color: _pal.chipSurfaceNested
 
                     DIcon {
                         anchors.centerIn: parent
                         name: item.modelData.icon
                         size: Theme.iconSizeLarge
-                        color: Theme.primary
+                        color: _pal.primary
                         visible: item.modelData.id !== "user" || PortalService.profileImageUrl === ""
                     }
 
@@ -124,7 +125,7 @@ DBottomSheet {
 
                     StateLayer {
                         control: item
-                        stateColor: Theme.primary
+                        stateColor: _pal.primary
                     }
                 }
 
@@ -135,7 +136,7 @@ DBottomSheet {
                     width: parent.width
                     text: item.modelData.text
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
@@ -157,7 +158,7 @@ DBottomSheet {
 
         height: expanded ? itemsClip.y + items.implicitHeight + Theme.spacingL : collapsedHeight
         radius: Theme.cornerRadiusXL
-        color: CcMetrics.rowColor
+        color: CcMetrics.rowColorFor(_pal)
 
         Behavior on height {
             enabled: CcMetrics.animationsEnabled
@@ -187,13 +188,13 @@ DBottomSheet {
                 width: Theme.avatarSize
                 height: width
                 radius: Theme.fullRadius(width, height)
-                color: Theme.chipSurfaceNested
+                color: _pal.chipSurfaceNested
 
                 DIcon {
                     anchors.centerIn: parent
                     name: card.category.icon
                     size: Theme.iconSize
-                    color: Theme.primary
+                    color: _pal.primary
                 }
             }
 
@@ -206,7 +207,7 @@ DBottomSheet {
                 text: card.category.title
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Theme.fontWeightMedium
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 elide: Text.ElideRight
             }
 
@@ -217,7 +218,7 @@ DBottomSheet {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "expand_more"
                 size: Theme.iconSize
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
                 rotation: card.expanded ? 180 : 0
 
                 Behavior on rotation {
@@ -297,7 +298,7 @@ DBottomSheet {
         bottomPadding: Theme.spacingL
         text: I18n.tr("No widgets available")
         font.pixelSize: Theme.fontSizeMedium
-        color: Theme.surfaceVariantText
+        color: _pal.surfaceVariantText
         horizontalAlignment: Text.AlignHCenter
     }
 }

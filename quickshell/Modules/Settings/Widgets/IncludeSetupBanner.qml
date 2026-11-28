@@ -4,6 +4,7 @@ import qs.DCommon.Widgets
 
 StyledRect {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property ConfigInclude include
     property bool visibleCondition: true
@@ -14,8 +15,8 @@ StyledRect {
     width: parent.width
     height: content.implicitHeight + Theme.spacingL * 2
     radius: Theme.cornerRadius
-    color: Theme.withAlpha(Theme.primary, 0.15)
-    border.color: Theme.withAlpha(Theme.primary, 0.3)
+    color: _pal.withAlpha(_pal.primary, 0.15)
+    border.color: _pal.withAlpha(_pal.primary, 0.3)
     border.width: Theme.outlineWidth
     visible: visibleCondition && include.compositorSupported && (showLegacy || showSetup) && !include.checking
 
@@ -28,7 +29,7 @@ StyledRect {
         DIcon {
             name: "warning"
             size: Theme.iconSize
-            color: Theme.primary
+            color: _pal.primary
             anchors.verticalCenter: parent.verticalCenter
         }
 
@@ -41,7 +42,7 @@ StyledRect {
                 text: root.showLegacy ? I18n.tr("%1 not found").arg("hyprland.lua") : I18n.tr("First Time Setup")
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Theme.fontWeightMedium
-                color: Theme.primary
+                color: _pal.primary
                 width: parent.width
                 horizontalAlignment: Text.AlignLeft
             }
@@ -49,7 +50,7 @@ StyledRect {
             StyledText {
                 text: root.showLegacy ? I18n.tr("Run %1 to create it before changing these settings.", "hyprland.lua missing warning, %1 is a command").arg("dms setup") : I18n.tr("Click 'Setup' to create %1 and add include to your compositor config.").arg(root.include.fragmentLabel)
                 font.pixelSize: Theme.fontSizeSmall
-                color: Theme.surfaceVariantText
+                color: _pal.surfaceVariantText
                 wrapMode: Text.WordWrap
                 width: parent.width
                 horizontalAlignment: Text.AlignLeft

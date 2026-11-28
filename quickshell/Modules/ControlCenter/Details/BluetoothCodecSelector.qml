@@ -33,7 +33,7 @@ CcSheetDialog {
             return statusMessage;
         return I18n.tr("Current: %1").arg(currentCodec);
     }
-    statusColor: statusIsError ? Theme.error : (isLoading ? Theme.primary : Theme.surfaceVariantText)
+    statusColor: statusIsError ? _pal.error : (isLoading ? _pal.primary : _pal.surfaceVariantText)
 
     function show(bluetoothDevice) {
         if (!bluetoothDevice?.connected || !BluetoothService.isAudioDevice(bluetoothDevice))

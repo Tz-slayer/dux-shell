@@ -3,13 +3,58 @@
 var EDGES = ["top", "bottom", "left", "right"];
 var MAGNIFICATION_PROFILES = ["parabolic", "cosine", "gaussian"];
 var DEFAULT_MAGNIFICATION_PROFILE = "parabolic";
+var APPEARANCE_PRESETS = ["native", "goodui"];
+var DEFAULT_APPEARANCE_PRESET = "goodui";
+var BADGE_STYLES = ["count", "dot"];
+var BADGE_COLORS = ["primary", "primaryContainer", "error"];
+
+var APPEARANCE_PRESET_DEFAULTS = {
+    native: {
+        appearancePreset: "native",
+        magnification: false,
+        magnificationScale: 130,
+        magnificationProfile: DEFAULT_MAGNIFICATION_PROFILE,
+        magnificationExpand: false,
+        hoverLift: true,
+        pressFeedback: false,
+        launchBounce: false,
+        tooltipDelayMs: 250,
+        notificationBadges: false,
+        notificationBadgeStyle: "count",
+        notificationBadgeColor: "primary",
+        notificationBadgePulse: false
+    },
+    goodui: {
+        appearancePreset: "goodui",
+        magnification: true,
+        magnificationScale: 150,
+        magnificationProfile: "cosine",
+        magnificationExpand: true,
+        hoverLift: false,
+        pressFeedback: true,
+        launchBounce: true,
+        tooltipDelayMs: 120,
+        notificationBadges: true,
+        notificationBadgeStyle: "count",
+        notificationBadgeColor: "primary",
+        notificationBadgePulse: true
+    }
+};
+
+function resolveAppearancePreset(preset) {
+    return APPEARANCE_PRESETS.includes(preset) ? preset : DEFAULT_APPEARANCE_PRESET;
+}
+
+function appearancePresetDefaults(preset) {
+    return clone(APPEARANCE_PRESET_DEFAULTS[resolveAppearancePreset(preset)]);
+}
 
 function clone(value) {
     return JSON.parse(JSON.stringify(value));
 }
 
 function create(id, name) {
-    return {
+    return Object.assign({
         id: id,
         name: name,
         enabled: false,
@@ -55,10 +100,6 @@ function create(id, name) {
         showTrash: false,
         trashFileManager: "default",
         trashCustomCommand: "",
-        magnification: false,
-        magnificationScale: 130,
-        magnificationProfile: DEFAULT_MAGNIFICATION_PROFILE,
-        magnificationExpand: false,
         order: [],
         widgets: [
             {
@@ -77,7 +118,7 @@ function create(id, name) {
                 enabled: true
             }
         ]
-    };
+    }, appearancePresetDefaults(DEFAULT_APPEARANCE_PRESET));
 }
 
 function bounded(value, fallback, minimum, maximum) {
@@ -95,8 +136,10 @@ function normalize(configs, presets) {
         ids.add(config.id);
         return true;
     }).map(config => {
-        const defaults = Object.assign(create(config.id, config.id), presets);
+        const resolvedPreset = resolveAppearancePreset(config.appearancePreset);
+        const defaults = Object.assign(create(config.id, config.id), appearancePresetDefaults(resolvedPreset), presets);
         const result = Object.assign({}, defaults, clone(config));
+        result.appearancePreset = resolvedPreset;
         result.name = typeof config.name === "string" && config.name.trim() ? config.name : config.id;
         result.position = Number.isInteger(config.position) && config.position >= 0 && config.position < 4 ? config.position : 1;
         result.mode = config.mode === "taskbar" ? "taskbar" : "compact";
@@ -112,8 +155,11 @@ function normalize(configs, presets) {
             result[key] = bounded(result[key], 1, 0, 1);
         for (const key of ["maxVisibleApps", "maxVisibleRunningApps"])
             result[key] = Math.floor(bounded(result[key], 0, 0, 100));
-        result.magnificationScale = bounded(result.magnificationScale, defaults.magnificationScale, 105, 160);
+        result.magnificationScale = bounded(result.magnificationScale, defaults.magnificationScale, 105, 175);
         result.magnificationProfile = MAGNIFICATION_PROFILES.includes(result.magnificationProfile) ? result.magnificationProfile : defaults.magnificationProfile;
+        result.tooltipDelayMs = Math.round(bounded(result.tooltipDelayMs, defaults.tooltipDelayMs, 0, 1000));
+        result.notificationBadgeStyle = BADGE_STYLES.includes(result.notificationBadgeStyle) ? result.notificationBadgeStyle : defaults.notificationBadgeStyle;
+        result.notificationBadgeColor = BADGE_COLORS.includes(result.notificationBadgeColor) ? result.notificationBadgeColor : defaults.notificationBadgeColor;
         for (const key of Object.keys(defaults)) {
             if (typeof defaults[key] === "boolean")
                 result[key] = result[key] === true;
@@ -428,8 +474,10 @@ function effectiveThickness(config) {
 }
 
 // Proximity magnification influence radius per profile curve.
-function magnificationRadius(baseSize, profile) {
+function magnificationRadius(baseSize, profile, goodUi) {
     const size = baseSize > 0 ? baseSize : 42;
+    if (goodUi)
+        return size * 3.1;
     if (profile === "parabolic")
         return size * 1.8;
     if (profile === "gaussian")

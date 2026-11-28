@@ -10,6 +10,7 @@ import qs.Widgets
 
 GridLayout {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool edgePlacement: false
     property bool widgetStyle: false
@@ -113,9 +114,9 @@ GridLayout {
             implicitWidth: root.minimumCardWidth
             implicitHeight: Math.max(Math.round(Theme.fontSizeMedium * root.cardHeightRatio), cardContent.implicitHeight + Theme.spacingM * 2)
             radius: Theme.cornerRadius
-            color: SettingsMetrics.rowColor
+            color: SettingsMetrics.rowColorFor(_pal)
             border.width: isActive ? Theme.outlineWidthFocused : Theme.layerOutlineWidth
-            border.color: isActive ? Theme.primary : Theme.outlineMedium
+            border.color: isActive ? _pal.primary : _pal.outlineMedium
 
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
@@ -134,7 +135,7 @@ GridLayout {
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
-                color: Theme.primary
+                color: _pal.primary
                 opacity: cardRing.visible ? Theme.stateLayerFocus : modeMouse.containsMouse ? Theme.stateLayerHover : 0
             }
 
@@ -153,9 +154,9 @@ GridLayout {
                     width: Math.min(root.previewWidth, cardContent.width)
                     height: Math.round(width * root.previewAspect)
                     radius: Theme.spacingXS
-                    color: SettingsMetrics.controlColor
+                    color: SettingsMetrics.controlColorFor(_pal)
                     border.width: Theme.outlineWidth
-                    border.color: Theme.outline
+                    border.color: _pal.outline
                     anchors.horizontalCenter: parent.horizontalCenter
 
                     BarSegment {
@@ -174,7 +175,7 @@ GridLayout {
                                 style: modeCard.modelData.key
                                 joinedStart: style === "segments" && index > 0
                                 joinedEnd: style === "segments" && index < 2
-                                color: index === 1 ? Theme.primary : Theme.primaryContainer
+                                color: index === 1 ? _pal.primary : _pal.primaryContainer
                             }
                         }
                     }
@@ -199,9 +200,9 @@ GridLayout {
                                 height: indicatorPreview.thickness * BarMetrics.indicatorRatio(indicatorPreview.style, active ? "activeSlim" : "slim", root.indicatorCompact)
                                 thickness: Math.min(width, height)
                                 radiusOverride: BarMetrics.indicatorRadius(indicatorPreview.style, thickness, root.indicatorRoundness)
-                                color: outlined ? "transparent" : active ? Theme.primary : Theme.primaryContainer
+                                color: outlined ? "transparent" : active ? _pal.primary : _pal.primaryContainer
                                 border.width: outlined ? Theme.outlineWidth : 0
-                                border.color: Theme.primaryContainer
+                                border.color: _pal.primaryContainer
                             }
                         }
                     }
@@ -215,7 +216,7 @@ GridLayout {
                         width: vertical ? screenPreview.stripSize : parent.width - screenPreview.edgePad * 2
                         height: vertical ? parent.height - screenPreview.edgePad * 2 : screenPreview.stripSize
                         radius: Theme.fullRadius(width, height)
-                        color: Theme.primary
+                        color: _pal.primary
                     }
 
                     Rectangle {
@@ -227,7 +228,7 @@ GridLayout {
                         width: root.vertical ? screenPreview.stripSize : Math.round(extent * span)
                         height: root.vertical ? Math.round(extent * span) : screenPreview.stripSize
                         radius: Theme.fullRadius(width, height)
-                        color: Theme.primary
+                        color: _pal.primary
                     }
 
                     Rectangle {
@@ -238,7 +239,7 @@ GridLayout {
                         anchors.margins: screenPreview.edgePad
                         height: screenPreview.stripSize
                         radius: Theme.fullRadius(width, height)
-                        color: Theme.primary
+                        color: _pal.primary
                     }
 
                     Rectangle {
@@ -248,7 +249,7 @@ GridLayout {
                         radius: screenPreview.radius
                         color: "transparent"
                         border.width: Math.max(Theme.outlineWidthFocused, Math.round(screenPreview.stripSize * root.previewStripRatio))
-                        border.color: Theme.primary
+                        border.color: _pal.primary
                     }
 
                     Rectangle {
@@ -259,7 +260,7 @@ GridLayout {
                         anchors.margins: screenPreview.edgePad
                         height: screenPreview.stripSize
                         radius: screenPreview.radius
-                        color: Theme.primary
+                        color: _pal.primary
                     }
 
                     BatteryMeter {
@@ -277,13 +278,13 @@ GridLayout {
                         DIcon {
                             name: "wifi"
                             size: Theme.iconSize
-                            color: Theme.primary
+                            color: _pal.primary
                         }
 
                         DIcon {
                             name: "bluetooth"
                             size: Theme.iconSize
-                            color: Theme.primary
+                            color: _pal.primary
                         }
                     }
 
@@ -303,13 +304,13 @@ GridLayout {
                             radius: Theme.fullRadius(width, height)
                             topLeftRadius: shapePreview.notch ? 0 : radius
                             topRightRadius: shapePreview.notch ? 0 : radius
-                            color: Theme.primary
+                            color: _pal.primary
                         }
 
                         GothCorner {
                             visible: shapePreview.notch
                             radius: screenPreview.stripSize
-                            color: Theme.primary
+                            color: _pal.primary
                             corner: "bottomLeft"
                             x: shapeBody.x - radius + shapePreview.seamOverlap
                             y: 0
@@ -318,7 +319,7 @@ GridLayout {
                         GothCorner {
                             visible: shapePreview.notch
                             radius: screenPreview.stripSize
-                            color: Theme.primary
+                            color: _pal.primary
                             corner: "bottomRight"
                             x: shapeBody.x + shapeBody.width - shapePreview.seamOverlap
                             y: 0
@@ -333,7 +334,7 @@ GridLayout {
                         width: Math.round(parent.width * root.previewIslandRatio)
                         height: screenPreview.stripSize
                         radius: Theme.fullRadius(width, height)
-                        color: Theme.primary
+                        color: _pal.primary
                     }
                 }
 
@@ -342,7 +343,7 @@ GridLayout {
                     text: modeCard.modelData.label
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Theme.fontWeightMedium
-                    color: modeCard.isActive ? Theme.primary : Theme.surfaceText
+                    color: modeCard.isActive ? _pal.primary : _pal.surfaceText
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
                 }

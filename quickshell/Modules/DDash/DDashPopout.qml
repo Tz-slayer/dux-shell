@@ -112,7 +112,7 @@ DPopout {
             return;
         dashVisible = false;
         instantClose();
-        PopoutService.focusOrToggleSettings();
+        PopoutService.focusOrToggleSettings({ screen: root.triggerScreen ?? root.screen });
     }
 
     function closeDetail() {
@@ -199,8 +199,7 @@ DPopout {
 
     function presentWhenReady() {
         primeContent();
-        openDeadline.restart();
-        Qt.callLater(presentIfReady);
+        presentNow();
     }
 
     function presentIfReady() {
@@ -603,7 +602,7 @@ DPopout {
                                     onClicked: {
                                         root.dashVisible = false;
                                         root.instantClose();
-                                        PopoutService.openSettingsWithTab("dank_dash");
+                                        PopoutService.openSettingsWithTab("dank_dash", null, null, { screen: root.triggerScreen ?? root.screen });
                                     }
                                 }
                             }

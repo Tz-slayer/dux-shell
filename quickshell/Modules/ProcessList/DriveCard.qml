@@ -14,6 +14,7 @@ import "../../Services/SysmonDevices.js" as Devices
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var drive: null
     property var mounts: []
@@ -35,7 +36,7 @@ Rectangle {
     readonly property var powerOn: allRows.find(r => r.id === "powerOnTime") ?? null
     readonly property var smartRows: allRows.filter(r => r.id !== "wear" && r.id !== "powerOnTime" && r.id !== "dataWritten")
     readonly property var wear: drive?.nvme?.percentUsed ?? null
-    readonly property color healthTint: level === "failing" ? Theme.error : level === "warning" ? Theme.warning : Theme.success
+    readonly property color healthTint: level === "failing" ? _pal.error : level === "warning" ? _pal.warning : _pal.success
     readonly property real pad: Theme.spacingL
     property bool expanded: false
     readonly property var filesystems: Drives.partitionStrip(drive, mounts)
@@ -68,7 +69,7 @@ Rectangle {
 
     implicitHeight: body.implicitHeight + pad * 2
     radius: Theme.cornerRadiusL
-    color: Theme.surfaceContainerLow
+    color: _pal.surfaceContainerLow
 
     function rowLabel(id) {
         switch (id) {
@@ -231,13 +232,13 @@ Rectangle {
                     Layout.preferredWidth: Theme.iconButtonSize
                     Layout.preferredHeight: Layout.preferredWidth
                     radius: Theme.cornerRadiusM
-                    color: Theme.secondaryContainer
+                    color: _pal.secondaryContainer
 
                     DeviceIcon {
                         anchors.centerIn: parent
                         name: Drives.driveIcon(root.drive)
                         size: Theme.iconSize
-                        color: Theme.onSecondaryContainer
+                        color: _pal.onSecondaryContainer
                     }
                 }
 
@@ -249,7 +250,7 @@ Rectangle {
                         Layout.fillWidth: true
                         text: root.drive?.model || root.drive?.name || ""
                         font.pixelSize: Theme.fontSizeLarge
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         wrapMode: Text.NoWrap
                         elide: Text.ElideRight
                     }
@@ -259,7 +260,7 @@ Rectangle {
                         visible: text !== ""
                         text: Drives.driveSubtitle(root.drive)
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         wrapMode: Text.NoWrap
                         elide: Text.ElideRight
                     }
@@ -280,13 +281,13 @@ Rectangle {
                     visible: root.drive?.temperature != null
                     text: Devices.formatTemp(root.drive?.temperature ?? null)
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                 }
 
                 Pill {
                     visible: root.asleep
                     text: I18n.tr("Asleep", "drive is in standby and was not woken")
-                    dotColor: Theme.surfaceVariantText
+                    dotColor: _pal.surfaceVariantText
                     tooltip: (root.drive?.smartUpdated ?? 0) > 0 ? Qt.formatDateTime(new Date(root.drive.smartUpdated * 1000), Locale.ShortFormat) : ""
                 }
 
@@ -294,13 +295,13 @@ Rectangle {
                     visible: root.level !== ""
                     text: health.text
                     dotColor: root.healthTint
-                    textColor: root.level === "healthy" ? Theme.surfaceText : root.healthTint
+                    textColor: root.level === "healthy" ? _pal.surfaceText : root.healthTint
                     tooltip: root.warnTooltip()
                 }
 
                 DActionButton {
                     iconName: "content_copy"
-                    iconColor: Theme.surfaceText
+                    iconColor: _pal.surfaceText
                     tooltipText: I18n.tr("Copy")
                     onClicked: Quickshell.execDetached(["dms", "cl", "copy", "--", root.cardText()])
                 }
@@ -323,7 +324,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.horizontalStretchFactor: 3
                 Layout.alignment: Qt.AlignTop
-                cardColor: Theme.surfaceContainer
+                cardColor: _pal.surfaceContainer
                 chartHeight: Math.max(Theme.listItemHeight * 1.5, stats.height - Theme.spacingL * 2 - Theme.spacingS * 2 - Theme.fontSizeSmall * 3)
                 label: I18n.tr("Disk read", "disk read rate")
                 valueText: root.rates?.readRate != null ? Format.formatRate(root.rates.readRate, 1) : "—"
@@ -382,14 +383,14 @@ Rectangle {
                     DIcon {
                         name: fsRow.modelData.swap ? "swap_horiz" : fsRow.modelData.encrypted ? "lock" : "folder"
                         size: Theme.iconSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                     }
 
                     StyledText {
                         Layout.fillWidth: true
                         text: fsRow.modelData.swap ? I18n.tr("Swap") : fsRow.modelData.label ?? ""
                         font.pixelSize: Theme.fontSizeMedium
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         wrapMode: Text.NoWrap
                         elide: Text.ElideMiddle
                     }
@@ -398,7 +399,7 @@ Rectangle {
                         Layout.preferredWidth: Theme.fontSizeMedium * 7
                         text: fsRow.modelData.fsType ?? ""
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         wrapMode: Text.NoWrap
                         elide: Text.ElideRight
                     }
@@ -407,14 +408,14 @@ Rectangle {
                         Layout.preferredWidth: Theme.fontSizeMedium * 10
                         Layout.preferredHeight: Theme.spacingS
                         radius: height / 2
-                        color: Theme.surfaceContainerHighest
+                        color: _pal.surfaceContainerHighest
                         opacity: fsRow.modelData.usedRatio != null ? 1 : 0
 
                         Rectangle {
                             width: parent.width * Math.min(1, fsRow.modelData.usedRatio ?? 0)
                             height: parent.height
                             radius: height / 2
-                            color: Theme.primary
+                            color: _pal.primary
                         }
                     }
 
@@ -423,7 +424,7 @@ Rectangle {
                         horizontalAlignment: Text.AlignRight
                         text: root.spaceText(fsRow.modelData)
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                     }
                 }
             }
@@ -458,7 +459,7 @@ Rectangle {
                 visible: DriveService.smartctlPath === "" && DriveService.installCommand === ""
                 text: I18n.tr("Requires %1", "missing program", true).arg("smartctl")
                 font.pixelSize: Theme.fontSizeSmall
-                color: Theme.surfaceVariantText
+                color: _pal.surfaceVariantText
             }
 
             DButton {
@@ -493,14 +494,14 @@ Rectangle {
         id: pill
 
         property string text: ""
-        property color dotColor: Theme.success
-        property color textColor: Theme.surfaceText
+        property color dotColor: _pal.success
+        property color textColor: _pal.surfaceText
         property string tooltip: ""
 
         implicitWidth: pillRow.implicitWidth + Theme.spacingM * 2
         implicitHeight: Theme.buttonHeightXS
         radius: height / 2
-        color: Theme.surfaceContainerHighest
+        color: _pal.surfaceContainerHighest
 
         Row {
             id: pillRow

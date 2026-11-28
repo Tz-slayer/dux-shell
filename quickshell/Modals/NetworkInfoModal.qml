@@ -49,6 +49,7 @@ DModal {
 
     content: Component {
         Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             anchors.fill: parent
 
             Column {
@@ -66,14 +67,14 @@ DModal {
                         StyledText {
                             text: I18n.tr("Network Information")
                             font.pixelSize: Theme.fontSizeLarge
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             font.weight: Theme.fontWeightMedium
                         }
 
                         StyledText {
                             text: I18n.tr("Details for \"%1\"", "network info dialog heading, %1 is the network name").arg(root.networkName)
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceTextMedium
+                            color: _pal.surfaceTextMedium
                             width: parent.width
                             elide: Text.ElideRight
                         }
@@ -83,7 +84,7 @@ DModal {
                         iconName: "close"
                         Accessible.name: I18n.tr("Close")
                         iconSize: Theme.iconSize - 4
-                        iconColor: Theme.surfaceText
+                        iconColor: _pal.surfaceText
                         onClicked: root.hideDialog()
                     }
                 }
@@ -94,8 +95,8 @@ DModal {
                     width: parent.width
                     height: parent.height - 140
                     radius: Theme.cornerRadius
-                    color: Theme.floatingWindowNestedSurface
-                    border.color: Theme.outlineMedium
+                    color: _pal.floatingWindowNestedSurface
+                    border.color: _pal.outlineMedium
                     border.width: Theme.layerOutlineWidth
                     clip: true
 
@@ -110,7 +111,7 @@ DModal {
                             width: parent.width
                             text: root.details && root.details.replace(/\\n/g, '\n') || I18n.tr("No information available")
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             wrapMode: Text.WordWrap
                         }
                     }
@@ -126,7 +127,7 @@ DModal {
                         width: Math.max(70, closeText.contentWidth + Theme.spacingM * 2)
                         height: 36
                         radius: Theme.cornerRadius
-                        color: closeArea.containsMouse ? Qt.darker(Theme.primary, 1.1) : Theme.primary
+                        color: closeArea.containsMouse ? Qt.darker(_pal.primary, 1.1) : _pal.primary
 
                         StyledText {
                             id: closeText
@@ -134,7 +135,7 @@ DModal {
                             anchors.centerIn: parent
                             text: I18n.tr("Close")
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.background
+                            color: _pal.background
                             font.weight: Theme.fontWeightMedium
                         }
 

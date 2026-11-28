@@ -8,6 +8,7 @@ import qs.Modals.Common
 
 Popup {
     id: processContextMenu
+    readonly property var _pal: menuContent._pal
 
     property var processData: null
     property int selectedIndex: -1
@@ -325,6 +326,8 @@ Popup {
     }
 
     contentItem: Item {
+        id: menuContent
+        readonly property var _pal: Theme.ofWindow(Window.window)
         Item {
             id: keyboardHandler
             anchors.fill: parent
@@ -383,9 +386,9 @@ Popup {
                     required property var modelData
                     width: menuColumn.width
                     height: groupColumn.implicitHeight + ProcessListMetrics.menuPadding * 2
-                    color: Theme.foregroundColor(Theme.chipSurfaceNested, Theme.isFloatingWindow(processContextMenu))
+                    color: _pal.foregroundColor(_pal.chipSurfaceNested, Theme.isFloatingWindow(processContextMenu))
                     radius: Theme.windowRadius
-                    border.color: Theme.outlineMedium
+                    border.color: _pal.outlineMedium
                     border.width: Theme.layerOutlineWidth
 
                     Column {
@@ -416,12 +419,12 @@ Popup {
                                         const isSelected = keyboardNavigation && selectedIndex === row.itemIndex;
                                         if (row.entry.dangerous) {
                                             if (isSelected)
-                                                return Theme.errorPressed;
-                                            return menuItemArea.containsMouse ? Theme.errorHover : Theme.withAlpha(Theme.errorHover, 0);
+                                                return _pal.errorPressed;
+                                            return menuItemArea.containsMouse ? _pal.errorHover : _pal.withAlpha(_pal.errorHover, 0);
                                         }
                                         if (isSelected)
-                                            return Theme.selectedContainer;
-                                        return menuItemArea.pressed ? Theme.withAlpha(Theme.onSurface, Theme.stateLayerPressed) : menuItemArea.containsMouse ? Theme.withAlpha(Theme.onSurface, Theme.stateLayerHover) : "transparent";
+                                            return _pal.selectedContainer;
+                                        return menuItemArea.pressed ? _pal.withAlpha(_pal.onSurface, Theme.stateLayerPressed) : menuItemArea.containsMouse ? _pal.withAlpha(_pal.onSurface, Theme.stateLayerHover) : "transparent";
                                     }
 
                                     Row {
@@ -437,11 +440,11 @@ Popup {
                                             size: Theme.iconSizeSmall
                                             color: {
                                                 if (!row.entry.enabled)
-                                                    return Theme.onSurface_38;
+                                                    return _pal.onSurface_38;
                                                 const isSelected = keyboardNavigation && selectedIndex === row.itemIndex;
                                                 if (row.entry.dangerous && (menuItemArea.containsMouse || isSelected))
-                                                    return Theme.error;
-                                                return Theme.surfaceText;
+                                                    return _pal.error;
+                                                return _pal.surfaceText;
                                             }
                                             anchors.verticalCenter: parent.verticalCenter
                                         }
@@ -452,11 +455,11 @@ Popup {
                                             font.weight: Theme.fontWeight
                                             color: {
                                                 if (!row.entry.enabled)
-                                                    return Theme.onSurface_38;
+                                                    return _pal.onSurface_38;
                                                 const isSelected = keyboardNavigation && selectedIndex === row.itemIndex;
                                                 if (row.entry.dangerous && (menuItemArea.containsMouse || isSelected))
-                                                    return Theme.error;
-                                                return Theme.surfaceText;
+                                                    return _pal.error;
+                                                return _pal.surfaceText;
                                             }
                                             anchors.verticalCenter: parent.verticalCenter
                                             elide: Text.ElideRight
@@ -467,14 +470,14 @@ Popup {
                                             visible: !!row.entry.submenu
                                             name: "chevron_right"
                                             size: Theme.iconSizeSmall - 2
-                                            color: row.entry.enabled ? Theme.surfaceText : Theme.onSurface_38
+                                            color: row.entry.enabled ? _pal.surfaceText : _pal.onSurface_38
                                             anchors.verticalCenter: parent.verticalCenter
                                         }
                                     }
 
                                     DRipple {
                                         id: menuItemRipple
-                                        rippleColor: row.entry.dangerous ? Theme.error : Theme.surfaceText
+                                        rippleColor: row.entry.dangerous ? _pal.error : _pal.surfaceText
                                         cornerRadius: menuItem.radius
                                     }
 

@@ -21,7 +21,7 @@ ListSetting {
                     text: modelData.label
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Theme.fontWeightMedium
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     width: modelData.width || 200
                 }
             }
@@ -80,7 +80,7 @@ ListSetting {
             text: I18n.tr("Current Items")
             font.pixelSize: Theme.fontSizeMedium
             font.weight: Theme.fontWeightMedium
-            color: Theme.surfaceText
+            color: _pal.surfaceText
             visible: root.items.length > 0
         }
     ]
@@ -92,7 +92,7 @@ ListSetting {
             width: parent.width
             height: 40
             radius: Theme.cornerRadius
-            color: Theme.chipSurface
+            color: _pal.chipSurface
             border.width: 0
 
             required property int index
@@ -121,7 +121,7 @@ ListSetting {
                                 return "";
                             return item[field.id] || "";
                         }
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         font.pixelSize: Theme.fontSizeMedium
                         width: modelData ? (modelData.width || 200) : 200
                         elide: Text.ElideRight

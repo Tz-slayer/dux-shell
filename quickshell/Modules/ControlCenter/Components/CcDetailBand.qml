@@ -9,6 +9,7 @@ import "../utils/sections.js" as Sections
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -145,9 +146,9 @@ FocusScope {
         width: parent.width
         height: Math.max(0, parent.height - CcMetrics.gridGap * 2)
         radius: CcMetrics.tallTileRadius
-        color: CcMetrics.dialogColor
+        color: CcMetrics.dialogColorFor(_pal)
         border.width: Theme.layerOutlineWidth
-        border.color: Theme.outlineMedium
+        border.color: _pal.outlineMedium
 
         Item {
             id: panel
@@ -181,7 +182,7 @@ FocusScope {
                     text: root.title
                     font.pixelSize: CcMetrics.detailTitleSize
                     font.weight: Theme.fontWeightMedium
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     elide: Text.ElideRight
                     horizontalAlignment: Text.AlignLeft
                 }
@@ -203,7 +204,7 @@ FocusScope {
                     buttonSize: CcMetrics.headerActionSize
                     iconName: "close"
                     iconSize: CcMetrics.headerActionIconSize
-                    iconColor: Theme.surfaceText
+                    iconColor: _pal.surfaceText
                     Accessible.name: I18n.tr("Close")
                     onClicked: root.backRequested()
                 }

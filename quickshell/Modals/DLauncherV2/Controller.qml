@@ -30,6 +30,7 @@ Item {
     property bool active: false
     property bool retainResultsOnClose: false
     property var _modeSectionsCache: ({})
+    property bool _highlightsDirty: true
     property bool _queryDrivenSearch: false
     property bool _diskCacheConsumed: false
     property var sectionViewModes: ({})
@@ -1168,9 +1169,7 @@ Item {
             clearActivePluginViewPreference();
             var modeCache = _getCachedModeData("all");
             if (modeCache) {
-                _applyHighlights(modeCache.sections, "");
-                sections = modeCache.sections;
-                flatModel = modeCache.flatModel;
+                _applyCachedModeData(modeCache);
             } else {
                 var newSections = cachedSections.map(function (s) {
                     var copy = Object.assign({}, s, {
@@ -1371,9 +1370,7 @@ Item {
             if (cachedSections && !searchQuery && !isCategoryFiltered) {
                 var modeCache = _getCachedModeData("apps");
                 if (modeCache) {
-                    _applyHighlights(modeCache.sections, "");
-                    sections = modeCache.sections;
-                    flatModel = modeCache.flatModel;
+                    _applyCachedModeData(modeCache);
                 } else {
                     var appSectionIds = ["favorites", "apps"];
                     var newSections = cachedSections.filter(function (s) {
@@ -2309,8 +2306,18 @@ Item {
         _modeSectionsCache = cache;
     }
 
+    function _applyCachedModeData(modeCache) {
+        if (_highlightsDirty)
+            _applyHighlights(modeCache.sections, "");
+        if (sections !== modeCache.sections)
+            sections = modeCache.sections;
+        if (flatModel !== modeCache.flatModel)
+            flatModel = modeCache.flatModel;
+    }
+
     function _clearModeCache() {
         _modeSectionsCache = {};
+        _highlightsDirty = true;
     }
 
     function _saveDiskCache(sectionsData) {
@@ -2485,9 +2492,11 @@ Item {
                     item._hRich = false;
                 }
             }
+            _highlightsDirty = false;
             return;
         }
 
+        _highlightsDirty = true;
         var lowerQuery = query.toLowerCase();
 
         for (var i = 0; i < sectionsData.length; i++) {

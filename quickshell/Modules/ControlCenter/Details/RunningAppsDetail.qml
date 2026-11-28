@@ -10,6 +10,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     implicitHeight: column.height
 
@@ -83,7 +84,7 @@ Item {
                         DActionButton {
                             anchors.verticalCenter: parent.verticalCenter
                             iconName: "close"
-                            iconColor: Theme.onSurfaceVariant
+                            iconColor: _pal.onSurfaceVariant
                             Accessible.name: I18n.tr("Close")
                             onClicked: row.modelData?.close()
                         }

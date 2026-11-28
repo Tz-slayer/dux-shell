@@ -10,6 +10,7 @@ import qs.Widgets
 
 DPopout {
     id: root
+    readonly property var _pal: dmsPalette
 
     property var currentWindow: null
     property int processId: 0
@@ -138,6 +139,7 @@ DPopout {
     content: Component {
         Rectangle {
             id: contentRoot
+            readonly property var _pal: Theme.ofWindow(Window.window)
 
             implicitWidth: 340
             implicitHeight: contentColumn.implicitHeight + PopoutMetrics.contentPadding * 2
@@ -173,7 +175,7 @@ DPopout {
                     StyledText {
                         width: parent.width - Theme.iconSizeMedium - Theme.spacingS
                         text: root.appName
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: Theme.fontWeightMedium
                         elide: Text.ElideRight
@@ -313,7 +315,7 @@ DPopout {
                 ActionItem {
                     width: parent.width
                     enabled: root.pid > 0
-                    idleContentColor: Theme.error
+                    idleContentColor: _pal.error
                     iconName: "close"
                     text: I18n.tr("Kill Process")
                     onClicked: root.killWindow()

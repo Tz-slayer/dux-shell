@@ -6,6 +6,7 @@ import qs.Modules.Settings.Widgets
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property string outputName
     required property var outputData
@@ -30,26 +31,26 @@ Rectangle {
 
     color: {
         if (!isConnected)
-            return SettingsMetrics.controlColor;
+            return SettingsMetrics.controlColorFor(_pal);
         if (!isValidPosition)
-            return Theme.withAlpha(Theme.error, 0.3);
+            return _pal.withAlpha(_pal.error, 0.3);
         if (isDragging)
-            return Theme.withAlpha(Theme.primary, 0.4);
+            return _pal.withAlpha(_pal.primary, 0.4);
         if (dragArea.containsMouse)
-            return Theme.withAlpha(Theme.primary, 0.2);
-        return SettingsMetrics.controlColor;
+            return _pal.withAlpha(_pal.primary, 0.2);
+        return SettingsMetrics.controlColorFor(_pal);
     }
 
     border.color: {
         if (!isConnected)
-            return Theme.outline;
+            return _pal.outline;
         if (!isValidPosition)
-            return Theme.error;
+            return _pal.error;
         if (isDragging)
-            return Theme.primary;
+            return _pal.primary;
         if (CompositorService.getFocusedScreen()?.name === outputName)
-            return Theme.primary;
-        return Theme.outline;
+            return _pal.primary;
+        return _pal.outline;
     }
     border.width: isDragging ? 3 : Theme.outlineWidthFocused
     z: isDragging ? 100 : (isConnected ? 1 : 0)
@@ -63,7 +64,7 @@ Rectangle {
         height: parent.height
         radius: Theme.cornerRadius
         color: "transparent"
-        border.color: Theme.primary
+        border.color: _pal.primary
         border.width: Theme.outlineWidthFocused
         opacity: 0.6
     }
@@ -75,7 +76,7 @@ Rectangle {
         DIcon {
             name: root.isConnected ? "desktop_windows" : "desktop_access_disabled"
             size: Math.min(24, Math.min(root.width * 0.3, root.height * 0.25))
-            color: root.isConnected ? (root.isValidPosition ? Theme.primary : Theme.error) : Theme.surfaceVariantText
+            color: root.isConnected ? (root.isValidPosition ? _pal.primary : _pal.error) : _pal.surfaceVariantText
             anchors.horizontalCenter: parent.horizontalCenter
         }
 
@@ -83,7 +84,7 @@ Rectangle {
             text: DisplayConfigState.getOutputDisplayName(root.outputData, root.outputName)
             font.pixelSize: Math.max(10, Math.min(14, root.width * 0.12))
             font.weight: Theme.fontWeightMedium
-            color: root.isConnected ? Theme.surfaceText : Theme.surfaceVariantText
+            color: root.isConnected ? _pal.surfaceText : _pal.surfaceVariantText
             horizontalAlignment: Text.AlignHCenter
             anchors.horizontalCenter: parent.horizontalCenter
             wrapMode: Text.NoWrap
@@ -95,7 +96,7 @@ Rectangle {
         StyledText {
             text: root.isConnected ? (root.physSize.w + "x" + root.physSize.h) : I18n.tr("Disconnected")
             font.pixelSize: Math.max(8, Math.min(11, root.width * 0.09))
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             anchors.horizontalCenter: parent.horizontalCenter
         }
     }

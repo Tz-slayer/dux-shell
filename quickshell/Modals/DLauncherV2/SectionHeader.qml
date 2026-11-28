@@ -9,6 +9,7 @@ import qs.Modals.DLauncherV2.Components
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -71,7 +72,7 @@ Item {
                 visible: root.hasAppCategories || (labelContent._iconVisible && labelContent._iconType !== "image")
                 name: root.hasAppCategories ? AppSearchService.getCategoryIcon(root.categoryLabel) : (root.section?.icon ?? "folder")
                 size: Theme.iconSizeSmall
-                color: Theme.primary
+                color: _pal.primary
             }
 
             Loader {
@@ -86,10 +87,10 @@ Item {
                     height: Theme.iconSizeSmall
                     iconValue: root.section?.icon ?? ""
                     iconSize: Theme.iconSizeSmall
-                    iconColor: Theme.primary
+                    iconColor: _pal.primary
                     fallbackRadius: Theme.fullRadius(Theme.iconSizeSmall, Theme.iconSizeSmall)
-                    fallbackBackgroundColor: Theme.primaryContainer
-                    fallbackTextColor: Theme.onPrimaryContainer
+                    fallbackBackgroundColor: _pal.primaryContainer
+                    fallbackTextColor: _pal.onPrimaryContainer
                     fallbackText: (root.section?.title ?? "").charAt(0).toUpperCase() || "?"
                 }
             }
@@ -100,7 +101,7 @@ Item {
                 text: root.hasAppCategories ? root.categoryLabel : (root.section?.title ?? "")
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Theme.fontWeightMedium
-                color: Theme.primary
+                color: _pal.primary
                 elide: Text.ElideRight
             }
 
@@ -110,7 +111,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "arrow_drop_down"
                 size: Theme.iconSizeSmall
-                color: Theme.primary
+                color: _pal.primary
             }
         }
 

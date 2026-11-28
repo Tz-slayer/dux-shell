@@ -10,11 +10,12 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
 
     readonly property bool perMonitor: SessionData.perMonitorWallpaper
-    readonly property string selectedScreen: SettingsUiState.selectedWallpaperScreen || firstScreenName()
+    readonly property string selectedScreen: SettingsUiState.selectedWallpaperScreen || SettingsUiState.activeScreenName || firstScreenName()
     readonly property var monitorSettings: {
         SessionData.monitorCyclingSettings;
         return SessionData.getMonitorCyclingSettings(selectedScreen);
@@ -40,34 +41,7 @@ Item {
     readonly property var intervalOptions: intervalValues.map(seconds => I18n.duration(seconds))
 
     function firstScreenName() {
-        const screens = Quickshell.screens;
-        return screens.length > 0 ? screens[0].name : "";
-    }
-
-    function screenNames() {
-        const names = [];
-        const screens = Quickshell.screens;
-        for (let i = 0; i < screens.length; i++)
-            names.push(SettingsData.getScreenDisplayName(screens[i]));
-        return names;
-    }
-
-    function screenForDisplayName(value) {
-        const screens = Quickshell.screens;
-        for (let i = 0; i < screens.length; i++) {
-            if (SettingsData.getScreenDisplayName(screens[i]) === value)
-                return screens[i].name;
-        }
-        return "";
-    }
-
-    function displayNameForScreen(name) {
-        const screens = Quickshell.screens;
-        for (let i = 0; i < screens.length; i++) {
-            if (screens[i].name === name)
-                return SettingsData.getScreenDisplayName(screens[i]);
-        }
-        return I18n.tr("No displays");
+        return SettingsUiState.activeScreens[0]?.name ?? "";
     }
 
     function setEnabled(value) {
@@ -147,16 +121,6 @@ Item {
             tags: ["cycling", "automatic", "rotate", "slideshow", "folder", "interval", "random", "shuffle", "time", "daily"]
             settingKey: "wallpaperCycling"
 
-            SettingsDropdownRow {
-                tab: "wallpaper"
-                tags: ["monitor", "display", "screen"]
-                visible: root.perMonitor
-                text: I18n.tr("Display")
-                currentValue: root.displayNameForScreen(root.selectedScreen)
-                options: root.screenNames()
-                onValueChanged: value => SettingsUiState.selectedWallpaperScreen = root.screenForDisplayName(value)
-            }
-
             SettingsRow {
                 title: root.canCycle ? root.currentWallpaper.split("/").pop() : I18n.tr("No wallpaper selected")
                 subtitle: root.wallpaperFolder
@@ -166,8 +130,8 @@ Item {
                     buttonSize: Theme.iconButtonSize
                     iconName: "skip_previous"
                     iconSize: Theme.iconSizeMedium
-                    iconColor: Theme.surfaceText
-                    backgroundColor: SettingsMetrics.controlSurface
+                    iconColor: _pal.surfaceText
+                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
                     enabled: root.canCycle
                     Accessible.name: I18n.tr("Previous")
                     anchors.verticalCenter: parent.verticalCenter
@@ -178,8 +142,8 @@ Item {
                     buttonSize: Theme.iconButtonSize
                     iconName: "skip_next"
                     iconSize: Theme.iconSizeMedium
-                    iconColor: Theme.surfaceText
-                    backgroundColor: SettingsMetrics.controlSurface
+                    iconColor: _pal.surfaceText
+                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
                     enabled: root.canCycle
                     Accessible.name: I18n.tr("Next")
                     anchors.verticalCenter: parent.verticalCenter

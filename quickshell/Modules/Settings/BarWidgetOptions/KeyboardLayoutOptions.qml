@@ -5,6 +5,7 @@ import qs.DCommon.Widgets
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var page: null
     property string newOverrideRaw: ""
@@ -109,12 +110,13 @@ Column {
 
                     delegate: Rectangle {
                         id: overrideItem
+                        readonly property var _pal: Theme.ofWindow(Window.window)
                         required property var modelData
 
                         width: overridesList.width
                         height: 48
                         radius: Theme.cornerRadius
-                        color: SettingsMetrics.controlColor
+                        color: SettingsMetrics.controlColorFor(_pal)
                         border.width: 0
 
                         StyledText {
@@ -125,7 +127,7 @@ Column {
                             anchors.verticalCenter: parent.verticalCenter
                             text: overrideItem.modelData.raw + "  →  " + overrideItem.modelData.label
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             elide: Text.ElideRight
                         }
 
@@ -139,7 +141,7 @@ Column {
                             iconSize: 16
                             buttonSize: 32
                             circular: true
-                            iconColor: Theme.error
+                            iconColor: _pal.error
                             onClicked: root.removeOverride(overrideItem.modelData.raw)
                         }
                     }
@@ -149,7 +151,7 @@ Column {
                     width: parent.width
                     text: I18n.tr("No label overrides", "empty state, keyboard layout label override list")
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     horizontalAlignment: Text.AlignHCenter
                     visible: root.overridesModel.length === 0
                 }

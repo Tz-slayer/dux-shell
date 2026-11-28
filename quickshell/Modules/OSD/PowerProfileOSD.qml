@@ -36,11 +36,12 @@ DOSD {
     }
 
     content: Item {
+        readonly property var _pal: Theme.ofWindow(Window.window)
         OsdIcon {
             tonal: false
             anchors.centerIn: parent
             iconName: root.profileIcon
-            iconColor: Theme.primary
+            iconColor: _pal.primary
         }
     }
 }

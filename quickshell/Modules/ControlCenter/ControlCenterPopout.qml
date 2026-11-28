@@ -70,10 +70,10 @@ DPopout {
             root.requestedWindow = "";
             switch (requested) {
             case "settings":
-                PopoutService.focusOrToggleSettings();
+                PopoutService.focusOrToggleSettings({ screen: root.triggerScreen });
                 break;
             case "accounts":
-                PopoutService.openSettingsWithTab("user_accounts");
+                PopoutService.openSettingsWithTab("user_accounts", null, null, { screen: root.triggerScreen });
                 break;
             case "colorPicker":
                 root.colorPickerModal?.show();
@@ -131,6 +131,24 @@ DPopout {
 
     onBackgroundClicked: close()
 
+    Timer {
+        id: wifiScanTimer
+        interval: Math.max(0, root.animationDuration) + 32
+        repeat: false
+        onTriggered: {
+            if (root.shouldBeVisible && NetworkService.wifiEnabled)
+                NetworkService.scanWifi();
+        }
+    }
+
+    Connections {
+        target: root.contentLoader
+        function onLoaded() {
+            if (root.shouldBeVisible)
+                root.contentLoader.item?.forceActiveFocus();
+        }
+    }
+
     onShouldBeVisibleChanged: {
         if (shouldBeVisible) {
             finishClose.cancel();
@@ -138,9 +156,12 @@ DPopout {
             requestedWindow = "";
             expandedSection = pendingSection;
             pendingSection = "";
+            if (NetworkService.wifiEnabled)
+                wifiScanTimer.restart();
             Qt.callLater(() => contentLoader.item?.forceActiveFocus());
             return;
         }
+        wifiScanTimer.stop();
         Qt.callLater(() => {
             if (BluetoothService.adapter && BluetoothService.adapter.discovering)
                 BluetoothService.adapter.discovering = false;

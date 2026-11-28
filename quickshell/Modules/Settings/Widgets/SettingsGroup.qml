@@ -5,6 +5,7 @@ import qs.Common
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     readonly property bool isSettingsGroup: true
     default property alias content: host.data
@@ -12,7 +13,7 @@ Item {
     property real customPaddingH: SettingsMetrics.rowPaddingH
     property real customPaddingV: SettingsMetrics.rowPaddingV
     property bool highlighted: false
-    property color slotColor: parent?.isSettingsGroupHost ? parent.slotColor : SettingsMetrics.rowColor
+    property color slotColor: parent?.isSettingsGroupHost ? parent.slotColor : SettingsMetrics.rowColorFor(_pal)
     property var slots: []
     property bool layingOut: false
     property bool layoutReady: false
@@ -124,16 +125,16 @@ Item {
             topRightRadius: first ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
             bottomLeftRadius: last ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
             bottomRightRadius: last ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
-            color: root.highlighted ? Theme.blend(root.slotColor, Theme.primary, SettingsMetrics.highlightBlend) : root.slotColor
+            color: root.highlighted ? _pal.blend(root.slotColor, _pal.primary, SettingsMetrics.highlightBlend) : root.slotColor
             border.width: SettingsMetrics.groupEdgeWidth
-            border.color: Theme.outlineMedium
+            border.color: _pal.outlineMedium
 
             Rectangle {
                 x: SettingsMetrics.rowPaddingH
                 width: parent.width - SettingsMetrics.rowPaddingH * 2
                 height: Theme.dividerWidth
                 visible: SettingsMetrics.continuousGroups && !parent.first
-                color: SettingsMetrics.groupDividerColor
+                color: SettingsMetrics.groupDividerColorFor(_pal)
             }
 
             Behavior on color {
@@ -153,7 +154,7 @@ Item {
         radius: Theme.groupedListOuterRadius
         color: "transparent"
         border.width: SettingsMetrics.groupFrameWidth
-        border.color: Theme.outlineMedium
+        border.color: _pal.outlineMedium
         visible: border.width > 0
     }
 

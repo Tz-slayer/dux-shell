@@ -11,6 +11,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
 
@@ -267,7 +268,7 @@ Item {
 
             SettingsRow {
                 iconName: root.greeterStateIcon
-                iconColor: root.greeterStateWarn ? Theme.warning : Theme.primary
+                iconColor: root.greeterStateWarn ? _pal.warning : _pal.primary
                 title: root.greeterStateTitle
                 subtitle: root.greeterStateSubtitle
 
@@ -287,8 +288,8 @@ Item {
                 monospace: true
                 maxHeight: SettingsMetrics.noteMaxHeight
                 text: root.greeterStatusOutput
-                tint: root.greeterStatusRunning ? Theme.surfaceVariantText : Theme.surfaceText
-                tintBackground: SettingsMetrics.controlColor
+                tint: root.greeterStatusRunning ? _pal.surfaceVariantText : _pal.surfaceText
+                tintBackground: SettingsMetrics.controlColorFor(_pal)
             }
         }
 
@@ -442,7 +443,7 @@ Item {
 
             SettingsRow {
                 iconName: "link_off"
-                iconColor: Theme.error
+                iconColor: _pal.error
                 title: I18n.tr("Unlink login screen", "greeter advanced action")
                 subtitle: I18n.tr("Stops syncing your DMS settings to the greeter. Set up links them again.", "greeter advanced action")
                 visible: GreeterService.slotState !== ""
@@ -462,7 +463,7 @@ Item {
                 body: StyledText {
                     text: I18n.tr("Requires %1, %2, and your user in the %3 group (plus %4 for fingerprint, %5 for security keys).", "greeter requirements note, %1 and %2 are package names, %3 a group name, %4 and %5 PAM modules").arg("greetd").arg("dms-greeter").arg("greeter").arg("fprintd/pam_fprintd").arg("pam_u2f")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     width: parent.width
                     wrapMode: Text.Wrap
                     horizontalAlignment: Text.AlignLeft
@@ -471,11 +472,11 @@ Item {
 
             SettingsRow {
                 body: StyledText {
-                    text: I18n.tr("Installation and PAM setup are documented in the %1.", "%1 is a link to the greeter docs").arg("<a href=\"" + Site.docs + "/dms-greeter/installation\" style=\"text-decoration:none; color:" + Theme.primary + ";\">" + I18n.tr("Dux Greeter docs", "link text") + "</a>")
+                    text: I18n.tr("Installation and PAM setup are documented in the %1.", "%1 is a link to the greeter docs").arg("<a href=\"" + Site.docs + "/dms-greeter/installation\" style=\"text-decoration:none; color:" + _pal.primary + ";\">" + I18n.tr("Dux Greeter docs", "link text") + "</a>")
                     textFormat: Text.RichText
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
-                    linkColor: Theme.primary
+                    color: _pal.surfaceVariantText
+                    linkColor: _pal.primary
                     width: parent.width
                     wrapMode: Text.Wrap
                     horizontalAlignment: Text.AlignLeft

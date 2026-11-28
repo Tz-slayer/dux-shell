@@ -12,6 +12,7 @@ import "../../Common/KeybindActions.js" as Actions
 
 DDialog {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     readonly property var log: Log.scoped("KeybindEditorDialog")
 
@@ -89,7 +90,7 @@ DDialog {
     embedded: false
     opened: false
     maximumWidth: SettingsMetrics.formDialogWidth
-    surfaceColor: Theme.hostSurface
+    surfaceColor: _pal.hostSurface
     title: isNew ? I18n.tr("Add shortcut", "keybind editor dialog title and button") : I18n.tr("Edit shortcut", "keybind editor dialog title")
     closeEnabled: !busy
     acceptEnabled: canSubmit
@@ -892,7 +893,7 @@ DDialog {
                         anchors.fill: parent
                         radius: Theme.cornerRadiusXS
                         color: "transparent"
-                        border.color: root.recording ? Theme.primary : Theme.outline
+                        border.color: root.recording ? _pal.primary : _pal.outline
                         border.width: root.recording ? Theme.outlineWidthFocused : Theme.outlineWidth
                     }
 
@@ -924,7 +925,7 @@ DDialog {
                         DIcon {
                             name: "keyboard"
                             size: Theme.iconSize
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
@@ -938,7 +939,7 @@ DDialog {
                             id: captureHint
                             text: root.recording ? I18n.tr("Press key...") : I18n.tr("Click to capture")
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                             visible: root.editKey === "" || root.recording
                             anchors.verticalCenter: parent.verticalCenter
                         }
@@ -951,7 +952,7 @@ DDialog {
                         anchors.verticalCenter: parent.verticalCenter
                         focusPolicy: Qt.TabFocus
                         iconName: root.recording ? "close" : "radio_button_checked"
-                        iconColor: root.recording ? Theme.error : Theme.primary
+                        iconColor: root.recording ? _pal.error : _pal.primary
                         tooltipText: root.recording ? I18n.tr("Stop") : I18n.tr("Record", "verb, tooltip on button that captures a key combination")
                         onClicked: root.recording ? root.stopRecording() : root.startRecording()
                     }
@@ -966,14 +967,14 @@ DDialog {
                         id: conflictIcon
                         name: "warning"
                         size: Theme.iconSizeSmall
-                        color: Theme.primary
+                        color: _pal.primary
                     }
 
                     StyledText {
                         width: parent.width - conflictIcon.width - parent.spacing
                         text: I18n.tr("Conflicts with: %1", "keybind warning, %1 is a list of conflicting bind descriptions").arg(root.conflicts.map(bind => bind.desc).join(", "))
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.primary
+                        color: _pal.primary
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignLeft
                     }
@@ -988,14 +989,14 @@ DDialog {
                         id: unreachableIcon
                         name: "warning"
                         size: Theme.iconSizeSmall
-                        color: Theme.error
+                        color: _pal.error
                     }
 
                     StyledText {
                         width: parent.width - unreachableIcon.width - parent.spacing
                         text: I18n.tr("Your keyboard layout puts %1 above the first level, so this bind will never fire. Pick a key the layout types without an extra layer.", "keybind warning, %1 is a key name such as bracketleft").arg(root.editKeysym)
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.error
+                        color: _pal.error
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignLeft
                     }
@@ -1360,6 +1361,6 @@ DDialog {
         anchors.rightMargin: field.contentPadding
         y: field.containerTop + (field.containerHeight - height) / 2
         font.pixelSize: Theme.fontSizeMedium
-        color: Theme.surfaceVariantText
+        color: _pal.surfaceVariantText
     }
 }

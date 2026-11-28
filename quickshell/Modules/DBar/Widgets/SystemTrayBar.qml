@@ -189,11 +189,11 @@ BasePill {
     readonly property color trayIconTintColor: {
         switch (trayIconTintMode) {
         case "primary":
-            return Theme.primary;
+            return _pal.primary;
         case "secondary":
-            return Theme.secondary;
+            return _pal.secondary;
         default:
-            return Theme.surfaceText;
+            return _pal.surfaceText;
         }
     }
 
@@ -513,13 +513,13 @@ BasePill {
                     anchors.centerIn: parent
                     style: BarMetrics.widgetStyle(root.barConfig)
                     pressed: caretArea.pressed
-                    color: Theme.withAlpha(Theme.onSurface, caretArea.pressed ? Theme.stateLayerPressed : caretArea.containsMouse ? Theme.stateLayerHover : 0)
+                    color: _pal.withAlpha(_pal.onSurface, caretArea.pressed ? Theme.stateLayerPressed : caretArea.containsMouse ? Theme.stateLayerHover : 0)
 
                     DIcon {
                         anchors.centerIn: parent
                         name: root.toggleIconName()
                         size: root.trayIconSize
-                        color: Theme.widgetTextColor
+                        color: _pal.widgetTextColor
                     }
 
                     DRipple {
@@ -597,7 +597,7 @@ BasePill {
                 y: root.isVerticalOrientation ? (root.reverseInlineVertical ? parent.height - height : 0) : Math.round((parent.height - height) / 2)
                 style: BarMetrics.widgetStyle(root.barConfig)
                 pressed: inlineTrayItemArea.pressed
-                color: Theme.withAlpha(Theme.onSurface, inlineTrayItemArea.pressed ? Theme.stateLayerPressed : inlineTrayItemArea.containsMouse ? Theme.stateLayerHover : 0)
+                color: _pal.withAlpha(_pal.onSurface, inlineTrayItemArea.pressed ? Theme.stateLayerPressed : inlineTrayItemArea.containsMouse ? Theme.stateLayerHover : 0)
                 opacity: root.inlineExpanded ? 1 : 0
 
                 Behavior on opacity {
@@ -713,9 +713,9 @@ BasePill {
                 joinedStart: style === "segments" && !delegateRoot.atStart
                 joinedEnd: style === "segments" && !delegateRoot.atEnd
                 pressed: trayItemArea.pressed
-                color: Theme.withAlpha(Theme.onSurface, trayItemArea.pressed ? Theme.stateLayerPressed : trayItemArea.containsMouse ? Theme.stateLayerHover : 0)
+                color: _pal.withAlpha(_pal.onSurface, trayItemArea.pressed ? Theme.stateLayerPressed : trayItemArea.containsMouse ? Theme.stateLayerHover : 0)
                 border.width: dragHandler.dragging ? Theme.outlineWidthFocused : 0
-                border.color: Theme.primary
+                border.color: _pal.primary
                 opacity: dragHandler.dragging ? 0.8 : 1.0
 
                 transform: Translate {
@@ -851,13 +851,13 @@ BasePill {
                     anchors.centerIn: parent
                     style: BarMetrics.widgetStyle(root.barConfig)
                     pressed: caretAreaVert.pressed
-                    color: Theme.withAlpha(Theme.onSurface, caretAreaVert.pressed ? Theme.stateLayerPressed : caretAreaVert.containsMouse ? Theme.stateLayerHover : 0)
+                    color: _pal.withAlpha(_pal.onSurface, caretAreaVert.pressed ? Theme.stateLayerPressed : caretAreaVert.containsMouse ? Theme.stateLayerHover : 0)
 
                     DIcon {
                         anchors.centerIn: parent
                         name: root.toggleIconName()
                         size: root.trayIconSize
-                        color: Theme.widgetTextColor
+                        color: _pal.widgetTextColor
                     }
 
                     DRipple {

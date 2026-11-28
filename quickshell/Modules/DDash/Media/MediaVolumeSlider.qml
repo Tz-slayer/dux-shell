@@ -5,6 +5,7 @@ import qs.DCommon.Widgets
 
 DSlider {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property real volume
     property bool muted: volume === 0
@@ -31,7 +32,7 @@ DSlider {
     fillColor: accent
     fillTextColor: accentText
     trackColor: MediaAccentService.accentTrack
-    trackTextColor: Theme.onSurface
+    trackTextColor: _pal.onSurface
     valueOverride: Math.round(volume * 100)
     onSliderValueChanged: newValue => volumeChangedByUser(newValue / 100)
 

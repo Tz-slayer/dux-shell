@@ -1,20 +1,27 @@
 import QtQuick
+import QtQuick.Shapes
 import qs.Common
+import qs.Services
 import qs.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var instanceData
     required property var screen
     required property var hostLayer
     property var lockHost: null
     property bool editMode: false
+    property string neighborRole: ""
     property real selectionFrameGap: 0
 
     readonly property string instanceId: instanceData?.id ?? ""
     readonly property string widgetType: instanceData?.widgetType ?? ""
     readonly property bool lockScreen: hostLayer.lockScreen
+    readonly property bool liveHosted: hostLayer.liveDesktopMode === true
+    readonly property var liveMetrics: liveHosted ? DesktopWidgetRegistry.liveMetricsFor(hostLayer.screenName, instanceId) : null
+    readonly property var widgetDef: liveHosted ? DesktopWidgetRegistry.getWidget(widgetType) : null
     readonly property bool removable: widgetType !== "lockAuth" && widgetType !== "greeterSession"
     readonly property bool selected: hostLayer.selectedInstanceId === instanceId
     readonly property bool interacting: editChrome.item?.interacting ?? false
@@ -33,7 +40,7 @@ Item {
     signal removeRequested
     signal optionsRequested
 
-    readonly property bool loaded: content.item !== null
+    readonly property bool loaded: liveHosted ? (liveMetrics !== null) : (content.item !== null)
     onLoadedChanged: {
         if (loaded)
             Qt.callLater(() => hostLayer.placeIfPending(root));
@@ -117,11 +124,12 @@ Item {
         instanceData: root.instanceData
         screen: root.screen
         lockScreen: root.lockScreen
-        minWidth: content.contentMinWidth
-        minHeight: content.contentMinHeight
-        forceSquare: content.contentForceSquare
-        defaultWidth: content.contentDefaultWidth
-        defaultHeight: content.contentDefaultHeight
+        minWidth: root.liveHosted ? (root.liveMetrics?.minWidth ?? 100) : content.contentMinWidth
+        minHeight: root.liveHosted ? (root.liveMetrics?.minHeight ?? 100) : content.contentMinHeight
+        forceSquare: root.liveHosted ? (root.liveMetrics?.forceSquare ?? false) : content.contentForceSquare
+        aspectRatio: root.liveHosted ? (root.liveMetrics?.aspectRatio ?? 0) : content.contentAspectRatio
+        defaultWidth: root.liveHosted ? (root.liveMetrics?.defaultWidth ?? root.widgetDef?.defaultSize?.width ?? 280) : content.contentDefaultWidth
+        defaultHeight: root.liveHosted ? (root.liveMetrics?.defaultHeight ?? root.widgetDef?.defaultSize?.height ?? 180) : content.contentDefaultHeight
         defaultX: root.stock ? root.stock.x : screenWidth / 2 - savedWidth / 2
         defaultY: root.stock ? root.stock.y : screenHeight / 2 - savedHeight / 2
     }
@@ -129,7 +137,7 @@ Item {
     DesktopWidgetContent {
         id: content
         anchors.fill: parent
-        active: root.visible
+        active: root.visible && !root.liveHosted
         focus: root.widgetType === "lockAuth"
         pluginId: root.widgetType
         instanceId: root.instanceId
@@ -138,6 +146,7 @@ Item {
         geometry: geometry
         lockScreen: root.lockScreen
         lockHost: root.lockHost
+        editMode: root.editMode
         persistDefaults: false
     }
 
@@ -147,6 +156,7 @@ Item {
         active: root.editMode
 
         sourceComponent: Item {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             readonly property bool interacting: dragArea.pressed || chrome.resizing
             readonly property bool dragging: dragArea.pressed
             readonly property real chromeOutset: chrome.contentInset + Math.max(0, root.selectionFrameGap)
@@ -160,10 +170,51 @@ Item {
                 }
             }
 
+            Rectangle {
+                anchors.fill: parent
+                radius: Theme.cornerRadius
+                color: "transparent"
+                border.width: Theme.outlineWidth
+                border.color: dragArea.containsMouse ? _pal.withAlpha(_pal.primary, 0.7) : _pal.withAlpha(_pal.outline, 0.35)
+                visible: root.liveHosted && !root.selected && root.neighborRole === ""
+            }
+
+            Loader {
+                id: neighborOutline
+                anchors.fill: parent
+                active: root.editMode && !root.selected && root.neighborRole !== ""
+
+                sourceComponent: Shape {
+                    id: neighborShape
+                    readonly property var _pal: Theme.ofWindow(Window.window)
+                    preferredRendererType: Shape.CurveRenderer
+
+                    ShapePath {
+                        strokeColor: {
+                            const base = root.neighborRole === "above" ? _pal.info : _pal.warning;
+                            return dragArea.containsMouse ? base : _pal.withAlpha(base, 0.85);
+                        }
+                        strokeWidth: Theme.outlineWidthFocused
+                        strokeStyle: ShapePath.DashLine
+                        dashPattern: [6, 4]
+                        fillColor: "transparent"
+
+                        PathRectangle {
+                            x: Theme.outlineWidthFocused / 2
+                            y: Theme.outlineWidthFocused / 2
+                            width: Math.max(0, neighborShape.width - Theme.outlineWidthFocused)
+                            height: Math.max(0, neighborShape.height - Theme.outlineWidthFocused)
+                            radius: Math.max(0, Theme.cornerRadius - Theme.outlineWidthFocused / 2)
+                        }
+                    }
+                }
+            }
+
             MouseArea {
                 id: dragArea
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton
+                hoverEnabled: true
                 cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
 
                 property point startPos
@@ -192,20 +243,29 @@ Item {
                     const next = root.guidedPosition(startX, startY, current.x - startPos.x, current.y - startPos.y);
                     geometry.dragOverrideX = next.x;
                     geometry.dragOverrideY = next.y;
+                    if (root.liveHosted)
+                        DesktopWidgetRegistry.setLiveGeometryOverride(root.instanceId, {
+                            x: next.x,
+                            y: next.y
+                        });
                 }
 
                 onReleased: {
                     const finalX = geometry.dragOverrideX;
                     const finalY = geometry.dragOverrideY;
-                    geometry.clearDragOverrides();
-                    root.snappedCenterX = false;
-                    root.snappedCenterY = false;
                     if (moved)
                         root.commitPosition(finalX, finalY);
+                    geometry.clearDragOverrides();
+                    if (root.liveHosted)
+                        DesktopWidgetRegistry.clearLiveGeometryOverride(root.instanceId);
+                    root.snappedCenterX = false;
+                    root.snappedCenterY = false;
                 }
 
                 onCanceled: {
                     geometry.clearDragOverrides();
+                    if (root.liveHosted)
+                        DesktopWidgetRegistry.clearLiveGeometryOverride(root.instanceId);
                     root.snappedCenterX = false;
                     root.snappedCenterY = false;
                 }
@@ -225,7 +285,7 @@ Item {
                 dragging: dragArea.pressed
                 removable: root.removable
                 hasOptions: true
-                cornerResize: content.contentResizable
+                cornerResize: root.liveHosted ? (root.liveMetrics?.resizable ?? true) : content.contentResizable
                 sizeText: Math.round(root.width) + "×" + Math.round(root.height)
                 snapped: geometry.squareSnapped
                 onRemoveRequested: root.removeRequested()
@@ -248,6 +308,13 @@ Item {
                     const next = geometry.dragResizeTo(startWidth, startHeight, current.x - startPos.x, current.y - startPos.y, !!(modifiers & Qt.ShiftModifier));
                     geometry.dragOverrideW = next.width;
                     geometry.dragOverrideH = next.height;
+                    if (root.liveHosted)
+                        DesktopWidgetRegistry.setLiveGeometryOverride(root.instanceId, {
+                            x: geometry.widgetX,
+                            y: geometry.widgetY,
+                            w: next.width,
+                            h: next.height
+                        });
                 }
                 onResizeEnded: {
                     geometry.saveSize(geometry.dragOverrideW, geometry.dragOverrideH);
@@ -256,11 +323,15 @@ Item {
                     else if (root.keepsCornerOnResize)
                         geometry.savePosition(geometry.widgetX, geometry.widgetY);
                     resizing = false;
+                    if (root.liveHosted)
+                        DesktopWidgetRegistry.clearLiveGeometryOverride(root.instanceId);
                     geometry.clearDragOverrides();
                 }
                 onResizeCanceled: {
                     resizing = false;
                     geometry.clearDragOverrides();
+                    if (root.liveHosted)
+                        DesktopWidgetRegistry.clearLiveGeometryOverride(root.instanceId);
                 }
             }
         }

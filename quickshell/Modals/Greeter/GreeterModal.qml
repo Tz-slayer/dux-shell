@@ -7,6 +7,7 @@ import qs.Widgets
 
 DFloatingWindow {
     id: root
+    readonly property var _pal: dmsPalette
     readonly property var log: Log.scoped("GreeterModal")
 
     property int currentPage: 0
@@ -219,7 +220,7 @@ DFloatingWindow {
                         width: isActive ? Theme.spacingXL : Theme.spacingS
                         height: Theme.spacingS
                         radius: Theme.fullRadius(width, height)
-                        color: isActive ? Theme.primary : Theme.outlineVariant
+                        color: isActive ? _pal.primary : _pal.outlineVariant
                         anchors.verticalCenter: parent.verticalCenter
 
                         Behavior on width {

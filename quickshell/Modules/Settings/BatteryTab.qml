@@ -8,13 +8,14 @@ import qs.Modules.DBar.Popouts
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     readonly property color batteryStatusColor: {
         if (BatteryService.isLowBattery && !BatteryService.isCharging)
-            return Theme.error;
+            return _pal.error;
         if (BatteryService.isCharging || BatteryService.isPluggedIn)
-            return Theme.primary;
-        return Theme.surfaceText;
+            return _pal.primary;
+        return _pal.surfaceText;
     }
 
     // The sysfs names DMS can write, in the order they are tried. Hardware that
@@ -116,7 +117,7 @@ done
                                     text: BatteryService.batteryStatus
                                     font.pixelSize: Theme.fontSizeLarge
                                     font.weight: Theme.fontWeightMedium
-                                    color: Theme.surfaceText
+                                    color: _pal.surfaceText
                                     anchors.verticalCenter: parent.verticalCenter
                                     elide: Text.ElideRight
                                     width: Math.max(0, parent.width - 100)
@@ -126,7 +127,7 @@ done
                             StyledText {
                                 text: BatteryService.isPluggedIn ? I18n.tr("AC adapter (plugged in)") : I18n.tr("Battery power")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceTextMedium
+                                color: _pal.surfaceTextMedium
                                 width: parent.width
                                 elide: Text.ElideRight
                             }
@@ -140,7 +141,7 @@ done
                         Rectangle {
                             anchors.fill: parent
                             radius: Theme.fullRadius(width, height)
-                            color: Theme.withAlpha(root.batteryStatusColor, Theme.tonalTintAlpha)
+                            color: _pal.withAlpha(root.batteryStatusColor, Theme.tonalTintAlpha)
                         }
 
                         Rectangle {
@@ -169,7 +170,7 @@ done
                                 StyledText {
                                     text: I18n.tr("Estimated time")
                                     font.pixelSize: Theme.fontSizeSmall
-                                    color: Theme.surfaceTextMedium
+                                    color: _pal.surfaceTextMedium
                                 }
 
                                 StyledText {
@@ -180,7 +181,7 @@ done
                                     }
                                     font.pixelSize: Theme.fontSizeMedium
                                     font.weight: Theme.fontWeightMedium
-                                    color: Theme.surfaceText
+                                    color: _pal.surfaceText
                                     width: parent.width
                                     elide: Text.ElideRight
                                 }
@@ -199,14 +200,14 @@ done
                                 StyledText {
                                     text: I18n.tr("Health", "noun, battery health percentage label")
                                     font.pixelSize: Theme.fontSizeSmall
-                                    color: Theme.surfaceTextMedium
+                                    color: _pal.surfaceTextMedium
                                 }
 
                                 StyledText {
                                     text: BatteryService.batteryHealth
                                     font.pixelSize: Theme.fontSizeMedium
                                     font.weight: Theme.fontWeightMedium
-                                    color: Theme.surfaceText
+                                    color: _pal.surfaceText
                                     width: parent.width
                                     elide: Text.ElideRight
                                 }
@@ -275,7 +276,7 @@ done
                     width: parent.width
                     text: I18n.tr("No writable charge threshold file was found under /sys/class/power_supply.", "battery settings: why the charge limit could not be applied")
                     wrapMode: Text.WordWrap
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     font.pixelSize: Theme.fontSizeMedium
                 }
             }

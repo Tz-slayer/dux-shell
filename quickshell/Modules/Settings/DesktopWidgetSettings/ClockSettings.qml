@@ -41,6 +41,15 @@ DesktopWidgetInstanceSettings {
         onSliderValueChanged: newValue => root.updateConfig("weight", newValue)
     }
 
+    SettingsSliderRow {
+        text: I18n.tr("Thickness")
+        minimum: 0
+        maximum: 100
+        unit: "%"
+        value: Math.round((root.cfg.thickness ?? 0.5) * 100)
+        onSliderValueChanged: newValue => root.updateConfig("thickness", newValue / 100)
+    }
+
     SettingsToggleRow {
         visible: root.style === "expressive"
         text: I18n.tr("Rounded")

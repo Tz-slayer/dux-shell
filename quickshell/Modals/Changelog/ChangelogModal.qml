@@ -6,6 +6,7 @@ import qs.Widgets
 
 DFloatingWindow {
     id: root
+    readonly property var _pal: dmsPalette
 
     readonly property int modalWidth: 720
     readonly property int modalHeight: heightWithin(760, 80)
@@ -87,7 +88,7 @@ DFloatingWindow {
             gradient: Gradient {
                 GradientStop {
                     position: 0
-                    color: Theme.withAlpha(root.surfaceColor, 0)
+                    color: _pal.withAlpha(root.surfaceColor, 0)
                 }
                 GradientStop {
                     position: 1

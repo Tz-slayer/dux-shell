@@ -7,6 +7,7 @@ import qs.Modules.DBar
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var axis: null
     property bool surfaceLive: true
@@ -38,7 +39,7 @@ Item {
     property string segmentRole: "solo"
     property real splitOffset: 0
     property int pressedSegment: 0
-    readonly property color defaultContentColor: Theme.widgetTextColor
+    readonly property color defaultContentColor: _pal.widgetTextColor
     property color contentColor: defaultContentColor
     readonly property real dpr: parentScreen ? CompositorService.getScreenScale(parentScreen) : 1
     readonly property real horizontalPadding: Theme.snap((barConfig?.widgetPadding ?? SettingsData.barWidgetPaddingDefault) * (widgetThickness / 30), dpr)
@@ -78,17 +79,17 @@ Item {
         const opacity = barConfig?.widgetOutlineOpacity ?? 1.0;
         switch (barConfig?.widgetOutlineColor || "primary") {
         case "surfaceText":
-            return Theme.withAlpha(Theme.surfaceText, opacity);
+            return _pal.withAlpha(_pal.surfaceText, opacity);
         case "secondary":
-            return Theme.withAlpha(Theme.secondary, opacity);
+            return _pal.withAlpha(_pal.secondary, opacity);
         default:
-            return Theme.withAlpha(Theme.primary, opacity);
+            return _pal.withAlpha(_pal.primary, opacity);
         }
     }
     readonly property color defaultFillColor: {
         if (noBackground)
             return "transparent";
-        return BarMetrics.widgetFill(barConfig);
+        return BarMetrics.widgetFill(barConfig, _pal);
     }
     property color fillColor: defaultFillColor
     readonly property bool shadowEnabled: barConfig?.island === true && !SettingsData.islandSetting(barConfig, "islandSatelliteBackground") && !noBackground && fillColor.a > 0 && Theme.elevationEnabled && SettingsData.barElevationEnabled
@@ -299,7 +300,7 @@ Item {
 
                 StateLayer {
                     id: stateLayer
-                    stateColor: Theme.onSurface
+                    stateColor: _pal.onSurface
                     topLeftRadius: fill.topLeftRadius
                     topRightRadius: fill.topRightRadius
                     bottomLeftRadius: fill.bottomLeftRadius
@@ -314,7 +315,7 @@ Item {
 
                 DRipple {
                     id: ripple
-                    rippleColor: Theme.surfaceText
+                    rippleColor: _pal.surfaceText
                     topLeftRadius: fill.topLeftRadius
                     topRightRadius: fill.topRightRadius
                     bottomLeftRadius: fill.bottomLeftRadius

@@ -5,14 +5,15 @@ import qs.Widgets
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool showHints: false
     property bool historyTab: false
 
     implicitHeight: hintsLoader.height + Theme.spacingM * 2
     radius: NotificationMetrics.menuRadius
-    color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
-    border.color: Theme.primary
+    color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
+    border.color: _pal.primary
     border.width: Theme.outlineWidthFocused
     opacity: showHints ? 1 : 0
     visible: opacity > 0

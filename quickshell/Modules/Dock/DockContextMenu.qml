@@ -52,7 +52,7 @@ DockContextMenuBase {
             width: parent.width
             height: 28
             radius: Theme.cornerRadius
-            color: windowArea.containsMouse ? BlurService.hoverColor(Theme.widgetBaseHoverColor) : Theme.withAlpha(BlurService.hoverColor(Theme.widgetBaseHoverColor), 0)
+            color: windowArea.containsMouse ? BlurService.hoverColor(_pal.widgetBaseHoverColor) : _pal.withAlpha(BlurService.hoverColor(_pal.widgetBaseHoverColor), 0)
 
             StyledText {
                 id: windowTitle
@@ -63,7 +63,7 @@ DockContextMenuBase {
                 anchors.verticalCenter: parent.verticalCenter
                 text: (modelData && modelData.title) ? modelData.title : I18n.tr("(Unnamed)", "dock menu fallback for a window without a title")
                 font.pixelSize: Theme.fontSizeSmall
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 font.weight: Theme.fontWeight
                 elide: Text.ElideRight
                 wrapMode: Text.NoWrap
@@ -80,13 +80,13 @@ DockContextMenuBase {
                 width: 20
                 height: 20
                 radius: Theme.cornerRadiusS
-                color: minimizeMouseArea.containsMouse ? BlurService.hoverColor(Theme.widgetBaseHoverColor) : "transparent"
+                color: minimizeMouseArea.containsMouse ? BlurService.hoverColor(_pal.widgetBaseHoverColor) : "transparent"
 
                 DIcon {
                     anchors.centerIn: parent
                     name: modelData.minimized ? "expand_content" : "minimize"
                     size: 12
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                 }
 
                 MouseArea {
@@ -115,13 +115,13 @@ DockContextMenuBase {
                 width: 20
                 height: 20
                 radius: Theme.cornerRadiusS
-                color: closeMouseArea.containsMouse ? Theme.errorPressed : Theme.withAlpha(Theme.errorPressed, 0)
+                color: closeMouseArea.containsMouse ? _pal.errorPressed : _pal.withAlpha(_pal.errorPressed, 0)
 
                 DIcon {
                     anchors.centerIn: parent
                     name: "close"
                     size: 12
-                    color: closeMouseArea.containsMouse ? Theme.error : Theme.surfaceText
+                    color: closeMouseArea.containsMouse ? _pal.error : _pal.surfaceText
                 }
 
                 MouseArea {
@@ -140,7 +140,7 @@ DockContextMenuBase {
 
             DRipple {
                 id: windowRipple
-                rippleColor: Theme.surfaceText
+                rippleColor: _pal.surfaceText
                 cornerRadius: Theme.cornerRadius
             }
 
@@ -169,7 +169,7 @@ DockContextMenuBase {
         }
         width: parent.width
         height: 1
-        color: Theme.outlineHeavy
+        color: _pal.outlineHeavy
     }
 
     Repeater {
@@ -180,7 +180,7 @@ DockContextMenuBase {
             width: parent.width
             height: 28
             radius: Theme.cornerRadius
-            color: actionArea.containsMouse ? BlurService.hoverColor(Theme.widgetBaseHoverColor) : Theme.withAlpha(BlurService.hoverColor(Theme.widgetBaseHoverColor), 0)
+            color: actionArea.containsMouse ? BlurService.hoverColor(_pal.widgetBaseHoverColor) : _pal.withAlpha(BlurService.hoverColor(_pal.widgetBaseHoverColor), 0)
 
             Item {
                 id: actionIcon
@@ -209,7 +209,7 @@ DockContextMenuBase {
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData.name || ""
                 font.pixelSize: Theme.fontSizeSmall
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 font.weight: Theme.fontWeight
                 elide: Text.ElideRight
                 wrapMode: Text.NoWrap
@@ -217,7 +217,7 @@ DockContextMenuBase {
 
             DRipple {
                 id: actionRipple
-                rippleColor: Theme.surfaceText
+                rippleColor: _pal.surfaceText
                 cornerRadius: Theme.cornerRadius
             }
 
@@ -253,7 +253,7 @@ DockContextMenuBase {
                 visible: jumpGroup.index > 0
                 width: parent.width
                 height: 1
-                color: Theme.outlineHeavy
+                color: _pal.outlineHeavy
             }
 
             Repeater {
@@ -266,7 +266,7 @@ DockContextMenuBase {
                     text: modelData.text
                     iconName: modelData.icon
                     onTriggered: {
-                        PopoutService.openSettingsWithTab(modelData.id);
+                        PopoutService.openSettingsWithTab(modelData.id, null, null, { screen: root.screen });
                         root.close();
                     }
                 }
@@ -278,7 +278,7 @@ DockContextMenuBase {
         visible: root.settingsJumpGroups.length > 0 && !root.hidePin
         width: parent.width
         height: 1
-        color: Theme.outlineHeavy
+        color: _pal.outlineHeavy
     }
 
     Rectangle {
@@ -290,7 +290,7 @@ DockContextMenuBase {
         }
         width: parent.width
         height: 1
-        color: Theme.outlineHeavy
+        color: _pal.outlineHeavy
     }
 
     Rectangle {
@@ -299,7 +299,7 @@ DockContextMenuBase {
         width: parent.width
         height: 28
         radius: Theme.cornerRadius
-        color: pinArea.containsMouse ? BlurService.hoverColor(Theme.widgetBaseHoverColor) : Theme.withAlpha(BlurService.hoverColor(Theme.widgetBaseHoverColor), 0)
+        color: pinArea.containsMouse ? BlurService.hoverColor(_pal.widgetBaseHoverColor) : _pal.withAlpha(BlurService.hoverColor(_pal.widgetBaseHoverColor), 0)
 
         DIcon {
             id: pinIcon
@@ -308,7 +308,7 @@ DockContextMenuBase {
             anchors.verticalCenter: parent.verticalCenter
             name: root.appData && root.appData.isPinned ? "keep_off" : "push_pin"
             size: 14
-            color: Theme.surfaceText
+            color: _pal.surfaceText
             opacity: 0.7
         }
 
@@ -321,7 +321,7 @@ DockContextMenuBase {
             anchors.verticalCenter: parent.verticalCenter
             text: root.appData && root.appData.isPinned ? I18n.tr("Unpin from Dock") : I18n.tr("Pin to Dock")
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.surfaceText
+            color: _pal.surfaceText
             font.weight: Theme.fontWeight
             elide: Text.ElideRight
             wrapMode: Text.NoWrap
@@ -329,7 +329,7 @@ DockContextMenuBase {
 
         DRipple {
             id: pinRipple
-            rippleColor: Theme.surfaceText
+            rippleColor: _pal.surfaceText
             cornerRadius: Theme.cornerRadius
         }
 
@@ -363,7 +363,7 @@ DockContextMenuBase {
         }
         width: parent.width
         height: 1
-        color: Theme.outlineHeavy
+        color: _pal.outlineHeavy
     }
 
     Rectangle {
@@ -372,7 +372,7 @@ DockContextMenuBase {
         width: parent.width
         height: 28
         radius: Theme.cornerRadius
-        color: nvidiaArea.containsMouse ? BlurService.hoverColor(Theme.widgetBaseHoverColor) : Theme.withAlpha(BlurService.hoverColor(Theme.widgetBaseHoverColor), 0)
+        color: nvidiaArea.containsMouse ? BlurService.hoverColor(_pal.widgetBaseHoverColor) : _pal.withAlpha(BlurService.hoverColor(_pal.widgetBaseHoverColor), 0)
 
         DIcon {
             id: nvidiaIcon
@@ -381,7 +381,7 @@ DockContextMenuBase {
             anchors.verticalCenter: parent.verticalCenter
             name: "memory"
             size: 14
-            color: Theme.surfaceText
+            color: _pal.surfaceText
             opacity: 0.7
         }
 
@@ -394,7 +394,7 @@ DockContextMenuBase {
             anchors.verticalCenter: parent.verticalCenter
             text: I18n.tr("Launch on dGPU")
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.surfaceText
+            color: _pal.surfaceText
             font.weight: Theme.fontWeight
             elide: Text.ElideRight
             wrapMode: Text.NoWrap
@@ -402,7 +402,7 @@ DockContextMenuBase {
 
         DRipple {
             id: nvidiaRipple
-            rippleColor: Theme.surfaceText
+            rippleColor: _pal.surfaceText
             cornerRadius: Theme.cornerRadius
         }
 
@@ -427,7 +427,7 @@ DockContextMenuBase {
         width: parent.width
         height: 28
         radius: Theme.cornerRadius
-        color: closeArea.containsMouse ? Theme.errorHover : Theme.withAlpha(Theme.errorHover, 0)
+        color: closeArea.containsMouse ? _pal.errorHover : _pal.withAlpha(_pal.errorHover, 0)
 
         DIcon {
             id: closeIcon
@@ -436,7 +436,7 @@ DockContextMenuBase {
             anchors.verticalCenter: parent.verticalCenter
             name: "close"
             size: 14
-            color: closeArea.containsMouse ? Theme.error : Theme.surfaceText
+            color: closeArea.containsMouse ? _pal.error : _pal.surfaceText
             opacity: 0.7
         }
 
@@ -449,7 +449,7 @@ DockContextMenuBase {
             anchors.verticalCenter: parent.verticalCenter
             text: root.appData && root.appData.type === "grouped" ? I18n.tr("Close All Windows") : I18n.tr("Close Window")
             font.pixelSize: Theme.fontSizeSmall
-            color: closeArea.containsMouse ? Theme.error : Theme.surfaceText
+            color: closeArea.containsMouse ? _pal.error : _pal.surfaceText
             font.weight: Theme.fontWeight
             elide: Text.ElideRight
             wrapMode: Text.NoWrap
@@ -457,7 +457,7 @@ DockContextMenuBase {
 
         DRipple {
             id: closeRipple
-            rippleColor: Theme.error
+            rippleColor: _pal.error
             cornerRadius: Theme.cornerRadius
         }
 

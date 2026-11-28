@@ -6,6 +6,7 @@ import qs.Modules.Dock
 
 Item {
     id: delegateItem
+    readonly property var _pal: Theme.ofWindow(Window.window)
     required property var strip
     function activate() {
         if (isOverflowToggle)
@@ -143,10 +144,12 @@ Item {
     }
 
     Rectangle {
+        readonly property bool goodUiStyle: strip.options?.appearancePreset === "goodui"
+
         visible: itemData.type === "separator"
-        width: strip.isVertical ? strip.iconSize * 0.5 : 2
-        height: strip.isVertical ? 2 : strip.iconSize * 0.5
-        color: Theme.outlineHeavy
+        width: strip.isVertical ? strip.iconSize * (goodUiStyle ? 0.55 : 0.5) : (goodUiStyle ? 1.5 : 2)
+        height: strip.isVertical ? (goodUiStyle ? 1.5 : 2) : strip.iconSize * (goodUiStyle ? 0.55 : 0.5)
+        color: goodUiStyle ? _pal.withAlpha(_pal.outlineHeavy, 0.5) : _pal.outlineHeavy
         radius: 1
         anchors.centerIn: parent
     }

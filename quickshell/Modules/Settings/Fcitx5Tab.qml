@@ -8,6 +8,7 @@ import "../../Common/fcitx5Schema.js" as Fcitx5Schema
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -409,7 +410,7 @@ Item {
                         onSyncedValueChanged: currentValue = syncedValue
                         anchors.verticalCenter: parent.verticalCenter
                         visible: imRow.hasLayout
-                        backgroundColor: SettingsMetrics.controlSurface
+                        backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
                         enableFuzzySearch: true
                         options: root.layoutChoices?.labels ?? []
                         optionValues: root.layoutChoices?.values ?? []
@@ -423,7 +424,7 @@ Item {
                     DActionButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconName: "close"
-                        iconColor: Theme.error
+                        iconColor: _pal.error
                         enabled: root.items.length > 1
                         tooltipText: I18n.tr("Remove")
                         onClicked: root.saveItems(root.items.filter((_, i) => i !== imRow.index))
@@ -499,7 +500,7 @@ Item {
                     required property bool addonEnabled
 
                     iconName: root.addonIcons[category]
-                    iconColor: checked ? Theme.primary : Theme.onSurfaceVariant
+                    iconColor: checked ? _pal.primary : _pal.onSurfaceVariant
                     title: name
                     subtitle: comment
                     navigable: configurable

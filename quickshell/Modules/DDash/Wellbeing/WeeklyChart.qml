@@ -11,6 +11,7 @@ import "../../../DCommon/Common/WheelInput.js" as WheelInput
 
 DCard {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var days: []
     property date today: new Date()
@@ -39,9 +40,9 @@ DCard {
     readonly property real columnWidth: pager.width / Wellbeing.weekLength
     readonly property real barWidth: columnWidth * WellbeingMetrics.barWidthRatio
     readonly property real dayLabelHeight: Theme.fontSizeSmall + Theme.spacingXS
-    readonly property color pastColor: Theme.primaryContainer
-    readonly property color todayColor: Theme.primary
-    readonly property color overColor: Theme.error
+    readonly property color pastColor: _pal.primaryContainer
+    readonly property color todayColor: _pal.primary
+    readonly property color overColor: _pal.error
     readonly property string rangeText: week.length > 0 ? rangeDate(week[0].date) + " – " + rangeDate(week[week.length - 1].date) : ""
 
     function rangeDate(key) {
@@ -221,7 +222,7 @@ DCard {
                         width: plot.width
                         height: Theme.dividerWidth
                         y: root.yFor(modelData * Wellbeing.secondsPerHour) - height / 2
-                        color: Theme.outlineVariant
+                        color: _pal.outlineVariant
                     }
                 }
             }

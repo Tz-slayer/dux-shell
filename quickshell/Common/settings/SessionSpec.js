@@ -61,6 +61,9 @@ var LOCAL_SPEC = {
     monitorWallpapersDark: {
         def: {}
     },
+    monitorDepthSettings: {
+        def: {}
+    },
     wallpaperTransition: {
         def: "fade"
     },

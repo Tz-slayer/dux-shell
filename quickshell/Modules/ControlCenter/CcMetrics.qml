@@ -156,6 +156,23 @@ Singleton {
     readonly property color tileInactiveSubtitle: Theme.surfaceVariantText
     readonly property color tileInactiveIcon: Theme.primary
     readonly property color bareActiveIcon: Theme.primary
+
+    function rowColorFor(c) {
+        const pal = c || Theme;
+        return pal.foregroundColor(pal.cardSurface);
+    }
+    function dialogColorFor(c) {
+        const pal = c || Theme;
+        return pal.foregroundColor(pal.hostSurface);
+    }
+    function tileActiveColorFor(c) { return (c || Theme).ccTileActiveBg; }
+    function tileActiveContentFor(c) { return (c || Theme).ccTileActiveText; }
+    function tileInactiveColorFor(c) { return (c || Theme).ccPillInactiveBg; }
+    function iconBoxInactiveColorFor(c) { return (c || Theme).ccIconBoxInactiveBg; }
+    function tileInactiveContentFor(c) { return (c || Theme).surfaceText; }
+    function tileInactiveSubtitleFor(c) { return (c || Theme).surfaceVariantText; }
+    function tileInactiveIconFor(c) { return (c || Theme).primary; }
+    function bareActiveIconFor(c) { return (c || Theme).primary; }
     readonly property real quickBarePadding: Theme.spacingL
     readonly property real quickBareWidth: iconBoxIconSize + quickBarePadding
     readonly property real quickTileGap: Theme.spacingXS

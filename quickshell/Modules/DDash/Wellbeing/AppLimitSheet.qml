@@ -24,7 +24,7 @@ CcSheetDialog {
 
     SettingsGroup {
         width: parent.width
-        slotColor: Theme.chipSurface
+        slotColor: _pal.chipSurface
 
         SettingsRow {
             title: I18n.tr("Daily limit", "screen time limit per day, total or for one app")

@@ -9,6 +9,7 @@ import "Drives.js" as Drives
 // A drive's full SMART report. It is read through the unlocked root helper, so one password prompt covers every drive.
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var drive: null
     property bool collapsed: true
@@ -126,7 +127,7 @@ Column {
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Theme.fontWeightMedium
                     font.family: group.modelData.id === "attributes" || group.modelData.id === "selftest" ? Theme.monoFontFamily : Theme.fontFamily
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }
@@ -150,7 +151,7 @@ Column {
                         text: line.modelData.key
                         font.family: Theme.monoFontFamily
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         wrapMode: Text.NoWrap
                         elide: Text.ElideRight
                     }
@@ -166,7 +167,7 @@ Column {
                         font.features: {
                             "tnum": 1
                         }
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         horizontalAlignment: Text.AlignRight
                         wrapMode: Text.WordWrap
                     }

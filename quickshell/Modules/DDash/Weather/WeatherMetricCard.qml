@@ -10,6 +10,7 @@ import "WeatherVisuals.js" as Visuals
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property string widgetId: "humidity"
     property var widgetOptions: ({})
@@ -119,7 +120,7 @@ Rectangle {
     radius: graphics && reading.shape ? Theme.fullRadius(width, height) : Theme.cornerRadiusXL
     color: graphics && widgetId === "uv" ? "transparent" : toneColors.surfaceColor
     border.width: graphics && widgetId === "uv" ? 0 : Theme.layerOutlineWidth
-    border.color: Theme.outlineMedium
+    border.color: _pal.outlineMedium
     Accessible.role: Accessible.StaticText
     Accessible.name: reading.label + " " + (hasValue ? reading.value : I18n.tr("Not available")) + " " + (reading.detail ?? "")
     Accessible.description: graphicDescription
@@ -127,6 +128,7 @@ Rectangle {
     DTone {
         id: toneColors
         tone: root.widgetOptions.tone ?? ""
+        palette: root._pal
     }
 
     StateLayer {
@@ -145,8 +147,8 @@ Rectangle {
         width: artworkSize * aspectRatio
         height: artworkSize
         shape: root.reading.shape ?? "square"
-        color: root.widgetId === "uv" ? toneColors.surfaceColor : Theme.withAlpha(root.accent, Theme.stateLayerDrag)
-        trackColor: Theme.withAlpha(root.accent, Theme.stateLayerHover)
+        color: root.widgetId === "uv" ? toneColors.surfaceColor : _pal.withAlpha(root.accent, Theme.stateLayerDrag)
+        trackColor: _pal.withAlpha(root.accent, Theme.stateLayerHover)
         fillProgress: root.shapeLevel
         visible: root.graphics && !!root.reading.shape && root.widgetId !== "pressure"
         rotation: Theme.shapeScale > 0 && root.widgetId === "wind" && root.weather.windDirection != null ? (root.weather.windDirection + 180) % 360 : 0
@@ -160,7 +162,7 @@ Rectangle {
         ShapePath {
             strokeWidth: 0
             strokeColor: "transparent"
-            fillColor: Theme.withAlpha(root.accent, Theme.stateLayerDrag)
+            fillColor: _pal.withAlpha(root.accent, Theme.stateLayerDrag)
             PathSvg {
                 path: Visuals.levelPath(root.width, root.height, root.radius, (root.reading.level ?? 0) / 100, Theme.spacingS)
             }
@@ -184,7 +186,7 @@ Rectangle {
             readonly property real inset: Theme.spacingS + thickness / 2
 
             ShapePath {
-                strokeColor: Theme.withAlpha(root.accent, Theme.stateLayerHover)
+                strokeColor: _pal.withAlpha(root.accent, Theme.stateLayerHover)
                 strokeWidth: gauge.thickness
                 capStyle: Theme.shapeScale > 0 ? ShapePath.RoundCap : ShapePath.FlatCap
                 fillColor: "transparent"
@@ -268,14 +270,14 @@ Rectangle {
                 readonly property bool selected: root.hasValue && root.uvCategory === index
                 readonly property real angle: (150 - (I18n.isRtl ? 4 - index : index) * 30) * Math.PI / 180
                 readonly property real orbit: content.width / 2 - Theme.spacingXL
-                readonly property var categoryColors: [Theme.success, Theme.warning, Theme.warning, Theme.error, Theme.tertiary]
+                readonly property var categoryColors: [_pal.success, _pal.warning, _pal.warning, _pal.error, _pal.tertiary]
 
                 x: content.width / 2 + Math.cos(angle) * orbit - width / 2
                 y: content.height / 2 + Math.sin(angle) * orbit - height / 2
                 width: selected ? Theme.spacingL : Theme.spacingM
                 height: width
                 radius: Theme.fullRadius(width, height)
-                color: selected ? categoryColors[index] : Theme.withAlpha(categoryColors[index], Theme.stateLayerDrag)
+                color: selected ? categoryColors[index] : _pal.withAlpha(categoryColors[index], Theme.stateLayerDrag)
             }
         }
 
@@ -294,7 +296,7 @@ Rectangle {
                 width: Math.max(Theme.iconButtonSize, dewValue.implicitWidth + Theme.spacingM)
                 height: Theme.iconButtonSize
                 radius: Theme.fullRadius(width, height)
-                color: toneColors.tinted ? toneColors.contentColor : Theme.primaryContainer
+                color: toneColors.tinted ? toneColors.contentColor : _pal.primaryContainer
 
                 StyledText {
                     id: dewValue
@@ -303,7 +305,7 @@ Rectangle {
                     text: WeatherService.formatTemp(root.weather.dewPoint) ?? "--"
                     font.pixelSize: Theme.fontSizeMedium
                     font.weight: Theme.fontWeightMedium
-                    color: toneColors.tinted ? toneColors.containerColor : Theme.onPrimaryContainer
+                    color: toneColors.tinted ? toneColors.containerColor : _pal.onPrimaryContainer
                 }
             }
 

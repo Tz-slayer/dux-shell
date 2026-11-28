@@ -5,6 +5,7 @@ import qs.DCommon.Widgets
 
 DListItem {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var entry
     required property int itemIndex
@@ -74,7 +75,7 @@ DListItem {
                 anchors.centerIn: parent
                 name: "push_pin"
                 size: Theme.iconSizeSmall
-                color: root.colorForRole(Theme.primary)
+                color: root.colorForRole(_pal.primary)
             }
         }
 
@@ -104,7 +105,7 @@ DListItem {
             Accessible.name: root.effectivePinned ? I18n.tr("Unpin") : I18n.tr("Pin", "verb, keep an item pinned in place")
             iconSize: Theme.iconSizeSmall
             iconFilled: root.effectivePinned
-            iconColor: root.effectivePinned ? root.colorForRole(Theme.primary) : root.contentColor
+            iconColor: root.effectivePinned ? root.colorForRole(_pal.primary) : root.contentColor
             visible: root.showPinAction
             onClicked: {
                 if (entry.pinned) {
@@ -158,7 +159,7 @@ DListItem {
 
         ClipboardThumbnail {
             id: thumbnail
-            iconColor: root.colorForRole(Theme.primary)
+            iconColor: root.colorForRole(_pal.primary)
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             width: entryType === "image" ? ClipboardConstants.thumbnailSize : Theme.iconSize
@@ -190,7 +191,7 @@ DListItem {
                     }
                 }
                 font.pixelSize: Theme.fontSizeSmall
-                color: root.colorForRole(Theme.primary)
+                color: root.colorForRole(_pal.primary)
                 font.weight: Theme.fontWeightMedium
                 width: parent.width
                 elide: Text.ElideRight

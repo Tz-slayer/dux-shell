@@ -7,6 +7,7 @@ import "../../Common/fcitx5Schema.js" as Fcitx5Schema
 
 Flow {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var keys: []
     property bool allowModifierless: true
@@ -89,6 +90,7 @@ Flow {
 
         delegate: Rectangle {
             id: chip
+            readonly property var _pal: Theme.ofWindow(Window.window)
 
             required property string modelData
             required property int index
@@ -96,9 +98,9 @@ Flow {
             implicitWidth: chipRow.implicitWidth + Theme.spacingM + Theme.spacingXS
             implicitHeight: Theme.buttonHeightXS
             radius: Theme.cornerRadiusS
-            color: SettingsMetrics.controlSurface
+            color: SettingsMetrics.controlSurfaceFor(_pal)
             border.width: Theme.outlineWidth
-            border.color: Theme.outlineVariant
+            border.color: _pal.outlineVariant
 
             Row {
                 id: chipRow
@@ -112,7 +114,7 @@ Flow {
                     text: chip.modelData
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Theme.fontWeightMedium
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                 }
 
                 DActionButton {
@@ -120,7 +122,7 @@ Flow {
                     buttonSize: Theme.iconSizeSmall + Theme.spacingS
                     iconSize: Theme.iconSizeSmall
                     iconName: "close"
-                    iconColor: Theme.surfaceVariantText
+                    iconColor: _pal.surfaceVariantText
                     tooltipText: I18n.tr("Remove")
                     onClicked: root.keysEdited(root.keys.filter((_, i) => i !== chip.index))
                 }
@@ -135,9 +137,9 @@ Flow {
         implicitWidth: recordingLabel.implicitWidth + Theme.spacingM * 2
         implicitHeight: Theme.buttonHeightXS
         radius: Theme.cornerRadiusS
-        color: Theme.selectedContainer
+        color: _pal.selectedContainer
         border.width: Theme.outlineWidth
-        border.color: Theme.primary
+        border.color: _pal.primary
 
         StyledText {
             id: recordingLabel
@@ -146,7 +148,7 @@ Flow {
             text: I18n.tr("Press key...")
             font.pixelSize: Theme.fontSizeSmall
             font.weight: Theme.fontWeightMedium
-            color: Theme.primary
+            color: _pal.primary
         }
     }
 
@@ -156,9 +158,9 @@ Flow {
         readonly property bool capturing: root.recording
 
         buttonSize: Theme.buttonHeightXS
-        backgroundColor: root.recording ? "transparent" : Theme.secondaryContainer
+        backgroundColor: root.recording ? "transparent" : _pal.secondaryContainer
         iconName: root.recording ? "close" : "add"
-        iconColor: root.recording ? Theme.error : Theme.onSecondaryContainer
+        iconColor: root.recording ? _pal.error : _pal.onSecondaryContainer
         tooltipText: root.recording ? I18n.tr("Stop") : I18n.tr("Add")
         onClicked: {
             if (root.recording) {

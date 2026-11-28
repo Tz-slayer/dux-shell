@@ -8,6 +8,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: networkEthernetTab
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -51,7 +52,7 @@ Item {
                             return I18n.tr("%1 connected", "network adapter summary, %1 is a count of connected adapters").arg(connected);
                         }
                         font.pixelSize: Theme.fontSizeSmall
-                        color: NetworkService.ethernetConnected ? Theme.primary : Theme.surfaceVariantText
+                        color: NetworkService.ethernetConnected ? _pal.primary : _pal.surfaceVariantText
                         width: parent.width
                         horizontalAlignment: Text.AlignLeft
                     }
@@ -65,7 +66,7 @@ Item {
                             text: I18n.tr("Adapters", "noun plural, network adapter list heading")
                             font.pixelSize: Theme.fontSizeMedium
                             font.weight: Theme.fontWeightMedium
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             width: parent.width
                             horizontalAlignment: Text.AlignLeft
                         }
@@ -75,6 +76,7 @@ Item {
 
                             delegate: Rectangle {
                                 id: ethDeviceDelegate
+                                readonly property var _pal: Theme.ofWindow(Window.window)
                                 required property var modelData
                                 required property int index
 
@@ -84,9 +86,9 @@ Item {
                                 width: parent.width
                                 height: isExpanded ? 56 + ethExpandedContent.height : 56
                                 radius: Theme.cornerRadius
-                                color: isConnected ? Theme.selectedContainer : SettingsMetrics.controlColor
+                                color: isConnected ? _pal.selectedContainer : SettingsMetrics.controlColorFor(_pal)
                                 border.width: Theme.layerOutlineWidth
-                                border.color: Theme.outlineMedium
+                                border.color: _pal.outlineMedium
                                 clip: true
 
                                 Column {
@@ -108,7 +110,7 @@ Item {
                                             DIcon {
                                                 name: "lan"
                                                 size: 20
-                                                color: isConnected ? Theme.accentOnSelectedContainer : Theme.surfaceText
+                                                color: isConnected ? _pal.accentOnSelectedContainer : _pal.surfaceText
                                                 anchors.verticalCenter: parent.verticalCenter
                                             }
 
@@ -120,7 +122,7 @@ Item {
                                                 StyledText {
                                                     text: modelData.name || I18n.tr("Unknown")
                                                     font.pixelSize: Theme.fontSizeMedium
-                                                    color: isConnected ? Theme.onSelectedContainer : Theme.surfaceText
+                                                    color: isConnected ? _pal.onSelectedContainer : _pal.surfaceText
                                                     font.weight: Theme.fontWeightMedium
                                                     elide: Text.ElideRight
                                                     width: parent.width
@@ -145,20 +147,20 @@ Item {
                                                             }
                                                         }
                                                         font.pixelSize: Theme.fontSizeSmall
-                                                        color: isConnected ? Theme.onSelectedContainer : Theme.surfaceVariantText
+                                                        color: isConnected ? _pal.onSelectedContainer : _pal.surfaceVariantText
                                                     }
 
                                                     StyledText {
                                                         text: "•"
                                                         font.pixelSize: Theme.fontSizeSmall
-                                                        color: Theme.surfaceVariantText
+                                                        color: _pal.surfaceVariantText
                                                         visible: (modelData.ip || "").length > 0
                                                     }
 
                                                     StyledText {
                                                         text: modelData.ip || ""
                                                         font.pixelSize: Theme.fontSizeSmall
-                                                        color: Theme.surfaceVariantText
+                                                        color: _pal.surfaceVariantText
                                                         visible: (modelData.ip || "").length > 0
                                                     }
                                                 }
@@ -175,7 +177,7 @@ Item {
                                             DActionButton {
                                                 buttonSize: Theme.buttonHeightXXS
                                                 iconName: isExpanded ? "expand_less" : "expand_more"
-                                                iconColor: Theme.surfaceText
+                                                iconColor: _pal.surfaceText
                                                 tooltipText: isExpanded ? I18n.tr("Collapse") : I18n.tr("Expand")
                                                 visible: isConnected
                                                 onClicked: {
@@ -191,8 +193,8 @@ Item {
                                             DActionButton {
                                                 buttonSize: Theme.buttonHeightXXS
                                                 iconName: "link_off"
-                                                iconColor: Theme.surfaceVariantText
-                                                stateColor: Theme.error
+                                                iconColor: _pal.surfaceVariantText
+                                                stateColor: _pal.error
                                                 tooltipText: I18n.tr("Disconnect")
                                                 visible: isConnected
                                                 onClicked: NetworkService.disconnectEthernetDevice(modelData.name)
@@ -290,7 +292,7 @@ Item {
                             text: I18n.tr("Saved configurations")
                             font.pixelSize: Theme.fontSizeMedium
                             font.weight: Theme.fontWeightMedium
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                             width: parent.width
                             horizontalAlignment: Text.AlignLeft
                         }
@@ -299,15 +301,16 @@ Item {
                             model: NetworkService.wiredConnections
 
                             delegate: Rectangle {
+                                readonly property var _pal: Theme.ofWindow(Window.window)
                                 required property var modelData
                                 required property int index
 
                                 width: parent.width
                                 height: 48
                                 radius: Theme.cornerRadius
-                                color: modelData.isActive ? Theme.selectedContainer : wiredMouseArea.containsMouse ? Theme.primaryHoverLight : SettingsMetrics.controlColor
+                                color: modelData.isActive ? _pal.selectedContainer : wiredMouseArea.containsMouse ? _pal.primaryHoverLight : SettingsMetrics.controlColorFor(_pal)
                                 border.width: Theme.layerOutlineWidth
-                                border.color: Theme.outlineMedium
+                                border.color: _pal.outlineMedium
 
                                 Row {
                                     anchors.left: parent.left
@@ -318,7 +321,7 @@ Item {
                                     DIcon {
                                         name: "lan"
                                         size: 20
-                                        color: modelData.isActive ? Theme.accentOnSelectedContainer : Theme.surfaceText
+                                        color: modelData.isActive ? _pal.accentOnSelectedContainer : _pal.surfaceText
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
 
@@ -329,14 +332,14 @@ Item {
                                         StyledText {
                                             text: modelData.id || I18n.tr("Unknown")
                                             font.pixelSize: Theme.fontSizeMedium
-                                            color: modelData.isActive ? Theme.onSelectedContainer : Theme.surfaceText
+                                            color: modelData.isActive ? _pal.onSelectedContainer : _pal.surfaceText
                                             font.weight: Theme.fontWeightMedium
                                         }
 
                                         StyledText {
                                             text: modelData.isActive ? I18n.tr("Active") : ""
                                             font.pixelSize: Theme.fontSizeSmall
-                                            color: Theme.onSelectedContainer
+                                            color: _pal.onSelectedContainer
                                             visible: modelData.isActive
                                         }
                                     }

@@ -32,7 +32,7 @@ SettingsRow {
     title: bindData.desc || bindData.action || I18n.tr("No action")
     singleLineTitle: true
     subtitle: [bindData.category || "", releaseText, statusText].filter(part => part !== "").join(" · ")
-    subtitleColor: hasConfigConflict ? Theme.primary : Theme.surfaceVariantText
+    subtitleColor: hasConfigConflict ? _pal.primary : _pal.surfaceVariantText
     topRadius: firstInGroup ? Theme.groupedListOuterRadius : Theme.groupedListInnerRadius
     bottomRadius: lastInGroup ? Theme.groupedListOuterRadius : Theme.groupedListInnerRadius
 
@@ -45,6 +45,7 @@ SettingsRow {
 
             delegate: Row {
                 id: keyLine
+                readonly property var _pal: Theme.ofWindow(Window.window)
 
                 required property var modelData
                 required property int index
@@ -59,8 +60,8 @@ SettingsRow {
                     anchors.verticalCenter: parent.verticalCenter
                     sourceComponent: DBadge {
                         text: I18n.tr("Release", "noun, hyprland bind flag toggle, trigger on key release")
-                        color: Theme.primaryHover
-                        textColor: Theme.primary
+                        color: _pal.primaryHover
+                        textColor: _pal.primary
                     }
                 }
 
@@ -86,7 +87,7 @@ SettingsRow {
                     DActionButton {
                         id: deleteButton
                         iconName: "delete"
-                        iconColor: Theme.error
+                        iconColor: _pal.error
                         Accessible.name: I18n.tr("Delete")
                         Accessible.description: root.title + ", " + keyLine.modelData.key
                         visible: keyLine.removable

@@ -7,6 +7,7 @@ import "../../Common/fcitx5Schema.js" as Fcitx5Schema
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
     // Snapshot, not a binding: the page beneath a sub page stays alive and must keep its own addon.
@@ -66,6 +67,7 @@ Item {
 
             delegate: Column {
                 id: section
+                readonly property var _pal: Theme.ofWindow(Window.window)
 
                 required property var modelData
 
@@ -125,7 +127,7 @@ Item {
                             DActionButton {
                                 anchors.verticalCenter: parent.verticalCenter
                                 iconName: "close"
-                                iconColor: Theme.error
+                                iconColor: _pal.error
                                 tooltipText: I18n.tr("Remove")
                                 onClicked: root.removeItem(section.modelData.list, enumRow.index)
                             }
@@ -152,8 +154,8 @@ Item {
                         anchors.right: parent.right
                         text: I18n.tr("Add")
                         iconName: "add"
-                        backgroundColor: Theme.secondaryContainer
-                        textColor: Theme.onSecondaryContainer
+                        backgroundColor: _pal.secondaryContainer
+                        textColor: _pal.onSecondaryContainer
                         enabled: section.modelData.list?.kind !== "enums" || Fcitx5Schema.toArray(section.modelData.list.choices.values).some(v => !root.listOf(section.modelData.list).includes(v))
                         onClicked: root.addItem(section.modelData.list)
                     }
@@ -168,8 +170,8 @@ Item {
 
             SettingsNoteRow {
                 noteIconName: "info"
-                tint: Theme.primary
-                tintBackground: Theme.primaryHover
+                tint: _pal.primary
+                tintBackground: _pal.primaryHover
                 text: I18n.tr("Some options are only available in fcitx5-configtool: %1", "Displayed when not all config options are displayed in a fcitx5 addon config page, followed by the option names").arg(root.built.hidden.join(", "))
             }
         }

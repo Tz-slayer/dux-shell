@@ -28,6 +28,7 @@ Scope {
 
             PanelWindow {
                 id: root
+                readonly property var _pal: dmsPalette
                 required property var modelData
                 readonly property HyprlandMonitor monitor: Hyprland.monitorFor(root.screen)
                 property bool monitorIsFocused: (Hyprland.focusedMonitor?.id == monitor?.id)
@@ -39,6 +40,7 @@ Scope {
                 }
 
                 screen: modelData
+                readonly property var dmsPalette: Theme.forScreen(screen?.name ?? "")
                 visible: overviewScope.overviewOpen
                 color: "transparent"
 
@@ -92,7 +94,7 @@ Scope {
                 Rectangle {
                     id: background
                     anchors.fill: parent
-                    color: Theme.backdropColor
+                    color: _pal.backdropColor
                     opacity: overviewScope.overviewOpen ? 0.5 : 0
 
                     Behavior on opacity {

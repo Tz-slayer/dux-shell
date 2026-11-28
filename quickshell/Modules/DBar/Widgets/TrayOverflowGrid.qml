@@ -6,6 +6,7 @@ import qs.Modules.DBar
 
 Grid {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var bar: null
     property var overflowPopout: null
@@ -73,10 +74,10 @@ Grid {
                 pressed: itemArea.pressed
                 radiusOverride: root.bar ? -1 : Theme.fullRadius(width, height)
                 color: itemArea.pressed
-                    ? Theme.withAlpha(root.bar ? Theme.onSurface : Theme.surfaceText, Theme.stateLayerPressed)
-                    : (itemArea.containsMouse ? (root.bar ? Theme.withAlpha(Theme.onSurface, Theme.stateLayerHover) : Theme.surfaceTextHover) : "transparent")
+                    ? _pal.withAlpha(root.bar ? _pal.onSurface : _pal.surfaceText, Theme.stateLayerPressed)
+                    : (itemArea.containsMouse ? (root.bar ? _pal.withAlpha(_pal.onSurface, Theme.stateLayerHover) : _pal.surfaceTextHover) : "transparent")
                 border.width: popupDragHandler.dragging ? Theme.outlineWidthFocused : 0
-                border.color: Theme.primary
+                border.color: _pal.primary
                 opacity: popupDragHandler.dragging ? 0.8 : 1.0
             }
 
@@ -102,7 +103,7 @@ Grid {
                 trayItem: overflowItemRoot.trayItem
                 source: overflowItemRoot.iconSource
                 iconSize: root.effectiveIconSize
-                fallbackTextColor: root.bar ? (root.bar.trayTextColor ?? Theme.widgetTextColor) : Theme.surfaceTextSecondary
+                fallbackTextColor: root.bar ? (root.bar.trayTextColor ?? _pal.widgetTextColor) : _pal.surfaceTextSecondary
             }
 
             MouseArea {

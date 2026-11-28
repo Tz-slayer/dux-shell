@@ -11,6 +11,7 @@ import qs.Modules.DDash.Overview
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
 
@@ -153,8 +154,8 @@ FocusScope {
                     readonly property bool available: modelData.available !== false
 
                     iconName: modelData.icon
-                    iconColor: available && modelData.enabled ? Theme.primary : Theme.onSurface_38
-                    titleColor: available ? Theme.surfaceText : Theme.onSurface_38
+                    iconColor: available && modelData.enabled ? _pal.primary : _pal.onSurface_38
+                    titleColor: available ? _pal.surfaceText : _pal.onSurface_38
                     title: modelData.text
                     subtitle: available ? modelData.description ?? "" : I18n.tr("Disabled")
                     clickable: available

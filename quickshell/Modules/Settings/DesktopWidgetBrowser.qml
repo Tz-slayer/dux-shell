@@ -54,14 +54,14 @@ WidgetPickerWindow {
                     width: Theme.avatarSize
                     height: Theme.avatarSize
                     radius: Theme.cornerRadius
-                    color: Theme.withAlpha(Theme.primary, Theme.tonalTintAlpha)
+                    color: _pal.withAlpha(_pal.primary, Theme.tonalTintAlpha)
                     anchors.verticalCenter: parent.verticalCenter
 
                     DIcon {
                         anchors.centerIn: parent
                         name: delegateRoot.modelData.icon || "widgets"
                         size: Theme.iconSize
-                        color: Theme.primary
+                        color: _pal.primary
                     }
                 }
 
@@ -77,21 +77,21 @@ WidgetPickerWindow {
                             text: delegateRoot.modelData.name || delegateRoot.modelData.id
                             font.pixelSize: Theme.fontSizeMedium
                             font.weight: Theme.fontWeightMedium
-                            color: Theme.surfaceText
+                            color: _pal.surfaceText
                         }
 
                         PluginBadge {
                             visible: delegateRoot.modelData.featured || false
                             iconName: "star"
                             label: I18n.tr("featured")
-                            tone: Theme.secondary
+                            tone: _pal.secondary
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
                         PluginBadge {
                             visible: delegateRoot.modelData.type === "plugin"
                             label: I18n.tr("Plugin")
-                            tone: Theme.secondary
+                            tone: _pal.secondary
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -99,7 +99,7 @@ WidgetPickerWindow {
                     StyledText {
                         text: delegateRoot.modelData.description || ""
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.outline
+                        color: _pal.outline
                         elide: Text.ElideRight
                         width: parent.width
                         wrapMode: Text.WordWrap
@@ -111,7 +111,7 @@ WidgetPickerWindow {
                 DIcon {
                     name: "add"
                     size: Theme.iconSizeMedium
-                    color: Theme.primary
+                    color: _pal.primary
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }

@@ -8,6 +8,7 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
     property string editingBarId: ""
@@ -208,7 +209,7 @@ Column {
         settingKey: "dotEnabled"
         tags: ["dot", "dankdot", "companion", "floating", "island", "enable"]
         iconName: "blur_on"
-        iconColor: root.dotEnabled ? Theme.primary : Theme.onSurfaceVariant
+        iconColor: root.dotEnabled ? _pal.primary : _pal.onSurfaceVariant
         title: I18n.tr("Dot", "bar layout: free-floating dot that opens island activities")
         subtitle: I18n.tr("A floating companion that works alongside any bar layout", "bar settings: what the dot is")
         navigable: root.dotEnabled

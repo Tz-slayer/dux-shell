@@ -4,11 +4,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import Quickshell.Services.Notifications
 import qs.Common
 import qs.Services
 import "../Common/Format.js" as Format
 import "../Common/IslandActivities.js" as Activities
+import "../Common/NotificationBadges.js" as NotificationBadges
 import "../Common/markdown2html.js" as Markdown2Html
 
 Singleton {
@@ -20,6 +22,8 @@ Singleton {
     readonly property list<NotifWrapper> popups: allWrappers.filter(n => n && n.popup)
 
     property var seenNotifications: []
+    readonly property Toplevel activeToplevel: ToplevelManager.activeToplevel
+    property Toplevel previousActiveToplevel: null
     readonly property int unreadCount: {
         const seen = root.seenNotifications;
         if (seen.length === 0)
@@ -34,6 +38,39 @@ Singleton {
 
     function markNotificationsSeen() {
         root.seenNotifications = root.notifications.slice();
+    }
+
+    function notificationCandidatesForApp(appId, desktopEntry) {
+        const entry = desktopEntry || DesktopEntries.heuristicLookup(appId);
+        return [Paths.moddedAppId(appId), appId, entry?.id, entry?.name, Paths.getAppName(appId, entry)];
+    }
+
+    function markNotificationsSeenForApp(appId) {
+        if (!appId)
+            return;
+
+        const candidates = new Set(notificationCandidatesForApp(appId).map(NotificationBadges.normalizeKey).filter(Boolean));
+        const resolveDesktopId = desktopEntry => DesktopEntries.heuristicLookup(desktopEntry)?.id ?? "";
+        const seen = new Set(root.seenNotifications);
+        let changed = false;
+        for (const wrapper of root.notifications) {
+            if (!wrapper || !wrapper.notification)
+                continue;
+            const key = NotificationBadges.resolvePrimaryKey(wrapper, root.getGroupKey, resolveDesktopId);
+            if (candidates.has(key) && !seen.has(wrapper)) {
+                seen.add(wrapper);
+                changed = true;
+            }
+        }
+        if (!changed)
+            return;
+        root.seenNotifications = Array.from(seen);
+    }
+
+    readonly property var unreadCountsByKey: NotificationBadges.buildUnreadCounts(root.notifications, root.seenNotifications, root.getGroupKey, desktopEntry => DesktopEntries.heuristicLookup(desktopEntry)?.id ?? "")
+
+    function unreadCountForApp(appId, desktopEntry) {
+        return NotificationBadges.unreadCountForCandidates(root.unreadCountsByKey, notificationCandidatesForApp(appId, desktopEntry));
     }
 
     property var historyList: []
@@ -63,12 +100,6 @@ Singleton {
     // diffing visibleNotifications for the newest seq.
     signal notificationPresented(var wrapper)
 
-    // screenName -> {cx, cy, h} of the corner popup, published by each
-    // NotificationPopupManager for the edge glow. Popups regrow from the same
-    // corner, so the last anchor stays valid after the stack empties; consumers
-    // read it imperatively at fire time, nothing binds to it.
-    property var popupIslandAnchors: ({})
-
     property var _dismissQueue: []
     property int _dismissBatchSize: 8
     property int _dismissTickMs: 8
@@ -79,7 +110,17 @@ Singleton {
         })
     property bool _groupsDirty: false
 
+    onActiveToplevelChanged: {
+        const focused = root.activeToplevel;
+        if (focused === root.previousActiveToplevel)
+            return;
+        root.previousActiveToplevel = focused;
+        if (focused?.appId)
+            root.markNotificationsSeenForApp(focused.appId);
+    }
+
     Component.onCompleted: {
+        root.previousActiveToplevel = root.activeToplevel;
         _recomputeGroups();
         Quickshell.execDetached(["mkdir", "-p", Paths.strip(Paths.cache), imageCacheDir]);
     }
@@ -859,30 +900,6 @@ Singleton {
             return true;
         const focused = CompositorService.getFocusedScreen();
         return !!focused && !!screen && focused.name === screen.name;
-    }
-
-    function setPopupIslandAnchor(screenName, cx, cy, w, h) {
-        if (!screenName)
-            return;
-        const prev = popupIslandAnchors[screenName];
-        if (prev && prev.cx === cx && prev.cy === cy && prev.w === w && prev.h === h)
-            return;
-        popupIslandAnchors = Object.assign({}, popupIslandAnchors, {
-            [screenName]: {
-                "cx": cx,
-                "cy": cy,
-                "w": w,
-                "h": h
-            }
-        });
-    }
-
-    function clearPopupIslandAnchor(screenName) {
-        if (!screenName || !popupIslandAnchors[screenName])
-            return;
-        const next = Object.assign({}, popupIslandAnchors);
-        delete next[screenName];
-        popupIslandAnchors = next;
     }
 
     function notificationIconFromImage(image) {

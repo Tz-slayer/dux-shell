@@ -6,6 +6,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
 
@@ -308,7 +309,7 @@ Item {
                     StyledText {
                         text: I18n.tr("Format legend")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.primary
+                        color: _pal.primary
                         font.weight: Theme.fontWeightMedium
                     }
 
@@ -323,27 +324,27 @@ Item {
                             StyledText {
                                 text: I18n.tr("• d - Day (1-31)")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                             }
                             StyledText {
                                 text: I18n.tr("• dd - Day (01-31)")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                             }
                             StyledText {
                                 text: I18n.tr("• ddd - Day name (Mon)")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                             }
                             StyledText {
                                 text: I18n.tr("• dddd - Day name (Monday)")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                             }
                             StyledText {
                                 text: I18n.tr("• M - Month (1-12)")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                             }
                         }
 
@@ -354,27 +355,27 @@ Item {
                             StyledText {
                                 text: I18n.tr("• MM - Month (01-12)")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                             }
                             StyledText {
                                 text: I18n.tr("• MMM - Month (Jan)")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                             }
                             StyledText {
                                 text: I18n.tr("• MMMM - Month (January)")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                             }
                             StyledText {
                                 text: I18n.tr("• yy - Year (24)")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                             }
                             StyledText {
                                 text: I18n.tr("• yyyy - Year (2024)")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                             }
                         }
                     }

@@ -7,6 +7,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     readonly property var log: Log.scoped("AudioTab")
 
@@ -215,7 +216,7 @@ Item {
                     width: parent.width
                     text: I18n.tr("Set custom names for your audio output devices", "Audio settings description")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignLeft
                 }
@@ -225,6 +226,7 @@ Item {
                 model: root.shownOutputDevices
 
                 delegate: Column {
+                    readonly property var _pal: Theme.ofWindow(Window.window)
                     required property var modelData
                     width: parent?.width ?? 0
                     spacing: 0
@@ -248,7 +250,7 @@ Item {
                             visible: outputRow.card !== null
                             iconName: "power_settings_new"
                             iconSize: Theme.iconSizeMedium
-                            iconColor: Theme.error
+                            iconColor: _pal.error
                             tooltipText: I18n.tr("Disable card", "audio settings button that turns a sound card off")
                             onClicked: root.confirmDisableCard(outputRow.card)
                         }
@@ -265,7 +267,7 @@ Item {
                             anchors.leftMargin: Theme.spacingM + Theme.iconSize + Theme.spacingM
                             anchors.verticalCenter: parent.verticalCenter
                             font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                             horizontalAlignment: Text.AlignLeft
                         }
 
@@ -304,7 +306,7 @@ Item {
                     width: parent.width
                     text: I18n.tr("No output devices found", "Audio settings empty state")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     horizontalAlignment: Text.AlignHCenter
                     topPadding: Theme.spacingM
                 }
@@ -328,14 +330,14 @@ Item {
                             DIcon {
                                 name: "visibility_off"
                                 size: Theme.iconSizeMedium
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
                             StyledText {
                                 text: I18n.tr("Hidden (%1)", "count of hidden audio devices").arg(root.hiddenOutputDevices.length)
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -343,7 +345,7 @@ Item {
                         DIcon {
                             name: root.showHiddenOutputDevices ? "expand_less" : "expand_more"
                             size: Theme.iconSizeMedium
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                         }
@@ -397,14 +399,14 @@ Item {
                             DIcon {
                                 name: "power_off"
                                 size: Theme.iconSizeMedium
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
                             StyledText {
                                 text: I18n.tr("Disabled (%1)", "count of disabled audio output cards").arg(AudioService.disabledOutputCards.length)
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -412,7 +414,7 @@ Item {
                         DIcon {
                             name: root.showDisabledOutputCards ? "expand_less" : "expand_more"
                             size: Theme.iconSizeMedium
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                         }
@@ -471,7 +473,7 @@ Item {
                         width: parent.width
                         text: I18n.tr("Set custom names for your audio input devices", "Audio settings description")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignLeft
                     }
@@ -498,7 +500,7 @@ Item {
                         width: parent.width
                         text: I18n.tr("No input devices found", "Audio settings empty state")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         horizontalAlignment: Text.AlignHCenter
                         visible: root.shownInputDevices.length === 0 && root.hiddenInputDevices.length === 0
                         topPadding: Theme.spacingM
@@ -521,14 +523,14 @@ Item {
                                 DIcon {
                                     name: "visibility_off"
                                     size: Theme.iconSizeMedium
-                                    color: Theme.surfaceVariantText
+                                    color: _pal.surfaceVariantText
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
 
                                 StyledText {
                                     text: I18n.tr("Hidden (%1)", "count of hidden audio devices").arg(root.hiddenInputDevices.length)
                                     font.pixelSize: Theme.fontSizeSmall
-                                    color: Theme.surfaceVariantText
+                                    color: _pal.surfaceVariantText
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
@@ -536,7 +538,7 @@ Item {
                             DIcon {
                                 name: root.showHiddenInputDevices ? "expand_less" : "expand_more"
                                 size: Theme.iconSizeMedium
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
                             }
@@ -578,7 +580,7 @@ Item {
     Rectangle {
         id: loadingOverlay
         anchors.fill: parent
-        color: Theme.withAlpha(Theme.hostSurface, 0.9)
+        color: _pal.withAlpha(_pal.hostSurface, 0.9)
         visible: root.isReloadingAudio
         z: 100
 
@@ -599,7 +601,7 @@ Item {
                     text: I18n.tr("Restarting audio system...", "Loading overlay while WirePlumber restarts")
                     font.pixelSize: Theme.fontSizeLarge
                     font.weight: Theme.fontWeightMedium
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     horizontalAlignment: Text.AlignHCenter
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
@@ -607,7 +609,7 @@ Item {
                 StyledText {
                     text: I18n.tr("This may take a few seconds", "Loading overlay subtitle")
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                     horizontalAlignment: Text.AlignHCenter
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
@@ -628,7 +630,7 @@ Item {
             visible: AudioService.hasDeviceAlias(root.editingDevice?.name ?? "")
             text: I18n.tr("Original: %1", "Shows the original device name before renaming").arg(AudioService.originalName(root.editingDevice))
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             width: parent.width
             elide: Text.ElideRight
             horizontalAlignment: Text.AlignLeft
@@ -638,7 +640,7 @@ Item {
             width: parent.width
             text: I18n.tr("Press Enter and the audio system will restart to apply the change", "Audio device rename dialog hint")
             font.pixelSize: Theme.fontSizeSmall
-            color: Theme.surfaceVariantText
+            color: _pal.surfaceVariantText
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignLeft
         }

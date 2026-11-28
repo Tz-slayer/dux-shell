@@ -7,6 +7,7 @@ import qs.Modals.Common
 
 FocusScope {
     id: updaterPanel
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool hostVisible: false
     property bool modalOpen: false
@@ -121,7 +122,7 @@ FocusScope {
                     }
                     font.pixelSize: Theme.fontSizeLarge
                     font.weight: Theme.fontWeightMedium
-                    color: SystemUpdateService.hasError ? Theme.error : Theme.primary
+                    color: SystemUpdateService.hasError ? _pal.error : _pal.primary
                     horizontalAlignment: Text.AlignLeft
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 }
@@ -142,7 +143,7 @@ FocusScope {
                         return checked ? base + " · " + checked : base;
                     }
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.onSurfaceVariant
+                    color: _pal.onSurfaceVariant
                     horizontalAlignment: Text.AlignLeft
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 }
@@ -152,8 +153,8 @@ FocusScope {
                 Layout.alignment: Qt.AlignTop
                 buttonSize: Theme.buttonHeightXS
                 iconSize: Theme.iconSizeSmall
-                iconColor: Theme.surfaceText
-                backgroundColor: Theme.foregroundColor(Theme.chipSurface)
+                iconColor: _pal.surfaceText
+                backgroundColor: _pal.foregroundColor(_pal.chipSurface)
                 busy: SystemUpdateService.isChecking
                 enabled: !busy && !SystemUpdateService.isUpgrading
                 onClicked: SystemUpdateService.checkForUpdates()
@@ -274,7 +275,7 @@ FocusScope {
                             }
                         }
                         size: Theme.iconSizeLarge
-                        color: SystemUpdateService.hasError ? Theme.error : Theme.primary
+                        color: SystemUpdateService.hasError ? _pal.error : _pal.primary
                     }
 
                     StyledText {
@@ -295,7 +296,7 @@ FocusScope {
                             }
                         }
                         font.pixelSize: Theme.fontSizeMedium
-                        color: SystemUpdateService.hasError ? Theme.error : Theme.onSurfaceVariant
+                        color: SystemUpdateService.hasError ? _pal.error : _pal.onSurfaceVariant
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     }
@@ -305,7 +306,7 @@ FocusScope {
                         visible: updaterPanel.offerReboot && !SystemUpdateService.hasError
                         text: I18n.tr("Reboot recommended", "chip shown after a kernel or systemd upgrade") + " · " + SystemUpdateService.rebootPackages.join(", ")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.warning
+                        color: _pal.warning
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     }
@@ -315,7 +316,7 @@ FocusScope {
                         visible: SystemUpdateService.isUpgrading
                         text: I18n.tr("AUR helpers are interactive — see the terminal window for prompts. This popout will return to idle when the upgrade exits.")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.onSurfaceVariant
+                        color: _pal.onSurfaceVariant
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     }
@@ -346,8 +347,8 @@ FocusScope {
             visible: updaterPanel.showIgnored
             text: I18n.tr("Ignored (%1)").arg(updaterPanel.ignoredNames.length)
             iconName: updaterPanel.ignoredExpanded ? "expand_less" : "expand_more"
-            backgroundColor: Theme.foregroundColor(Theme.chipSurface)
-            textColor: Theme.onSurface
+            backgroundColor: _pal.foregroundColor(_pal.chipSurface)
+            textColor: _pal.onSurface
             maximumWidth: parent.width
             wrapText: true
             checkable: true

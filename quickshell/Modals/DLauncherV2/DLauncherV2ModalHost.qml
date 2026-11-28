@@ -12,6 +12,7 @@ import "../../Common/FluidGeometry.js" as FluidGeometry
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     property bool connected: true
     property bool spotlight: false
     readonly property bool isFloatingWindowSurface: connected ? !connectedSurfaceOverride : !frameConnected
@@ -186,27 +187,27 @@ Item {
     readonly property int launcherAnimationDuration: frameOwnsConnectedChrome ? Theme.popoutAnimationDuration : Theme.modalAnimationDuration
     readonly property list<real> launcherEnterCurve: frameOwnsConnectedChrome ? Theme.variantPopoutEnterCurve : Theme.variantModalEnterCurve
     readonly property list<real> launcherExitCurve: frameOwnsConnectedChrome ? Theme.variantPopoutExitCurve : Theme.variantModalExitCurve
-    readonly property color backgroundColor: connectedSurfaceOverride ? Theme.connectedSurfaceColor : Theme.floatingWindowSurface
+    readonly property color backgroundColor: connectedSurfaceOverride ? Theme.connectedSurfaceColor : _pal.floatingWindowSurface
     readonly property real cornerRadius: connectedSurfaceOverride ? Theme.connectedSurfaceRadius : spotlight ? LauncherMetrics.spotlightRadius(modalWidth) : Theme.windowRadius
     readonly property real frameBottomRadius: spotlight && !connectedSurfaceOverride ? LauncherMetrics.spotlightBottomRadius(modalWidth, _contentImplicitH) : cornerRadius
     readonly property color borderColor: {
         if (!SettingsData.dankLauncherV2BorderEnabled)
-            return Theme.outlineMedium;
+            return _pal.outlineMedium;
         switch (SettingsData.dankLauncherV2BorderColor) {
         case "primary":
-            return Theme.primary;
+            return _pal.primary;
         case "secondary":
-            return Theme.secondary;
+            return _pal.secondary;
         case "outline":
-            return Theme.outline;
+            return _pal.outline;
         case "surfaceText":
-            return Theme.onSurface;
+            return _pal.onSurface;
         default:
-            return Theme.primary;
+            return _pal.primary;
         }
     }
     readonly property int borderWidth: SettingsData.dankLauncherV2BorderEnabled && !spotlight ? SettingsData.dankLauncherV2BorderThickness : 0
-    readonly property color effectiveBorderColor: connectedSurfaceOverride ? Theme.withAlpha(borderColor, 0) : borderColor
+    readonly property color effectiveBorderColor: connectedSurfaceOverride ? _pal.withAlpha(borderColor, 0) : borderColor
     readonly property int effectiveBorderWidth: connectedSurfaceOverride ? 0 : borderWidth
     readonly property int paintedBorderWidth: connected ? (frameOwnsConnectedChrome ? 0 : effectiveBorderWidth) : Math.max(borderWidth, BlurService.borderWidth)
 
@@ -745,6 +746,7 @@ Item {
 
     PanelWindow {
         id: contentWindow
+        readonly property var dmsPalette: Theme.forScreen(screen?.name ?? "")
         visible: false
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
@@ -1024,8 +1026,8 @@ Item {
                             y: clipDriven ? root.fluidBody.y : contentWrapper.y
                             level: root.shadowLevel
                             fallbackOffset: root.shadowFallbackOffset
-                            targetColor: root.frameOwnsConnectedChrome ? Theme.withAlpha(root.backgroundColor, 0) : root.backgroundColor
-                            borderColor: root.frameOwnsConnectedChrome ? Theme.withAlpha(root.effectiveBorderColor, 0) : root.effectiveBorderColor
+                            targetColor: root.frameOwnsConnectedChrome ? _pal.withAlpha(root.backgroundColor, 0) : root.backgroundColor
+                            borderColor: root.frameOwnsConnectedChrome ? _pal.withAlpha(root.effectiveBorderColor, 0) : root.effectiveBorderColor
                             borderWidth: root.frameOwnsConnectedChrome ? 0 : root.effectiveBorderWidth
                             targetRadius: root.cornerRadius
                             bottomLeftRadius: root.frameBottomRadius
@@ -1131,7 +1133,7 @@ Item {
             Rectangle {
                 id: backgroundDarken
                 anchors.fill: parent
-                color: Theme.backdropColor
+                color: _pal.backdropColor
                 opacity: root.floatingMotionVisible && root.useBackgroundDarken ? Theme.scrimAlpha : 0
                 visible: (root.spotlightOpen || root.isClosing) && (root.useBackgroundDarken || opacity > 0)
                 z: -3

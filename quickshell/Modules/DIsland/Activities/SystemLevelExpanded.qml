@@ -6,6 +6,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var systemModel
 
@@ -27,14 +28,14 @@ Item {
 
                 StyledText {
                     text: root.systemModel.title
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     font.pixelSize: Theme.fontSizeLarge
                     font.weight: Theme.fontWeightMedium
                 }
 
                 StyledText {
                     text: root.systemModel.mutable ? I18n.tr("Click the icon to mute", "island volume face: hint under the title") : I18n.tr("Display brightness control", "island brightness face: hint under the title")
-                    color: Theme.surfaceTextSecondary
+                    color: _pal.surfaceTextSecondary
                     font.pixelSize: Theme.fontSizeSmall
                 }
             }
@@ -44,7 +45,7 @@ Item {
 
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.systemModel.displayValue
-                color: Theme.primary
+                color: _pal.primary
                 font.pixelSize: 28
                 font.weight: Theme.fontWeightMedium
             }

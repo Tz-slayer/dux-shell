@@ -17,7 +17,7 @@ Item {
     readonly property var folder: WallpaperLibraryService.folders.find(entry => entry.path === SettingsUiState.selectedWallpaperFolder) ?? null
     readonly property var paths: folder ? WallpaperLibraryService.folderItems(folder.path).map(item => item.path) : []
     readonly property bool missing: folder !== null && WallpaperLibraryService.missing.includes(folder.path)
-    readonly property string selectedScreen: SettingsUiState.selectedWallpaperScreen || (Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "")
+    readonly property string selectedScreen: SettingsUiState.selectedWallpaperScreen || SettingsUiState.activeScreenName || (Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "")
     readonly property string currentWallpaper: SessionData.getMonitorWallpaper(selectedScreen)
     readonly property string listedCurrent: WallpaperLibraryService.listedPath(currentWallpaper)
     readonly property real thumbCellWidth: SettingsMetrics.contentMaxWidth / SettingsMetrics.wallpaperGridColumns

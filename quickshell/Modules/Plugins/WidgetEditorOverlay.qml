@@ -12,11 +12,13 @@ import "../../DCommon/Common/FocusNavigation.js" as FocusNavigation
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property WidgetEditLayer editLayer
     readonly property bool lockScreen: editLayer.lockScreen
     readonly property bool greeter: editLayer.greeter
     property bool libraryOpen: false
+    property bool layersOpen: false
     readonly property real fabReserved: fabBar.reservedHeight
     readonly property var singletonTypes: ["lockAuth", "greeterSession"]
     readonly property var libraryWidgets: DesktopWidgetRegistry.getListWidgets(editLayer.listKey).filter(widget => {
@@ -60,6 +62,8 @@ FocusScope {
             return;
         }
         optionsInstanceId = instanceId;
+        if (!lockScreen)
+            DesktopWidgetRegistry.optionsScreen = editLayer.screenName;
         editLayer.selectedInstanceId = instanceId;
     }
 
@@ -91,6 +95,10 @@ FocusScope {
     function dismiss() {
         if (optionsTarget) {
             closeOptions();
+            return;
+        }
+        if (layersOpen) {
+            layersOpen = false;
             return;
         }
         if (editControls.pendingAction !== "") {
@@ -151,9 +159,9 @@ FocusScope {
         width: surfaceRow.implicitWidth + Theme.spacingL * 2
         height: Theme.buttonHeightM
         radius: Theme.fullRadius(width, height)
-        color: Theme.readableSurface
+        color: _pal.readableSurface
         border.width: Theme.layerOutlineWidth
-        border.color: Theme.outlineMedium
+        border.color: _pal.outlineMedium
 
         Row {
             id: surfaceRow
@@ -164,7 +172,7 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 name: root.greeter ? "login" : "lock"
                 size: Theme.iconSizeMedium
-                color: Theme.primary
+                color: _pal.primary
             }
 
             StyledText {
@@ -172,19 +180,24 @@ FocusScope {
                 text: root.surfaceLabel
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Theme.fontWeightMedium
-                color: Theme.surfaceText
+                color: _pal.surfaceText
             }
         }
     }
 
     DesktopWidgetGridHint {
         id: gridHint
-        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.left: parent.left
+        anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.bottomMargin: fabBar.reservedHeight + Theme.spacingL
-        visible: fabBar.shown && (root.editLayer.selectedInstanceId !== "" || root.editLayer.interactingItem !== null)
+        visible: fabBar.shown
         gridEnabled: root.editLayer.gridEnabled
         gridSize: root.editLayer.gridSize
+        instanceId: root.editLayer.selectedInstanceId
+        screen: root.editLayer.screen
+        onToggleGridRequested: root.editLayer.toggleGrid()
+        onStepGridRequested: delta => root.editLayer.stepGrid(delta)
     }
 
     SettingsFabBar {
@@ -194,6 +207,9 @@ FocusScope {
         DashEditControls {
             id: editControls
             canClear: false
+            hasLayers: !root.lockScreen
+            layersActive: root.layersOpen
+            onLayersRequested: root.layersOpen = !root.layersOpen
             onAddRequested: {
                 root.optionsInstanceId = "";
                 root.libraryOpen = true;
@@ -204,10 +220,96 @@ FocusScope {
     }
 
     Loader {
+        id: layersDrawerLoader
+        active: !root.lockScreen && root.layersOpen && !root.libraryOpen
+
+        sourceComponent: FocusScope {
+            id: drawer
+            readonly property var _pal: Theme.ofWindow(Window.window)
+
+            readonly property real margin: Theme.spacingL
+            readonly property real padding: PopoutMetrics.contentPadding
+            readonly property real bottomLimit: root.height - root.fabReserved - margin
+            readonly property real drawerWidth: Math.min(360, Math.max(260, root.width - margin * 2))
+
+            x: margin
+            y: margin
+            width: drawerWidth
+            height: Math.min(bottomLimit - margin, drawerHeader.height + PopoutMetrics.contentGap + layerManager.implicitHeight + padding * 2)
+            LayoutMirroring.enabled: I18n.isRtl
+            LayoutMirroring.childrenInherit: true
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Theme.windowRadius
+                color: _pal.cardSurface
+                border.width: Theme.layerOutlineWidth
+                border.color: _pal.outlineMedium
+
+                ElevationShadow {
+                    anchors.fill: parent
+                    z: -1
+                    level: Theme.elevationLevel2
+                    targetRadius: parent.radius
+                    targetColor: "transparent"
+                    shadowEnabled: Theme.elevationEnabled
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.AllButtons
+                    hoverEnabled: true
+                    cursorShape: Qt.ArrowCursor
+                }
+            }
+
+            DWindowHeader {
+                id: drawerHeader
+                x: drawer.padding
+                y: drawer.padding
+                width: parent.width - drawer.padding * 2
+                controls: null
+                horizontalPadding: 0
+                verticalPadding: 0
+                title: I18n.tr("Layers")
+                onCloseRequested: root.layersOpen = false
+            }
+
+            DFlickable {
+                id: drawerScroll
+                x: drawer.padding
+                y: drawerHeader.y + drawerHeader.height + PopoutMetrics.contentGap
+                width: parent.width - drawer.padding * 2
+                height: Math.max(0, parent.height - y - drawer.padding)
+                contentWidth: width
+                contentHeight: layerManager.implicitHeight
+                clip: true
+
+                DesktopLayerManager {
+                    id: layerManager
+                    width: drawerScroll.width
+                    compact: true
+                    showMinimap: false
+                    allowConfigure: true
+                    fixedScreen: root.editLayer.screen
+                    selectedInstanceId: root.editLayer.selectedInstanceId
+                    onItemActivated: (key, instanceId) => {
+                        if (instanceId !== root.editLayer.selectedInstanceId)
+                            root.editLayer.selectedInstanceId = instanceId;
+                    }
+                    onConfigureRequested: instanceId => root.showOptions(instanceId)
+                }
+            }
+        }
+    }
+
+    Loader {
+        id: optionsPanelLoader
         active: root.optionsTarget !== null
 
         sourceComponent: FocusScope {
             id: panel
+            readonly property var _pal: Theme.ofWindow(Window.window)
 
             readonly property Item target: root.optionsTarget
             readonly property var instanceData: SettingsData.getDesktopWidgetInstance(root.optionsInstanceId)
@@ -250,9 +352,9 @@ FocusScope {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.windowRadius
-                color: Theme.cardSurface
+                color: _pal.cardSurface
                 border.width: Theme.layerOutlineWidth
-                border.color: Theme.outlineMedium
+                border.color: _pal.outlineMedium
 
                 ElevationShadow {
                     anchors.fill: parent

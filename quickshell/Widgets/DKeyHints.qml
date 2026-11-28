@@ -5,6 +5,7 @@ import "../Common/KeyUtils.js" as KeyUtils
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var hints: []
 
@@ -60,7 +61,7 @@ Item {
                                 visible: combo.index > 0
                                 text: "/"
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+                                color: _pal.surfaceVariantText
                             }
 
                             Repeater {
@@ -80,7 +81,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: hint.modelData.label
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: _pal.surfaceVariantText
                 }
             }
         }

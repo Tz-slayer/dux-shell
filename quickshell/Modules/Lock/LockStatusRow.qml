@@ -9,15 +9,16 @@ import "../../DCommon/Common/LayoutCodes.js" as LayoutCodes
 
 Row {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool interactive: true
     property bool showMediaPlayer: false
     property bool showWeather: true
     property bool useFahrenheit: false
 
-    readonly property color contentColor: Theme.lockScreenContentColor
-    readonly property color dimColor: Theme.withAlpha(contentColor, Theme.pendingOpacity)
-    readonly property color dividerColor: Theme.withAlpha(contentColor, Theme.stateLayerPressed)
+    readonly property color contentColor: _pal.lockScreenContentColor
+    readonly property color dimColor: _pal.withAlpha(contentColor, Theme.pendingOpacity)
+    readonly property color dividerColor: _pal.withAlpha(contentColor, Theme.stateLayerPressed)
     readonly property bool weatherVisible: showWeather && WeatherService.weather.available
     readonly property bool afterWeather: systemRow.visible || batteryRow.visible
     readonly property bool afterMedia: weatherVisible || afterWeather
@@ -27,9 +28,9 @@ Row {
     readonly property string keyboardLayoutLabel: KeyboardLayoutService.layoutKnown ? LayoutCodes.layoutCode(KeyboardLayoutService.currentLayout) : ""
     readonly property color batteryColor: {
         if (BatteryService.isLowBattery && !BatteryService.isCharging)
-            return Theme.error;
+            return _pal.error;
         if (BatteryService.isCharging || BatteryService.isPluggedIn)
-            return Theme.primary;
+            return _pal.primary;
         return contentColor;
     }
 
@@ -96,6 +97,7 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
 
         sourceComponent: Row {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             spacing: Theme.spacingS
 
             Item {
@@ -181,7 +183,7 @@ Row {
                     radius: Theme.fullRadius(width, height)
                     anchors.verticalCenter: parent.verticalCenter
                     color: prevArea.containsMouse ? root.dividerColor : "transparent"
-                    opacity: prevArea.enabled ? 1 : Theme.onSurface_38.a
+                    opacity: prevArea.enabled ? 1 : _pal.onSurface_38.a
 
                     DIcon {
                         anchors.centerIn: parent
@@ -214,7 +216,7 @@ Row {
                         anchors.centerIn: parent
                         name: parent.playing ? "pause" : "play_arrow"
                         size: Theme.iconSizeSmall
-                        color: parent.playing ? Theme.screenOffColor : root.contentColor
+                        color: parent.playing ? _pal.screenOffColor : root.contentColor
                     }
 
                     MouseArea {
@@ -234,7 +236,7 @@ Row {
                     radius: Theme.fullRadius(width, height)
                     anchors.verticalCenter: parent.verticalCenter
                     color: nextArea.containsMouse ? root.dividerColor : "transparent"
-                    opacity: nextArea.enabled ? 1 : Theme.onSurface_38.a
+                    opacity: nextArea.enabled ? 1 : _pal.onSurface_38.a
 
                     DIcon {
                         anchors.centerIn: parent

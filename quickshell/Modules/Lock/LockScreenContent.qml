@@ -10,6 +10,7 @@ import qs.DCommon.Session
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
     readonly property var log: Log.scoped("LockScreenContent")
 
     property string passwordBuffer: ""
@@ -62,13 +63,13 @@ FocusScope {
     function contentColor(mode, custom) {
         switch (mode) {
         case "primary":
-            return Theme.primary;
+            return _pal.primary;
         case "secondary":
-            return Theme.secondary;
+            return _pal.secondary;
         case "custom":
             return custom;
         }
-        return Theme.lockScreenContentColor;
+        return _pal.lockScreenContentColor;
     }
 
     Component.onCompleted: {

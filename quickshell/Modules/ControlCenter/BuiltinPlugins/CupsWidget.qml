@@ -9,9 +9,11 @@ import qs.Modules.Plugins
 
 PluginComponent {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     Ref {
         service: CupsService
+        active: root.visible && (root.Window.window?.visible ?? false)
     }
 
     ccWidgetIsToggle: false
@@ -85,8 +87,8 @@ PluginComponent {
                                 iconName: detailRoot.printerStopped ? "play_arrow" : "pause"
                                 iconSize: Theme.iconSizeSmall
                                 text: detailRoot.printerStopped ? I18n.tr("Resume") : I18n.tr("Pause")
-                                backgroundColor: Theme.chipSurface
-                                textColor: Theme.surfaceText
+                                backgroundColor: _pal.chipSurface
+                                textColor: _pal.surfaceText
                                 onClicked: {
                                     const selected = CupsService.getSelectedPrinter();
                                     if (detailRoot.printerStopped)
@@ -101,8 +103,8 @@ PluginComponent {
                                 iconName: "delete_forever"
                                 iconSize: Theme.iconSizeSmall
                                 text: I18n.tr("Jobs")
-                                backgroundColor: Theme.errorHover
-                                textColor: Theme.error
+                                backgroundColor: _pal.errorHover
+                                textColor: _pal.error
                                 onClicked: CupsService.purgeJobs(CupsService.getSelectedPrinter())
                             }
                         }
@@ -140,7 +142,7 @@ PluginComponent {
                                     iconSize: Theme.iconSizeMedium
                                     iconName: "delete"
                                     Accessible.name: I18n.tr("Cancel")
-                                    iconColor: Theme.error
+                                    iconColor: _pal.error
                                     onClicked: CupsService.cancelJob(CupsService.getSelectedPrinter(), jobRow.modelData.id)
                                 }
                             }

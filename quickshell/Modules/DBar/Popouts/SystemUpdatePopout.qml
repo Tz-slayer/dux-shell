@@ -18,6 +18,7 @@ DPopout {
 
     Ref {
         service: SystemUpdateService
+        active: systemUpdatePopout.shouldBeVisible
     }
 
     Connections {

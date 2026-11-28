@@ -8,6 +8,7 @@ import "../../Services/BootEntries.js" as BootEntries
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool onAc: true
 
@@ -307,7 +308,7 @@ Item {
             SettingsRow {
                 visible: BootEntryService.unavailableReason !== ""
                 title: BootEntryService.unavailableReason
-                titleColor: Theme.surfaceVariantText
+                titleColor: _pal.surfaceVariantText
             }
 
             SettingsRow {
@@ -321,7 +322,7 @@ Item {
                 DDropdown {
                     id: bootEntryDropdown
                     downKeyOpens: false
-                    backgroundColor: SettingsMetrics.controlSurface
+                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
                     enabled: bootEntryPicker.options.length > 0
                     Accessible.name: bootEntryPicker.title
                     width: Math.min(dropdownWidth, bootEntryPicker.width - SettingsMetrics.rowPaddingH * 2)
@@ -358,7 +359,7 @@ Item {
                     DActionButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconName: "delete"
-                        iconColor: Theme.error
+                        iconColor: _pal.error
                         Accessible.name: I18n.tr("Remove", "verb, button that removes an item from a list")
                         onClicked: SettingsData.set("powerMenuBootEntries", SettingsData.powerMenuBootEntries.filter((entry, i) => i !== bootEntryRow.index))
                     }
@@ -368,7 +369,7 @@ Item {
             SettingsRow {
                 visible: BootEntryService.status === "ready" && !SettingsData.powerMenuBootEntries.length
                 title: I18n.tr("No items added yet", "empty list of saved EFI boot entries")
-                titleColor: Theme.surfaceVariantText
+                titleColor: _pal.surfaceVariantText
             }
         }
 

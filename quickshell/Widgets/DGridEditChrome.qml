@@ -5,6 +5,7 @@ import qs.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -62,16 +63,16 @@ Item {
         topRightRadius: root.cornerRadii.y
         bottomRightRadius: root.cornerRadii.z
         bottomLeftRadius: root.cornerRadii.w
-        color: root.dragging || root.resizing ? Theme.withAlpha(Theme.primary, Theme.stateLayerDrag) : "transparent"
-        border.color: Theme.primary
+        color: root.dragging || root.resizing ? _pal.withAlpha(_pal.primary, Theme.stateLayerDrag) : "transparent"
+        border.color: _pal.primary
         border.width: Theme.outlineWidthFocused
     }
 
     component ButtonChip: Rectangle {
         height: root.buttonSize
         radius: Theme.fullRadius(width, height)
-        color: Theme.chipSurface
-        border.color: Theme.primary
+        color: _pal.chipSurface
+        border.color: _pal.primary
         border.width: Theme.outlineWidth
     }
 
@@ -103,7 +104,7 @@ Item {
         buttonSize: root.buttonSize
         iconSize: root.iconSize
         iconName: root.removeIcon
-        iconColor: Theme.error
+        iconColor: _pal.error
         tooltipText: I18n.tr("Remove")
         visible: root.removable
         enabled: !root.dragging && !root.resizing
@@ -141,7 +142,7 @@ Item {
         buttonSize: root.buttonSize
         iconSize: root.iconSize
         iconName: "tune"
-        iconColor: Theme.primary
+        iconColor: _pal.primary
         tooltipText: I18n.tr("Options")
         visible: root.showOptionsButton
         enabled: !root.dragging && !root.resizing
@@ -159,7 +160,7 @@ Item {
         width: sizeLabel.implicitWidth + Theme.spacingM * 2
         height: root.buttonSize
         radius: Theme.fullRadius(width, height)
-        color: root.atDefault || root.snapped ? Theme.primary : Theme.chipSurface
+        color: root.atDefault || root.snapped ? _pal.primary : _pal.chipSurface
         visible: root.resizing && root.sizeText.length > 0
 
         StyledText {
@@ -168,7 +169,7 @@ Item {
             text: root.sizeText
             font.pixelSize: Theme.fontSizeMedium
             font.weight: Theme.fontWeightMedium
-            color: root.atDefault || root.snapped ? Theme.onPrimary : Theme.surfaceText
+            color: root.atDefault || root.snapped ? _pal.onPrimary : _pal.surfaceText
         }
     }
 
@@ -216,7 +217,7 @@ Item {
             width: root.handleThickness
             height: root.buttonSize
             radius: Theme.fullRadius(width, height)
-            color: Theme.primary
+            color: _pal.primary
             visible: root.horizontalResize
         }
 

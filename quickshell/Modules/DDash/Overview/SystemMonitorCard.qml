@@ -6,6 +6,7 @@ import qs.Modules.DDash
 
 Card {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool live: Window.window?.visible ?? false
     property bool dgopRefHeld: false
@@ -64,9 +65,9 @@ Card {
             break;
         }
         if (value > critical)
-            return Theme.error;
+            return _pal.error;
         if (value > warn)
-            return Theme.warning;
+            return _pal.warning;
         return root.accentColor;
     }
 
@@ -152,7 +153,7 @@ Card {
                     anchors.verticalCenter: parent.verticalCenter
                     height: DashMetrics.meterBarThickness
                     radius: Theme.fullRadius(width, height)
-                    color: Theme.withAlpha(root.contentColor, Theme.stateLayerFocus)
+                    color: _pal.withAlpha(root.contentColor, Theme.stateLayerFocus)
 
                     Rectangle {
                         anchors.left: parent.left
@@ -213,7 +214,7 @@ Card {
                     width: DashMetrics.meterBarThickness
                     height: parent.height - Theme.iconSizeSmall - parent.spacing
                     radius: Theme.fullRadius(width, height)
-                    color: Theme.withAlpha(root.contentColor, Theme.stateLayerFocus)
+                    color: _pal.withAlpha(root.contentColor, Theme.stateLayerFocus)
 
                     Rectangle {
                         anchors.bottom: parent.bottom

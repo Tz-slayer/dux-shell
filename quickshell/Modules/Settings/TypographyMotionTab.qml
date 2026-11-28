@@ -6,6 +6,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     SettingsPage {
         id: mainColumn
@@ -27,7 +28,7 @@ Item {
                         text: "Aa Bb Cc 123"
                         font.family: Theme.resolvedFontFamily(SettingsData.fontFamily)
                         font.pixelSize: Theme.fontSizeXXLarge
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         elide: Text.ElideRight
                     }
 
@@ -36,7 +37,7 @@ Item {
                         text: "Display Aa Bb Cc"
                         fontToken: "display"
                         font.pixelSize: Theme.fontSizeXLarge
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         elide: Text.ElideRight
                     }
 
@@ -45,7 +46,7 @@ Item {
                         text: I18n.tr("The quick brown fox jumps over the lazy dog")
                         font.family: Theme.resolvedFontFamily(SettingsData.fontFamily)
                         font.pixelSize: Theme.fontSizeMedium
-                        color: Theme.surfaceText
+                        color: _pal.surfaceText
                         elide: Text.ElideRight
                     }
 
@@ -54,7 +55,7 @@ Item {
                         text: "monospace { code: 0x1F; }"
                         font.family: Theme.resolvedMonoFontFamily(SettingsData.monoFontFamily)
                         font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
+                        color: _pal.surfaceVariantText
                         elide: Text.ElideRight
                     }
                 }
@@ -157,14 +158,14 @@ Item {
                         width: motionPreview.laneWidth
                         height: parent.height
                         radius: Theme.cornerRadiusM
-                        color: SettingsMetrics.controlColor
+                        color: SettingsMetrics.controlColorFor(_pal)
 
                         StyledText {
                             x: parent.width - width - Theme.spacingL
                             anchors.verticalCenter: parent.verticalCenter
                             text: I18n.tr("Tap to play")
                             font.pixelSize: Theme.fontSizeSmall
-                            color: Theme.surfaceVariantText
+                            color: _pal.surfaceVariantText
                             opacity: motionPreview.atEnd ? 0 : 1
 
                             Behavior on opacity {
@@ -182,13 +183,13 @@ Item {
                             width: motionPreview.pillWidth
                             height: Theme.iconButtonSize
                             radius: Theme.fullRadius(width, height)
-                            color: Theme.primary
+                            color: _pal.primary
 
                             DIcon {
                                 anchors.centerIn: parent
                                 name: motionPreview.atEnd ? "arrow_back" : "arrow_forward"
                                 size: Theme.iconSizeMedium
-                                color: Theme.onPrimary
+                                color: _pal.onPrimary
                             }
                         }
                     }

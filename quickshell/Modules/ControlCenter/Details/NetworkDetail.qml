@@ -15,6 +15,7 @@ import "../../../Common/QmlUtils.js" as QmlUtils
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     implicitHeight: pageList.contentHeight
 
@@ -103,7 +104,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             buttonSize: CcMetrics.headerActionSize
             iconSize: CcMetrics.headerActionIconSize
-            iconColor: Theme.surfaceText
+            iconColor: _pal.surfaceText
             visible: root.wifiMode && NetworkService.wifiEnabled && !NetworkService.wifiToggling
             busy: NetworkService.isScanning
             onClicked: NetworkService.scanWifi()
@@ -316,6 +317,7 @@ Item {
         model: root.wifiListVisible ? wifiListModel : null
 
         header: Column {
+            readonly property var _pal: Theme.ofWindow(Window.window)
             width: pageList.width
             spacing: CcMetrics.detailContentGap
             bottomPadding: pageList.count > 0 ? CcMetrics.detailContentGap : 0
@@ -339,7 +341,7 @@ Item {
 
                 CcToggleRow {
                     iconName: NetworkService.wifiEnabled ? "wifi" : "wifi_off"
-                    iconColor: NetworkService.wifiEnabled ? Theme.primary : Theme.surfaceText
+                    iconColor: NetworkService.wifiEnabled ? _pal.primary : _pal.surfaceText
                     text: I18n.tr("Wi-Fi", "wireless network, page and section title")
                     description: {
                         if (NetworkService.wifiToggling)
@@ -373,13 +375,13 @@ Item {
                             return I18n.tr("WiFi disabled", "hotspot unavailable status");
                         return NetworkService.hotspotSSID || I18n.tr("Ready", "hotspot ready status");
                     }
-                    subtitleColor: warnsWifiDrop ? Theme.warning : Theme.surfaceVariantText
+                    subtitleColor: warnsWifiDrop ? _pal.warning : _pal.surfaceVariantText
 
                     DSpinner {
                         anchors.verticalCenter: parent.verticalCenter
                         size: Theme.iconSizeMedium
                         strokeWidth: CcMetrics.spinnerStroke
-                        color: Theme.primary
+                        color: _pal.primary
                         visible: root.hotspotWorking
                         running: visible
                     }
@@ -456,7 +458,7 @@ Item {
                             iconSize: Theme.iconSizeMedium
                             iconName: "more_horiz"
                             Accessible.name: I18n.tr("Options")
-                            iconColor: Theme.surfaceText
+                            iconColor: _pal.surfaceText
                             onClicked: root.openWiredMenu(wiredRow.modelData, wiredOptionsButton)
                         }
                     }
@@ -468,7 +470,7 @@ Item {
 
                 CcToggleRow {
                     iconName: "network_cell"
-                    iconColor: NetworkService.cellularEnabled ? Theme.primary : Theme.surfaceText
+                    iconColor: NetworkService.cellularEnabled ? _pal.primary : _pal.surfaceText
                     text: I18n.tr("Cellular")
                     description: {
                         if (NetworkService.cellularToggling)
@@ -515,7 +517,7 @@ Item {
                             iconSize: Theme.iconSizeMedium
                             iconName: cellularDeviceRow.active ? "link_off" : "link"
                             tooltipText: cellularDeviceRow.active ? I18n.tr("Disconnect") : I18n.tr("Connect")
-                            iconColor: cellularDeviceRow.active ? Theme.error : Theme.primary
+                            iconColor: cellularDeviceRow.active ? _pal.error : _pal.primary
                             onClicked: NetworkService.toggleNetworkConnection("cellular")
                         }
                     }
@@ -543,7 +545,7 @@ Item {
                             iconSize: Theme.iconSizeMedium
                             iconName: cellularRow.active ? "link_off" : "link"
                             tooltipText: cellularRow.active ? I18n.tr("Disconnect") : I18n.tr("Connect")
-                            iconColor: cellularRow.active ? Theme.error : Theme.primary
+                            iconColor: cellularRow.active ? _pal.error : _pal.primary
                             onClicked: {
                                 if (cellularRow.active) {
                                     NetworkService.toggleNetworkConnection("cellular");
@@ -599,7 +601,7 @@ Item {
                 parts.push(signalStrength + "%");
                 return parts.join(" • ");
             }
-            subtitleColor: isConnecting ? Theme.warning : Theme.surfaceVariantText
+            subtitleColor: isConnecting ? _pal.warning : _pal.surfaceVariantText
             clickable: true
             onClicked: {
                 if (isConnected || NetworkService.isWifiConnecting)
@@ -615,7 +617,7 @@ Item {
                 sourceComponent: DSpinner {
                     size: Theme.iconSizeMedium
                     strokeWidth: CcMetrics.spinnerStroke
-                    color: Theme.warning
+                    color: _pal.warning
                 }
             }
 
@@ -628,7 +630,7 @@ Item {
                     iconSize: Theme.iconSizeMedium
                     iconName: "qr_code"
                     tooltipText: I18n.tr("Show QR Code")
-                    iconColor: Theme.surfaceText
+                    iconColor: _pal.surfaceText
                     onClicked: PopoutService.showWifiQRCodeModal(wifiRow.modelData.ssid)
                 }
             }
@@ -646,7 +648,7 @@ Item {
                 iconSize: Theme.iconSizeMedium
                 iconName: "more_horiz"
                 Accessible.name: I18n.tr("Options")
-                iconColor: Theme.surfaceText
+                iconColor: _pal.surfaceText
                 onClicked: root.openWifiMenu(wifiRow.modelData, wifiRow.isConnected, wifiRow.isConnecting, wifiOptionsButton)
             }
         }

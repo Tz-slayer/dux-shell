@@ -5,19 +5,20 @@ import qs.Services
 import qs.DCommon.Widgets
 
 RowLayout {
+    readonly property var _pal: Theme.ofWindow(Window.window)
     spacing: Theme.spacingS
 
     SystemLogo {
         Layout.preferredWidth: Theme.iconSize
         Layout.preferredHeight: Theme.iconSize
-        colorOverride: Theme.primary
+        colorOverride: _pal.primary
     }
 
     StyledText {
         Layout.fillWidth: true
         text: (DgopService.hostname || "localhost") + " · " + (DgopService.distribution || "Linux") + " · " + I18n.tr("Uptime") + ": " + (DgopService.shortUptime ? DgopService.shortUptime.slice(2).trim() : "--") + " · " + I18n.tr("%1 procs", "short for processes, %1 is a count").arg(DgopService.processCount)
         font.pixelSize: Theme.fontSizeSmall
-        color: Theme.onSurfaceVariant
+        color: _pal.onSurfaceVariant
         elide: Text.ElideRight
     }
 
@@ -28,7 +29,7 @@ RowLayout {
             text: I18n.tr("GPU %1", "%1 is a temperature").arg(modelData.temperature.toFixed(0) + "°C")
             reserveText: I18n.tr("GPU %1", "%1 is a temperature").arg("100°C")
             font.pixelSize: Theme.fontSizeSmall
-            color: modelData.temperature > 85 ? Theme.error : Theme.onSurfaceVariant
+            color: modelData.temperature > 85 ? _pal.error : _pal.onSurfaceVariant
         }
     }
 }

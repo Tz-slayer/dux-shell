@@ -8,6 +8,7 @@ import qs.Modules.Settings.Widgets
 
 FocusScope {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var model: []
     property string currentKey: ""
@@ -149,8 +150,8 @@ FocusScope {
                         compact: true
                         values: entry.modelData.values ?? []
                         secondaryValues: entry.modelData.secondaryValues ?? []
-                        color: item.isSelected ? item.contentColor : Theme.primary
-                        secondaryColor: item.isSelected ? item.supportingContentColor : Theme.tertiary
+                        color: item.isSelected ? item.contentColor : _pal.primary
+                        secondaryColor: item.isSelected ? item.supportingContentColor : _pal.tertiary
                         maximum: entry.modelData.maximum ?? 0
                         historyLength: root.historyLength
                     }

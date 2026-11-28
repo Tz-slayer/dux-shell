@@ -6,6 +6,7 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property var parentModal: null
 
@@ -63,9 +64,9 @@ Item {
                 options: [I18n.tr("Default (Black)", "shadow color option"), I18n.tr("Text Color", "shadow color option"), I18n.tr("Primary", "shadow color option"), I18n.tr("Surface Variant", "shadow color option"), I18n.tr("Custom", "shadow color option")]
                 optionColorMap: ({
                         [I18n.tr("Default (Black)", "shadow color option")]: "#000000",
-                        [I18n.tr("Text Color", "shadow color option")]: Theme.surfaceText,
-                        [I18n.tr("Primary", "shadow color option")]: Theme.primary,
-                        [I18n.tr("Surface Variant", "shadow color option")]: Theme.surfaceVariant,
+                        [I18n.tr("Text Color", "shadow color option")]: _pal.surfaceText,
+                        [I18n.tr("Primary", "shadow color option")]: _pal.primary,
+                        [I18n.tr("Surface Variant", "shadow color option")]: _pal.surfaceVariant,
                         [I18n.tr("Custom", "shadow color option")]: SettingsData.m3ElevationCustomColor ?? "#000000"
                     })
                 currentValue: {
@@ -361,7 +362,7 @@ Item {
                         {
                             "value": "surface",
                             "label": I18n.tr("Surface", "shadow color option"),
-                            "previewColor": Theme.surface
+                            "previewColor": _pal.surface
                         },
                         {
                             "value": "primary",

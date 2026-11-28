@@ -9,6 +9,7 @@ import "LyricsModel.js" as LyricsModel
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var item
     required property int index
@@ -41,7 +42,7 @@ Item {
     readonly property real breakProgress: isBreak ? Math.max(0, Math.min(1, (clock - item.t) / (item.e - item.t))) : 0
     // Lines that wait or are done rest in one translucent colour, a single fade instead of a colour and
     // an opacity that move at different paces. While browsing every line stays fully visible.
-    readonly property color restingColor: Theme.withAlpha(Theme.onSurfaceVariant, synced && following ? DashMetrics.lyricsLineInactiveAlpha : 1)
+    readonly property color restingColor: _pal.withAlpha(_pal.onSurfaceVariant, synced && following ? DashMetrics.lyricsLineInactiveAlpha : 1)
     readonly property bool shrunk: synced && following && !isPlain && !promoted
     // Every part is wrapped here, so the height is known when the row is created. A height that
     // settles a frame later moves the rows around it while the view scrolls past. Measuring writes
@@ -193,7 +194,7 @@ Item {
             sourceComponent: DCircularWavyProgress {
                 progress: root.ringProgress
                 color: root.lit ? MediaAccentService.lyricsLead : root.restingColor
-                trackColor: root.lit && root.following ? Theme.withAlpha(MediaAccentService.lyricsLead, DashMetrics.lyricsRestAlpha) : root.restingColor
+                trackColor: root.lit && root.following ? _pal.withAlpha(MediaAccentService.lyricsLead, DashMetrics.lyricsRestAlpha) : root.restingColor
                 waveSpeed: root.promoted && root.playing && root.animationsEnabled ? wavelength : 0
 
                 Behavior on color {
@@ -221,7 +222,7 @@ Item {
 
             sourceComponent: StyledText {
                 text: root.item.text || " "
-                color: Theme.onSurfaceVariant
+                color: _pal.onSurfaceVariant
                 font.pixelSize: root.leadFontSize
                 font.weight: Theme.fontWeightMedium
                 horizontalAlignment: Text.AlignHCenter
@@ -259,7 +260,7 @@ Item {
             return MediaAccentService.lyricsLead;
         }
         // While browsing every line rests in the same colour, so the playing one reads by its fill alone.
-        readonly property color restColor: lit && root.following ? Theme.withAlpha(accent, DashMetrics.lyricsRestAlpha) : root.restingColor
+        readonly property color restColor: lit && root.following ? _pal.withAlpha(accent, DashMetrics.lyricsRestAlpha) : root.restingColor
         readonly property color fillColor: lit ? accent : root.restingColor
 
         height: layout.rows.length * layout.rowHeight
@@ -311,7 +312,7 @@ Item {
                     text: row.modelData.text
                     font: lyricsPart.layout.font
                     // Only the coverage reaches the shader, the colour is applied there.
-                    color: Theme.surfaceText
+                    color: _pal.surfaceText
                     wrapMode: Text.NoWrap
                     Accessible.ignored: true
                 }

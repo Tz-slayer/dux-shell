@@ -9,6 +9,7 @@ import qs.Modules.Settings.DisplayConfig
 
 PluginComponent {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     readonly property var allProfiles: DisplayConfigState.validatedProfiles || ({})
     readonly property var profiles: {
@@ -122,13 +123,13 @@ PluginComponent {
             spacing: Theme.spacingXS
             DIcon {
                 name: "monitor"
-                color: Theme.primary
+                color: _pal.primary
                 size: root.iconSize
                 anchors.verticalCenter: parent.verticalCenter
             }
             StyledText {
                 text: root.displayProfileLabel
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 font.pixelSize: Theme.fontSizeSmall
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -140,13 +141,13 @@ PluginComponent {
             spacing: Theme.spacingXXS
             DIcon {
                 name: "monitor"
-                color: Theme.primary
+                color: _pal.primary
                 size: root.iconSize
                 anchors.horizontalCenter: parent.horizontalCenter
             }
             StyledText {
                 text: root.displayProfileLabel
-                color: Theme.surfaceText
+                color: _pal.surfaceText
                 font.pixelSize: Theme.fontSizeSmall
                 anchors.horizontalCenter: parent.horizontalCenter
             }

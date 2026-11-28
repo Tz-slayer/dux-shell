@@ -13,9 +13,11 @@ import "../../../Common/QmlUtils.js" as QmlUtils
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     Ref {
         service: BatteryService
+        active: root.visible
     }
 
     implicitHeight: column.height
@@ -214,7 +216,7 @@ Item {
             CcGroup {
                 CcToggleRow {
                     iconName: "bluetooth"
-                    iconColor: root.adapterEnabled ? Theme.primary : Theme.surfaceText
+                    iconColor: root.adapterEnabled ? _pal.primary : _pal.surfaceText
                     text: I18n.tr("Bluetooth")
                     description: root.adapter ? (root.adapter.name || root.adapter.adapterId) : I18n.tr("No Bluetooth adapter found")
                     checked: root.adapterEnabled
@@ -262,7 +264,7 @@ Item {
                         iconName: BluetoothService.getDeviceIcon(modelData)
                         iconColor: {
                             if (isConnecting)
-                                return Theme.warning;
+                                return _pal.warning;
                             return contentColor;
                         }
                         active: isConnected
@@ -279,7 +281,7 @@ Item {
                                 parts.push(modelData.signalStrength + "%");
                             return parts.join(" • ");
                         }
-                        subtitleColor: isConnecting ? Theme.warning : Theme.surfaceVariantText
+                        subtitleColor: isConnecting ? _pal.warning : _pal.surfaceVariantText
                         clickable: true
                         onClicked: {
                             if (isConnected) {
@@ -302,7 +304,7 @@ Item {
                             iconSize: Theme.iconSizeMedium
                             iconName: "more_horiz"
                             Accessible.name: I18n.tr("Options")
-                            iconColor: Theme.surfaceText
+                            iconColor: _pal.surfaceText
                             onClicked: root.openDeviceMenu(pairedRow.modelData, optionsButton)
                         }
                     }
@@ -350,7 +352,7 @@ Item {
                                 return I18n.tr("Pairing...");
                             return canConnect ? I18n.tr("Pair") : I18n.tr("Cannot pair");
                         }
-                        trailingBadgeColor: isInteractive ? Theme.primary : Theme.surfaceVariantText
+                        trailingBadgeColor: isInteractive ? _pal.primary : _pal.surfaceVariantText
                         enabled: isInteractive
                         clickable: true
                         onClicked: root.handlePairDevice(modelData)

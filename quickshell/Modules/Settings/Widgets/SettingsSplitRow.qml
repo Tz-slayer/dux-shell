@@ -17,7 +17,7 @@ SettingsRow {
     DIcon {
         name: "chevron_right"
         size: Theme.iconSize
-        color: Theme.surfaceVariantText
+        color: _pal.surfaceVariantText
         rotation: I18n.isRtl ? 180 : 0
         visible: root.navigable
         anchors.verticalCenter: parent.verticalCenter

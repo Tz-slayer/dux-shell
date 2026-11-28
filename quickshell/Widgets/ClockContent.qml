@@ -6,6 +6,7 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool vertical: false
     property bool live: visible && enabled
@@ -13,9 +14,9 @@ Item {
     property bool dateFirst: false
     property real fontSize: Theme.fontSizeMedium
     property real availableWidth: fontSize * 2
-    property color textColor: Theme.surfaceText
+    property color textColor: _pal.surfaceText
     property color dateColor: textColor
-    property color separatorColor: Theme.outlineButton
+    property color separatorColor: _pal.outlineButton
     property bool segmented: false
     property var locale: I18n.locale()
     property date date: systemClock.date

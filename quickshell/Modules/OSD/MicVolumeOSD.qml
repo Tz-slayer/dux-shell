@@ -17,8 +17,8 @@ LevelOSD {
     endIconLabel: I18n.tr("Audio Input")
     iconInteractive: true
     iconLabel: muted ? I18n.tr("Unmute") : I18n.tr("Mute")
-    iconColor: muted ? Theme.onErrorContainer : Theme.onPrimary
-    fillColor: muted ? Theme.error : Theme.primary
+    iconColor: muted ? _pal.onErrorContainer : _pal.onPrimary
+    fillColor: muted ? _pal.error : _pal.primary
     value: AudioService.sourceVolumePercent
     available: !!audio
     displayText: muted ? I18n.tr("Muted") : ""

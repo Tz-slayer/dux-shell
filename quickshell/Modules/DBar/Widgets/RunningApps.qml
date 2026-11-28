@@ -287,12 +287,12 @@ BasePill {
                 anchors.centerIn: parent
                 style: BarMetrics.widgetStyle(root.barConfig)
                 pressed: mouseArea.pressed
-                color: isFocused ? Theme.selectedContainer : "transparent"
+                color: isFocused ? _pal.selectedContainer : "transparent"
 
                 Rectangle {
                     anchors.fill: parent
                     radius: visualContent.radius
-                    color: Theme.withAlpha(isFocused ? Theme.onSelectedContainer : Theme.onSurface, mouseArea.pressed ? Theme.stateLayerPressed : mouseArea.containsMouse ? Theme.stateLayerHover : 0)
+                    color: _pal.withAlpha(isFocused ? _pal.onSelectedContainer : _pal.onSurface, mouseArea.pressed ? Theme.stateLayerPressed : mouseArea.containsMouse ? Theme.stateLayerHover : 0)
                 }
 
                 IconImage {
@@ -321,7 +321,7 @@ BasePill {
                     layer.effect: MultiEffect {
                         saturation: 0
                         colorization: 1
-                        colorizationColor: Theme.primary
+                        colorizationColor: _pal.primary
                     }
                 }
 
@@ -331,7 +331,7 @@ BasePill {
                     anchors.verticalCenter: parent.verticalCenter
                     size: root.appIconSize
                     name: "sports_esports"
-                    color: isFocused ? Theme.onSelectedContainer : Theme.widgetTextColor
+                    color: isFocused ? _pal.onSelectedContainer : _pal.widgetTextColor
                     visible: !iconImg.visible && Paths.isSteamApp(effectiveAppId)
                     opacity: delegateItem.isMinimized ? 0.4 : 1
                 }
@@ -349,7 +349,7 @@ BasePill {
                         return appName.charAt(0).toUpperCase();
                     }
                     font.pixelSize: 10
-                    color: isFocused ? Theme.onSelectedContainer : Theme.widgetTextColor
+                    color: isFocused ? _pal.onSelectedContainer : _pal.widgetTextColor
                     opacity: delegateItem.isMinimized ? 0.4 : 1
                 }
 
@@ -361,7 +361,7 @@ BasePill {
                     width: 14
                     height: 14
                     radius: Theme.fullRadius(width, height)
-                    color: Theme.primary
+                    color: _pal.primary
                     visible: isGrouped && windowCount > 1
                     z: 10
 
@@ -369,7 +369,7 @@ BasePill {
                         anchors.centerIn: parent
                         text: windowCount > 9 ? "9+" : windowCount
                         font.pixelSize: 9
-                        color: Theme.onPrimary
+                        color: _pal.onPrimary
                     }
                 }
 
@@ -382,14 +382,14 @@ BasePill {
                     visible: !root.compactMode
                     text: windowTitle
                     font.pixelSize: Theme.barTextSize(barThickness, barConfig?.fontScale, barConfig?.maximizeWidgetText)
-                    color: isFocused ? Theme.onSelectedContainer : Theme.widgetTextColor
+                    color: isFocused ? _pal.onSelectedContainer : _pal.widgetTextColor
                     elide: Text.ElideRight
                     maximumLineCount: 1
                 }
 
                 DRipple {
                     id: itemRipple
-                    rippleColor: isFocused ? Theme.onSelectedContainer : Theme.onSurface
+                    rippleColor: isFocused ? _pal.onSelectedContainer : _pal.onSurface
                     cornerRadius: visualContent.radius
                 }
             }

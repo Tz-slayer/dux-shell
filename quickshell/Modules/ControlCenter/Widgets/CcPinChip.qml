@@ -6,21 +6,22 @@ import qs.Widgets
 
 Rectangle {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     property bool pinned: false
     property bool iconOnly: true
 
     signal toggled
 
-    readonly property color contentColor: enabled ? (pinned ? Theme.onSecondaryContainer : Theme.onSurfaceVariant) : Theme.onSurface_38
+    readonly property color contentColor: enabled ? (pinned ? _pal.onSecondaryContainer : _pal.onSurfaceVariant) : _pal.onSurface_38
     readonly property real restRadius: Math.min(pinned && Theme.shapeMorph ? Theme.cornerRadiusXL : Theme.cornerRadiusM, height / 2)
 
     height: Theme.buttonHeightXS
     width: iconOnly ? height : content.implicitWidth + Theme.spacingM * 2
     radius: layer.pressed && Theme.shapeMorph ? Math.min(Theme.cornerRadiusS, height / 2) : restRadius
-    color: pinned ? Theme.secondaryContainer : "transparent"
+    color: pinned ? _pal.secondaryContainer : "transparent"
     border.width: pinned ? 0 : Theme.outlineWidth
-    border.color: Theme.outlineVariant
+    border.color: _pal.outlineVariant
     activeFocusOnTab: enabled
     Accessible.role: Accessible.CheckBox
     Accessible.name: pinned ? I18n.tr("Pinned") : I18n.tr("Pin", "verb, keep an item pinned in place")

@@ -7,6 +7,7 @@ import "BarOutline.js" as BarOutline
 
 Item {
     id: root
+    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property var barWindow
     required property var axis
@@ -57,7 +58,7 @@ Item {
     readonly property alias leadingWing: leadingWing
     readonly property alias trailingWing: trailingWing
     readonly property real borderWidth: border.active ? border.thickness : 0
-    readonly property color borderColor: Theme.withAlpha(border.baseColor, barConfig?.borderOpacity ?? 1.0)
+    readonly property color borderColor: _pal.withAlpha(border.baseColor, barConfig?.borderOpacity ?? 1.0)
 
     readonly property bool hasPerBarOverride: (barConfig?.shadowIntensity ?? 0) > 0
     readonly property var elevLevel: BarMetrics.elevationLevel
@@ -96,19 +97,19 @@ Item {
     readonly property color overrideBaseColor: {
         switch (barConfig?.shadowColorMode ?? "default") {
         case "surface":
-            return Theme.surface;
+            return _pal.surface;
         case "primary":
-            return Theme.primary;
+            return _pal.primary;
         case "secondary":
-            return Theme.secondary;
+            return _pal.secondary;
         case "custom":
-            return barConfig?.shadowCustomColor ?? Theme.scrimColor;
+            return barConfig?.shadowCustomColor ?? _pal.scrimColor;
         default:
-            return Theme.scrimColor;
+            return _pal.scrimColor;
         }
     }
     readonly property real shadowBlurPx: hasPerBarOverride ? overrideBlurPx : (elevLevel.blurPx ?? 0)
-    readonly property color shadowColor: hasPerBarOverride ? Theme.withAlpha(overrideBaseColor, overrideOpacity) : Theme.elevationShadowColor(elevLevel)
+    readonly property color shadowColor: hasPerBarOverride ? _pal.withAlpha(overrideBaseColor, overrideOpacity) : _pal.elevationShadowColor(elevLevel)
     readonly property real shadowOffsetMagnitude: hasPerBarOverride ? (overrideBlurPx * overrideOffsetRatio) : Theme.elevationOffsetMagnitude(elevLevel, Theme.spacingXS, effectiveShadowDirection)
     readonly property real shadowOffsetX: Theme.elevationOffsetXFor(hasPerBarOverride ? null : elevLevel, effectiveShadowDirection, shadowOffsetMagnitude)
     readonly property real shadowOffsetY: Theme.elevationOffsetYFor(hasPerBarOverride ? null : elevLevel, effectiveShadowDirection, shadowOffsetMagnitude)
@@ -262,7 +263,7 @@ Item {
         id: border
         readonly property real thickness: Theme.snap(Math.max(Theme.outlineWidth, barConfig?.borderThickness ?? Theme.outlineWidth), CompositorService.getScreenScale(root.barWindow.screen))
         readonly property string colorKey: barConfig?.borderColor || "surfaceText"
-        readonly property color baseColor: colorKey === "surfaceText" ? Theme.surfaceText : colorKey === "primary" ? Theme.primary : Theme.secondary
+        readonly property color baseColor: colorKey === "surfaceText" ? _pal.surfaceText : colorKey === "primary" ? _pal.primary : _pal.secondary
         readonly property bool showFullBorder: (barConfig?.spacing ?? 4) > 0
         readonly property string path: BarOutline.borderPath({
             position: root.axis.edge,

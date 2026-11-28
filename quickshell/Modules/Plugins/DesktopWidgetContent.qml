@@ -14,9 +14,14 @@ Loader {
     property var screen: null
     property bool lockScreen: false
     property var lockHost: null
+    property bool editMode: false
     property bool persistDefaults: true
 
     readonly property bool isInstance: instanceId !== "" && instanceData !== null
+    readonly property string ownerPluginId: {
+        const idx = pluginId.indexOf(":");
+        return idx > 0 ? pluginId.slice(0, idx) : pluginId;
+    }
     readonly property var activeComponent: {
         switch (pluginId) {
         case "desktopClock":
@@ -43,6 +48,7 @@ Loader {
     readonly property real contentMinWidth: item?.minWidth ?? 100
     readonly property real contentMinHeight: item?.minHeight ?? 100
     readonly property bool contentForceSquare: item?.forceSquare ?? false
+    readonly property real contentAspectRatio: item?.aspectRatio ?? (contentForceSquare ? 1 : 0)
     readonly property bool contentResizable: item?.resizable ?? true
     readonly property real contentDefaultWidth: item?.defaultWidth ?? ((item?.implicitWidth ?? 0) > 0 ? item.implicitWidth : 280)
     readonly property real contentDefaultHeight: item?.defaultHeight ?? ((item?.implicitHeight ?? 0) > 0 ? item.implicitHeight : 180)
@@ -119,7 +125,7 @@ Loader {
             const cfg = root.instanceData?.config;
             if (cfg && key in cfg)
                 return cfg[key];
-            return SettingsData.getPluginSetting(pluginId, key, defaultValue);
+            return SettingsData.getPluginSetting(root.ownerPluginId, key, defaultValue);
         }
 
         function savePluginData(pluginId, key, value) {
@@ -128,7 +134,7 @@ Loader {
             var updates = {};
             updates[key] = value;
             SettingsData.updateDesktopWidgetInstanceConfig(root.instanceId, updates);
-            Qt.callLater(() => pluginDataChanged(pluginId));
+            Qt.callLater(() => pluginDataChanged(root.ownerPluginId));
             return true;
         }
 
@@ -149,7 +155,7 @@ Loader {
         if (item.pluginService !== undefined)
             item.pluginService = instanceScopedPluginService;
         if (item.pluginId !== undefined)
-            item.pluginId = root.pluginId;
+            item.pluginId = root.ownerPluginId;
         if (item.instanceId !== undefined)
             item.instanceId = root.instanceId;
         if (item.instanceData !== undefined)
@@ -158,6 +164,8 @@ Loader {
             item.lockScreen = root.lockScreen;
         if (item.lockHost !== undefined)
             item.lockHost = root.lockHost;
+        if (item.editMode !== undefined)
+            item.editMode = Qt.binding(() => root.editMode);
         if (root.persistDefaults)
             geometry.saveDefaultGeometry(item.defaultWidth ?? item.widgetWidth ?? 280, item.defaultHeight ?? item.widgetHeight ?? 180);
         if (item.widgetWidth !== undefined)

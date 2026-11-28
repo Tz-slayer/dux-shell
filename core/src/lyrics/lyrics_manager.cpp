@@ -186,7 +186,18 @@ std::optional<LyricsResult> deserializeLyricsJson(const std::string& raw) {
 
 }  // namespace
 
-LrclibFetcher::LrclibFetcher(QObject* parent) : QObject(parent) {}
+LrclibFetcher::LrclibFetcher(NamProvider namProvider, QObject* parent)
+    : QObject(parent), namProvider_(std::move(namProvider)) {}
+
+QNetworkAccessManager* LrclibFetcher::ensureNam() {
+    if (namProvider_) {
+        return namProvider_();
+    }
+    if (ownedNam_ == nullptr) {
+        ownedNam_ = new QNetworkAccessManager(this);
+    }
+    return ownedNam_;
+}
 
 void LrclibFetcher::fetch(const LyricsRequest& req, Callback done) {
     if (req.title.empty()) {
@@ -213,7 +224,7 @@ void LrclibFetcher::fetch(const LyricsRequest& req, Callback done) {
                      QStringLiteral("DuxShell/1 (+https://github.com/duxlabs-dev/dux-shell)"));
     netReq.setTransferTimeout(6000);
 
-    QNetworkReply* reply = nam_.get(netReq);
+    QNetworkReply* reply = ensureNam()->get(netReq);
     QObject::connect(reply, &QNetworkReply::finished, this, [reply, cb = std::move(done)]() mutable {
         const QByteArray body = reply->readAll();
         const int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();

@@ -6,11 +6,13 @@
 #include <QDateTime>
 #include <QSaveFile>
 #include <QTimeZone>
+#include <QUrl>
 #include <sqlite3.h>
 #include <wayland-client-core.h>
 #include <wayland-client-protocol.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
@@ -90,6 +92,165 @@ Entry entryFromStatement(sqlite3_stmt* stmt, bool includeData) {
     return e;
 }
 
+std::string detectImageMime(std::string_view data) {
+    if (data.size() >= 8 &&
+        static_cast<unsigned char>(data[0]) == 0x89 && data[1] == 'P' && data[2] == 'N' && data[3] == 'G' &&
+        static_cast<unsigned char>(data[4]) == 0x0D && static_cast<unsigned char>(data[5]) == 0x0A &&
+        static_cast<unsigned char>(data[6]) == 0x1A && static_cast<unsigned char>(data[7]) == 0x0A) {
+        return "image/png";
+    }
+    if (data.size() >= 3 &&
+        static_cast<unsigned char>(data[0]) == 0xFF &&
+        static_cast<unsigned char>(data[1]) == 0xD8 &&
+        static_cast<unsigned char>(data[2]) == 0xFF) {
+        return "image/jpeg";
+    }
+    if (data.size() >= 6 && (data.substr(0, 6) == "GIF87a" || data.substr(0, 6) == "GIF89a")) {
+        return "image/gif";
+    }
+    if (data.size() >= 12 && data.substr(0, 4) == "RIFF" && data.substr(8, 4) == "WEBP") {
+        return "image/webp";
+    }
+    if (data.size() >= 2 && data[0] == 'B' && data[1] == 'M') {
+        return "image/bmp";
+    }
+    if (data.size() >= 4 &&
+        ((data[0] == 'I' && data[1] == 'I' && static_cast<unsigned char>(data[2]) == 0x2A && data[3] == 0x00) ||
+         (data[0] == 'M' && data[1] == 'M' && data[2] == 0x00 && static_cast<unsigned char>(data[3]) == 0x2A))) {
+        return "image/tiff";
+    }
+    return {};
+}
+
+constexpr int kLongTextThresholdBytes = 200;
+
+size_t utf8SeqLen(std::string_view s, size_t i) noexcept {
+    const auto b0 = static_cast<unsigned char>(s[i]);
+    if (b0 < 0x80) {
+        return 1;
+    }
+    if (b0 >= 0xC2 && b0 <= 0xDF) {
+        if (i + 1 < s.size()) {
+            const auto b1 = static_cast<unsigned char>(s[i + 1]);
+            if ((b1 & 0xC0) == 0x80) {
+                return 2;
+            }
+        }
+        return 0;
+    }
+    if (b0 >= 0xE0 && b0 <= 0xEF) {
+        if (i + 2 < s.size()) {
+            const auto b1 = static_cast<unsigned char>(s[i + 1]);
+            const auto b2 = static_cast<unsigned char>(s[i + 2]);
+            if ((b1 & 0xC0) == 0x80 && (b2 & 0xC0) == 0x80 &&
+                !(b0 == 0xE0 && b1 < 0xA0) && !(b0 == 0xED && b1 >= 0xA0)) {
+                return 3;
+            }
+        }
+        return 0;
+    }
+    if (b0 >= 0xF0 && b0 <= 0xF4) {
+        if (i + 3 < s.size()) {
+            const auto b1 = static_cast<unsigned char>(s[i + 1]);
+            const auto b2 = static_cast<unsigned char>(s[i + 2]);
+            const auto b3 = static_cast<unsigned char>(s[i + 3]);
+            if ((b1 & 0xC0) == 0x80 && (b2 & 0xC0) == 0x80 && (b3 & 0xC0) == 0x80 &&
+                !(b0 == 0xF0 && b1 < 0x90) && !(b0 == 0xF4 && b1 >= 0x90)) {
+                return 4;
+            }
+        }
+        return 0;
+    }
+    return 0;
+}
+
+bool isValidUtf8(std::string_view s) noexcept {
+    size_t i = 0;
+    while (i < s.size()) {
+        const size_t len = utf8SeqLen(s, i);
+        if (len == 0) {
+            return false;
+        }
+        i += len;
+    }
+    return true;
+}
+
+std::string sanitizeUtf8(std::string_view s) {
+    if (isValidUtf8(s)) {
+        return std::string(s);
+    }
+    std::string out;
+    out.reserve(s.size());
+    size_t i = 0;
+    while (i < s.size()) {
+        const size_t len = utf8SeqLen(s, i);
+        if (len == 0) {
+            out.append("\xEF\xBF\xBD");
+            ++i;
+        } else {
+            out.append(s.substr(i, len));
+            i += len;
+        }
+    }
+    return out;
+}
+
+std::string buildEscapeLike(std::string_view query) {
+    std::string like = "%";
+    like.reserve(query.size() + 2);
+    for (char c : query) {
+        if (c == '%' || c == '_' || c == '\\') {
+            like.push_back('\\');
+        }
+        like.push_back(c);
+    }
+    like.push_back('%');
+    return like;
+}
+
+struct EntryFilter {
+    std::string_view query;
+    std::string_view mimeType;
+    std::string_view type;
+    std::optional<bool> isImage;
+    std::optional<bool> pinned;
+};
+
+void appendEntryFilterWhere(std::string& where, const EntryFilter& f) {
+    if (!f.query.empty()) {
+        where += " AND preview LIKE ? ESCAPE '\\'";
+    }
+    if (!f.mimeType.empty()) {
+        where += " AND mime_type = ?";
+    }
+    if (f.isImage.has_value()) {
+        where += *f.isImage ? " AND is_image = 1" : " AND is_image = 0";
+    }
+    if (f.type == "image") {
+        where += " AND is_image = 1";
+    } else if (f.type == "long_text") {
+        where += " AND is_image = 0 AND size > " + std::to_string(kLongTextThresholdBytes);
+    } else if (f.type == "text") {
+        where += " AND is_image = 0 AND size <= " + std::to_string(kLongTextThresholdBytes);
+    }
+    if (f.pinned.has_value()) {
+        where += *f.pinned ? " AND pinned = 1" : " AND pinned = 0";
+    }
+}
+
+int bindEntryFilters(sqlite3_stmt* stmt, const EntryFilter& f) {
+    int col = 1;
+    if (!f.query.empty()) {
+        const std::string like = buildEscapeLike(f.query);
+        sqlite3_bind_text(stmt, col++, like.c_str(), static_cast<int>(like.size()), SQLITE_TRANSIENT);
+    }
+    if (!f.mimeType.empty()) {
+        sqlite3_bind_text(stmt, col++, f.mimeType.data(), static_cast<int>(f.mimeType.size()), SQLITE_TRANSIENT);
+    }
+    return col;
+}
+
 }  // namespace
 
 ClipboardManager::ClipboardManager(
@@ -101,6 +262,7 @@ ClipboardManager::ClipboardManager(
     loadConfig();
     if (openDatabase()) {
         std::unique_lock lock(mu_);
+        repairInvalidPreviewsLocked();
         if (config_.clearAtStartup) {
             sqlite3_exec(db_, "DELETE FROM entries WHERE pinned = 0;", nullptr, nullptr, nullptr);
         }
@@ -156,17 +318,34 @@ std::string ClipboardManager::makePreview(std::string_view data, std::string_vie
     constexpr size_t kMaxPreview = 160;
     std::string out;
     out.reserve(std::min(data.size(), kMaxPreview));
-    for (char c : data) {
-        if (out.size() >= kMaxPreview) {
-            break;
-        }
+    size_t i = 0;
+    while (i < data.size()) {
+        const char c = data[i];
         if (c == '\n' || c == '\r' || c == '\t') {
             if (!out.empty() && out.back() != ' ') {
+                if (out.size() + 1 > kMaxPreview) {
+                    break;
+                }
                 out.push_back(' ');
             }
+            ++i;
             continue;
         }
-        out.push_back(c);
+        const size_t seqLen = utf8SeqLen(data, i);
+        if (seqLen == 0) {
+            constexpr std::string_view kReplacement = "\xEF\xBF\xBD";
+            if (out.size() + kReplacement.size() > kMaxPreview) {
+                break;
+            }
+            out.append(kReplacement);
+            ++i;
+            continue;
+        }
+        if (out.size() + seqLen > kMaxPreview) {
+            break;
+        }
+        out.append(data.substr(i, seqLen));
+        i += seqLen;
     }
     return out;
 }
@@ -263,6 +442,68 @@ bool ClipboardManager::openDatabase() {
         "CREATE INDEX IF NOT EXISTS idx_entries_hash ON entries(hash);"
         "CREATE INDEX IF NOT EXISTS idx_entries_ts ON entries(pinned DESC, timestamp_ms DESC, id DESC);";
     return sqlite3_exec(db_, kSchema, nullptr, nullptr, nullptr) == SQLITE_OK;
+}
+
+void ClipboardManager::repairInvalidPreviewsLocked() {
+    if (db_ == nullptr) {
+        return;
+    }
+    std::vector<uint64_t> badIds;
+    {
+        sqlite3_stmt* scan = nullptr;
+        if (sqlite3_prepare_v2(db_, "SELECT id, preview FROM entries;", -1, &scan, nullptr) != SQLITE_OK) {
+            return;
+        }
+        while (sqlite3_step(scan) == SQLITE_ROW) {
+            const auto id = static_cast<uint64_t>(sqlite3_column_int64(scan, 0));
+            const auto* txt = reinterpret_cast<const char*>(sqlite3_column_text(scan, 1));
+            const int len = sqlite3_column_bytes(scan, 1);
+            if (txt != nullptr && len > 0 && !isValidUtf8(std::string_view(txt, static_cast<size_t>(len)))) {
+                badIds.push_back(id);
+            }
+        }
+        sqlite3_finalize(scan);
+    }
+    if (badIds.empty()) {
+        return;
+    }
+
+    sqlite3_exec(db_, "BEGIN IMMEDIATE;", nullptr, nullptr, nullptr);
+    sqlite3_stmt* fetch = nullptr;
+    sqlite3_stmt* upd = nullptr;
+    if (sqlite3_prepare_v2(db_, "SELECT data, mime_type FROM entries WHERE id = ?;", -1, &fetch, nullptr) ==
+            SQLITE_OK &&
+        sqlite3_prepare_v2(db_, "UPDATE entries SET preview = ? WHERE id = ?;", -1, &upd, nullptr) == SQLITE_OK) {
+        for (uint64_t id : badIds) {
+            sqlite3_reset(fetch);
+            sqlite3_bind_int64(fetch, 1, static_cast<sqlite3_int64>(id));
+            if (sqlite3_step(fetch) != SQLITE_ROW) {
+                continue;
+            }
+            const void* blob = sqlite3_column_blob(fetch, 0);
+            const int bytes = sqlite3_column_bytes(fetch, 0);
+            const auto* m = reinterpret_cast<const char*>(sqlite3_column_text(fetch, 1));
+            const int mlen = sqlite3_column_bytes(fetch, 1);
+            const std::string_view dataView =
+                (blob != nullptr && bytes > 0) ? std::string_view(static_cast<const char*>(blob), bytes)
+                                               : std::string_view{};
+            const std::string_view mimeView =
+                (m != nullptr && mlen > 0) ? std::string_view(m, static_cast<size_t>(mlen)) : std::string_view{};
+            const std::string fixed = makePreview(dataView, mimeView);
+
+            sqlite3_reset(upd);
+            sqlite3_bind_text(upd, 1, fixed.c_str(), static_cast<int>(fixed.size()), SQLITE_TRANSIENT);
+            sqlite3_bind_int64(upd, 2, static_cast<sqlite3_int64>(id));
+            sqlite3_step(upd);
+        }
+    }
+    if (fetch != nullptr) {
+        sqlite3_finalize(fetch);
+    }
+    if (upd != nullptr) {
+        sqlite3_finalize(upd);
+    }
+    sqlite3_exec(db_, "COMMIT;", nullptr, nullptr, nullptr);
 }
 
 void ClipboardManager::pruneLocked() {
@@ -525,45 +766,21 @@ SearchResult ClipboardManager::search(const SearchParams& params) const {
         return res;
     }
 
-    std::string where = "WHERE 1=1";
-    if (!params.query.empty()) {
-        where += " AND preview LIKE ? ESCAPE '\\'";
-    }
-    if (!params.mimeType.empty()) {
-        where += " AND mime_type = ?";
-    }
-    if (params.isImage.has_value()) {
-        where += *params.isImage ? " AND is_image = 1" : " AND is_image = 0";
-    }
-    if (params.pinned.has_value()) {
-        where += *params.pinned ? " AND pinned = 1" : " AND pinned = 0";
-    }
-
-    auto bindFilters = [&](sqlite3_stmt* stmt) {
-        int col = 1;
-        if (!params.query.empty()) {
-            std::string like = "%";
-            for (char c : params.query) {
-                if (c == '%' || c == '_' || c == '\\') {
-                    like.push_back('\\');
-                }
-                like.push_back(c);
-            }
-            like.push_back('%');
-            sqlite3_bind_text(stmt, col++, like.c_str(), static_cast<int>(like.size()), SQLITE_TRANSIENT);
-        }
-        if (!params.mimeType.empty()) {
-            sqlite3_bind_text(
-                stmt, col++, params.mimeType.c_str(), static_cast<int>(params.mimeType.size()), SQLITE_TRANSIENT);
-        }
-        return col;
+    const EntryFilter filter{
+        .query = params.query,
+        .mimeType = params.mimeType,
+        .type = params.type,
+        .isImage = params.isImage,
+        .pinned = params.pinned,
     };
+    std::string where = "WHERE 1=1";
+    appendEntryFilterWhere(where, filter);
 
     {
         const std::string countSql = "SELECT COUNT(*) FROM entries " + where + ";";
         sqlite3_stmt* cnt = nullptr;
         if (sqlite3_prepare_v2(db_, countSql.c_str(), -1, &cnt, nullptr) == SQLITE_OK) {
-            bindFilters(cnt);
+            bindEntryFilters(cnt, filter);
             if (sqlite3_step(cnt) == SQLITE_ROW) {
                 res.total = sqlite3_column_int(cnt, 0);
             }
@@ -579,7 +796,7 @@ SearchResult ClipboardManager::search(const SearchParams& params) const {
         where + " ORDER BY pinned DESC, timestamp_ms DESC, id DESC LIMIT ? OFFSET ?;";
     sqlite3_stmt* stmt = nullptr;
     if (sqlite3_prepare_v2(db_, sql.c_str(), -1, &stmt, nullptr) == SQLITE_OK) {
-        int nextCol = bindFilters(stmt);
+        int nextCol = bindEntryFilters(stmt, filter);
         sqlite3_bind_int(stmt, nextCol++, limit);
         sqlite3_bind_int(stmt, nextCol, offset);
         while (sqlite3_step(stmt) == SQLITE_ROW) {
@@ -651,8 +868,8 @@ int ClipboardManager::deleteEntries(const std::vector<uint64_t>& ids) {
     return count;
 }
 
-int ClipboardManager::deleteMatching(const std::string& query) {
-    if (query.empty()) {
+int ClipboardManager::deleteMatching(const std::string& query, const std::string& type) {
+    if (query.empty() && type.empty()) {
         return 0;
     }
     int count = 0;
@@ -661,19 +878,19 @@ int ClipboardManager::deleteMatching(const std::string& query) {
         if (db_ == nullptr) {
             return 0;
         }
-        std::string like = "%";
-        for (char c : query) {
-            if (c == '%' || c == '_' || c == '\\') {
-                like.push_back('\\');
-            }
-            like.push_back(c);
-        }
-        like.push_back('%');
+        const EntryFilter filter{
+            .query = query,
+            .mimeType = {},
+            .type = type,
+            .isImage = std::nullopt,
+            .pinned = false,
+        };
+        std::string where = "WHERE 1=1";
+        appendEntryFilterWhere(where, filter);
+        const std::string sql = "DELETE FROM entries " + where + ";";
         sqlite3_stmt* stmt = nullptr;
-        if (sqlite3_prepare_v2(
-                db_, "DELETE FROM entries WHERE pinned = 0 AND preview LIKE ? ESCAPE '\\';", -1, &stmt, nullptr) ==
-            SQLITE_OK) {
-            sqlite3_bind_text(stmt, 1, like.c_str(), static_cast<int>(like.size()), SQLITE_TRANSIENT);
+        if (sqlite3_prepare_v2(db_, sql.c_str(), -1, &stmt, nullptr) == SQLITE_OK) {
+            bindEntryFilters(stmt, filter);
             if (sqlite3_step(stmt) == SQLITE_DONE) {
                 count = sqlite3_changes(db_);
             }
@@ -786,12 +1003,111 @@ bool ClipboardManager::editEntry(uint64_t id, std::string newData, std::string* 
 }
 
 bool ClipboardManager::copyTextOrBytes(std::string data, std::string mimeType, std::string* errOut) {
-    auto stored = storeEntry(data, mimeType, false, {}, {}, errOut);
-    if (!stored.has_value()) {
-        return false;
+    if (mimeType.empty()) {
+        mimeType = "text/plain;charset=utf-8";
     }
+    const Config cfg = getConfig();
+    if (!cfg.disabled && db_ != nullptr) {
+        std::string storeErr;
+        (void)storeEntry(data, mimeType, false, {}, {}, &storeErr);
+    }
+    (void)errOut;
     setWaylandSelection(std::move(data), std::move(mimeType));
     return true;
+}
+
+bool ClipboardManager::copyFile(const std::string& filePath, std::string* errOut) {
+    if (filePath.empty()) {
+        if (errOut != nullptr) *errOut = "filePath is required";
+        return false;
+    }
+    std::error_code ec;
+    const fs::path p(filePath);
+    const fs::file_status st = fs::status(p, ec);
+    if (ec || !fs::exists(st)) {
+        if (errOut != nullptr) *errOut = "file not found: " + filePath;
+        return false;
+    }
+
+    const fs::path abs = fs::absolute(p, ec);
+    const std::string absPath = ec ? filePath : abs.string();
+    const std::string fileUri =
+        QUrl::fromLocalFile(QString::fromStdString(absPath)).toString(QUrl::FullyEncoded).toStdString();
+
+    const Config cfg = getConfig();
+    std::string fileData;
+    if (fs::is_regular_file(st)) {
+        const auto sz = fs::file_size(p, ec);
+        if (!ec && (cfg.maxEntrySize <= 0 || sz <= static_cast<uintmax_t>(cfg.maxEntrySize))) {
+            std::ifstream in(p, std::ios::binary);
+            if (!in) {
+                if (errOut != nullptr) *errOut = "failed to read file: " + absPath;
+                return false;
+            }
+            fileData.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        }
+    }
+
+    const std::string imgMime = detectImageMime(fileData);
+
+    std::vector<SelectionOffer> offers;
+    if (!imgMime.empty()) {
+        offers.push_back(SelectionOffer{imgMime, fileData});
+    }
+    offers.push_back(SelectionOffer{"x-special/gnome-copied-files", "copy\n" + fileUri});
+    offers.push_back(SelectionOffer{"text/uri-list", fileUri + "\r\n"});
+    offers.push_back(SelectionOffer{"text/plain;charset=utf-8", absPath});
+    offers.push_back(SelectionOffer{"text/plain", absPath});
+    offers.push_back(SelectionOffer{"UTF8_STRING", absPath});
+    offers.push_back(SelectionOffer{"STRING", absPath});
+    offers.push_back(SelectionOffer{"TEXT", absPath});
+
+    if (!cfg.disabled && db_ != nullptr) {
+        if (!imgMime.empty()) {
+            (void)storeEntry(fileData, imgMime, false, absPath, "text/plain;charset=utf-8");
+        } else {
+            (void)storeEntry(fileUri + "\r\n", "text/uri-list", false, absPath, "text/plain;charset=utf-8");
+        }
+    }
+
+    setWaylandSelection(std::move(offers));
+    return true;
+}
+
+bool ClipboardManager::copyFileContents(
+    const std::string& filePath, const std::string& mimeType, std::string* errOut) {
+    if (filePath.empty()) {
+        if (errOut != nullptr) *errOut = "filePath is required";
+        return false;
+    }
+    if (mimeType.empty()) {
+        if (errOut != nullptr) *errOut = "mimeType is required";
+        return false;
+    }
+    std::error_code ec;
+    const fs::path p(filePath);
+    const fs::file_status st = fs::status(p, ec);
+    if (ec || !fs::exists(st)) {
+        if (errOut != nullptr) *errOut = "file not found: " + filePath;
+        return false;
+    }
+    if (!fs::is_regular_file(st)) {
+        if (errOut != nullptr) *errOut = "not a regular file";
+        return false;
+    }
+    const Config cfg = getConfig();
+    const auto sz = fs::file_size(p, ec);
+    if (!ec && cfg.maxEntrySize > 0 && sz > static_cast<uintmax_t>(cfg.maxEntrySize)) {
+        if (errOut != nullptr) *errOut = "data too large";
+        return false;
+    }
+    std::ifstream in(p, std::ios::binary);
+    if (!in) {
+        if (errOut != nullptr) *errOut = "failed to read file";
+        return false;
+    }
+    std::string data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    return copyTextOrBytes(std::move(data), mimeType, errOut);
 }
 
 bool ClipboardManager::copyEntryById(uint64_t id, std::string* errOut) {
@@ -861,10 +1177,28 @@ void ClipboardManager::tryBindDevice() {
                 return;
             }
             std::string chosen = mimes.front();
+            auto hasMime = [&mimes](std::string_view target) {
+                return std::find(mimes.begin(), mimes.end(), target) != mimes.end();
+            };
+            bool picked = false;
             for (const auto& m : mimes) {
-                if (m == "text/plain;charset=utf-8" || m == "image/png") {
+                if (m == "image/png" || m == "image/jpeg" || m == "image/webp" || m == "image/gif" ||
+                    m == "image/bmp") {
                     chosen = m;
+                    picked = true;
                     break;
+                }
+            }
+            if (!picked && hasMime("text/uri-list") && hasMime("x-special/gnome-copied-files")) {
+                chosen = "text/uri-list";
+                picked = true;
+            }
+            if (!picked) {
+                for (const auto& m : mimes) {
+                    if (m == "text/plain;charset=utf-8" || m == "text/plain") {
+                        chosen = m;
+                        break;
+                    }
                 }
             }
             self->receiveOffer(offer, std::move(chosen));
@@ -938,7 +1272,16 @@ void ClipboardManager::receiveOffer(void* offerPtr, std::string mimeType) {
 }
 
 void ClipboardManager::setWaylandSelection(std::string data, std::string mimeType) {
-    if (dataControlMgr_ == nullptr || dataDevice_ == nullptr) {
+    if (mimeType.empty()) {
+        mimeType = "text/plain;charset=utf-8";
+    }
+    std::vector<SelectionOffer> offers;
+    offers.push_back(SelectionOffer{std::move(mimeType), std::move(data)});
+    setWaylandSelection(std::move(offers));
+}
+
+void ClipboardManager::setWaylandSelection(std::vector<SelectionOffer> offers) {
+    if (dataControlMgr_ == nullptr || dataDevice_ == nullptr || offers.empty()) {
         return;
     }
     if (activeSource_ != nullptr) {
@@ -946,23 +1289,36 @@ void ClipboardManager::setWaylandSelection(std::string data, std::string mimeTyp
         activeSource_ = nullptr;
     }
 
-    activeSelectionData_ = std::move(data);
-    activeSelectionMime_ = mimeType.empty() ? "text/plain;charset=utf-8" : std::move(mimeType);
+    activeSelectionOffers_ = std::move(offers);
     activeSource_ = ext_data_control_manager_v1_create_data_source(dataControlMgr_);
     if (activeSource_ == nullptr) {
         return;
     }
 
     static const ext_data_control_source_v1_listener kSrcListener = {
-        .send = [](void* d, ext_data_control_source_v1*, const char*, int32_t fd) {
+        .send = [](void* d, ext_data_control_source_v1*, const char* mimeType, int32_t fd) {
             auto* self = static_cast<ClipboardManager*>(d);
-            size_t off = 0;
-            while (off < self->activeSelectionData_.size()) {
-                const ssize_t n = ::write(fd, self->activeSelectionData_.data() + off, self->activeSelectionData_.size() - off);
-                if (n <= 0) {
-                    break;
+            if (!self->activeSelectionOffers_.empty()) {
+                const std::string* payload = &self->activeSelectionOffers_.front().data;
+                if (mimeType != nullptr) {
+                    for (const auto& o : self->activeSelectionOffers_) {
+                        if (o.mimeType == mimeType) {
+                            payload = &o.data;
+                            break;
+                        }
+                    }
                 }
-                off += static_cast<size_t>(n);
+                size_t off = 0;
+                while (off < payload->size()) {
+                    const ssize_t n = ::write(fd, payload->data() + off, payload->size() - off);
+                    if (n < 0 && errno == EINTR) {
+                        continue;
+                    }
+                    if (n <= 0) {
+                        break;
+                    }
+                    off += static_cast<size_t>(n);
+                }
             }
             ::close(fd);
         },
@@ -975,7 +1331,11 @@ void ClipboardManager::setWaylandSelection(std::string data, std::string mimeTyp
         },
     };
     ext_data_control_source_v1_add_listener(activeSource_, &kSrcListener, this);
-    ext_data_control_source_v1_offer(activeSource_, activeSelectionMime_.c_str());
+    for (const auto& o : activeSelectionOffers_) {
+        if (!o.mimeType.empty()) {
+            ext_data_control_source_v1_offer(activeSource_, o.mimeType.c_str());
+        }
+    }
     ext_data_control_device_v1_set_selection(dataDevice_, activeSource_);
     if (wlCtx_ != nullptr) {
         wlCtx_->flush();
@@ -997,8 +1357,8 @@ void ClipboardManager::serializeEntry(ipc::JsonMutDoc& doc, yyjson_mut_val* obj,
         const QByteArray b64 = QByteArray::fromRawData(e.data.data(), static_cast<qsizetype>(e.data.size())).toBase64();
         doc.addStr(obj, "data", std::string_view(b64.constData(), static_cast<size_t>(b64.size())));
     }
-    doc.addStr(obj, "mimeType", e.mimeType);
-    doc.addStr(obj, "preview", e.preview);
+    doc.addStr(obj, "mimeType", sanitizeUtf8(e.mimeType));
+    doc.addStr(obj, "preview", sanitizeUtf8(e.preview));
     doc.addInt(obj, "size", e.size);
     doc.addStr(obj, "timestamp", formatIso8601Utc(e.timestampMs));
     doc.addBool(obj, "isImage", e.isImage);
@@ -1147,6 +1507,39 @@ void ClipboardManager::registerIpc(ipc::IpcServer& server) {
             conn.respondSuccess(req.id);
             return;
         }
+        if (req.method == "clipboard.copyFile") {
+            const auto fp = ipc::json::getStr(req.params, "filePath");
+            if (!fp.has_value() || fp->empty()) {
+                conn.respondError(req.id, "filePath is required");
+                return;
+            }
+            std::string err;
+            if (!copyFile(std::string(*fp), &err)) {
+                conn.respondError(req.id, err);
+                return;
+            }
+            conn.respondSuccess(req.id, "copied");
+            return;
+        }
+        if (req.method == "clipboard.copyFileContents") {
+            const auto fp = ipc::json::getStr(req.params, "filePath");
+            const auto mime = ipc::json::getStr(req.params, "mimeType");
+            if (!fp.has_value() || fp->empty()) {
+                conn.respondError(req.id, "filePath is required");
+                return;
+            }
+            if (!mime.has_value() || mime->empty()) {
+                conn.respondError(req.id, "mimeType is required");
+                return;
+            }
+            std::string err;
+            if (!copyFileContents(std::string(*fp), std::string(*mime), &err)) {
+                conn.respondError(req.id, err);
+                return;
+            }
+            conn.respondSuccess(req.id, "copied");
+            return;
+        }
         if (req.method == "clipboard.copyEntry") {
             const auto id = ipc::json::getInt(req.params, "id");
             if (!id.has_value() || *id <= 0) {
@@ -1175,12 +1568,13 @@ void ClipboardManager::registerIpc(ipc::IpcServer& server) {
             return;
         }
         if (req.method == "clipboard.deleteMatching") {
-            const auto q = ipc::json::getStr(req.params, "query");
-            if (!q.has_value() || q->empty()) {
-                conn.respondError(req.id, "query is required");
+            const std::string q(ipc::json::getStr(req.params, "query").value_or(""));
+            const std::string t(ipc::json::getStr(req.params, "type").value_or(""));
+            if (q.empty() && t.empty()) {
+                conn.respondError(req.id, "query or type is required");
                 return;
             }
-            const int removed = deleteMatching(std::string(*q));
+            const int removed = deleteMatching(q, t);
             conn.respondWith(req.id, [removed](ipc::JsonMutDoc& doc) {
                 yyjson_mut_val* obj = doc.newObj();
                 doc.addBool(obj, "success", true);
@@ -1201,6 +1595,9 @@ void ClipboardManager::registerIpc(ipc::IpcServer& server) {
             }
             if (auto mt = ipc::json::getStr(req.params, "mimeType")) {
                 p.mimeType.assign(*mt);
+            }
+            if (auto tp = ipc::json::getStr(req.params, "type")) {
+                p.type.assign(*tp);
             }
             p.isImage = ipc::json::getBool(req.params, "isImage");
             p.pinned = ipc::json::getBool(req.params, "pinned");
@@ -1293,6 +1690,36 @@ void ClipboardManager::registerIpc(ipc::IpcServer& server) {
         }
         conn.respondError(req.id, "unknown method: " + std::string(req.method));
     });
+}
+
+std::string detectImageMime(std::string_view data) {
+    if (data.size() >= 8 &&
+        static_cast<unsigned char>(data[0]) == 0x89 && data[1] == 'P' && data[2] == 'N' && data[3] == 'G' &&
+        static_cast<unsigned char>(data[4]) == 0x0D && static_cast<unsigned char>(data[5]) == 0x0A &&
+        static_cast<unsigned char>(data[6]) == 0x1A && static_cast<unsigned char>(data[7]) == 0x0A) {
+        return "image/png";
+    }
+    if (data.size() >= 3 &&
+        static_cast<unsigned char>(data[0]) == 0xFF &&
+        static_cast<unsigned char>(data[1]) == 0xD8 &&
+        static_cast<unsigned char>(data[2]) == 0xFF) {
+        return "image/jpeg";
+    }
+    if (data.size() >= 6 && (data.substr(0, 6) == "GIF87a" || data.substr(0, 6) == "GIF89a")) {
+        return "image/gif";
+    }
+    if (data.size() >= 12 && data.substr(0, 4) == "RIFF" && data.substr(8, 4) == "WEBP") {
+        return "image/webp";
+    }
+    if (data.size() >= 2 && data[0] == 'B' && data[1] == 'M') {
+        return "image/bmp";
+    }
+    if (data.size() >= 4 &&
+        ((data[0] == 'I' && data[1] == 'I' && static_cast<unsigned char>(data[2]) == 0x2A && data[3] == 0x00) ||
+         (data[0] == 'M' && data[1] == 'M' && data[2] == 0x00 && static_cast<unsigned char>(data[3]) == 0x2A))) {
+        return "image/tiff";
+    }
+    return {};
 }
 
 }  // namespace dms::clipboard

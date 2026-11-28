@@ -25,15 +25,16 @@ void LowPrioWorker::stop() {
     }
 }
 
-void LowPrioWorker::enqueue(std::function<void()> job) {
+bool LowPrioWorker::enqueue(std::function<void()> job) {
     {
         std::lock_guard lock(mu_);
         if (stopping_) {
-            return;
+            return false;
         }
         queue_.push_back(std::move(job));
     }
     cv_.notify_one();
+    return true;
 }
 
 void LowPrioWorker::workerLoop() {

@@ -1,14 +1,12 @@
 #include "cli/cli_commands.hpp"
-#include "ipc/json_codec.hpp"
+#include "dgop/sysmon_helper.hpp"
 #include "launcher/qtbase_runner.hpp"
 #include "server/backend_runtime.hpp"
 
 #include <QCoreApplication>
-#include <QLocalSocket>
 #include <QSocketNotifier>
 #include <QStandardPaths>
 
-#include <chrono>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
@@ -19,7 +17,6 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <sys/wait.h>
-#include <thread>
 #include <unistd.h>
 #include <vector>
 
@@ -29,9 +26,14 @@ namespace {
 
 int gSignalFds[2] = {-1, -1};
 
-void handlePosixSignal(int) {
-    const char byte = 1;
-    const ssize_t ignored = ::write(gSignalFds[0], &byte, sizeof(byte));
+void handleSignalCode(int sig) {
+    char code = 'T';
+    if (sig == SIGUSR1) {
+        code = 'R';
+    } else if (sig == SIGCHLD) {
+        code = 'C';
+    }
+    const ssize_t ignored = ::write(gSignalFds[0], &code, 1);
     (void)ignored;
 }
 
@@ -41,76 +43,58 @@ std::string serveSocketPath() {
     return base + "/dms-" + std::to_string(::getpid()) + ".sock";
 }
 
-int runSupervisorMode(int argc, char* argv[]) {
-    std::string sockPath = serveSocketPath();
-    std::string shellDir;
-    if (const char* envDir = std::getenv("DMS_SHELL_DIR"); envDir != nullptr && envDir[0] != '\0') {
-        shellDir = envDir;
-    }
-    bool useQsChild = false;
-    std::vector<std::string> extraArgs;
-
-    for (int i = 2; i < argc; ++i) {
-        const std::string_view arg(argv[i]);
-        if ((arg == "-s" || arg == "--socket") && i + 1 < argc) {
-            sockPath = argv[++i];
-        } else if ((arg == "-c" || arg == "--config") && i + 1 < argc) {
-            shellDir = argv[++i];
-        } else if (arg == "--qs-child") {
-            useQsChild = true;
-        } else {
-            extraArgs.emplace_back(arg);
-        }
-    }
-
+pid_t spawnUiChild(const dms::launcher::LaunchOptions& opts) {
     std::error_code ec;
     const fs::path selfExe = fs::read_symlink("/proc/self/exe", ec);
-    const std::string exePath = (!ec && !selfExe.empty()) ? selfExe.string() : std::string(argv[0]);
+    const std::string exeDir = (!ec && selfExe.has_parent_path()) ? selfExe.parent_path().string() : ".";
+    const std::string resolvedShell = dms::launcher::resolveShellDir(opts.shellDir, exeDir);
 
-    const pid_t child = ::fork();
-    if (child < 0) {
-        std::fprintf(stderr, "dms-backend: fork failed\n");
-        return 1;
+    dms::launcher::prepareShellEnvironment(opts, resolvedShell, exeDir);
+
+    bool useUpstreamQs = opts.useQsChild;
+    if (const char* envQs = std::getenv("DMS_QS_CHILD"); envQs != nullptr && std::string_view(envQs) == "1") {
+        useUpstreamQs = true;
     }
-    if (child == 0) {
-        // Ensure the headless backend daemon exits cleanly if the UI host dies unexpectedly.
+
+    std::string targetExe;
+    if (useUpstreamQs) {
+        const QString qsExe = QStandardPaths::findExecutable(QStringLiteral("qs"));
+        if (qsExe.isEmpty()) {
+            std::fprintf(stderr, "dms: upstream 'qs' binary not found in PATH\n");
+            return -1;
+        }
+        targetExe = qsExe.toStdString();
+    } else {
+        targetExe = (!ec && !selfExe.empty()) ? selfExe.string() : "dms";
+    }
+
+    std::vector<std::string> storage;
+    storage.push_back(targetExe);
+    if (!useUpstreamQs) {
+        storage.emplace_back("qs");
+    }
+    if (!resolvedShell.empty()) {
+        storage.emplace_back("-p");
+        storage.push_back(resolvedShell);
+    }
+    for (const auto& a : opts.extraArgs) {
+        storage.push_back(a);
+    }
+
+    std::vector<char*> argv;
+    argv.reserve(storage.size() + 1);
+    for (auto& s : storage) {
+        argv.push_back(s.data());
+    }
+    argv.push_back(nullptr);
+
+    const pid_t pid = ::fork();
+    if (pid == 0) {
         ::prctl(PR_SET_PDEATHSIG, SIGTERM);
-        char* childArgv[] = {
-            const_cast<char*>(exePath.c_str()),
-            const_cast<char*>("serve"),
-            const_cast<char*>("--socket"),
-            const_cast<char*>(sockPath.c_str()),
-            nullptr,
-        };
-        ::execv(exePath.c_str(), childArgv);
+        ::execv(targetExe.c_str(), argv.data());
         _exit(127);
     }
-
-    bool ready = false;
-    for (int attempt = 0; attempt < 200; ++attempt) {
-        if (fs::exists(sockPath, ec)) {
-            ready = true;
-            break;
-        }
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    }
-    if (!ready) {
-        std::fprintf(stderr, "dms-backend: backend socket did not appear at %s\n", sockPath.c_str());
-        ::kill(child, SIGTERM);
-        ::waitpid(child, nullptr, 0);
-        return 1;
-    }
-
-    const int rc = dms::launcher::launchShellRuntime(dms::launcher::LaunchOptions{
-        .shellDir = shellDir,
-        .socketPath = sockPath,
-        .useQsChild = useQsChild,
-        .extraArgs = std::move(extraArgs),
-    });
-
-    ::kill(child, SIGTERM);
-    ::waitpid(child, nullptr, 0);
-    return rc;
+    return pid;
 }
 
 }  // namespace
@@ -119,32 +103,43 @@ int main(int argc, char* argv[]) {
     // Prevent client disconnects mid-write from terminating the 24/7 backend or supervisor.
     std::signal(SIGPIPE, SIG_IGN);
 
-    // Handle `qs` and `run` before constructing QCoreApplication so dqb_main can own QGuiApplication.
+    // Handle `qs` and `sysmon-helper` before constructing QCoreApplication so dqb_main or NDJSON pipe owns the loop cleanly.
     if (argc >= 2 && std::string_view(argv[1]) == "qs") {
         return dms::launcher::runEmbeddedQtBase(argc - 1, argv + 1);
     }
-    if (argc >= 2 && std::string_view(argv[1]) == "run") {
-        return runSupervisorMode(argc, argv);
+    if (argc >= 2 && std::string_view(argv[1]) == "sysmon-helper") {
+        return dms::dgop::runSysmonHelper();
     }
 
     QCoreApplication app(argc, argv);
-    QCoreApplication::setApplicationName(QStringLiteral("dms-backend"));
+    QCoreApplication::setApplicationName(QStringLiteral("dms"));
     QCoreApplication::setApplicationVersion(QStringLiteral("0.5.0-cpp"));
 
+    const bool isRunMode = (argc >= 2 && std::string_view(argv[1]) == "run");
     std::string sockOverride;
+    std::string shellDir;
+    if (const char* envDir = std::getenv("DMS_SHELL_DIR"); envDir != nullptr && envDir[0] != '\0') {
+        shellDir = envDir;
+    }
+    bool useQsChild = false;
+    bool sessionManaged = false;
     std::vector<std::string> posArgs;
+    std::vector<std::string> uiExtraArgs;
+
     for (int i = 1; i < argc; ++i) {
         const std::string_view arg(argv[i]);
-        if (arg == "-h" || arg == "--help") {
-            std::fprintf(
-                stdout,
-                "Usage: dms-backend [-s|--socket <path>] <command> [args...]\n"
-                "Commands: serve | run | version | ping | call | brightness | clipboard | notify | qr | dank16 | randr | dpms | doctor | ipc | backup | kill\n");
-            return 0;
-        }
-        if (arg == "-v" || arg == "--version") {
-            std::fprintf(stdout, "dms-backend 0.5.0-cpp\n");
-            return 0;
+        if (!isRunMode) {
+            if (arg == "-h" || arg == "--help") {
+                std::fprintf(
+                    stdout,
+                    "Usage: dms [-s|--socket <path>] <command> [args...]\n"
+                    "Commands: serve | run | qs | version | ping | call | completion | config | brightness | clipboard | notify | qr | dank16 | matugen | randr | dpms | doctor | ipc | backup | kill | restart | systemd | open | trash | plugins | themes | color | screenshot | keybinds | windowrules | greeter | update\n");
+                return 0;
+            }
+            if (arg == "-v" || arg == "--version") {
+                std::fprintf(stdout, "dms 0.5.0-cpp\n");
+                return 0;
+            }
         }
         if ((arg == "-s" || arg == "--socket") && i + 1 < argc) {
             sockOverride = argv[++i];
@@ -154,40 +149,112 @@ int main(int argc, char* argv[]) {
             sockOverride = std::string(arg.substr(9));
             continue;
         }
+        if (isRunMode) {
+            if (i == 1 && arg == "run") {
+                continue;
+            }
+            if ((arg == "-c" || arg == "--config") && i + 1 < argc) {
+                shellDir = argv[++i];
+                continue;
+            }
+            if (arg == "--qs-child") {
+                useQsChild = true;
+                continue;
+            }
+            if (arg == "--session") {
+                sessionManaged = true;
+                continue;
+            }
+            if (arg == "-d" || arg == "--daemon") {
+                continue;
+            }
+            uiExtraArgs.emplace_back(arg);
+            continue;
+        }
         posArgs.emplace_back(arg);
     }
 
-    if (auto rc = dms::cli::dispatchSubcommand(posArgs, sockOverride); rc.has_value()) {
-        return *rc;
+    if (!isRunMode) {
+        if (auto rc = dms::cli::dispatchSubcommand(posArgs, sockOverride); rc.has_value()) {
+            return *rc;
+        }
     }
+
     const std::string sockPath = !sockOverride.empty() ? sockOverride : serveSocketPath();
+    pid_t uiPid = -1;
+    int exitCode = 0;
 
     if (::socketpair(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0, gSignalFds) == 0) {
         struct sigaction sa {};
-        sa.sa_handler = handlePosixSignal;
+        sa.sa_handler = handleSignalCode;
         sigemptyset(&sa.sa_mask);
         sa.sa_flags = SA_RESTART;
         ::sigaction(SIGINT, &sa, nullptr);
         ::sigaction(SIGTERM, &sa, nullptr);
+        ::sigaction(SIGUSR1, &sa, nullptr);
+        ::sigaction(SIGCHLD, &sa, nullptr);
+
         auto* sigNotifier = new QSocketNotifier(gSignalFds[1], QSocketNotifier::Read, &app);
-        QObject::connect(sigNotifier, &QSocketNotifier::activated, &app, [&app]() {
-            char buf[16];
-            while (::read(gSignalFds[1], buf, sizeof(buf)) > 0) {
+        QObject::connect(sigNotifier, &QSocketNotifier::activated, &app, [&]() {
+            char buf[32];
+            while (true) {
+                const ssize_t n = ::read(gSignalFds[1], buf, sizeof(buf));
+                if (n <= 0) {
+                    break;
+                }
+                for (ssize_t i = 0; i < n; ++i) {
+                    if (buf[i] == 'T') {
+                        app.quit();
+                    } else if (buf[i] == 'R' && uiPid > 0) {
+                        ::kill(uiPid, SIGUSR1);
+                    } else if (buf[i] == 'C' && uiPid > 0) {
+                        int st = 0;
+                        if (::waitpid(uiPid, &st, WNOHANG) == uiPid) {
+                            uiPid = -1;
+                            if (WIFEXITED(st)) {
+                                exitCode = WEXITSTATUS(st);
+                            } else if (WIFSIGNALED(st)) {
+                                exitCode = 128 + WTERMSIG(st);
+                            }
+                            app.quit();
+                        }
+                    }
+                }
             }
-            app.quit();
         });
     }
 
+    // Run BackendRuntime directly in MAINPID so systemd Type=notify (NotifyAccess=main) receives READY=1.
     dms::server::BackendRuntime runtime("0.5.0-cpp");
     if (!runtime.listen(sockPath)) {
-        std::fprintf(stderr, "dms-backend: failed to listen on %s\n", sockPath.c_str());
+        std::fprintf(stderr, "dms: failed to listen on %s\n", sockPath.c_str());
         return 1;
     }
 
-    std::fprintf(stdout, "dms-backend listening on %s\n", sockPath.c_str());
-    std::fflush(stdout);
+    if (!isRunMode) {
+        std::fprintf(stdout, "dms-backend listening on %s\n", sockPath.c_str());
+        std::fflush(stdout);
+    } else {
+        uiPid = spawnUiChild(dms::launcher::LaunchOptions{
+            .shellDir = shellDir,
+            .socketPath = sockPath,
+            .useQsChild = useQsChild,
+            .sessionManaged = sessionManaged,
+            .extraArgs = std::move(uiExtraArgs),
+        });
+        if (uiPid < 0) {
+            runtime.stop();
+            return 1;
+        }
+    }
 
-    const int rc = app.exec();
+    const int appRc = app.exec();
+    if (uiPid > 0) {
+        ::kill(uiPid, SIGTERM);
+        int st = 0;
+        ::waitpid(uiPid, &st, 0);
+        uiPid = -1;
+    }
     runtime.stop();
     if (gSignalFds[0] >= 0) {
         ::close(gSignalFds[0]);
@@ -197,5 +264,5 @@ int main(int argc, char* argv[]) {
     }
     std::error_code rmEc;
     fs::remove(sockPath, rmEc);
-    return rc;
+    return isRunMode ? exitCode : appRc;
 }

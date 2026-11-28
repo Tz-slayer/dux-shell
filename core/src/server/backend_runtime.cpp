@@ -72,6 +72,9 @@ BackendRuntime::BackendRuntime(std::string cliVersion, QObject* parent)
     wallpaper_ = std::make_unique<wallpaper::WallpaperManager>();
     wallpaper_->registerIpc(server_);
 
+    depthscape_ = std::make_unique<depthscape::DepthscapeManager>();
+    depthscape_->registerIpc(server_);
+
     location_ = std::make_unique<location::LocationManager>(std::make_unique<location::GeoClue2Backend>());
     location_->registerIpc(server_);
 
@@ -79,7 +82,9 @@ BackendRuntime::BackendRuntime(std::string cliVersion, QObject* parent)
         std::make_unique<tailscale::UnixHttpTailscaleClient>());
     tailscale_->registerIpc(server_);
 
-    weather_ = std::make_unique<weather::WeatherManager>();
+    auto namProvider = [this]() { return ensureNetworkAccessManager(); };
+    weather_ = std::make_unique<weather::WeatherManager>(
+        std::make_unique<weather::QtWeatherFetcher>(namProvider));
     weather_->registerIpc(server_);
 
     matugen_ = std::make_unique<matugen::MatugenManager>();
@@ -104,7 +109,7 @@ BackendRuntime::BackendRuntime(std::string cliVersion, QObject* parent)
     cups_->registerIpc(server_);
 
     lyrics_ = std::make_unique<lyrics::LyricsManager>(
-        std::string{}, std::make_unique<lyrics::LrclibFetcher>());
+        std::string{}, std::make_unique<lyrics::LrclibFetcher>(namProvider));
     lyrics_->registerIpc(server_);
 
     sysupdate_ = std::make_unique<sysupdate::SysupdateManager>(
@@ -127,12 +132,22 @@ BackendRuntime::~BackendRuntime() {
     stop();
 }
 
+QNetworkAccessManager* BackendRuntime::ensureNetworkAccessManager() {
+    if (sharedNam_ == nullptr) {
+        sharedNam_ = new QNetworkAccessManager(this);
+    }
+    return sharedNam_;
+}
+
 bool BackendRuntime::listen(const std::string& socketPath) {
     return server_.listen(socketPath);
 }
 
 void BackendRuntime::stop() {
     server_.close();
+    if (depthscape_) {
+        depthscape_->stop();
+    }
     if (evdev_) {
         evdev_->stop();
     }

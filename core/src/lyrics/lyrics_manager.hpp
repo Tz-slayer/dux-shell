@@ -51,16 +51,19 @@ public:
     virtual void fetch(const LyricsRequest& req, Callback done) = 0;
 };
 
-/// Async LRCLIB HTTP fetcher using QNetworkAccessManager (single shared instance, zero polling).
+/// Async LRCLIB HTTP fetcher using lazy shared QNetworkAccessManager (zero polling).
 class LrclibFetcher final : public QObject, public ILyricsFetcher {
     Q_OBJECT
 
 public:
-    explicit LrclibFetcher(QObject* parent = nullptr);
+    using NamProvider = std::function<QNetworkAccessManager*()>;
+    explicit LrclibFetcher(NamProvider namProvider = nullptr, QObject* parent = nullptr);
     void fetch(const LyricsRequest& req, Callback done) override;
 
 private:
-    QNetworkAccessManager nam_;
+    QNetworkAccessManager* ensureNam();
+    NamProvider namProvider_;
+    QNetworkAccessManager* ownedNam_ = nullptr;
 };
 
 /// Manages LRC parsing, local .lrc sidecar & JSON disk cache, and async lyrics lookup.

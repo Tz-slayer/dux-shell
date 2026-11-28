@@ -76,17 +76,41 @@ void injectQmlImportPath(const std::string& shellDir, const std::string& exeDir)
     ::setenv("QML_IMPORT_PATH", joined.c_str(), 1);
 }
 
+void prepareShellEnvironment(const LaunchOptions& opts, const std::string& resolvedShell, const std::string& exeDir) {
+    if (!opts.socketPath.empty()) {
+        ::setenv("DMS_SOCKET", opts.socketPath.c_str(), 1);
+    }
+    if (!resolvedShell.empty()) {
+        ::setenv("DMS_SHELL_DIR", resolvedShell.c_str(), 1);
+    }
+    injectQmlImportPath(resolvedShell, exeDir);
+
+    if (opts.sessionManaged) {
+        const char* curPrefix = std::getenv("DMS_DEFAULT_LAUNCH_PREFIX");
+        if (curPrefix == nullptr || curPrefix[0] == '\0') {
+            if (!QStandardPaths::findExecutable(QStringLiteral("systemd-run")).isEmpty()) {
+                // Escape dms.service cgroup so restarting the shell does not kill launched apps.
+                ::setenv("DMS_DEFAULT_LAUNCH_PREFIX", "systemd-run --user --scope", 1);
+            }
+        }
+    }
+}
+
 std::string findQtBaseLibrary(const std::string& exeDir) {
-    const std::vector<fs::path> candidates = {
+    std::error_code ec;
+    const fs::path siblingLib = fs::path(exeDir) / ".." / "lib" / "libdux-qt-base.so.0";
+    std::vector<fs::path> candidates = {
         fs::path(exeDir) / "libdux-qt-base.so.0",
         fs::path(exeDir) / ".." / "build" / "dux-qt-base" / "src" / "libdux-qt-base.so.0",
-        fs::path(exeDir) / ".." / "lib" / "libdux-qt-base.so.0",
-        "/usr/local/lib/libdux-qt-base.so.0",
-        "/usr/lib/libdux-qt-base.so.0",
-        "/usr/lib64/libdux-qt-base.so.0",
     };
+    // Let /usr/local/lib overrides beat the distro /usr/lib package when running from /usr/bin.
+    if (!exeDir.empty() && fs::weakly_canonical(fs::path(exeDir) / ".." / "lib", ec) != "/usr/lib") {
+        candidates.push_back(siblingLib);
+    }
+    candidates.push_back("/usr/local/lib/libdux-qt-base.so.0");
+    candidates.push_back("/usr/lib/libdux-qt-base.so.0");
+    candidates.push_back("/usr/lib64/libdux-qt-base.so.0");
     for (const auto& p : candidates) {
-        std::error_code ec;
         if (fs::exists(p, ec)) {
             return p.string();
         }
@@ -127,13 +151,7 @@ int launchShellRuntime(const LaunchOptions& opts) {
     const std::string exeDir = resolveExeDir();
     const std::string resolvedShell = resolveShellDir(opts.shellDir, exeDir);
 
-    if (!opts.socketPath.empty()) {
-        ::setenv("DMS_SOCKET", opts.socketPath.c_str(), 1);
-    }
-    if (!resolvedShell.empty()) {
-        ::setenv("DMS_SHELL_DIR", resolvedShell.c_str(), 1);
-    }
-    injectQmlImportPath(resolvedShell, exeDir);
+    prepareShellEnvironment(opts, resolvedShell, exeDir);
 
     bool useUpstreamQs = opts.useQsChild;
     if (const char* envQs = std::getenv("DMS_QS_CHILD"); envQs != nullptr && std::string_view(envQs) == "1") {

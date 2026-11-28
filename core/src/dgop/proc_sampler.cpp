@@ -1,203 +1,259 @@
 #include "dgop/proc_sampler.hpp"
 
-#include <fcntl.h>
-#include <unistd.h>
+#include "dgop/dgop_json.hpp"
+#include "dgop/proc_helpers.hpp"
 
 #include <algorithm>
 #include <array>
 #include <charconv>
 #include <cmath>
-#include <cstring>
+#include <limits>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace dms::dgop {
-
 namespace {
 
-bool parseU64Token(std::string_view& line, uint64_t& out) noexcept {
-    while (!line.empty() && (line.front() == ' ' || line.front() == '\t')) {
-        line.remove_prefix(1);
+constexpr std::array<std::string_view, 17> kAvailableModules = {
+    "cpu",
+    "memory",
+    "memory-modules",
+    "network",
+    "net-rate",
+    "disk",
+    "disk-rate",
+    "diskmounts",
+    "processes",
+    "process-members",
+    "process-io",
+    "process-net",
+    "process-gpu",
+    "system",
+    "hardware",
+    "sensors",
+    "gpu",
+};
+
+bool isKnownModule(std::string_view mod) noexcept {
+    if (mod == "all") {
+        return true;
     }
-    if (line.empty()) {
-        return false;
+    return std::find(kAvailableModules.begin(), kAvailableModules.end(), mod) != kAvailableModules.end();
+}
+
+template <typename Fn>
+void forEachLineView(std::string_view text, Fn&& fn) {
+    size_t pos = 0;
+    while (pos < text.size()) {
+        const size_t nl = text.find('\n', pos);
+        const size_t end = (nl == std::string_view::npos) ? text.size() : nl;
+        std::string_view line = text.substr(pos, end - pos);
+        if (!line.empty() && line.back() == '\r') {
+            line.remove_suffix(1);
+        }
+        if (!line.empty()) {
+            fn(line);
+        }
+        if (nl == std::string_view::npos) {
+            break;
+        }
+        pos = nl + 1;
     }
-    const char* begin = line.data();
-    const char* end = begin + line.size();
-    auto [ptr, ec] = std::from_chars(begin, end, out);
-    if (ec != std::errc{}) {
-        return false;
-    }
-    line.remove_prefix(static_cast<size_t>(ptr - begin));
-    return true;
 }
 
 std::optional<CpuTickSnapshot> parseCpuLine(std::string_view line) noexcept {
-    const size_t firstSpace = line.find(' ');
-    if (firstSpace == std::string_view::npos) {
-        return std::nullopt;
-    }
-    line.remove_prefix(firstSpace + 1);
+    (void)nextWsToken(line);  // Skip "cpu" / "cpuN".
 
-    uint64_t total = 0;
+    uint64_t user = 0;
+    uint64_t nice = 0;
+    uint64_t system = 0;
     uint64_t idle = 0;
-    uint64_t val = 0;
-    int col = 0;
-    while (parseU64Token(line, val)) {
-        total += val;
-        // Columns 3 (idle) and 4 (iowait) represent non-busy CPU time in /proc/stat.
-        if (col == 3 || col == 4) {
-            idle += val;
+    uint64_t iowait = 0;
+    uint64_t irq = 0;
+    uint64_t softirq = 0;
+    uint64_t steal = 0;
+
+    if (!parseNextU64(line, user)) return std::nullopt;
+    if (!parseNextU64(line, nice)) return std::nullopt;
+    if (!parseNextU64(line, system)) return std::nullopt;
+    if (!parseNextU64(line, idle)) return std::nullopt;
+    (void)parseNextU64(line, iowait);
+    (void)parseNextU64(line, irq);
+    (void)parseNextU64(line, softirq);
+    (void)parseNextU64(line, steal);
+
+    CpuTickSnapshot snap;
+    snap.idle = idle + iowait;
+    snap.total = user + nice + system + idle + iowait + irq + softirq + steal;
+    return snap;
+}
+
+std::vector<std::string> extractStringArray(yyjson_val* params, const char* key) {
+    std::vector<std::string> out;
+    if (params == nullptr || !yyjson_is_obj(params)) {
+        return out;
+    }
+    yyjson_val* arr = yyjson_obj_get(params, key);
+    if (arr == nullptr || !yyjson_is_arr(arr)) {
+        return out;
+    }
+    size_t idx = 0;
+    size_t max = 0;
+    yyjson_val* val = nullptr;
+    yyjson_arr_foreach(arr, idx, max, val) {
+        if (val != nullptr && yyjson_is_str(val)) {
+            out.emplace_back(yyjson_get_str(val), yyjson_get_len(val));
         }
-        ++col;
     }
-    if (col < 4) {
-        return std::nullopt;
+    return out;
+}
+
+template <typename Fn>
+auto runWithOptionalWorker(LowPrioWorker* worker, Fn&& fn) -> decltype(fn()) {
+    if (worker != nullptr) {
+        return worker->runSync(std::forward<Fn>(fn));
     }
-    return CpuTickSnapshot{total, idle};
+    return fn();
 }
 
 }  // namespace
 
-ProcSampler::ProcSampler(std::string procRoot)
-    : procRoot_(std::move(procRoot)), monitors_(procRoot_) {
-    probeStaticCpuInfo();
-}
-
-bool ProcSampler::readSmallFile(const std::string& path, char* buf, size_t cap, size_t& outLen) noexcept {
-    const int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
-    if (fd < 0) {
-        return false;
-    }
-
-    size_t total = 0;
-    while (total < cap) {
-        const ssize_t n = ::read(fd, buf + total, cap - total);
-        if (n < 0) {
-            if (errno == EINTR) {
-                continue;
-            }
-            ::close(fd);
-            return false;
-        }
-        if (n == 0) {
-            break;
-        }
-        total += static_cast<size_t>(n);
-    }
-    ::close(fd);
-    outLen = total;
-    return true;
-}
+ProcSampler::ProcSampler(std::string procRoot, std::string sysRoot)
+    : procRoot_(std::move(procRoot)),
+      monitors_(procRoot_, std::move(sysRoot)),
+      collector_(procRoot_) {}
 
 std::optional<ProcStatSnapshot> ProcSampler::parseProcStat(std::string_view text) {
-    ProcStatSnapshot snap;
-    bool hasAgg = false;
+    ProcStatSnapshot out;
+    bool hasAggregate = false;
 
-    while (!text.empty()) {
-        const size_t nl = text.find('\n');
-        const std::string_view line = (nl == std::string_view::npos) ? text : text.substr(0, nl);
-        text = (nl == std::string_view::npos) ? std::string_view{} : text.substr(nl + 1);
-
+    forEachLineView(text, [&](std::string_view line) {
         if (!line.starts_with("cpu")) {
-            if (hasAgg) {
-                break;  // cpu lines are always contiguous at the top of /proc/stat.
-            }
-            continue;
+            return;
         }
-
-        if (line.size() >= 4 && line[3] == ' ') {
-            if (auto agg = parseCpuLine(line)) {
-                snap.aggregate = *agg;
-                hasAgg = true;
+        if (line.size() > 3 && line[3] == ' ') {
+            if (auto snap = parseCpuLine(line)) {
+                out.aggregate = *snap;
+                hasAggregate = true;
             }
-        } else if (line.size() >= 4 && line[3] >= '0' && line[3] <= '9') {
-            if (auto core = parseCpuLine(line)) {
-                snap.perCore.push_back(*core);
+            return;
+        }
+        if (line.size() > 3 && line[3] >= '0' && line[3] <= '9') {
+            if (auto snap = parseCpuLine(line)) {
+                out.perCore.push_back(*snap);
             }
         }
-    }
+    });
 
-    if (!hasAgg) {
+    if (!hasAggregate) {
         return std::nullopt;
     }
-    return snap;
+    return out;
 }
 
 std::optional<MemorySample> ProcSampler::parseProcMeminfo(std::string_view text) {
-    MemorySample mem;
+    uint64_t total = 0;
+    uint64_t freeKb = 0;
+    uint64_t available = 0;
+    uint64_t buffers = 0;
+    uint64_t cached = 0;
+    uint64_t sreclaimable = 0;
+    uint64_t shmem = 0;
+    uint64_t committed = 0;
+    uint64_t commitLimit = 0;
+    uint64_t swapTotal = 0;
+    uint64_t swapFree = 0;
     bool hasTotal = false;
     bool hasAvail = false;
 
-    while (!text.empty()) {
-        const size_t nl = text.find('\n');
-        const std::string_view line = (nl == std::string_view::npos) ? text : text.substr(0, nl);
-        text = (nl == std::string_view::npos) ? std::string_view{} : text.substr(nl + 1);
-
+    forEachLineView(text, [&](std::string_view line) {
         const size_t colon = line.find(':');
         if (colon == std::string_view::npos) {
-            continue;
+            return;
         }
         const std::string_view key = line.substr(0, colon);
         std::string_view rest = line.substr(colon + 1);
-        uint64_t value = 0;
-        if (!parseU64Token(rest, value)) {
-            continue;
+        uint64_t val = 0;
+        if (!parseNextU64(rest, val)) {
+            return;
         }
 
         if (key == "MemTotal") {
-            mem.totalKb = value;
+            total = val;
             hasTotal = true;
         } else if (key == "MemFree") {
-            mem.freeKb = value;
+            freeKb = val;
         } else if (key == "MemAvailable") {
-            mem.availableKb = value;
+            available = val;
             hasAvail = true;
+        } else if (key == "Buffers") {
+            buffers = val;
+        } else if (key == "Cached") {
+            cached = val;
+        } else if (key == "SReclaimable") {
+            sreclaimable = val;
+        } else if (key == "Shmem") {
+            shmem = val;
+        } else if (key == "Committed_AS") {
+            committed = val;
+        } else if (key == "CommitLimit") {
+            commitLimit = val;
         } else if (key == "SwapTotal") {
-            mem.swapTotalKb = value;
+            swapTotal = val;
         } else if (key == "SwapFree") {
-            mem.swapFreeKb = value;
+            swapFree = val;
         }
-    }
+    });
 
     if (!hasTotal) {
         return std::nullopt;
     }
     if (!hasAvail) {
-        mem.availableKb = mem.freeKb;
+        available = freeKb;
     }
-    mem.usedKb = (mem.totalKb > mem.availableKb) ? (mem.totalKb - mem.availableKb) : 0;
-    if (mem.totalKb > 0) {
-        mem.usedPercent = (static_cast<double>(mem.usedKb) / static_cast<double>(mem.totalKb)) * 100.0;
-    }
+
+    MemorySample mem;
+    mem.totalKb = total;
+    mem.availableKb = available;
+    mem.freeKb = freeKb;
+    mem.usedKb = (total > available) ? (total - available) : 0;
+    mem.usedPercent = (total > 0) ? (static_cast<double>(mem.usedKb) * 100.0 / static_cast<double>(total)) : 0.0;
+    mem.swapTotalKb = swapTotal;
+    mem.swapFreeKb = swapFree;
+    mem.cachedKb = cached + sreclaimable;
+    mem.buffersKb = buffers;
+    mem.sharedKb = shmem;
+    mem.committedKb = committed;
+    mem.commitLimitKb = commitLimit;
     return mem;
 }
 
 double ProcSampler::computeUsagePercent(const CpuTickSnapshot& prev, const CpuTickSnapshot& curr) noexcept {
-    if (curr.total <= prev.total || curr.idle < prev.idle) {
+    if (curr.total <= prev.total) {
         return 0.0;
     }
-    const uint64_t totalDelta = curr.total - prev.total;
-    const uint64_t idleDelta = curr.idle - prev.idle;
-    if (totalDelta == 0 || idleDelta >= totalDelta) {
+    const uint64_t totalDiff = curr.total - prev.total;
+    const uint64_t idleDiff = (curr.idle >= prev.idle) ? (curr.idle - prev.idle) : 0;
+    if (totalDiff == 0 || idleDiff >= totalDiff) {
         return 0.0;
     }
-    const double busy = static_cast<double>(totalDelta - idleDelta);
-    return std::clamp((busy / static_cast<double>(totalDelta)) * 100.0, 0.0, 100.0);
+    const double pct = static_cast<double>(totalDiff - idleDiff) * 100.0 / static_cast<double>(totalDiff);
+    return std::clamp(std::round(pct * 100.0) / 100.0, 0.0, 100.0);
 }
 
 std::optional<CpuTickSnapshot> ProcSampler::parseCursor(std::string_view cursor) noexcept {
-    const size_t colon = cursor.find(':');
-    if (colon == std::string_view::npos) {
+    const size_t pipe = cursor.find('|');
+    const std::string_view agg = (pipe == std::string_view::npos) ? cursor : cursor.substr(0, pipe);
+    const size_t colon = agg.find(':');
+    if (colon == std::string_view::npos || colon == 0 || colon + 1 >= agg.size()) {
         return std::nullopt;
     }
     CpuTickSnapshot snap;
-    auto [p1, e1] = std::from_chars(cursor.data(), cursor.data() + colon, snap.total);
-    if (e1 != std::errc{} || p1 != cursor.data() + colon) {
+    if (!parseU64(agg.substr(0, colon), snap.total)) {
         return std::nullopt;
     }
-    const char* s2 = cursor.data() + colon + 1;
-    const char* e2Ptr = cursor.data() + cursor.size();
-    auto [p2, e2] = std::from_chars(s2, e2Ptr, snap.idle);
-    if (e2 != std::errc{} || p2 != e2Ptr) {
+    if (!parseU64(agg.substr(colon + 1), snap.idle)) {
         return std::nullopt;
     }
     return snap;
@@ -207,354 +263,395 @@ std::string ProcSampler::formatCursor(const CpuTickSnapshot& snap) {
     return std::to_string(snap.total) + ":" + std::to_string(snap.idle);
 }
 
-void ProcSampler::probeStaticCpuInfo() {
-    std::array<char, 65536> buf{};
-    size_t len = 0;
-    if (!readSmallFile(procRoot_ + "/cpuinfo", buf.data(), buf.size(), len)) {
-        return;
+std::optional<ProcStatSnapshot> ProcSampler::parseFullCursor(std::string_view cursor) {
+    auto agg = parseCursor(cursor);
+    if (!agg.has_value()) {
+        return std::nullopt;
     }
-    std::string_view text(buf.data(), len);
-    int cores = 0;
-    while (!text.empty()) {
-        const size_t nl = text.find('\n');
-        const std::string_view line = (nl == std::string_view::npos) ? text : text.substr(0, nl);
-        text = (nl == std::string_view::npos) ? std::string_view{} : text.substr(nl + 1);
+    ProcStatSnapshot out;
+    out.aggregate = *agg;
 
-        if (line.starts_with("processor")) {
-            ++cores;
-        } else if (cachedCpuModel_.empty() && line.starts_with("model name")) {
-            const size_t colon = line.find(':');
-            if (colon != std::string_view::npos) {
-                std::string_view val = line.substr(colon + 1);
-                while (!val.empty() && (val.front() == ' ' || val.front() == '\t')) {
-                    val.remove_prefix(1);
-                }
-                cachedCpuModel_.assign(val);
+    const size_t pipe = cursor.find('|');
+    if (pipe == std::string_view::npos || pipe + 1 >= cursor.size()) {
+        return out;
+    }
+
+    std::string_view rest = cursor.substr(pipe + 1);
+    while (!rest.empty()) {
+        const size_t comma = rest.find(',');
+        const std::string_view part = (comma == std::string_view::npos) ? rest : rest.substr(0, comma);
+        const size_t colon = part.find(':');
+        if (colon != std::string_view::npos) {
+            CpuTickSnapshot core;
+            if (parseU64(part.substr(0, colon), core.total) &&
+                parseU64(part.substr(colon + 1), core.idle)) {
+                out.perCore.push_back(core);
             }
         }
+        if (comma == std::string_view::npos) {
+            break;
+        }
+        rest = rest.substr(comma + 1);
     }
-    cachedCoreCount_ = std::max(cores, 1);
+    return out;
 }
 
-CpuSample ProcSampler::sampleCpu(std::string_view cursor) {
-    CpuSample sample;
-    sample.model = cachedCpuModel_;
-    sample.count = cachedCoreCount_;
-    sample.frequency = monitors_.readCpuFreqMhz();
-    sample.temperature = monitors_.readCpuTempCelsius();
-
-    std::array<char, 16384> buf{};
-    size_t len = 0;
-    if (!readSmallFile(procRoot_ + "/stat", buf.data(), buf.size(), len)) {
-        return sample;
+std::string ProcSampler::formatFullCursor(const ProcStatSnapshot& snap) {
+    std::string out = formatCursor(snap.aggregate);
+    if (snap.perCore.empty()) {
+        return out;
     }
-
-    auto curr = parseProcStat(std::string_view(buf.data(), len));
-    if (!curr.has_value()) {
-        return sample;
-    }
-
-    if (!curr->perCore.empty()) {
-        sample.count = static_cast<int>(curr->perCore.size());
-    }
-    sample.cursor = formatCursor(curr->aggregate);
-
-    std::lock_guard lock(cpuMu_);
-    if (auto cursorSnap = parseCursor(cursor)) {
-        sample.usage = computeUsagePercent(*cursorSnap, curr->aggregate);
-    } else if (lastStat_.has_value()) {
-        sample.usage = computeUsagePercent(lastStat_->aggregate, curr->aggregate);
-    }
-
-    if (lastStat_.has_value() && lastStat_->perCore.size() == curr->perCore.size()) {
-        sample.coreUsage.reserve(curr->perCore.size());
-        for (size_t i = 0; i < curr->perCore.size(); ++i) {
-            sample.coreUsage.push_back(computeUsagePercent(lastStat_->perCore[i], curr->perCore[i]));
+    out.push_back('|');
+    for (size_t i = 0; i < snap.perCore.size(); ++i) {
+        if (i > 0) {
+            out.push_back(',');
         }
-    } else {
-        sample.coreUsage.assign(curr->perCore.size(), 0.0);
+        out += std::to_string(snap.perCore[i].total);
+        out.push_back(':');
+        out += std::to_string(snap.perCore[i].idle);
+    }
+    return out;
+}
+
+CpuSample ProcSampler::sampleCpu(std::string_view cursor, const std::vector<SensorSample>* cachedSensors) {
+    CpuSample sample;
+    const std::string statText = readFileDynamic(procRoot_ + "/stat");
+    if (statText.empty()) {
+        return sample;
+    }
+    const auto statOpt = parseProcStat(statText);
+    if (!statOpt.has_value()) {
+        return sample;
     }
 
-    lastStat_ = std::move(*curr);
+    std::optional<ProcStatSnapshot> prev;
+    if (!cursor.empty()) {
+        // Explicit cursors must stay stateless so concurrent/one-shot callers never corrupt shared state.
+        prev = parseFullCursor(cursor);
+    } else {
+        std::lock_guard lock(mu_);
+        prev = lastStat_;
+        lastStat_ = *statOpt;
+    }
+
+    if (prev.has_value()) {
+        sample.usage = computeUsagePercent(prev->aggregate, statOpt->aggregate);
+    }
+    sample.count = static_cast<int>(statOpt->perCore.size());
+    sample.coreUsage.reserve(statOpt->perCore.size());
+    for (size_t i = 0; i < statOpt->perCore.size(); ++i) {
+        if (prev.has_value() && i < prev->perCore.size()) {
+            sample.coreUsage.push_back(computeUsagePercent(prev->perCore[i], statOpt->perCore[i]));
+        } else {
+            sample.coreUsage.push_back(0.0);
+        }
+    }
+
+    monitors_.enrichCpuSample(sample, cachedSensors);
+    sample.cursor = formatFullCursor(*statOpt);
     return sample;
 }
 
 std::optional<MemorySample> ProcSampler::sampleMemory() const {
-    std::array<char, 8192> buf{};
-    size_t len = 0;
-    if (!readSmallFile(procRoot_ + "/meminfo", buf.data(), buf.size(), len)) {
+    const std::string text = readFileDynamic(procRoot_ + "/meminfo");
+    if (text.empty()) {
         return std::nullopt;
     }
-    return parseProcMeminfo(std::string_view(buf.data(), len));
+    auto mem = parseProcMeminfo(text);
+    if (!mem.has_value()) {
+        return std::nullopt;
+    }
+    monitors_.enrichMemorySample(*mem, text);
+    return mem;
+}
+
+bool ProcSampler::dispatchMethod(
+    std::string_view method,
+    yyjson_val* params,
+    LowPrioWorker* worker,
+    ipc::JsonMutDoc& doc,
+    yyjson_mut_val*& resultOut,
+    std::string& errorOut) {
+    if (method == "dgop.modules") {
+        yyjson_mut_val* root = doc.newObj();
+        yyjson_mut_val* arr = doc.newArr();
+        for (std::string_view m : kAvailableModules) {
+            doc.arrAddStr(arr, m);
+        }
+        doc.addVal(root, "available", arr);
+        resultOut = root;
+        return true;
+    }
+
+    if (method == "dgop.hardware") {
+        const auto hw = runWithOptionalWorker(worker, [this]() { return monitors_.sampleHardware(); });
+        yyjson_mut_val* root = doc.newObj();
+        serializeHardware(doc, root, hw);
+        resultOut = root;
+        return true;
+    }
+
+    if (method == "dgop.gpu") {
+        const auto pciIds = extractStringArray(params, "gpuPciIds");
+        const auto gpus = runWithOptionalWorker(worker, [this, pciIds]() {
+            return monitors_.sampleGpus(pciIds, nullptr);
+        });
+        yyjson_mut_val* root = doc.newObj();
+        serializeGpus(doc, root, gpus);
+        resultOut = root;
+        return true;
+    }
+
+    if (method == "dgop.process") {
+        const auto pidOpt = ipc::json::getInt(params, "pid");
+        if (!pidOpt.has_value() || *pidOpt <= 0 || *pidOpt > std::numeric_limits<int32_t>::max()) {
+            errorOut = "pid must be > 0";
+            return false;
+        }
+        const auto pid = static_cast<int32_t>(*pidOpt);
+        const auto detail = runWithOptionalWorker(worker, [this, pid]() {
+            const auto mem = sampleMemory();
+            const uint64_t totalKb = mem.has_value() ? mem->totalKb : 0;
+            return collector_.sampleSingleProcess(pid, totalKb);
+        });
+        if (!detail.has_value()) {
+            errorOut = "process not found";
+            return false;
+        }
+        yyjson_mut_val* root = doc.newObj();
+        serializeProcessDetail(doc, root, detail->first, detail->second);
+        resultOut = root;
+        return true;
+    }
+
+    if (method != "dgop.meta") {
+        errorOut = "unknown dgop method";
+        return false;
+    }
+
+    auto modules = extractStringArray(params, "modules");
+    if (modules.empty()) {
+        if (ipc::json::getBool(params, "all").value_or(false)) {
+            modules.emplace_back("all");
+        }
+    }
+    if (modules.empty()) {
+        errorOut = "modules is required";
+        return false;
+    }
+
+    bool wantAll = false;
+    bool wantCpu = false;
+    bool wantMemory = false;
+    bool wantMemModules = false;
+    bool wantSensors = false;
+    bool wantNetwork = false;
+    bool wantNetRate = false;
+    bool wantDisk = false;
+    bool wantDiskRate = false;
+    bool wantDiskMounts = false;
+    bool wantSystem = false;
+    bool wantHardware = false;
+    bool wantGpu = false;
+    bool wantProcesses = false;
+    bool wantProcMembers = false;
+    bool wantProcIo = false;
+    bool wantProcNet = false;
+    bool wantProcGpu = false;
+
+    for (const auto& mod : modules) {
+        if (!isKnownModule(mod)) {
+            errorOut = "unknown module: " + mod;
+            return false;
+        }
+        if (mod == "all") wantAll = true;
+        else if (mod == "cpu") wantCpu = true;
+        else if (mod == "memory") wantMemory = true;
+        else if (mod == "memory-modules") wantMemModules = true;
+        else if (mod == "sensors") wantSensors = true;
+        else if (mod == "network") wantNetwork = true;
+        else if (mod == "net-rate") wantNetRate = true;
+        else if (mod == "disk") wantDisk = true;
+        else if (mod == "disk-rate") wantDiskRate = true;
+        else if (mod == "diskmounts") wantDiskMounts = true;
+        else if (mod == "system") wantSystem = true;
+        else if (mod == "hardware") wantHardware = true;
+        else if (mod == "gpu") wantGpu = true;
+        else if (mod == "processes") wantProcesses = true;
+        else if (mod == "process-members") wantProcMembers = true;
+        else if (mod == "process-io") wantProcIo = true;
+        else if (mod == "process-net") wantProcNet = true;
+        else if (mod == "process-gpu") wantProcGpu = true;
+    }
+
+    if (wantAll) {
+        wantCpu = wantMemory = wantMemModules = wantSensors = true;
+        wantNetwork = wantNetRate = wantDisk = wantDiskRate = wantDiskMounts = true;
+        wantSystem = wantHardware = wantGpu = true;
+        wantProcesses = wantProcMembers = wantProcIo = wantProcNet = wantProcGpu = true;
+    }
+
+    std::string cpuCursor;
+    if (auto s = ipc::json::getStr(params, "cpuCursor"); s.has_value()) {
+        cpuCursor.assign(*s);
+    } else if (auto s2 = ipc::json::getStr(params, "cursor"); s2.has_value()) {
+        cpuCursor.assign(*s2);
+    }
+
+    std::string procCursor;
+    if (auto s = ipc::json::getStr(params, "procCursor"); s.has_value()) {
+        procCursor.assign(*s);
+    } else if (auto s2 = ipc::json::getStr(params, "cursor"); s2.has_value()) {
+        procCursor.assign(*s2);
+    }
+
+    std::string netRateCursor;
+    if (auto s = ipc::json::getStr(params, "netRateCursor"); s.has_value()) {
+        netRateCursor.assign(*s);
+    }
+    const bool netRateAll = ipc::json::getBool(params, "netRateAllInterfaces").value_or(true);
+
+    std::string diskRateCursor;
+    if (auto s = ipc::json::getStr(params, "diskRateCursor"); s.has_value()) {
+        diskRateCursor.assign(*s);
+    }
+
+    ProcessSampleOptions procOpts;
+    if (auto s = ipc::json::getStr(params, "sort"); s.has_value() && !s->empty()) {
+        if (*s == "cpu" || *s == "memory" || *s == "pid" || *s == "gpu" || *s == "vram") {
+            procOpts.sortBy = *s;
+        }
+    }
+    const auto limitOpt = ipc::json::getInt(params, "limit");
+    if (limitOpt.has_value()) {
+        procOpts.limit = static_cast<int>(std::clamp<int64_t>(*limitOpt, 0, 100000));
+    }
+    const bool noCpu = ipc::json::getBool(params, "noCpu").value_or(false);
+    procOpts.enableCpu = !noCpu;
+    procOpts.mergeChildren = ipc::json::getBool(params, "mergeChildren").value_or(true);
+    procOpts.wantIo = wantProcIo;
+    procOpts.wantNet = wantProcNet;
+    procOpts.wantMembers = wantAll || wantProcMembers;
+    procOpts.gpuPciIds = extractStringArray(params, "gpuPciIds");
+    procOpts.wantGpu = wantProcGpu && !procOpts.gpuPciIds.empty();
+
+    std::string sortBuf(procOpts.sortBy);
+    const auto res = runWithOptionalWorker(worker, [=, &sortBuf, this]() {
+        MetaResponse meta;
+        std::vector<SensorSample> sampledSensors;
+        const std::vector<SensorSample>* sensorsPtr = nullptr;
+        if (wantSensors || wantCpu || wantGpu) {
+            sampledSensors = monitors_.sampleSensors();
+            sensorsPtr = &sampledSensors;
+        }
+        if (wantSensors) {
+            meta.sensors = sampledSensors;
+        }
+        if (wantCpu) {
+            meta.cpu = sampleCpu(cpuCursor, sensorsPtr);
+        }
+
+        std::optional<MemorySample> mem;
+        if (wantMemory || wantProcesses) {
+            mem = sampleMemory();
+        }
+        if (wantMemory && mem.has_value()) {
+            meta.mem = *mem;
+        }
+        if (wantMemModules) {
+            meta.memModules = monitors_.sampleMemoryModules();
+        }
+        if (wantNetwork) {
+            meta.network = monitors_.sampleNetwork();
+        }
+        if (wantNetRate) {
+            meta.netRate = monitors_.sampleNetRates(netRateCursor, netRateAll);
+        }
+        if (wantDisk) {
+            meta.disk = monitors_.sampleDisk();
+        }
+        if (wantDiskRate) {
+            meta.diskRate = monitors_.sampleDiskRates(diskRateCursor);
+        }
+        if (wantDiskMounts) {
+            meta.diskMounts = monitors_.sampleDiskMounts();
+        }
+        if (wantSystem) {
+            meta.system = monitors_.sampleSystem();
+        }
+        if (wantHardware) {
+            meta.hardware = monitors_.sampleHardware();
+        }
+        if (wantGpu) {
+            meta.gpus = monitors_.sampleGpus(procOpts.gpuPciIds, sensorsPtr);
+        }
+        if (wantProcesses) {
+            ProcessSampleOptions opts = procOpts;
+            opts.sortBy = sortBuf;
+            opts.totalMemKb = mem.has_value() ? mem->totalKb : 0;
+            meta.processes = collector_.sampleProcesses(opts, procCursor, meta.nextProcCursor);
+        }
+        return meta;
+    });
+
+    yyjson_mut_val* root = doc.newObj();
+    serializeMeta(doc, root, res);
+    resultOut = root;
+    return true;
 }
 
 void ProcSampler::registerRoutes(ipc::IpcRouter& router, LowPrioWorker& worker) {
-    router.handle("dgop.modules", [](ipc::ConnWriter& conn, const ipc::Request& req) {
-        conn.respondWith(req.id, [](ipc::JsonMutDoc& doc) {
-            yyjson_mut_val* obj = doc.newObj();
-            yyjson_mut_val* arr = doc.newArr();
-            for (const char* m :
-                 {"cpu", "memory", "network", "disk", "diskmounts", "processes", "system", "gpu", "hardware"}) {
-                doc.arrAddStr(arr, m);
+    for (std::string_view m : {"dgop.meta", "dgop.modules", "dgop.hardware", "dgop.gpu", "dgop.process"}) {
+        std::string method(m);
+        router.handle(method, [this, &worker, method](ipc::ConnWriter& conn, const ipc::Request& req) {
+            if (method == "dgop.process") {
+                const auto pidOpt = ipc::json::getInt(req.params, "pid");
+                if (!pidOpt.has_value() || *pidOpt <= 0 || *pidOpt > std::numeric_limits<int32_t>::max()) {
+                    conn.respondError(req.id, "pid must be > 0");
+                    return;
+                }
+                const auto pid = static_cast<int32_t>(*pidOpt);
+                const auto detail = worker.runSync([this, pid]() {
+                    const auto mem = sampleMemory();
+                    return collector_.sampleSingleProcess(pid, mem.has_value() ? mem->totalKb : 0);
+                });
+                if (!detail.has_value()) {
+                    conn.respondError(req.id, "process not found");
+                    return;
+                }
+                conn.respondWith(req.id, [&](ipc::JsonMutDoc& doc) {
+                    yyjson_mut_val* root = doc.newObj();
+                    serializeProcessDetail(doc, root, detail->first, detail->second);
+                    return root;
+                });
+                return;
             }
-            doc.addVal(obj, "available", arr);
-            return obj;
-        });
-    });
 
-    router.handle("dgop.hardware", [this, &worker](ipc::ConnWriter& conn, const ipc::Request& req) {
-        const HardwareInfoSample hw = worker.runSync([&]() { return monitors_.sampleHardware(); });
-        conn.respondWith(req.id, [&hw](ipc::JsonMutDoc& doc) {
-            yyjson_mut_val* obj = doc.newObj();
-            SystemMonitors::serializeHardware(doc, obj, hw);
-            return obj;
-        });
-    });
-
-    router.handle("dgop.gpu", [this, &worker](ipc::ConnWriter& conn, const ipc::Request& req) {
-        const auto gpus = worker.runSync([&]() { return monitors_.sampleGpus({}); });
-        conn.respondWith(req.id, [&gpus](ipc::JsonMutDoc& doc) {
-            yyjson_mut_val* obj = doc.newObj();
-            SystemMonitors::serializeGpus(doc, obj, gpus);
-            return obj;
-        });
-    });
-
-    router.handle("dgop.process", [this, &worker](ipc::ConnWriter& conn, const ipc::Request& req) {
-        const auto pidOpt = ipc::json::getInt(req.params, "pid");
-        if (!pidOpt.has_value() || *pidOpt <= 0) {
-            conn.respondError(req.id, "pid is required");
-            return;
-        }
-        const int32_t pid = static_cast<int32_t>(*pidOpt);
-        const auto detail = worker.runSync([&]() {
-            const auto mem = sampleMemory();
-            return monitors_.sampleSingleProcess(pid, mem.has_value() ? mem->totalKb : 0);
-        });
-        if (!detail.has_value()) {
-            conn.respondError(req.id, "process not found");
-            return;
-        }
-        conn.respondWith(req.id, [&detail](ipc::JsonMutDoc& doc) {
-            yyjson_mut_val* obj = doc.newObj();
-            SystemMonitors::serializeProcess(doc, obj, *detail);
-            return obj;
-        });
-    });
-
-    router.handle("dgop.meta", [this, &worker](ipc::ConnWriter& conn, const ipc::Request& req) {
-        bool wantCpu = false;
-        bool wantMem = false;
-        bool wantNet = false;
-        bool wantDisk = false;
-        bool wantDiskMounts = false;
-        bool wantSystem = false;
-        bool wantProcesses = false;
-        bool wantGpu = false;
-        bool wantHardware = false;
-        std::string cpuCursor;
-        std::string procCursor;
-        std::string sortBy = "cpu";
-        int procLimit = 100;
-        bool enableCpu = true;
-        std::vector<std::string> gpuPciIds;
-
-        if (req.params != nullptr && yyjson_is_obj(req.params)) {
-            if (auto c = ipc::json::getStr(req.params, "cpuCursor")) {
-                cpuCursor.assign(*c);
-            }
-            if (auto pc = ipc::json::getStr(req.params, "procCursor")) {
-                procCursor.assign(*pc);
-            }
-            if (auto s = ipc::json::getStr(req.params, "sort")) {
-                sortBy.assign(*s);
-            }
-            if (auto l = ipc::json::getInt(req.params, "limit")) {
-                procLimit = static_cast<int>(*l);
-            }
-            if (ipc::json::getBool(req.params, "noCpu").value_or(false)) {
-                enableCpu = false;
-            }
-            yyjson_val* mods = yyjson_obj_get(req.params, "modules");
-            if (mods != nullptr && yyjson_is_arr(mods)) {
-                size_t idx = 0;
-                size_t max = 0;
-                yyjson_val* item = nullptr;
-                yyjson_arr_foreach(mods, idx, max, item) {
-                    if (!yyjson_is_str(item)) {
-                        continue;
+            if (method == "dgop.meta") {
+                const auto mods = extractStringArray(req.params, "modules");
+                const bool allFlag = ipc::json::getBool(req.params, "all").value_or(false);
+                if (mods.empty() && !allFlag) {
+                    conn.respondError(req.id, "modules is required");
+                    return;
+                }
+                for (const auto& mod : mods) {
+                    if (!isKnownModule(mod)) {
+                        conn.respondError(req.id, "unknown module: " + mod);
+                        return;
                     }
-                    const std::string_view m(yyjson_get_str(item), yyjson_get_len(item));
-                    const bool all = (m == "all");
-                    wantCpu = wantCpu || all || m == "cpu";
-                    wantMem = wantMem || all || m == "memory";
-                    wantNet = wantNet || all || m == "network";
-                    wantDisk = wantDisk || all || m == "disk";
-                    wantDiskMounts = wantDiskMounts || all || m == "diskmounts";
-                    wantSystem = wantSystem || all || m == "system";
-                    wantProcesses = wantProcesses || all || m == "processes";
-                    wantGpu = wantGpu || all || m == "gpu";
-                    wantHardware = wantHardware || all || m == "hardware";
                 }
             }
-        }
 
-        if (!wantCpu && !wantMem && !wantNet && !wantDisk && !wantDiskMounts && !wantSystem && !wantProcesses &&
-            !wantGpu && !wantHardware) {
-            conn.respondError(req.id, "modules is required");
-            return;
-        }
-
-        struct MetaResult {
-            std::optional<CpuSample> cpu;
-            std::optional<MemorySample> mem;
-            std::vector<NetIfaceSample> network;
-            std::vector<DiskStatSample> disk;
-            std::vector<DiskMountSample> diskMounts;
-            std::optional<SystemInfoSample> system;
-            std::optional<HardwareInfoSample> hardware;
-            std::vector<GpuSample> gpus;
-            std::vector<ProcessSample> processes;
-            std::string nextProcCursor;
-        };
-
-        MetaResult res = worker.runSync([&]() {
-            MetaResult r;
-            if (wantCpu) {
-                r.cpu = sampleCpu(cpuCursor);
-            }
-            if (wantMem || wantProcesses) {
-                r.mem = sampleMemory();
-            }
-            if (wantNet) {
-                r.network = monitors_.sampleNetwork();
-            }
-            if (wantDisk) {
-                r.disk = monitors_.sampleDisk();
-            }
-            if (wantDiskMounts) {
-                r.diskMounts = monitors_.sampleDiskMounts();
-            }
-            if (wantSystem) {
-                r.system = monitors_.sampleSystem();
-            }
-            if (wantHardware) {
-                r.hardware = monitors_.sampleHardware();
-            }
-            if (wantGpu) {
-                r.gpus = monitors_.sampleGpus(gpuPciIds);
-            }
-            if (wantProcesses) {
-                const uint64_t totalMem = r.mem.has_value() ? r.mem->totalKb : 0;
-                r.processes = monitors_.sampleProcesses(
-                    totalMem, sortBy, procLimit, enableCpu, procCursor, r.nextProcCursor);
-            }
-            return r;
+            conn.respondWith(req.id, [&](ipc::JsonMutDoc& doc) {
+                yyjson_mut_val* root = nullptr;
+                std::string err;
+                if (!dispatchMethod(method, req.params, &worker, doc, root, err)) {
+                    return doc.newObj();
+                }
+                return root;
+            });
         });
-
-        conn.respondWith(req.id, [&](ipc::JsonMutDoc& doc) {
-            yyjson_mut_val* obj = doc.newObj();
-            if (res.cpu.has_value()) {
-                const auto& c = *res.cpu;
-                yyjson_mut_val* cpuObj = doc.newObj();
-                doc.addDouble(cpuObj, "usage", c.usage);
-                doc.addDouble(cpuObj, "frequency", c.frequency);
-                doc.addDouble(cpuObj, "temperature", c.temperature);
-                doc.addInt(cpuObj, "count", c.count);
-                doc.addStr(cpuObj, "model", c.model);
-                doc.addStr(cpuObj, "cursor", c.cursor);
-                yyjson_mut_val* cores = doc.newArr();
-                for (double u : c.coreUsage) {
-                    yyjson_mut_arr_add_real(doc.raw(), cores, u);
-                }
-                doc.addVal(cpuObj, "coreUsage", cores);
-                doc.addVal(obj, "cpu", cpuObj);
-            }
-            if (wantMem && res.mem.has_value()) {
-                const auto& m = *res.mem;
-                yyjson_mut_val* memObj = doc.newObj();
-                doc.addUInt(memObj, "total", m.totalKb);
-                doc.addUInt(memObj, "available", m.availableKb);
-                doc.addUInt(memObj, "free", m.freeKb);
-                doc.addUInt(memObj, "used", m.usedKb);
-                doc.addDouble(memObj, "usedPercent", m.usedPercent);
-                doc.addUInt(memObj, "swaptotal", m.swapTotalKb);
-                doc.addUInt(memObj, "swapfree", m.swapFreeKb);
-                doc.addVal(obj, "memory", memObj);
-            }
-            if (wantNet) {
-                yyjson_mut_val* arr = doc.newArr();
-                for (const auto& n : res.network) {
-                    yyjson_mut_val* no = doc.newObj();
-                    doc.addStr(no, "interface", n.interface);
-                    doc.addUInt(no, "rx", n.rx);
-                    doc.addUInt(no, "tx", n.tx);
-                    doc.arrAddVal(arr, no);
-                }
-                doc.addVal(obj, "network", arr);
-            }
-            if (wantDisk) {
-                yyjson_mut_val* arr = doc.newArr();
-                for (const auto& d : res.disk) {
-                    yyjson_mut_val* dio = doc.newObj();
-                    doc.addStr(dio, "device", d.device);
-                    doc.addUInt(dio, "read", d.read);
-                    doc.addUInt(dio, "write", d.write);
-                    doc.arrAddVal(arr, dio);
-                }
-                doc.addVal(obj, "disk", arr);
-            }
-            if (wantDiskMounts) {
-                yyjson_mut_val* arr = doc.newArr();
-                for (const auto& m : res.diskMounts) {
-                    yyjson_mut_val* mo = doc.newObj();
-                    doc.addStr(mo, "device", m.device);
-                    doc.addStr(mo, "mount", m.mount);
-                    doc.addStr(mo, "mountpoint", m.mount);
-                    doc.addStr(mo, "fstype", m.fstype);
-                    doc.addStr(mo, "size", m.size);
-                    doc.addStr(mo, "used", m.used);
-                    doc.addStr(mo, "avail", m.avail);
-                    doc.addStr(mo, "percent", m.percent);
-                    doc.addUInt(mo, "totalBytes", m.totalBytes);
-                    doc.addUInt(mo, "usedBytes", m.usedBytes);
-                    doc.addUInt(mo, "availBytes", m.availBytes);
-                    doc.arrAddVal(arr, mo);
-                }
-                doc.addVal(obj, "diskmounts", arr);
-            }
-            if (wantSystem && res.system.has_value()) {
-                yyjson_mut_val* so = doc.newObj();
-                doc.addStr(so, "boottime", res.system->boottime);
-                doc.addStr(so, "loadavg", res.system->loadavg);
-                doc.addInt(so, "processes", res.system->processes);
-                doc.addInt(so, "threads", res.system->threads);
-                doc.addInt(so, "openFiles", res.system->openFiles);
-                doc.addVal(obj, "system", so);
-            }
-            if (wantHardware && res.hardware.has_value()) {
-                yyjson_mut_val* hwo = doc.newObj();
-                SystemMonitors::serializeHardware(doc, hwo, *res.hardware);
-                doc.addVal(obj, "hardware", hwo);
-            }
-            if (wantGpu) {
-                yyjson_mut_val* go = doc.newObj();
-                SystemMonitors::serializeGpus(doc, go, res.gpus);
-                doc.addVal(obj, "gpu", go);
-            }
-            if (wantProcesses) {
-                yyjson_mut_val* arr = doc.newArr();
-                for (const auto& p : res.processes) {
-                    yyjson_mut_val* po = doc.newObj();
-                    SystemMonitors::serializeProcess(doc, po, p);
-                    doc.arrAddVal(arr, po);
-                }
-                doc.addVal(obj, "processes", arr);
-                doc.addStr(obj, "cursor", res.nextProcCursor);
-            }
-            return obj;
-        });
-    });
+    }
 }
 
 }  // namespace dms::dgop

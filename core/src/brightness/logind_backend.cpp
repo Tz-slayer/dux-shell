@@ -1,6 +1,7 @@
 #include "brightness/logind_backend.hpp"
 
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusInterface>
 #include <QDBusMessage>
 #include <QDBusReply>
@@ -19,8 +20,7 @@ LogindBackend::LogindBackend() {
         available_ = false;
         return;
     }
-    QDBusInterface peer(kLoginService, kLoginSessionPath, "org.freedesktop.DBus.Peer", bus);
-    available_ = peer.isValid() && peer.call("Ping").type() != QDBusMessage::ErrorMessage;
+    available_ = bus.interface() != nullptr && bus.interface()->isServiceRegistered(kLoginService);
 }
 
 bool LogindBackend::setBrightness(

@@ -54,7 +54,7 @@ build: $(CMAKE_BUILD)/build.ninja $(QTBASE_DEP)
 	@echo "Building $(BINARY_NAME) (C++20)..."
 	@cmake --build $(CMAKE_BUILD) --target $(BINARY_NAME)
 	@mkdir -p $(BUILD_DIR)
-	@cp $(CMAKE_BUILD)/$(BINARY_NAME) $(BUILD_DIR)/$(BINARY_NAME)
+	@strip --strip-unneeded -o $(BUILD_DIR)/$(BINARY_NAME) $(CMAKE_BUILD)/$(BINARY_NAME)
 	@echo "Build complete: $(BUILD_DIR)/$(BINARY_NAME)"
 
 dev: build
@@ -65,7 +65,7 @@ duxinstall: $(CMAKE_BUILD)/build.ninja
 	@echo "Building $(BINARY_NAME_INSTALL) (C++20)..."
 	@cmake --build $(CMAKE_BUILD) --target $(BINARY_NAME_INSTALL)
 	@mkdir -p $(BUILD_DIR)
-	@cp $(CMAKE_BUILD)/$(BINARY_NAME_INSTALL) $(BUILD_DIR)/$(BINARY_NAME_INSTALL)
+	@strip --strip-unneeded -o $(BUILD_DIR)/$(BINARY_NAME_INSTALL) $(CMAKE_BUILD)/$(BINARY_NAME_INSTALL)
 	@echo "Build complete: $(BUILD_DIR)/$(BINARY_NAME_INSTALL)"
 
 build-all: build duxinstall

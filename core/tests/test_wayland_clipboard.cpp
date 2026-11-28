@@ -4,10 +4,12 @@
 #include "wayland/gamma_manager.hpp"
 #include "wlroutput/wlroutput_manager.hpp"
 
+#include <QFile>
 #include <QLocalSocket>
 #include <QTemporaryDir>
 #include <QTest>
 #include <gtest/gtest.h>
+#include <sqlite3.h>
 
 #include <string>
 #include <vector>
@@ -128,6 +130,143 @@ TEST(ClipboardManagerTest, SqliteWalPersistenceDedupPinSearchAndIpc) {
     ASSERT_TRUE(QTest::qWaitFor([&]() { return client.canReadLine(); }, 2000));
     auto cfgDoc = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
     EXPECT_EQ(dms::ipc::json::getInt(yyjson_obj_get(cfgDoc.root(), "result"), "maxHistory"), 2);
+
+    // Copy an image file via clipboard.copyFile and verify it stores as an image entry.
+    const QString pngPath = dir.path() + "/sample.png";
+    const QByteArray tinyPng = QByteArray::fromBase64(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==");
+    {
+        QFile f(pngPath);
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        ASSERT_EQ(f.write(tinyPng), tinyPng.size());
+    }
+    const std::string copyFileReq =
+        std::string(R"({"id":3,"method":"clipboard.copyFile","params":{"filePath":")") + pngPath.toStdString() +
+        R"("}})" "\n";
+    client.write(copyFileReq.c_str(), static_cast<qint64>(copyFileReq.size()));
+    client.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&]() { return client.canReadLine(); }, 2000));
+    auto copyFileDoc = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+    EXPECT_EQ(dms::ipc::json::getBool(yyjson_obj_get(copyFileDoc.root(), "result"), "success"), true);
+    const auto stAfterFile = reopened.getState();
+    ASSERT_TRUE(stAfterFile.current.has_value());
+    EXPECT_TRUE(stAfterFile.current->isImage);
+    EXPECT_EQ(stAfterFile.current->mimeType, "image/png");
+
+    // Missing file returns an IPC error cleanly.
+    const std::string badFileReq =
+        std::string(R"({"id":4,"method":"clipboard.copyFile","params":{"filePath":")") +
+        (dir.path() + "/does-not-exist.png").toStdString() + R"("}})" "\n";
+    client.write(badFileReq.c_str(), static_cast<qint64>(badFileReq.size()));
+    client.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&]() { return client.canReadLine(); }, 2000));
+    auto badFileDoc = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+    EXPECT_TRUE(dms::ipc::json::getStr(badFileDoc.root(), "error").has_value());
+
+    // clipboard.copyFileContents stores raw bytes with caller-supplied MIME type.
+    const QString txtPath = dir.path() + "/note.txt";
+    {
+        QFile f(txtPath);
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        ASSERT_EQ(f.write("qr payload"), 10);
+    }
+    const std::string copyContentsReq =
+        std::string(R"({"id":5,"method":"clipboard.copyFileContents","params":{"filePath":")") +
+        txtPath.toStdString() + R"(","mimeType":"text/plain"}})" "\n";
+    client.write(copyContentsReq.c_str(), static_cast<qint64>(copyContentsReq.size()));
+    client.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&]() { return client.canReadLine(); }, 2000));
+    auto copyContentsDoc = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+    EXPECT_EQ(dms::ipc::json::getBool(yyjson_obj_get(copyContentsDoc.root(), "result"), "success"), true);
+    EXPECT_EQ(reopened.getState().current->preview, "qr payload");
+}
+
+TEST(ClipboardManagerTest, Utf8PreviewTruncationRepairAndTypeFiltering) {
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const std::string cfgPath = (dir.path() + "/clsettings.json").toStdString();
+    const std::string dbPath = (dir.path() + "/clipboard.db").toStdString();
+
+    // 55 Chinese 3-byte characters (165 bytes) prefixed by 1 ASCII byte -> byte 160 falls mid-char.
+    std::string longCjk = "a";
+    for (int i = 0; i < 55; ++i) {
+        longCjk += "\xE4\xB8\xAD";
+    }
+    const std::string cjkPreview = dms::clipboard::ClipboardManager::makePreview(longCjk, "text/plain;charset=utf-8");
+    EXPECT_LE(cjkPreview.size(), 160U);
+    EXPECT_TRUE(QString::fromStdString(cjkPreview).toStdString() == cjkPreview);
+
+    // Seed a database with a corrupted mid-UTF-8 preview row, simulating pre-fix DB state.
+    {
+        dms::clipboard::ClipboardManager mgr(nullptr, cfgPath, dbPath);
+        auto stored = mgr.storeEntry(longCjk, "text/plain;charset=utf-8");
+        ASSERT_TRUE(stored.has_value());
+        ASSERT_TRUE(mgr.storeEntry("short", "text/plain;charset=utf-8").has_value());
+        std::string extraLong(240, 'x');
+        ASSERT_TRUE(mgr.storeEntry(extraLong, "text/plain;charset=utf-8").has_value());
+        const QByteArray tinyPng = QByteArray::fromBase64(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==");
+        ASSERT_TRUE(mgr.storeEntry(std::string(tinyPng.constData(), tinyPng.size()), "image/png").has_value());
+    }
+    {
+        sqlite3* rawDb = nullptr;
+        ASSERT_EQ(sqlite3_open(dbPath.c_str(), &rawDb), SQLITE_OK);
+        sqlite3_stmt* upd = nullptr;
+        ASSERT_EQ(sqlite3_prepare_v2(rawDb, "UPDATE entries SET preview = ? WHERE size > 160 AND size < 200;", -1, &upd,
+                                     nullptr),
+                  SQLITE_OK);
+        const std::string brokenPreview = std::string(158, 'a') + "\xE4\xB8";
+        sqlite3_bind_text(upd, 1, brokenPreview.data(), static_cast<int>(brokenPreview.size()), SQLITE_TRANSIENT);
+        ASSERT_EQ(sqlite3_step(upd), SQLITE_DONE);
+        sqlite3_finalize(upd);
+        sqlite3_close(rawDb);
+    }
+
+    // Reopening must repair the broken UTF-8 preview so IPC search returns all entries without dropping the reply.
+    dms::clipboard::ClipboardManager reopened(nullptr, cfgPath, dbPath);
+    dms::ipc::IpcServer server;
+    reopened.registerIpc(server);
+    const std::string sockPath = (dir.path() + "/clip-utf8.sock").toStdString();
+    ASSERT_TRUE(server.listen(sockPath));
+
+    QLocalSocket client;
+    client.connectToServer(QString::fromStdString(sockPath));
+    ASSERT_TRUE(client.waitForConnected(2000));
+
+    client.write(R"({"id":10,"method":"clipboard.search","params":{"limit":100}})" "\n");
+    client.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&]() { return client.canReadLine(); }, 2000));
+    auto searchDoc = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+    ASSERT_TRUE(searchDoc.valid());
+    yyjson_val* resObj = yyjson_obj_get(searchDoc.root(), "result");
+    ASSERT_EQ(dms::ipc::json::getInt(resObj, "total"), 4);
+
+    // Filter by "long_text" (size > 200, non-image) and "image"
+    client.write(R"({"id":11,"method":"clipboard.search","params":{"type":"long_text","limit":100}})" "\n");
+    client.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&]() { return client.canReadLine(); }, 2000));
+    auto longDoc = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+    ASSERT_EQ(dms::ipc::json::getInt(yyjson_obj_get(longDoc.root(), "result"), "total"), 1);
+
+    client.write(R"({"id":12,"method":"clipboard.search","params":{"type":"image","limit":100}})" "\n");
+    client.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&]() { return client.canReadLine(); }, 2000));
+    auto imgDoc = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+    ASSERT_EQ(dms::ipc::json::getInt(yyjson_obj_get(imgDoc.root(), "result"), "total"), 1);
+
+    // deleteMatching with empty query + type="image" removes only images
+    client.write(R"({"id":13,"method":"clipboard.deleteMatching","params":{"query":"","type":"image"}})" "\n");
+    client.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&]() { return client.canReadLine(); }, 2000));
+    auto delDoc = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+    EXPECT_EQ(dms::ipc::json::getInt(yyjson_obj_get(delDoc.root(), "result"), "deleted"), 1);
+    EXPECT_EQ(reopened.getState().historyCount, 3);
+
+    // JsonMutDoc::toNdjson fallback must never return empty string even on raw non-UTF-8 strings.
+    dms::ipc::JsonMutDoc mdoc;
+    yyjson_mut_val* root = mdoc.setRootObj();
+    mdoc.addStr(root, "bad", std::string_view("abc\xE4\xB8", 5));
+    EXPECT_FALSE(mdoc.toNdjson().empty());
 }
 
 }  // namespace

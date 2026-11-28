@@ -6,6 +6,7 @@
 #include <future>
 #include <mutex>
 #include <thread>
+#include <type_traits>
 
 namespace dms::dgop {
 
@@ -20,19 +21,26 @@ public:
     LowPrioWorker& operator=(const LowPrioWorker&) = delete;
 
     /// Executes `fn` on the low-priority worker thread and waits for its result.
+    /// Returns a default-constructed value instead of deadlocking if the worker is stopping.
     template <typename Fn>
     auto runSync(Fn&& fn) -> decltype(fn()) {
         using Result = decltype(fn());
         std::packaged_task<Result()> task(std::forward<Fn>(fn));
         auto future = task.get_future();
-        enqueue([&task]() { task(); });
+        if (!enqueue([&task]() { task(); })) {
+            if constexpr (std::is_void_v<Result>) {
+                return;
+            } else {
+                return Result{};
+            }
+        }
         return future.get();
     }
 
     void stop();
 
 private:
-    void enqueue(std::function<void()> job);
+    bool enqueue(std::function<void()> job);
     void workerLoop();
 
     std::mutex mu_;

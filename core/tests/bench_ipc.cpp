@@ -1,7 +1,10 @@
 #include "dgop/low_prio_worker.hpp"
+#include "dgop/process_collector.hpp"
 #include "dgop/proc_sampler.hpp"
+#include "dgop/system_monitors.hpp"
 #include "ipc/ipc_server.hpp"
 #include "ipc/json_codec.hpp"
+#include "screenshot/screenshot_image.hpp"
 
 #include <QCoreApplication>
 #include <QTemporaryDir>
@@ -134,6 +137,39 @@ int main(int argc, char* argv[]) {
         const auto metaUs =
             std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - metaStart).count();
 
+        dms::dgop::SystemMonitors monitors;
+        dms::dgop::ProcessCollector procCollector;
+        dms::dgop::ProcessSampleOptions procOpts;
+        procOpts.totalMemKb = 16ULL * 1024 * 1024;
+        procOpts.sortBy = "cpu";
+        procOpts.limit = 50;
+        constexpr int kProcIters = 10;
+        const auto procStart = std::chrono::steady_clock::now();
+        size_t procTotalCount = 0;
+        std::string cursorOut;
+        for (int i = 0; i < kProcIters; ++i) {
+            procTotalCount += procCollector.sampleProcesses(procOpts, cursorOut, cursorOut).size();
+        }
+        const auto procUs =
+            std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - procStart).count();
+
+        dms::screenshot::ImageBuffer testImg;
+        testImg.width = 2560;
+        testImg.height = 1440;
+        testImg.rgba.resize(static_cast<size_t>(testImg.width) * testImg.height * 4U);
+        for (size_t i = 0; i < testImg.rgba.size(); ++i) {
+            testImg.rgba[i] = static_cast<uint8_t>((i * 13U) & 0xFFU);
+        }
+        std::vector<uint8_t> pngBytes;
+        std::string pngErr;
+        const auto pngStart = std::chrono::steady_clock::now();
+        if (!dms::screenshot::encodeImageBytes(testImg, dms::screenshot::Format::Png, 90, pngBytes, pngErr)) {
+            std::fprintf(stderr, "PNG encode failed: %s\n", pngErr.c_str());
+            exitCode = 1;
+        }
+        const auto pngUs =
+            std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - pngStart).count();
+
         const long rssKb = readSelfVmRssKb();
         std::printf(
             "ping: %d iters in %.2f ms (%.1f us/op, %.0f req/s)\n",
@@ -147,6 +183,16 @@ int main(int argc, char* argv[]) {
             static_cast<double>(metaUs) / 1000.0,
             static_cast<double>(metaUs) / kMetaIters,
             (static_cast<double>(kMetaIters) * 1e6) / static_cast<double>(metaUs));
+        std::printf(
+            "dgop.processes: %d iters in %.2f ms (%.2f ms/op, avg %zu procs)\n",
+            kProcIters,
+            static_cast<double>(procUs) / 1000.0,
+            static_cast<double>(procUs) / (1000.0 * kProcIters),
+            procTotalCount / kProcIters);
+        std::printf(
+            "screenshot.encodePng(2560x1440): %.2f ms (%zu KB)\n",
+            static_cast<double>(pngUs) / 1000.0,
+            pngBytes.size() / 1024U);
         std::printf("process VmRSS: %ld kB\n", rssKb);
 
         ::close(fd);

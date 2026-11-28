@@ -10,6 +10,9 @@
 #include <string>
 #include <vector>
 
+class QLocalSocket;
+class QTimer;
+
 namespace dms::tailscale {
 
 struct Peer {
@@ -47,6 +50,7 @@ public:
     virtual ~ITailscaleClient() = default;
 
     [[nodiscard]] virtual bool isAvailable() const = 0;
+    [[nodiscard]] virtual std::string socketPath() const { return {}; }
     virtual bool fetchStatusJson(std::string& jsonOut, std::string* errOut = nullptr) = 0;
     virtual bool fetchPrefsJson(std::string& jsonOut, std::string* errOut = nullptr) = 0;
     virtual bool patchPrefs(const std::string& patchJson, std::string* errOut = nullptr) = 0;
@@ -58,9 +62,12 @@ public:
     explicit UnixHttpTailscaleClient(std::string socketPath = "/var/run/tailscale/tailscaled.sock");
 
     [[nodiscard]] bool isAvailable() const override;
+    [[nodiscard]] std::string socketPath() const override { return socketPath_; }
     bool fetchStatusJson(std::string& jsonOut, std::string* errOut = nullptr) override;
     bool fetchPrefsJson(std::string& jsonOut, std::string* errOut = nullptr) override;
     bool patchPrefs(const std::string& patchJson, std::string* errOut = nullptr) override;
+
+    static bool decodeHttpResponse(const QByteArray& raw, std::string& bodyOut, std::string* errOut);
 
 private:
     bool requestHttp(
@@ -79,6 +86,7 @@ class TailscaleManager : public QObject {
 
 public:
     explicit TailscaleManager(std::unique_ptr<ITailscaleClient> client = nullptr, QObject* parent = nullptr);
+    ~TailscaleManager() override;
 
     [[nodiscard]] bool isAvailable() const noexcept { return available_; }
     [[nodiscard]] TailscaleState getState() const;
@@ -95,11 +103,20 @@ public:
     static void serializeState(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const TailscaleState& st);
 
 private:
+    void startIpnWatch();
+    void scheduleWatchReconnect();
+
     std::unique_ptr<ITailscaleClient> client_;
     bool available_ = false;
     mutable std::shared_mutex mu_;
     TailscaleState state_;
     ipc::IpcServer* ipcServer_ = nullptr;
+
+    QLocalSocket* watchSock_ = nullptr;
+    QTimer* debounceTimer_ = nullptr;
+    QTimer* reconnectTimer_ = nullptr;
+    bool watchHeadersParsed_ = false;
+    int watchBackoffMs_ = 1000;
 };
 
 }  // namespace dms::tailscale

@@ -4,6 +4,7 @@
 
 #include <QDBusObjectPath>
 #include <QObject>
+#include <QTimer>
 #include <QVariantMap>
 
 #include <cstdint>
@@ -24,6 +25,7 @@ struct WiFiNetwork {
     bool saved = false;
     bool autoconnect = false;
     bool hidden = false;
+    bool outOfRange = false;
     uint32_t frequency = 0;
     std::string mode = "infrastructure";
     uint32_t rate = 0;
@@ -73,6 +75,7 @@ struct VPNActive {
 struct NetworkState {
     std::string backend = "networkmanager";
     std::string networkStatus = "disconnected";
+    std::string primaryConnection;
     std::string preference = "auto";
     std::string ethernetIP;
     std::string ethernetDevice;
@@ -80,12 +83,16 @@ struct NetworkState {
     std::vector<EthernetDevice> ethernetDevices;
     std::string wifiIP;
     std::string wifiDevice;
+    std::string wifiDevicePath;
+    std::string activeAccessPointPath;
+    std::string wifiConnectionUuid;
     bool wifiConnected = false;
     bool wifiEnabled = false;
     std::string wifiSSID;
     std::string wifiBSSID;
     uint8_t wifiSignal = 0;
     std::vector<WiFiNetwork> wifiNetworks;
+    std::vector<WiFiNetwork> savedWifiNetworks;
     std::vector<WiFiDevice> wifiDevices;
     std::vector<VPNProfile> vpnProfiles;
     std::vector<VPNActive> vpnActive;
@@ -213,7 +220,9 @@ private slots:
     void onNmStateChanged(uint32_t);
 
 private:
+    void scheduleDirty();
     bool available_ = false;
+    QTimer dirtyTimer_;
 };
 
 /// Manages NetworkManager state, status summarization, preference, and network.* IPC.

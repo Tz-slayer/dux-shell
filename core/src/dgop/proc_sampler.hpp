@@ -1,82 +1,57 @@
 #pragma once
 
+#include "dgop/dgop_types.hpp"
 #include "dgop/low_prio_worker.hpp"
+#include "dgop/process_collector.hpp"
 #include "dgop/system_monitors.hpp"
 #include "ipc/ipc_router.hpp"
 #include "ipc/json_codec.hpp"
 
-#include <cstdint>
 #include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
-#include <vector>
 
 namespace dms::dgop {
 
-struct CpuTickSnapshot {
-    uint64_t total = 0;
-    uint64_t idle = 0;
-};
-
-struct ProcStatSnapshot {
-    CpuTickSnapshot aggregate;
-    std::vector<CpuTickSnapshot> perCore;
-};
-
-struct CpuSample {
-    double usage = 0.0;
-    double frequency = 0.0;
-    double temperature = 0.0;
-    int count = 0;
-    std::string model;
-    std::vector<double> coreUsage;
-    std::string cursor;
-};
-
-struct MemorySample {
-    uint64_t totalKb = 0;
-    uint64_t availableKb = 0;
-    uint64_t freeKb = 0;
-    uint64_t usedKb = 0;
-    double usedPercent = 0.0;
-    uint64_t swapTotalKb = 0;
-    uint64_t swapFreeKb = 0;
-};
-
-/// Zero-subprocess /proc system sampler with stack-buffered POSIX reads and delta CPU calculation.
+/// Coordinates dgop telemetry collection, stateless cursor deltas, and IPC method dispatch.
 class ProcSampler {
 public:
-    explicit ProcSampler(std::string procRoot = "/proc");
+    explicit ProcSampler(std::string procRoot = "/proc", std::string sysRoot = "/sys");
 
-    /// Parses /proc/stat text without heap-heavy stream allocations.
-    static std::optional<ProcStatSnapshot> parseProcStat(std::string_view text);
+    [[nodiscard]] static std::optional<ProcStatSnapshot> parseProcStat(std::string_view text);
+    [[nodiscard]] static std::optional<MemorySample> parseProcMeminfo(std::string_view text);
+    [[nodiscard]] static double computeUsagePercent(
+        const CpuTickSnapshot& prev, const CpuTickSnapshot& curr) noexcept;
+    [[nodiscard]] static std::optional<CpuTickSnapshot> parseCursor(std::string_view cursor) noexcept;
+    [[nodiscard]] static std::string formatCursor(const CpuTickSnapshot& snap);
+    [[nodiscard]] static std::optional<ProcStatSnapshot> parseFullCursor(std::string_view cursor);
+    [[nodiscard]] static std::string formatFullCursor(const ProcStatSnapshot& snap);
 
-    /// Parses /proc/meminfo text into kilobyte fields expected by DgopService.qml.
-    static std::optional<MemorySample> parseProcMeminfo(std::string_view text);
+    [[nodiscard]] CpuSample sampleCpu(
+        std::string_view cursor = {}, const std::vector<SensorSample>* cachedSensors = nullptr);
+    [[nodiscard]] std::optional<MemorySample> sampleMemory() const;
 
-    /// Parses CPU usage percentages between two snapshots (`prev` and `curr`).
-    static double computeUsagePercent(const CpuTickSnapshot& prev, const CpuTickSnapshot& curr) noexcept;
+    [[nodiscard]] SystemMonitors& monitors() noexcept { return monitors_; }
+    [[nodiscard]] ProcessCollector& collector() noexcept { return collector_; }
 
-    /// Parses a serialized cpuCursor (`"total:idle"`) back into a CpuTickSnapshot.
-    static std::optional<CpuTickSnapshot> parseCursor(std::string_view cursor) noexcept;
-    static std::string formatCursor(const CpuTickSnapshot& snap);
-
-    CpuSample sampleCpu(std::string_view cursor = {});
-    std::optional<MemorySample> sampleMemory() const;
+    /// Synchronously executes a `dgop.*` method and populates `resultOut` (or `errorOut`).
+    bool dispatchMethod(
+        std::string_view method,
+        yyjson_val* params,
+        LowPrioWorker* worker,
+        ipc::JsonMutDoc& doc,
+        yyjson_mut_val*& resultOut,
+        std::string& errorOut);
 
     void registerRoutes(ipc::IpcRouter& router, LowPrioWorker& worker);
 
 private:
-    static bool readSmallFile(const std::string& path, char* buf, size_t cap, size_t& outLen) noexcept;
-    void probeStaticCpuInfo();
-
     std::string procRoot_;
     SystemMonitors monitors_;
-    std::mutex cpuMu_;
+    ProcessCollector collector_;
+    std::mutex mu_;
     std::optional<ProcStatSnapshot> lastStat_;
-    std::string cachedCpuModel_;
-    int cachedCoreCount_ = 0;
 };
 
 }  // namespace dms::dgop

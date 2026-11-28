@@ -109,6 +109,21 @@ TEST(FreedesktopTest, PortalColorSchemeAndIpcSubscription) {
     auto doc = dms::ipc::JsonDoc::parse(sub.readLine().toStdString());
     yyjson_val* data = yyjson_obj_get(yyjson_obj_get(doc.root(), "result"), "data");
     EXPECT_EQ(dms::ipc::json::getInt(yyjson_obj_get(data, "settings"), "colorScheme"), 2);
+
+    // PortalService relies on {success: true, value: "..."} for accounts.getUserIconFile and {"iconTheme": "..."}
+    sub.write(R"({"id":10,"method":"freedesktop.accounts.getUserIconFile","params":{"username":"tz"}})" "\n");
+    sub.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&]() { return sub.canReadLine(); }, 2000));
+    auto iconDoc = dms::ipc::JsonDoc::parse(sub.readLine().toStdString());
+    yyjson_val* iconRes = yyjson_obj_get(iconDoc.root(), "result");
+    EXPECT_EQ(dms::ipc::json::getBool(iconRes, "success"), true);
+    EXPECT_EQ(dms::ipc::json::getStr(iconRes, "value"), "/var/lib/AccountsService/icons/tz");
+
+    sub.write(R"({"id":11,"method":"freedesktop.settings.setIconTheme","params":{"iconTheme":"Papirus"}})" "\n");
+    sub.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&]() { return sub.canReadLine(); }, 2000));
+    auto themeDoc = dms::ipc::JsonDoc::parse(sub.readLine().toStdString());
+    EXPECT_EQ(dms::ipc::json::getBool(yyjson_obj_get(themeDoc.root(), "result"), "success"), true);
 }
 
 }  // namespace

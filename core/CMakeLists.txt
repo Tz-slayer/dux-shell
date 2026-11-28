@@ -10,7 +10,17 @@ option(DMS_BUILD_TESTS "Build unit, integration, and contract tests" ON)
 option(DMS_BUILD_BENCH "Build IPC and sampling performance benchmarks" ON)
 option(DMS_ENABLE_ASAN "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Network DBus)
+if(NOT DMS_ENABLE_ASAN)
+    include(CheckIPOSupported)
+    check_ipo_supported(RESULT DMS_IPO_SUPPORTED OUTPUT DMS_IPO_ERROR)
+    if(DMS_IPO_SUPPORTED)
+        set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+    endif()
+    add_compile_options($<$<CONFIG:Release>:-ffunction-sections> $<$<CONFIG:Release>:-fdata-sections>)
+    add_link_options($<$<CONFIG:Release>:LINKER:--gc-sections>)
+endif()
+
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Network DBus)
 find_package(PkgConfig REQUIRED)
 find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
 
@@ -19,9 +29,12 @@ pkg_check_modules(LIBEVDEV REQUIRED IMPORTED_TARGET libevdev)
 pkg_check_modules(LIBUDEV REQUIRED IMPORTED_TARGET libudev)
 pkg_check_modules(SYSTEMD REQUIRED IMPORTED_TARGET libsystemd)
 pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
+pkg_check_modules(XKBCOMMON REQUIRED IMPORTED_TARGET xkbcommon)
 pkg_check_modules(SQLITE3 REQUIRED IMPORTED_TARGET sqlite3)
 pkg_check_modules(CUPS REQUIRED IMPORTED_TARGET cups)
 pkg_check_modules(QRENCODE REQUIRED IMPORTED_TARGET libqrencode)
+pkg_check_modules(LIBPNG REQUIRED IMPORTED_TARGET libpng)
+pkg_check_modules(LIBJPEG REQUIRED IMPORTED_TARGET libjpeg)
 
 set(WL_PROTO_XML_DIR "${CMAKE_CURRENT_SOURCE_DIR}/proto/xml")
 set(WL_PROTO_OUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/protocols")
@@ -50,13 +63,24 @@ set(WL_PROTOCOL_SRCS)
 dms_add_wl_protocol(WL_PROTOCOL_SRCS "wlr-output-management-unstable-v1.xml" "wlr-output-management-unstable-v1")
 dms_add_wl_protocol(WL_PROTOCOL_SRCS "wlr-gamma-control-unstable-v1.xml" "wlr-gamma-control-unstable-v1")
 dms_add_wl_protocol(WL_PROTOCOL_SRCS "ext-data-control-v1.xml" "ext-data-control-v1")
+dms_add_wl_protocol(WL_PROTOCOL_SRCS "wlr-screencopy-unstable-v1.xml" "wlr-screencopy-unstable-v1")
+dms_add_wl_protocol(WL_PROTOCOL_SRCS "xdg-shell.xml" "xdg-shell")
+dms_add_wl_protocol(WL_PROTOCOL_SRCS "wlr-layer-shell-unstable-v1.xml" "wlr-layer-shell-unstable-v1")
+dms_add_wl_protocol(WL_PROTOCOL_SRCS "xdg-output-unstable-v1.xml" "xdg-output-unstable-v1")
+dms_add_wl_protocol(WL_PROTOCOL_SRCS "cursor-shape-v1.xml" "cursor-shape-v1")
+dms_add_wl_protocol(WL_PROTOCOL_SRCS "viewporter.xml" "viewporter")
 
 add_library(dms_backend_lib STATIC
     ${WL_PROTOCOL_SRCS}
     src/ipc/ipc_router.cpp
     src/ipc/ipc_server.cpp
+    src/dgop/dgop_json.cpp
     src/dgop/low_prio_worker.cpp
+    src/dgop/net_diag.cpp
+    src/dgop/proc_helpers.cpp
     src/dgop/proc_sampler.cpp
+    src/dgop/process_collector.cpp
+    src/dgop/sysmon_helper.cpp
     src/dgop/system_monitors.cpp
     src/brightness/sysfs_backend.cpp
     src/brightness/logind_backend.cpp
@@ -80,9 +104,12 @@ add_library(dms_backend_lib STATIC
     src/wellbeing/wellbeing_manager.cpp
     src/thememode/thememode_manager.cpp
     src/wallpaper/wallpaper_manager.cpp
+    src/depthscape/depthscape_manager.cpp
     src/location/location_manager.cpp
     src/tailscale/tailscale_manager.cpp
     src/weather/weather_manager.cpp
+    src/matugen/matugen_color.cpp
+    src/matugen/material_scheme.cpp
     src/matugen/matugen_manager.cpp
     src/dbus/dbus_manager.cpp
     src/files/files_manager.cpp
@@ -95,7 +122,12 @@ add_library(dms_backend_lib STATIC
     src/trayrecovery/trayrecovery_manager.hpp
     src/trayrecovery/trayrecovery_manager.cpp
     src/launcher/qtbase_runner.cpp
+    src/screenshot/screenshot_image.cpp
+    src/screenshot/screenshot_state.cpp
+    src/screenshot/screenshot_wayland.cpp
+    src/screenshot/screenshot_runner.cpp
     src/cli/cli_commands.cpp
+    src/cli/config_commands.cpp
     src/install/installer.cpp
     src/server/backend_runtime.cpp
 )
@@ -109,6 +141,7 @@ target_include_directories(dms_backend_lib
 target_link_libraries(dms_backend_lib
     PUBLIC
         Qt6::Core
+        Qt6::Gui
         Qt6::Network
         Qt6::DBus
         PkgConfig::YYJSON
@@ -116,9 +149,12 @@ target_link_libraries(dms_backend_lib
         PkgConfig::LIBUDEV
         PkgConfig::SYSTEMD
         PkgConfig::WAYLAND_CLIENT
+        PkgConfig::XKBCOMMON
         PkgConfig::SQLITE3
         PkgConfig::CUPS
         PkgConfig::QRENCODE
+        PkgConfig::LIBPNG
+        PkgConfig::LIBJPEG
 )
 
 target_compile_options(dms_backend_lib

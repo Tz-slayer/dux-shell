@@ -2,6 +2,7 @@
 
 #include <QDBusArgument>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusInterface>
 #include <QDBusMessage>
 #include <QDBusMetaType>
@@ -111,6 +112,7 @@ void serializeWifiNet(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const WiFiNetwo
     doc.addBool(obj, "saved", n.saved);
     doc.addBool(obj, "autoconnect", n.autoconnect);
     doc.addBool(obj, "hidden", n.hidden);
+    doc.addBool(obj, "outOfRange", n.outOfRange);
     doc.addUInt(obj, "frequency", n.frequency);
     doc.addStr(obj, "mode", n.mode);
     doc.addUInt(obj, "rate", n.rate);
@@ -123,12 +125,18 @@ void serializeWifiNet(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const WiFiNetwo
 }  // namespace
 
 NetworkManagerDbusBackend::NetworkManagerDbusBackend(QObject* parent) : INetworkBackend(parent) {
+    qDBusRegisterMetaType<NmSettingsDict>();
+    dirtyTimer_.setSingleShot(true);
+    dirtyTimer_.setInterval(150);
+    connect(&dirtyTimer_, &QTimer::timeout, this, &NetworkManagerDbusBackend::stateDirty);
+
     auto bus = QDBusConnection::systemBus();
     if (!bus.isConnected()) {
         return;
     }
-    QDBusInterface peer(kNmDest, kNmPath, QStringLiteral("org.freedesktop.DBus.Peer"), bus);
-    available_ = peer.isValid() && peer.call(QStringLiteral("Ping")).type() != QDBusMessage::ErrorMessage;
+    // Note: NetworkManager D-Bus policy denies org.freedesktop.DBus.Peer.Ping to unprivileged users;
+    // check service ownership on the bus daemon instead.
+    available_ = bus.interface() != nullptr && bus.interface()->isServiceRegistered(QString::fromLatin1(kNmDest));
     if (!available_) {
         return;
     }
@@ -149,6 +157,12 @@ NetworkManagerDbusBackend::NetworkManagerDbusBackend(QObject* parent) : INetwork
         SLOT(onNmPropertiesChanged(QString, QVariantMap, QStringList)));
 }
 
+void NetworkManagerDbusBackend::scheduleDirty() {
+    if (!dirtyTimer_.isActive()) {
+        dirtyTimer_.start();
+    }
+}
+
 NetworkState NetworkManagerDbusBackend::fetchState() {
     NetworkState st;
     auto bus = QDBusConnection::systemBus();
@@ -159,8 +173,9 @@ NetworkState NetworkManagerDbusBackend::fetchState() {
     const QVariantMap nmProps = getAllProps(bus, QString::fromLatin1(kNmPath), kNmIface);
     st.wifiEnabled = nmProps.value("WirelessEnabled").toBool();
 
-    // Fetch saved connections (WiFi SSIDs & VPN profiles).
+    // Fetch saved connections (WiFi SSIDs & autoconnect flags, plus VPN profiles).
     std::unordered_map<std::string, bool> savedSsids;
+    std::unordered_map<std::string, bool> savedAutoconnect;
     QDBusInterface settingsMgr(kNmDest, kNmSettingsPath, kNmSettingsIface, bus);
     QDBusReply<QList<QDBusObjectPath>> connPaths = settingsMgr.call(QStringLiteral("ListConnections"));
     if (connPaths.isValid()) {
@@ -182,7 +197,9 @@ NetworkState NetworkManagerDbusBackend::fetchState() {
             if (cType == "802-11-wireless") {
                 const QByteArray ssidBytes = settings.value("802-11-wireless").value("ssid").toByteArray();
                 if (!ssidBytes.isEmpty()) {
-                    savedSsids[ssidBytes.toStdString()] = true;
+                    const std::string ssid = ssidBytes.toStdString();
+                    savedSsids[ssid] = true;
+                    savedAutoconnect[ssid] = conn.value("autoconnect", true).toBool();
                 }
             } else if (cType == "vpn" || cType == "wireguard") {
                 VPNProfile vp;
@@ -196,11 +213,15 @@ NetworkState NetworkManagerDbusBackend::fetchState() {
         }
     }
 
-    // Active VPN connections
+    // Active connections (VPNs + primary connection)
+    const QString primaryPath = nmProps.value("PrimaryConnection").value<QDBusObjectPath>().path();
     const auto activePaths = nmProps.value("ActiveConnections").value<QList<QDBusObjectPath>>();
     for (const auto& ap : activePaths) {
         const QVariantMap actProps = getAllProps(bus, ap.path(), kNmActiveIface);
         const std::string actType = actProps.value("Type").toString().toStdString();
+        if (ap.path() == primaryPath && !actType.empty()) {
+            st.primaryConnection = actProps.value("Id").toString().toStdString();
+        }
         if (actType == "vpn" || actType == "wireguard") {
             VPNActive va;
             va.name = actProps.value("Id").toString().toStdString();
@@ -218,14 +239,43 @@ NetworkState NetworkManagerDbusBackend::fetchState() {
         return st;
     }
 
+    auto readAp = [&](const QString& apPathStr, const QString& activeApPath, const std::string& devName, bool devConnected) -> std::optional<WiFiNetwork> {
+        const QVariantMap apProps = getAllProps(bus, apPathStr, kNmApIface);
+        const QByteArray ssidRaw = apProps.value("Ssid").toByteArray();
+        if (ssidRaw.isEmpty()) {
+            return std::nullopt;
+        }
+        WiFiNetwork net;
+        net.ssid = ssidRaw.toStdString();
+        net.bssid = apProps.value("HwAddress").toString().toStdString();
+        net.signal = static_cast<uint8_t>(apProps.value("Strength").toUInt());
+        net.frequency = apProps.value("Frequency").toUInt();
+        net.channel = freqToChannel(net.frequency);
+        net.rate = apProps.value("MaxBitrate").toUInt();
+        const uint32_t flags = apProps.value("Flags").toUInt();
+        const uint32_t wpa = apProps.value("WpaFlags").toUInt();
+        const uint32_t rsn = apProps.value("RsnFlags").toUInt();
+        net.secured = (flags != 0 || wpa != 0 || rsn != 0);
+        net.enterprise = ((wpa & 0x200U) != 0 || (rsn & 0x200U) != 0);
+        net.saved = savedSsids.find(net.ssid) != savedSsids.end();
+        if (auto acIt = savedAutoconnect.find(net.ssid); acIt != savedAutoconnect.end()) {
+            net.autoconnect = acIt->second;
+        }
+        net.connected = (apPathStr == activeApPath && devConnected);
+        net.device = devName;
+        return net;
+    };
+
     for (const auto& dp : devReply.value()) {
         const QVariantMap dProps = getAllProps(bus, dp.path(), kNmDevIface);
         const uint32_t devType = dProps.value("DeviceType").toUInt();
         const uint32_t devState = dProps.value("State").toUInt();
         const std::string ifaceName = dProps.value("Interface").toString().toStdString();
-        const std::string ip4 = extractFirstIp4(bus, dProps.value("Ip4Config").value<QDBusObjectPath>().path());
-
         if (devType == kNmDeviceEthernet) {
+            if (devState <= 10 || ifaceName.rfind("veth", 0) == 0) {
+                continue;
+            }
+            const std::string ip4 = extractFirstIp4(bus, dProps.value("Ip4Config").value<QDBusObjectPath>().path());
             const QVariantMap wProps = getAllProps(bus, dp.path(), kNmWiredIface);
             EthernetDevice ed;
             ed.name = ifaceName;
@@ -242,6 +292,7 @@ NetworkState NetworkManagerDbusBackend::fetchState() {
             }
             st.ethernetDevices.push_back(std::move(ed));
         } else if (devType == kNmDeviceWifi) {
+            const std::string ip4 = extractFirstIp4(bus, dProps.value("Ip4Config").value<QDBusObjectPath>().path());
             const QVariantMap wfProps = getAllProps(bus, dp.path(), kNmWifiIface);
             const QString activeApPath = wfProps.value("ActiveAccessPoint").value<QDBusObjectPath>().path();
 
@@ -254,37 +305,35 @@ NetworkState NetworkManagerDbusBackend::fetchState() {
 
             QDBusInterface wf(kNmDest, dp.path(), kNmWifiIface, bus);
             QDBusReply<QList<QDBusObjectPath>> aps = wf.call(QStringLiteral("GetAllAccessPoints"));
+            bool matchedActiveAp = false;
             if (aps.isValid()) {
                 for (const auto& apPath : aps.value()) {
-                    const QVariantMap apProps = getAllProps(bus, apPath.path(), kNmApIface);
-                    const QByteArray ssidRaw = apProps.value("Ssid").toByteArray();
-                    if (ssidRaw.isEmpty()) {
+                    auto net = readAp(apPath.path(), activeApPath, wd.name, wd.connected);
+                    if (!net.has_value()) {
                         continue;
                     }
-                    WiFiNetwork net;
-                    net.ssid = ssidRaw.toStdString();
-                    net.bssid = apProps.value("HwAddress").toString().toStdString();
-                    net.signal = static_cast<uint8_t>(apProps.value("Strength").toUInt());
-                    net.frequency = apProps.value("Frequency").toUInt();
-                    net.channel = freqToChannel(net.frequency);
-                    net.rate = apProps.value("MaxBitrate").toUInt();
-                    const uint32_t flags = apProps.value("Flags").toUInt();
-                    const uint32_t wpa = apProps.value("WpaFlags").toUInt();
-                    const uint32_t rsn = apProps.value("RsnFlags").toUInt();
-                    net.secured = (flags != 0 || wpa != 0 || rsn != 0);
-                    net.enterprise = ((wpa & 0x200U) != 0 || (rsn & 0x200U) != 0);
-                    net.saved = savedSsids.find(net.ssid) != savedSsids.end();
-                    net.connected = (apPath.path() == activeApPath && wd.connected);
-                    net.device = wd.name;
-                    if (net.connected) {
-                        wd.ssid = net.ssid;
-                        wd.bssid = net.bssid;
-                        wd.signal = net.signal;
+                    if (net->connected) {
+                        matchedActiveAp = true;
+                        wd.ssid = net->ssid;
+                        wd.bssid = net->bssid;
+                        wd.signal = net->signal;
                     }
-                    wd.networks.push_back(std::move(net));
+                    wd.networks.push_back(std::move(*net));
+                }
+            }
+            if (!matchedActiveAp && wd.connected && !activeApPath.isEmpty() && activeApPath != QLatin1String("/")) {
+                if (auto net = readAp(activeApPath, activeApPath, wd.name, true)) {
+                    wd.ssid = net->ssid;
+                    wd.bssid = net->bssid;
+                    wd.signal = net->signal;
+                    wd.networks.push_back(std::move(*net));
                 }
             }
 
+            if (st.wifiDevicePath.empty() || wd.connected) {
+                st.wifiDevicePath = dp.path().toStdString();
+                st.activeAccessPointPath = (activeApPath != QLatin1String("/")) ? activeApPath.toStdString() : std::string{};
+            }
             if (wd.connected) {
                 st.wifiConnected = true;
                 st.wifiDevice = wd.name;
@@ -292,9 +341,22 @@ NetworkState NetworkManagerDbusBackend::fetchState() {
                 st.wifiSSID = wd.ssid;
                 st.wifiBSSID = wd.bssid;
                 st.wifiSignal = wd.signal;
+                const QString acPath = dProps.value("ActiveConnection").value<QDBusObjectPath>().path();
+                if (!acPath.isEmpty() && acPath != QLatin1String("/")) {
+                    st.wifiConnectionUuid = getAllProps(bus, acPath, kNmActiveIface).value("Uuid").toString().toStdString();
+                }
             }
             st.wifiDevices.push_back(std::move(wd));
         }
+    }
+
+    for (const auto& [ssid, _] : savedSsids) {
+        WiFiNetwork saved;
+        saved.ssid = ssid;
+        saved.saved = true;
+        saved.autoconnect = savedAutoconnect[ssid];
+        saved.outOfRange = true;
+        st.savedWifiNetworks.push_back(std::move(saved));
     }
 
     return st;
@@ -680,12 +742,12 @@ bool NetworkManagerDbusBackend::stopHotspot(std::string* errOut) {
 
 void NetworkManagerDbusBackend::onNmPropertiesChanged(const QString& iface, const QVariantMap&, const QStringList&) {
     if (iface.startsWith(QLatin1String("org.freedesktop.NetworkManager"))) {
-        emit stateDirty();
+        scheduleDirty();
     }
 }
 
 void NetworkManagerDbusBackend::onNmStateChanged(uint32_t) {
-    emit stateDirty();
+    scheduleDirty();
 }
 
 NetworkManager::NetworkManager(std::unique_ptr<INetworkBackend> backend, QObject* parent)
@@ -714,14 +776,36 @@ void NetworkManager::normalizeState(NetworkState& st, const std::string& prefere
     }
     st.wifiNetworks.clear();
     st.wifiNetworks.reserve(dedup.size());
-    for (auto& [_, n] : dedup) {
-        st.wifiNetworks.push_back(std::move(n));
+    for (const auto& [_, n] : dedup) {
+        st.wifiNetworks.push_back(n);
     }
     std::sort(st.wifiNetworks.begin(), st.wifiNetworks.end(), [](const WiFiNetwork& a, const WiFiNetwork& b) {
         if (a.connected != b.connected) {
             return a.connected > b.connected;
         }
         return a.signal > b.signal;
+    });
+
+    for (auto& saved : st.savedWifiNetworks) {
+        if (auto it = dedup.find(saved.ssid); it != dedup.end()) {
+            const bool ac = saved.autoconnect;
+            saved = it->second;
+            saved.saved = true;
+            saved.autoconnect = ac;
+            saved.outOfRange = false;
+        } else {
+            saved.saved = true;
+            saved.outOfRange = true;
+        }
+    }
+    std::sort(st.savedWifiNetworks.begin(), st.savedWifiNetworks.end(), [](const WiFiNetwork& a, const WiFiNetwork& b) {
+        if (a.connected != b.connected) {
+            return a.connected > b.connected;
+        }
+        if (a.outOfRange != b.outOfRange) {
+            return a.outOfRange < b.outOfRange;
+        }
+        return a.ssid < b.ssid;
     });
 
     if (!st.vpnActive.empty()) {
@@ -851,6 +935,7 @@ std::string NetworkManager::buildWifiQrContent(
 void NetworkManager::serializeState(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const NetworkState& st) {
     doc.addStr(obj, "backend", st.backend);
     doc.addStr(obj, "networkStatus", st.networkStatus);
+    doc.addStr(obj, "primaryConnection", st.primaryConnection);
     doc.addStr(obj, "preference", st.preference);
     doc.addStr(obj, "ethernetIP", st.ethernetIP);
     doc.addStr(obj, "ethernetDevice", st.ethernetDevice);
@@ -878,6 +963,9 @@ void NetworkManager::serializeState(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, c
 
     doc.addStr(obj, "wifiIP", st.wifiIP);
     doc.addStr(obj, "wifiDevice", st.wifiDevice);
+    doc.addStr(obj, "wifiDevicePath", st.wifiDevicePath);
+    doc.addStr(obj, "activeAccessPointPath", st.activeAccessPointPath);
+    doc.addStr(obj, "wifiConnectionUuid", st.wifiConnectionUuid);
     doc.addBool(obj, "wifiConnected", st.wifiConnected);
     doc.addBool(obj, "wifiEnabled", st.wifiEnabled);
     doc.addStr(obj, "wifiSSID", st.wifiSSID);
@@ -891,6 +979,15 @@ void NetworkManager::serializeState(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, c
         doc.arrAddVal(nets, item);
     }
     doc.addVal(obj, "wifiNetworks", nets);
+
+    yyjson_mut_val* savedNets = doc.newArr();
+    for (const auto& n : st.savedWifiNetworks) {
+        yyjson_mut_val* item = doc.newObj();
+        serializeWifiNet(doc, item, n);
+        doc.arrAddVal(savedNets, item);
+    }
+    doc.addVal(obj, "savedWifiNetworks", savedNets);
+    doc.addBool(obj, "hotspotSupported", false);
 
     yyjson_mut_val* devs = doc.newArr();
     for (const auto& wd : st.wifiDevices) {

@@ -505,6 +505,8 @@ void FreedeskManager::registerIpc(ipc::IpcServer& server) {
             }
             conn.respondWith(req.id, [&icon](ipc::JsonMutDoc& doc) {
                 yyjson_mut_val* obj = doc.newObj();
+                doc.addBool(obj, "success", true);
+                doc.addStr(obj, "value", *icon);
                 doc.addStr(obj, "iconFile", *icon);
                 return obj;
             });
@@ -554,9 +556,12 @@ void FreedeskManager::registerIpc(ipc::IpcServer& server) {
             ok = backend_->setLocation(std::string(*v), &err);
             msg = "location set";
         } else if (req.method == "freedesktop.settings.setIconTheme") {
-            const auto v = ipc::json::getStr(req.params, "theme");
+            auto v = ipc::json::getStr(req.params, "iconTheme");
             if (!v.has_value()) {
-                conn.respondError(req.id, "theme is required");
+                v = ipc::json::getStr(req.params, "theme");
+            }
+            if (!v.has_value()) {
+                conn.respondError(req.id, "iconTheme is required");
                 return;
             }
             ok = backend_->setIconTheme(std::string(*v), &err);

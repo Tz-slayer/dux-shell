@@ -131,7 +131,10 @@ public:
         size_t len = 0;
         char* raw = yyjson_mut_write(doc_, YYJSON_WRITE_NOFLAG, &len);
         if (raw == nullptr) {
-            return {};
+            raw = yyjson_mut_write(doc_, YYJSON_WRITE_ALLOW_INVALID_UNICODE, &len);
+            if (raw == nullptr) {
+                return {};
+            }
         }
         std::string out;
         out.reserve(len + 1);

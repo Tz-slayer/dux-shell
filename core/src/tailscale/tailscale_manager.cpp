@@ -1,10 +1,14 @@
 #include "tailscale/tailscale_manager.hpp"
 
 #include <QLocalSocket>
+#include <QTimer>
 
 #include <algorithm>
+#include <cctype>
+#include <cstdlib>
 #include <filesystem>
 #include <mutex>
+#include <unordered_map>
 
 namespace fs = std::filesystem;
 
@@ -12,7 +16,80 @@ namespace dms::tailscale {
 
 namespace {
 
-Peer parsePeerObj(yyjson_val* obj) {
+std::string toLowerAscii(std::string_view s) {
+    std::string out(s);
+    for (char& c : out) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    return out;
+}
+
+std::string trimAscii(std::string_view s) {
+    while (!s.empty() && std::isspace(static_cast<unsigned char>(s.front())) != 0) {
+        s.remove_prefix(1);
+    }
+    while (!s.empty() && std::isspace(static_cast<unsigned char>(s.back())) != 0) {
+        s.remove_suffix(1);
+    }
+    return std::string(s);
+}
+
+bool decodeChunkedBody(std::string_view in, std::string& out) {
+    out.clear();
+    size_t pos = 0;
+    while (pos < in.size()) {
+        const size_t lineEnd = in.find("\r\n", pos);
+        if (lineEnd == std::string_view::npos) {
+            return false;
+        }
+        std::string_view sizeTok = in.substr(pos, lineEnd - pos);
+        if (const size_t semi = sizeTok.find(';'); semi != std::string_view::npos) {
+            sizeTok = sizeTok.substr(0, semi);
+        }
+        sizeTok = trimAscii(sizeTok);
+        if (sizeTok.empty()) {
+            return false;
+        }
+        size_t chunkLen = 0;
+        for (char c : sizeTok) {
+            const unsigned char uc = static_cast<unsigned char>(c);
+            if (std::isxdigit(uc) == 0) {
+                return false;
+            }
+            chunkLen = chunkLen * 16U +
+                       static_cast<size_t>(std::isdigit(uc) ? (c - '0') : (10 + std::tolower(uc) - 'a'));
+        }
+        pos = lineEnd + 2;
+        if (chunkLen == 0) {
+            return true;
+        }
+        if (pos + chunkLen + 2 > in.size()) {
+            return false;
+        }
+        out.append(in.substr(pos, chunkLen));
+        pos += chunkLen;
+        if (in.substr(pos, 2) != "\r\n") {
+            return false;
+        }
+        pos += 2;
+    }
+    return false;
+}
+
+std::string extractErrorMessage(std::string_view body) {
+    auto doc = ipc::JsonDoc::parse(body);
+    if (doc.valid() && yyjson_is_obj(doc.root())) {
+        if (auto v = ipc::json::getStr(doc.root(), "error"); v.has_value() && !v->empty()) {
+            return std::string(*v);
+        }
+        if (auto v = ipc::json::getStr(doc.root(), "Error"); v.has_value() && !v->empty()) {
+            return std::string(*v);
+        }
+    }
+    return trimAscii(body);
+}
+
+Peer parsePeerObj(yyjson_val* obj, const std::unordered_map<int64_t, std::string>& users) {
     Peer p;
     if (obj == nullptr || !yyjson_is_obj(obj)) {
         return p;
@@ -28,6 +105,13 @@ Peer parsePeerObj(yyjson_val* obj) {
         while (!p.dnsName.empty() && p.dnsName.back() == '.') {
             p.dnsName.pop_back();
         }
+        if (!p.dnsName.empty()) {
+            const size_t dot = p.dnsName.find('.');
+            const std::string label = (dot == std::string::npos) ? p.dnsName : p.dnsName.substr(0, dot);
+            if (!label.empty()) {
+                p.hostname = label;
+            }
+        }
     }
     if (auto v = ipc::json::getStr(obj, "OS")) {
         p.os.assign(*v);
@@ -38,11 +122,18 @@ Peer parsePeerObj(yyjson_val* obj) {
     p.active = ipc::json::getBool(obj, "Active").value_or(false);
     p.rxBytes = ipc::json::getInt(obj, "RxBytes").value_or(0);
     p.txBytes = ipc::json::getInt(obj, "TxBytes").value_or(0);
+    if (auto uid = ipc::json::getInt(obj, "UserID"); uid.has_value() && *uid > 0) {
+        if (const auto it = users.find(*uid); it != users.end()) {
+            p.owner = it->second;
+        }
+    }
     if (auto v = ipc::json::getStr(obj, "Relay")) {
         p.relay.assign(*v);
     }
     if (auto v = ipc::json::getStr(obj, "LastSeen")) {
-        p.lastSeen.assign(*v);
+        if (*v != "0001-01-01T00:00:00Z") {
+            p.lastSeen.assign(*v);
+        }
     }
     if (yyjson_val* ips = yyjson_obj_get(obj, "TailscaleIPs"); ips != nullptr && yyjson_is_arr(ips)) {
         size_t idx = 0, max = 0;
@@ -112,6 +203,58 @@ bool UnixHttpTailscaleClient::isAvailable() const {
     return fs::exists(socketPath_, ec);
 }
 
+bool UnixHttpTailscaleClient::decodeHttpResponse(
+    const QByteArray& raw, std::string& bodyOut, std::string* errOut) {
+    const int hdrEnd = raw.indexOf("\r\n\r\n");
+    if (hdrEnd < 0) {
+        if (errOut != nullptr) {
+            *errOut = "invalid HTTP response from tailscaled";
+        }
+        return false;
+    }
+
+    const int statusEnd = raw.indexOf("\r\n");
+    const std::string_view statusLine(raw.constData(), static_cast<size_t>(statusEnd));
+    const std::string headersLower = toLowerAscii(std::string_view(
+        raw.constData() + statusEnd + 2, static_cast<size_t>(hdrEnd - statusEnd - 2)));
+    const std::string_view rawBody(
+        raw.constData() + hdrEnd + 4, static_cast<size_t>(raw.size() - hdrEnd - 4));
+
+    std::string decodedBody;
+    if (headersLower.find("transfer-encoding: chunked") != std::string::npos) {
+        if (!decodeChunkedBody(rawBody, decodedBody)) {
+            if (errOut != nullptr) {
+                *errOut = "invalid chunked HTTP body from tailscaled";
+            }
+            return false;
+        }
+    } else {
+        decodedBody.assign(rawBody);
+    }
+
+    if (statusLine.find(" 200 ") == std::string_view::npos &&
+        statusLine.find(" 204 ") == std::string_view::npos) {
+        const std::string bodyMsg = extractErrorMessage(decodedBody);
+        std::string statusSummary(statusLine);
+        if (statusSummary.starts_with("HTTP/1.1 ") || statusSummary.starts_with("HTTP/1.0 ")) {
+            statusSummary = statusSummary.substr(9);
+        }
+        if (errOut != nullptr) {
+            *errOut = bodyMsg.empty() ? ("tailscaled HTTP error: " + statusSummary)
+                                      : (statusSummary + ": " + bodyMsg);
+            if (statusSummary.starts_with("403") && toLowerAscii(bodyMsg).find("access denied") != std::string::npos) {
+                const char* user = std::getenv("USER");
+                *errOut += std::string(" (run: sudo tailscale set --operator=") +
+                           (user != nullptr && user[0] != '\0' ? user : "$USER") + ")";
+            }
+        }
+        return false;
+    }
+
+    bodyOut = std::move(decodedBody);
+    return true;
+}
+
 bool UnixHttpTailscaleClient::requestHttp(
     const char* method,
     const char* path,
@@ -132,7 +275,7 @@ bool UnixHttpTailscaleClient::requestHttp(
     req += method;
     req += " ";
     req += path;
-    req += " HTTP/1.1\r\nHost: local-tailscaled.sock\r\nConnection: close\r\n";
+    req += " HTTP/1.1\r\nHost: local-tailscaled.sock\r\nSec-Tailscale: localapi\r\nConnection: close\r\n";
     if (!body.empty()) {
         req += "Content-Type: application/json\r\nContent-Length: " + std::to_string(body.size()) + "\r\n";
     }
@@ -143,29 +286,34 @@ bool UnixHttpTailscaleClient::requestHttp(
     sock.flush();
 
     QByteArray raw;
-    while (sock.waitForReadyRead(2000)) {
+    auto isCompleteHttp = [&raw]() -> bool {
+        const int hdrEnd = raw.indexOf("\r\n\r\n");
+        if (hdrEnd < 0) {
+            return false;
+        }
+        const std::string hdrs = toLowerAscii(std::string_view(raw.constData(), static_cast<size_t>(hdrEnd)));
+        const std::string_view rawBody(raw.constData() + hdrEnd + 4, static_cast<size_t>(raw.size() - hdrEnd - 4));
+        if (hdrs.find("transfer-encoding: chunked") != std::string::npos) {
+            std::string tmp;
+            return decodeChunkedBody(rawBody, tmp);
+        }
+        const size_t clPos = hdrs.find("content-length:");
+        if (clPos != std::string::npos) {
+            size_t vStart = clPos + 15;
+            while (vStart < hdrs.size() && (hdrs[vStart] == ' ' || hdrs[vStart] == '\t')) ++vStart;
+            const size_t clVal = std::strtoull(hdrs.c_str() + vStart, nullptr, 10);
+            return rawBody.size() >= clVal;
+        }
+        return false;
+    };
+
+    raw.append(sock.readAll());
+    while (!isCompleteHttp() && sock.state() == QLocalSocket::ConnectedState && sock.waitForReadyRead(2000)) {
         raw.append(sock.readAll());
     }
     raw.append(sock.readAll());
 
-    const int hdrEnd = raw.indexOf("\r\n\r\n");
-    if (hdrEnd < 0) {
-        if (errOut != nullptr) {
-            *errOut = "invalid HTTP response from tailscaled";
-        }
-        return false;
-    }
-
-    const QByteArray statusLine = raw.left(raw.indexOf("\r\n"));
-    if (!statusLine.contains(" 200 ") && !statusLine.contains(" 204 ")) {
-        if (errOut != nullptr) {
-            *errOut = "tailscaled HTTP error: " + statusLine.toStdString();
-        }
-        return false;
-    }
-
-    bodyOut.assign(raw.constData() + hdrEnd + 4, static_cast<size_t>(raw.size() - hdrEnd - 4));
-    return true;
+    return decodeHttpResponse(raw, bodyOut, errOut);
 }
 
 bool UnixHttpTailscaleClient::fetchStatusJson(std::string& jsonOut, std::string* errOut) {
@@ -183,10 +331,85 @@ bool UnixHttpTailscaleClient::patchPrefs(const std::string& patchJson, std::stri
 
 TailscaleManager::TailscaleManager(std::unique_ptr<ITailscaleClient> client, QObject* parent)
     : QObject(parent), client_(std::move(client)) {
+    debounceTimer_ = new QTimer(this);
+    debounceTimer_->setSingleShot(true);
+    debounceTimer_->setInterval(150);
+    connect(debounceTimer_, &QTimer::timeout, this, &TailscaleManager::refreshState);
+
+    reconnectTimer_ = new QTimer(this);
+    reconnectTimer_->setSingleShot(true);
+    connect(reconnectTimer_, &QTimer::timeout, this, &TailscaleManager::startIpnWatch);
+
     if (client_ != nullptr && client_->isAvailable()) {
         available_ = true;
         refreshState();
+        if (!client_->socketPath().empty()) {
+            startIpnWatch();
+        }
     }
+}
+
+TailscaleManager::~TailscaleManager() {
+    if (debounceTimer_ != nullptr) {
+        debounceTimer_->stop();
+    }
+    if (reconnectTimer_ != nullptr) {
+        reconnectTimer_->stop();
+    }
+    if (watchSock_ != nullptr) {
+        watchSock_->disconnect(this);
+        watchSock_->abort();
+    }
+}
+
+void TailscaleManager::startIpnWatch() {
+    if (client_ == nullptr || client_->socketPath().empty()) {
+        return;
+    }
+    if (watchSock_ != nullptr) {
+        watchSock_->disconnect(this);
+        watchSock_->abort();
+        watchSock_->deleteLater();
+        watchSock_ = nullptr;
+    }
+    watchHeadersParsed_ = false;
+    watchSock_ = new QLocalSocket(this);
+
+    connect(watchSock_, &QLocalSocket::connected, this, [this]() {
+        watchBackoffMs_ = 1000;
+        const char* req =
+            "GET /localapi/v0/watch-ipn-bus?mask=36870 HTTP/1.1\r\n"
+            "Host: local-tailscaled.sock\r\n"
+            "Sec-Tailscale: localapi\r\n\r\n";
+        watchSock_->write(req);
+        watchSock_->flush();
+    });
+    connect(watchSock_, &QLocalSocket::readyRead, this, [this]() {
+        const QByteArray chunk = watchSock_->readAll();
+        if (!watchHeadersParsed_) {
+            if (!chunk.contains("\r\n\r\n")) {
+                return;
+            }
+            watchHeadersParsed_ = true;
+        }
+        if (debounceTimer_ != nullptr) {
+            debounceTimer_->start();
+        }
+    });
+    connect(watchSock_, &QLocalSocket::disconnected, this, &TailscaleManager::scheduleWatchReconnect);
+    connect(watchSock_, &QLocalSocket::errorOccurred, this, [this](QLocalSocket::LocalSocketError) {
+        scheduleWatchReconnect();
+    });
+
+    watchSock_->connectToServer(QString::fromStdString(client_->socketPath()));
+}
+
+void TailscaleManager::scheduleWatchReconnect() {
+    if (reconnectTimer_ == nullptr || reconnectTimer_->isActive()) {
+        return;
+    }
+    reconnectTimer_->start(watchBackoffMs_);
+    watchBackoffMs_ = std::min(watchBackoffMs_ * 2, 30000);
 }
 
 bool TailscaleManager::parseLocalApiStatus(std::string_view statusJson, TailscaleState& out) {
@@ -212,23 +435,42 @@ bool TailscaleManager::parseLocalApiStatus(std::string_view statusJson, Tailscal
         }
     }
 
+    std::unordered_map<int64_t, std::string> users;
+    if (yyjson_val* usersVal = yyjson_obj_get(doc.root(), "User"); usersVal && yyjson_is_obj(usersVal)) {
+        yyjson_obj_iter it = yyjson_obj_iter_with(usersVal);
+        yyjson_val* k = nullptr;
+        while ((k = yyjson_obj_iter_next(&it)) != nullptr) {
+            const char* kstr = yyjson_get_str(k);
+            yyjson_val* uObj = yyjson_obj_iter_get_val(k);
+            if (kstr != nullptr && uObj != nullptr && yyjson_is_obj(uObj)) {
+                if (auto login = ipc::json::getStr(uObj, "LoginName")) {
+                    const int64_t uid = std::strtoll(kstr, nullptr, 10);
+                    if (uid > 0) {
+                        users.emplace(uid, std::string(*login));
+                    }
+                }
+            }
+        }
+    }
+
     if (st.connected) {
         if (yyjson_val* selfVal = yyjson_obj_get(doc.root(), "Self"); selfVal && yyjson_is_obj(selfVal)) {
-            st.self = parsePeerObj(selfVal);
+            st.self = parsePeerObj(selfVal, users);
+            st.self.online = true;
         }
         if (yyjson_val* peersVal = yyjson_obj_get(doc.root(), "Peer"); peersVal && yyjson_is_obj(peersVal)) {
             yyjson_obj_iter it = yyjson_obj_iter_with(peersVal);
             yyjson_val* k = nullptr;
             while ((k = yyjson_obj_iter_next(&it)) != nullptr) {
                 yyjson_val* pObj = yyjson_obj_iter_get_val(k);
-                st.peers.push_back(parsePeerObj(pObj));
+                st.peers.push_back(parsePeerObj(pObj, users));
             }
         }
         std::sort(st.peers.begin(), st.peers.end(), [](const Peer& a, const Peer& b) {
             if (a.online != b.online) {
                 return a.online > b.online;
             }
-            return a.hostname < b.hostname;
+            return toLowerAscii(a.hostname) < toLowerAscii(b.hostname);
         });
     }
 

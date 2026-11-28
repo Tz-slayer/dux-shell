@@ -17,6 +17,7 @@ if(DMS_BUILD_TESTS)
         test_services_batch4.cpp
         test_services_batch5.cpp
         test_services_batch6.cpp
+        test_depthscape.cpp
         test_cli.cpp
     )
 

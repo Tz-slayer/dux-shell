@@ -47,6 +47,7 @@ struct Entry {
 struct SearchParams {
     std::string query;
     std::string mimeType;
+    std::string type;
     std::optional<bool> isImage;
     int limit = 50;
     int offset = 0;
@@ -57,6 +58,11 @@ struct SearchResult {
     std::vector<Entry> entries;
     int total = 0;
     bool hasMore = false;
+};
+
+struct SelectionOffer {
+    std::string mimeType;
+    std::string data;
 };
 
 struct State {
@@ -94,6 +100,8 @@ public:
         std::string altMimeType = {},
         std::string* errOut = nullptr);
     bool copyTextOrBytes(std::string data, std::string mimeType, std::string* errOut = nullptr);
+    bool copyFile(const std::string& filePath, std::string* errOut = nullptr);
+    bool copyFileContents(const std::string& filePath, const std::string& mimeType, std::string* errOut = nullptr);
     bool copyEntryById(uint64_t id, std::string* errOut = nullptr);
 
     [[nodiscard]] std::optional<Entry> getEntry(uint64_t id) const;
@@ -104,7 +112,7 @@ public:
 
     bool deleteEntry(uint64_t id);
     int deleteEntries(const std::vector<uint64_t>& ids);
-    int deleteMatching(const std::string& query);
+    int deleteMatching(const std::string& query, const std::string& type = {});
     void clearHistory(bool keepPinned = true);
     bool pinEntry(uint64_t id, std::string* errOut = nullptr);
     bool unpinEntry(uint64_t id);
@@ -121,6 +129,7 @@ public:
 
 private:
     bool openDatabase();
+    void repairInvalidPreviewsLocked();
     void loadConfig();
     bool saveConfig(const Config& cfg, std::string* errOut) const;
     void pruneLocked();
@@ -129,6 +138,7 @@ private:
     void setupWayland();
     void tryBindDevice();
     void setWaylandSelection(std::string data, std::string mimeType);
+    void setWaylandSelection(std::vector<SelectionOffer> offers);
     void receiveOffer(void* offerPtr, std::string mimeType);
 
     wayland::WlSharedContext* wlCtx_ = nullptr;
@@ -145,8 +155,7 @@ private:
     ext_data_control_manager_v1* dataControlMgr_ = nullptr;
     ext_data_control_device_v1* dataDevice_ = nullptr;
     ext_data_control_source_v1* activeSource_ = nullptr;
-    std::string activeSelectionData_;
-    std::string activeSelectionMime_;
+    std::vector<SelectionOffer> activeSelectionOffers_;
     std::unordered_map<void*, std::vector<std::string>> offerMimes_;
     std::vector<std::unique_ptr<QSocketNotifier>> activePipeReaders_;
 

@@ -6,6 +6,7 @@
 #include "clipboard/clipboard_manager.hpp"
 #include "cups/cups_manager.hpp"
 #include "dbus/dbus_manager.hpp"
+#include "depthscape/depthscape_manager.hpp"
 #include "dgop/low_prio_worker.hpp"
 #include "dgop/proc_sampler.hpp"
 #include "drives/drives_manager.hpp"
@@ -33,6 +34,7 @@
 #include "wellbeing/wellbeing_manager.hpp"
 #include "wlroutput/wlroutput_manager.hpp"
 
+#include <QNetworkAccessManager>
 #include <QObject>
 
 #include <memory>
@@ -54,6 +56,9 @@ public:
     [[nodiscard]] ipc::IpcServer& server() noexcept { return server_; }
 
 private:
+    QNetworkAccessManager* ensureNetworkAccessManager();
+
+    QNetworkAccessManager* sharedNam_ = nullptr;
     ipc::IpcServer server_;
     dgop::LowPrioWorker dgopWorker_;
     dgop::ProcSampler procSampler_;
@@ -73,6 +78,7 @@ private:
     std::unique_ptr<wellbeing::WellbeingManager> wellbeing_;
     std::unique_ptr<thememode::ThemeModeManager> themeMode_;
     std::unique_ptr<wallpaper::WallpaperManager> wallpaper_;
+    std::unique_ptr<depthscape::DepthscapeManager> depthscape_;
     std::unique_ptr<location::LocationManager> location_;
     std::unique_ptr<tailscale::TailscaleManager> tailscale_;
     std::unique_ptr<weather::WeatherManager> weather_;

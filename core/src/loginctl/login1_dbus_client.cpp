@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QDBusArgument>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusInterface>
 #include <QDBusMessage>
 #include <QDBusObjectPath>
@@ -69,8 +70,7 @@ Login1DbusClient::Login1DbusClient(QObject* parent) : ILogin1Client(parent) {
     if (!bus.isConnected()) {
         return;
     }
-    QDBusInterface mgr(kLoginDest, kLoginManagerPath, "org.freedesktop.DBus.Peer", bus);
-    available_ = mgr.isValid() && mgr.call("Ping").type() != QDBusMessage::ErrorMessage;
+    available_ = bus.interface() != nullptr && bus.interface()->isServiceRegistered(kLoginDest);
 }
 
 std::string Login1DbusClient::resolveCurrentSessionPath(std::string* errOut) {

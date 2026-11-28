@@ -1,11 +1,22 @@
 #include "cli/cli_commands.hpp"
+#include "cli/config_commands.hpp"
 #include "install/installer.hpp"
 #include "ipc/ipc_server.hpp"
 #include "ipc/json_codec.hpp"
+#include "launcher/qtbase_runner.hpp"
+#include "screenshot/screenshot_image.hpp"
+#include "screenshot/screenshot_state.hpp"
+#include "screenshot/screenshot_types.hpp"
 
+#include <QDir>
+#include <QFile>
+#include <QLocalServer>
 #include <QTemporaryDir>
 #include <gtest/gtest.h>
 
+#include <cstdlib>
+#include <fstream>
+#include <optional>
 #include <sstream>
 #include <string>
 
@@ -110,6 +121,374 @@ TEST(CliCommandsTest, CompletionsColorKeybindsWindowrulesAndInstaller) {
     std::istringstream emptyIn;
     EXPECT_EQ(dms::install::runInstaller(okOpts, emptyIn, instOut, instErr, 0), 1);
     EXPECT_EQ(dms::install::runInstaller(okOpts, emptyIn, instOut, instErr, 1000), 0);
+}
+
+TEST(CliCommandsTest, QuickshellIpcTargetDiscoveryAndDisplayScoping) {
+    EXPECT_FALSE(dms::cli::hasQuickshellTargetArg({"ipc", "call", "spotlight", "toggle"}));
+    EXPECT_FALSE(dms::cli::hasQuickshellTargetArg({"ipc", "show"}));
+    EXPECT_TRUE(dms::cli::hasQuickshellTargetArg({"ipc", "--pid", "712805", "call", "spotlight", "toggle"}));
+    EXPECT_TRUE(dms::cli::hasQuickshellTargetArg({"ipc", "-p", "/tmp/shell", "show"}));
+    EXPECT_TRUE(dms::cli::hasQuickshellTargetArg({"ipc", "--id=abc", "show"}));
+
+    EXPECT_EQ(
+        dms::cli::buildQuickshellIpcArgs({"ipc", "call", "spotlight", "toggle"}, 712805, "/fallback/qs"),
+        (std::vector<std::string>{"ipc", "--pid", "712805", "call", "spotlight", "toggle"}));
+    EXPECT_EQ(
+        dms::cli::buildQuickshellIpcArgs({"ipc", "call", "spotlight", "toggle"}, std::nullopt, "/fallback/qs"),
+        (std::vector<std::string>{"ipc", "-p", "/fallback/qs", "call", "spotlight", "toggle"}));
+    EXPECT_EQ(
+        dms::cli::buildQuickshellIpcArgs({"ipc", "-p", "/explicit", "show"}, 712805, "/fallback/qs"),
+        (std::vector<std::string>{"ipc", "-p", "/explicit", "show"}));
+
+    QTemporaryDir tmp;
+    ASSERT_TRUE(tmp.isValid());
+    const QString rtDir = tmp.path() + "/rt";
+    const QString procRoot = tmp.path() + "/proc";
+
+    auto makeNullFile = [](const QString& path, const std::vector<std::string>& items) {
+        std::ofstream f(path.toStdString(), std::ios::binary);
+        for (const auto& it : items) {
+            f.write(it.data(), static_cast<std::streamsize>(it.size()));
+            f.put('\0');
+        }
+    };
+    auto addFakeProc = [&](int pid,
+                           int ppid,
+                           const std::string& parentComm,
+                           const std::vector<std::string>& cmdline,
+                           const std::string& display,
+                           QLocalServer* sockServer) {
+        const QString pDir = procRoot + "/" + QString::number(pid);
+        const QString ppDir = procRoot + "/" + QString::number(ppid);
+        ASSERT_TRUE(QDir().mkpath(pDir));
+        ASSERT_TRUE(QDir().mkpath(ppDir));
+        {
+            std::ofstream comm(ppDir.toStdString() + "/comm");
+            comm << parentComm << "\n";
+        }
+        {
+            std::ofstream st(pDir.toStdString() + "/status");
+            st << "Name:\tqs\nPPid:\t" << ppid << "\n";
+        }
+        makeNullFile(pDir + "/cmdline", cmdline);
+        makeNullFile(pDir + "/environ", {"WAYLAND_DISPLAY=" + display});
+
+        const QString byPid = rtDir + "/quickshell/by-pid/" + QString::number(pid);
+        ASSERT_TRUE(QDir().mkpath(byPid));
+        if (sockServer != nullptr) {
+            ASSERT_TRUE(sockServer->listen(byPid + "/ipc.sock"));
+        }
+    };
+
+    // Unrelated qs instance (e.g. dfiles-shell), higher PID 500 on wayland-1 -> must be ignored.
+    QLocalServer srvUnrelated;
+    addFakeProc(500, 10, "dfiles", {"qs", "-p", "/run/user/1000/dfiles-shell/x"}, "wayland-1", &srvUnrelated);
+
+    // Host DMS instance via `dms qs`, PID 303 on wayland-1.
+    QLocalServer srvHost;
+    addFakeProc(303, 300, "dms", {"/usr/bin/dms", "qs", "-p", "/opt/dms/quickshell"}, "wayland-1", &srvHost);
+
+    // Nested seat DMS instance via `--qs-child` (`qs` child of `dms`), PID 202 on wayland-2.
+    QLocalServer srvSeat;
+    addFakeProc(202, 200, "dms", {"qs", "-p", "/worktree/quickshell"}, "wayland-2", &srvSeat);
+
+    // Stale registration without ipc.sock -> must be ignored.
+    addFakeProc(404, 400, "dms", {"/usr/bin/dms", "qs", "-p", "/opt/dms/quickshell"}, "wayland-2", nullptr);
+
+    const auto hostPid =
+        dms::cli::discoverQuickshellUiPid(rtDir.toStdString(), "wayland-1", {}, procRoot.toStdString());
+    ASSERT_TRUE(hostPid.has_value());
+    EXPECT_EQ(*hostPid, 303);
+
+    const auto seatPid =
+        dms::cli::discoverQuickshellUiPid(rtDir.toStdString(), "wayland-2", {}, procRoot.toStdString());
+    ASSERT_TRUE(seatPid.has_value());
+    EXPECT_EQ(*seatPid, 202);
+}
+
+TEST(CliCommandsTest, ScreenshotArgsPixelsAndState) {
+    dms::screenshot::ScreenshotOptions opts;
+    std::string err;
+    ASSERT_TRUE(dms::screenshot::parseScreenshotArgs(
+        {"screenshot", "region", "--no-clipboard", "--dir", "/tmp", "--filename", "cap.png",
+         "--format", "png", "--cursor", "on", "--no-notify", "--json", "--no-confirm", "--reset", "--hud", "2"},
+        opts,
+        err))
+        << err;
+    EXPECT_EQ(opts.mode, dms::screenshot::Mode::Region);
+    EXPECT_FALSE(opts.clipboard);
+    EXPECT_EQ(opts.outputDir, "/tmp");
+    EXPECT_EQ(opts.filename, "cap.png");
+    EXPECT_EQ(opts.format, dms::screenshot::Format::Png);
+    EXPECT_TRUE(opts.cursor);
+    EXPECT_FALSE(opts.notify);
+    EXPECT_TRUE(opts.json);
+    EXPECT_TRUE(opts.noConfirm);
+    EXPECT_TRUE(opts.reset);
+    EXPECT_EQ(opts.hud, "2");
+
+    // 2x2 BGRA (WL_SHM_FORMAT_ARGB8888 = 0) with yInverted=true -> top-down RGBA
+    const uint8_t raw[16] = {
+        // row 0 (bottom when yInverted): (10,20,30,255), (40,50,60,255)
+        30, 20, 10, 255, 60, 50, 40, 255,
+        // row 1 (top when yInverted): (200,100,50,255), (1,2,3,255)
+        50, 100, 200, 255, 3, 2, 1, 255,
+    };
+    const auto img = dms::screenshot::normalizeShmPixels(raw, 2, 2, 8, 0 /*ARGB8888*/, true);
+    ASSERT_TRUE(img.valid());
+    EXPECT_EQ(img.rgba[0], 200);
+    EXPECT_EQ(img.rgba[1], 100);
+    EXPECT_EQ(img.rgba[2], 50);
+    EXPECT_EQ(img.rgba[8], 10);
+
+    const auto cropped = dms::screenshot::cropImage(img, 1, 0, 1, 1);
+    ASSERT_EQ(cropped.width, 1);
+    ASSERT_EQ(cropped.height, 1);
+    EXPECT_EQ(cropped.rgba[0], 1);
+    EXPECT_EQ(cropped.rgba[1], 2);
+    EXPECT_EQ(cropped.rgba[2], 3);
+
+    // 2x3 raw buffer captured under WL_OUTPUT_TRANSFORM_270 (3) and WL_OUTPUT_TRANSFORM_90 (1).
+    // Upright 3x2 pixels have R channel [10,20,30 / 40,50,60].
+    auto makeBuffer = [](int w, int h, std::initializer_list<uint8_t> reds) {
+        dms::screenshot::ImageBuffer b;
+        b.width = w;
+        b.height = h;
+        b.rgba.resize(static_cast<size_t>(w) * static_cast<size_t>(h) * 4U, 255);
+        int i = 0;
+        for (uint8_t r : reds) {
+            b.rgba[static_cast<size_t>(i) * 4U] = r;
+            ++i;
+        }
+        return b;
+    };
+    const auto expectUpright = [&](const dms::screenshot::ImageBuffer& out) {
+        ASSERT_EQ(out.width, 3);
+        ASSERT_EQ(out.height, 2);
+        const uint8_t expected[6] = {10, 20, 30, 40, 50, 60};
+        for (int i = 0; i < 6; ++i) {
+            EXPECT_EQ(out.rgba[static_cast<size_t>(i) * 4U], expected[i]);
+        }
+    };
+    // Physical 270 CCW (90 CW) of [10,20,30 / 40,50,60]: [40,10 / 50,20 / 60,30]
+    expectUpright(dms::screenshot::applyInverseTransform(makeBuffer(2, 3, {40, 10, 50, 20, 60, 30}), 3));
+    // Physical 90 CCW of [10,20,30 / 40,50,60]: [30,60 / 20,50 / 10,40]
+    expectUpright(dms::screenshot::applyInverseTransform(makeBuffer(2, 3, {30, 60, 20, 50, 10, 40}), 1));
+    // Physical 180 of [10,20,30 / 40,50,60]: [60,50,40 / 30,20,10]
+    expectUpright(dms::screenshot::applyInverseTransform(makeBuffer(3, 2, {60, 50, 40, 30, 20, 10}), 2));
+
+    QTemporaryDir tmp;
+    ASSERT_TRUE(tmp.isValid());
+    const std::string pngPath = (tmp.path() + "/out.png").toStdString();
+    ASSERT_TRUE(dms::screenshot::writeImageToFile(img, pngPath, dms::screenshot::Format::Png, 90, err)) << err;
+    dms::screenshot::ImageBuffer decoded;
+    ASSERT_TRUE(dms::screenshot::decodePngFile(pngPath, decoded, err)) << err;
+    EXPECT_EQ(decoded.width, 2);
+    EXPECT_EQ(decoded.height, 2);
+    EXPECT_EQ(decoded.rgba[0], 200);
+
+    std::vector<uint8_t> jpgBytes;
+    ASSERT_TRUE(
+        dms::screenshot::encodeImageBytes(img, dms::screenshot::Format::Jpeg, 85, jpgBytes, err))
+        << err;
+    ASSERT_GT(jpgBytes.size(), 10U);
+    EXPECT_EQ(jpgBytes[0], 0xFF);
+    EXPECT_EQ(jpgBytes[1], 0xD8);
+
+    const std::string statePath = (tmp.path() + "/last_region.json").toStdString();
+    const dms::screenshot::Region reg{2560, 120, 640, 480, "DP-3"};
+    ASSERT_TRUE(dms::screenshot::saveLastRegion(statePath, reg));
+    const auto loaded = dms::screenshot::loadLastRegion(statePath);
+    EXPECT_EQ(loaded.x, 2560);
+    EXPECT_EQ(loaded.y, 120);
+    EXPECT_EQ(loaded.width, 640);
+    EXPECT_EQ(loaded.height, 480);
+    EXPECT_EQ(loaded.output, "DP-3");
+    ASSERT_TRUE(dms::screenshot::resetLastRegion(statePath));
+    EXPECT_TRUE(dms::screenshot::loadLastRegion(statePath).isEmpty());
+
+    // Verify notify/clipboard flag validation paths match Go CLI compatibility.
+    std::ostringstream nOut, nErr;
+    EXPECT_EQ(
+        dms::cli::dispatchSubcommand(
+            {"notify", "--app", "Quick Capture", "--timeout", "5000", "--file", "/tmp/a.png", "-A", "open=Open", "Title"},
+            "",
+            nOut,
+            nErr),
+        std::optional<int>{2});
+    EXPECT_NE(nErr.str().find("--file and --action cannot be combined"), std::string::npos);
+
+    std::ostringstream cOut, cErr;
+    EXPECT_EQ(dms::cli::dispatchSubcommand({"cl", "copy", "--bogus-flag"}, "", cOut, cErr), std::optional<int>{2});
+}
+
+struct EnvGuard {
+    std::string name;
+    std::optional<std::string> prev;
+    explicit EnvGuard(std::string n) : name(std::move(n)) {
+        if (const char* v = std::getenv(name.c_str()); v != nullptr) {
+            prev = v;
+        }
+    }
+    ~EnvGuard() {
+        if (prev.has_value()) {
+            ::setenv(name.c_str(), prev->c_str(), 1);
+        } else {
+            ::unsetenv(name.c_str());
+        }
+    }
+};
+
+TEST(CliCommandsTest, PrepareShellEnvironmentSetsDefaultLaunchPrefixForSession) {
+    EnvGuard pathGuard("PATH");
+    EnvGuard prefixGuard("DMS_DEFAULT_LAUNCH_PREFIX");
+    EnvGuard sockGuard("DMS_SOCKET");
+    EnvGuard shellGuard("DMS_SHELL_DIR");
+    EnvGuard importGuard("QML_IMPORT_PATH");
+
+    QTemporaryDir binDir;
+    ASSERT_TRUE(binDir.isValid());
+    const QString fakeSystemdRun = binDir.path() + "/systemd-run";
+    {
+        QFile f(fakeSystemdRun);
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        ASSERT_GE(f.write("#!/bin/sh\nexit 0\n"), 0);
+        ASSERT_TRUE(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    }
+
+    QTemporaryDir emptyBinDir;
+    ASSERT_TRUE(emptyBinDir.isValid());
+
+    dms::launcher::LaunchOptions opts;
+    opts.socketPath = "/tmp/test-dms.sock";
+
+    // Non-session runs must not inject systemd-run wrapper.
+    ::setenv("PATH", binDir.path().toUtf8().constData(), 1);
+    ::unsetenv("DMS_DEFAULT_LAUNCH_PREFIX");
+    opts.sessionManaged = false;
+    dms::launcher::prepareShellEnvironment(opts, "", "");
+    EXPECT_EQ(std::getenv("DMS_DEFAULT_LAUNCH_PREFIX"), nullptr);
+    EXPECT_STREQ(std::getenv("DMS_SOCKET"), "/tmp/test-dms.sock");
+
+    // Session runs inject systemd-run --user --scope when systemd-run is in PATH.
+    opts.sessionManaged = true;
+    dms::launcher::prepareShellEnvironment(opts, "", "");
+    EXPECT_STREQ(std::getenv("DMS_DEFAULT_LAUNCH_PREFIX"), "systemd-run --user --scope");
+
+    // Explicit non-empty override must be preserved.
+    ::setenv("DMS_DEFAULT_LAUNCH_PREFIX", "uwsm app --", 1);
+    dms::launcher::prepareShellEnvironment(opts, "", "");
+    EXPECT_STREQ(std::getenv("DMS_DEFAULT_LAUNCH_PREFIX"), "uwsm app --");
+
+    // Without systemd-run in PATH, do not inject anything.
+    ::setenv("PATH", emptyBinDir.path().toUtf8().constData(), 1);
+    ::unsetenv("DMS_DEFAULT_LAUNCH_PREFIX");
+    dms::launcher::prepareShellEnvironment(opts, "", "");
+    EXPECT_EQ(std::getenv("DMS_DEFAULT_LAUNCH_PREFIX"), nullptr);
+}
+
+TEST(CliCommandsTest, ConfigResolveIncludeWalksCompositorConfigs) {
+    const auto write = [](const QString& path, const QByteArray& content) {
+        QFile f(path);
+        EXPECT_TRUE(f.open(QIODevice::WriteOnly));
+        EXPECT_GE(f.write(content), 0);
+    };
+    const auto statusOf = [&](const char* compositor, const char* filename, const std::string& root) {
+        return dms::cli::resolveInclude(compositor, filename, root);
+    };
+
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    for (const QString& sub : {QStringLiteral("niri/dms"), QStringLiteral("hypr/dms"), QStringLiteral("mango/dms"), QStringLiteral("parts")})
+        ASSERT_TRUE(QDir(root).mkpath(sub));
+
+    // niri: fragment present but unreferenced, commented include does not count.
+    write(root + "/niri/dms/outputs.kdl", "output \"DP-1\" {}\n");
+    write(root + "/niri/config.kdl", "// include \"dms/outputs.kdl\"\n");
+    auto st = statusOf("niri", "outputs.kdl", root.toStdString());
+    EXPECT_TRUE(st.exists);
+    EXPECT_FALSE(st.included);
+
+    write(root + "/niri/config.kdl", "include \"dms/outputs.kdl\"\n");
+    st = statusOf("niri", "outputs.kdl", root.toStdString());
+    EXPECT_TRUE(st.included);
+
+    // niri: transitive include through sibling files, ~ and relative path resolution.
+    {
+        QFile f(root + "/parts/a.kdl");
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        ASSERT_GE(f.write(QByteArrayLiteral("include \"~/parts/b.kdl\"\n")), 0);
+    }
+    {
+        QFile f(root + "/parts/b.kdl");
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        ASSERT_GE(f.write("include \"" + root.toUtf8() + "/niri/dms/outputs.kdl\"\n"), 0);
+    }
+    {
+        EnvGuard homeGuard("HOME");
+        ::setenv("HOME", root.toUtf8().constData(), 1);
+        write(root + "/niri/config.kdl", "include \"../parts/a.kdl\"\n");
+        st = statusOf("niri", "outputs.kdl", root.toStdString());
+    }
+    EXPECT_TRUE(st.included);
+
+    // niri: missing fragment and missing main config.
+    st = statusOf("niri", "binds.kdl", root.toStdString());
+    EXPECT_FALSE(st.exists);
+    EXPECT_FALSE(st.included);
+
+    // hyprland: require chain with comments and single quotes.
+    write(root + "/hypr/dms/binds.lua", "dms.bind()\n");
+    write(root + "/hypr/dms/binds-user.lua", "dms.bindUser()\n");
+    write(root + "/hypr/extra.lua", "require('dms.binds-user')\n");
+    write(root + "/hypr/hyprland.lua", "-- require(\"dms.binds\")\nrequire(\"dms.binds\")\nrequire(\"extra\")\n");
+    st = statusOf("hyprland", "binds.lua", root.toStdString());
+    EXPECT_TRUE(st.exists);
+    EXPECT_TRUE(st.included);
+    st = statusOf("hyprland", "binds-user.lua", root.toStdString());
+    EXPECT_TRUE(st.included);
+
+    // mangowc: conf source, nested source, var expansion; commented TOML source does not count.
+    write(root + "/mango/dms/outputs.conf", "tile=false\n");
+    write(root + "/mango/extra.conf", "source=./dms/outputs.conf\n");
+    {
+        QFile f(root + "/mango/config.conf");
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        const QByteArray body = "var=scr," + root.toUtf8() + "/mango\nsource=./extra.conf\nsource=${scr}/dms/outputs.conf\n";
+        ASSERT_GE(f.write(body), 0);
+    }
+    st = statusOf("mangowc", "outputs.conf", root.toStdString());
+    EXPECT_TRUE(st.exists);
+    EXPECT_TRUE(st.included);
+
+    QFile::remove(root + "/mango/config.conf");
+    write(root + "/mango/config.toml", "[global]\n# source = \"./dms/outputs.conf\"\n");
+    st = statusOf("mango", "outputs.conf", root.toStdString());
+    EXPECT_FALSE(st.included);
+
+    write(root + "/mango/config.toml", "[global]\nsource = \"./dms/outputs.conf\"\n# source = \"./other.conf\"\n");
+    st = statusOf("mango", "outputs.conf", root.toStdString());
+    EXPECT_TRUE(st.included);
+
+    // CLI end-to-end: JSON output, arg validation, unknown compositor.
+    EnvGuard xdgGuard("XDG_CONFIG_HOME");
+    EnvGuard homeGuard("HOME");
+    ::setenv("XDG_CONFIG_HOME", root.toUtf8().constData(), 1);
+    ::setenv("HOME", root.toUtf8().constData(), 1);
+    std::ostringstream incOut, incErr;
+    auto rc = dms::cli::dispatchSubcommand({"config", "resolve-include", "niri", "outputs.kdl"}, {}, incOut, incErr);
+    ASSERT_TRUE(rc.has_value());
+    EXPECT_EQ(*rc, 0);
+    auto doc = dms::ipc::JsonDoc::parse(incOut.str());
+    ASSERT_TRUE(doc.valid());
+    EXPECT_TRUE(yyjson_get_bool(yyjson_obj_get(doc.root(), "exists")));
+    EXPECT_TRUE(yyjson_get_bool(yyjson_obj_get(doc.root(), "included")));
+
+    std::ostringstream badOut, badErr;
+    EXPECT_EQ(dms::cli::dispatchSubcommand({"config", "resolve-include", "sway", "outputs.kdl"}, {}, badOut, badErr), std::optional<int>{1});
+    std::ostringstream usageOut, usageErr;
+    EXPECT_EQ(dms::cli::dispatchSubcommand({"config", "resolve-include"}, {}, usageOut, usageErr), std::optional<int>{2});
 }
 
 }  // namespace

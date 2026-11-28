@@ -3,22 +3,51 @@
 #include "ipc/ipc_server.hpp"
 
 #include <QObject>
-#include <QProcess>
+#include <QThread>
 
+#include <atomic>
 #include <cstdint>
+#include <deque>
 #include <functional>
+#include <mutex>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace dms::matugen {
 
 struct Options {
+    std::string stateDir;
+    std::string shellDir;
+    std::string configDir;
     std::string kind;
     std::string value;
     std::string mode;
-    std::string matugenType;
+    std::string iconTheme = "System Default";
+    std::string matugenType = "scheme-tonal-spot";
     double contrast = 0.0;
+    std::string sourceMode = "dominant";
+    std::string seedColor;
+    std::string spec = "2021";
+    std::string stockColors;
+    std::string skipTemplates;
+    std::string terminalPalette;
+    int terminalOpacity = 0;
+    bool runUserTemplates = true;
+    bool colorsOnly = false;
+    bool colorsJsonOnly = false;
+    bool syncModeWithPortal = false;
+    bool terminalsAlwaysDark = false;
+};
+
+struct BuildResult {
+    bool changed = false;
+    std::string colorsJson;
+    std::string primaryDark;
+    std::string primaryLight;
+    std::string secondaryDark;
+    std::string secondaryLight;
 };
 
 struct Waiter {
@@ -43,6 +72,19 @@ public:
     void submit(const Options& opts, std::optional<Waiter> waiter);
     void registerIpc(ipc::IpcServer& server);
 
+    static bool runBuild(const Options& opts, BuildResult* resultOut = nullptr, std::string* errOut = nullptr);
+    static std::string checkTemplatesJson();
+    static std::optional<std::string> previewSchemesJson(
+        const std::string& sourceColor,
+        double contrast,
+        const std::string& imagePath,
+        const std::string& spec,
+        std::string* errOut = nullptr);
+    static bool syncQtengineConfig(
+        const std::string& configDir,
+        const std::string& iconTheme,
+        std::string* errOut = nullptr);
+
 private:
     void startNext();
     void finishCurrent(bool ok, const std::string& err);
@@ -50,10 +92,16 @@ private:
     RunFn runner_;
     bool smartSupported_ = false;
     bool running_ = false;
+    bool lastBuildNoChanges_ = false;
     std::vector<Waiter> activeWaiters_;
     std::optional<Options> pending_;
     std::vector<Waiter> pendingWaiters_;
-    QProcess* activeProc_ = nullptr;
+    QThread* activeThread_ = nullptr;
+    std::mutex extractMu_;
+    std::vector<QThread*> extractThreads_;
+    std::unordered_map<std::string, std::string> extractCache_;
+    std::deque<std::string> extractOrder_;
+    std::atomic<bool> shuttingDown_{false};
     ipc::IpcServer* ipcServer_ = nullptr;
 };
 

@@ -1,10 +1,13 @@
 #include "cli/cli_commands.hpp"
 
 #include "brightness/sysfs_backend.hpp"
+#include "cli/config_commands.hpp"
 #include "files/files_manager.hpp"
 #include "ipc/json_codec.hpp"
 #include "launcher/qtbase_runner.hpp"
+#include "matugen/matugen_manager.hpp"
 #include "plugins/registry_manager.hpp"
+#include "screenshot/screenshot_runner.hpp"
 #include "wlroutput/wlroutput_manager.hpp"
 
 #include <QDBusInterface>
@@ -14,18 +17,24 @@
 #include <QProcess>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QUrl>
 #include <QtGlobal>
 
 #include <qrencode.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <csignal>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <iostream>
 #include <sstream>
+#include <string_view>
+#include <sys/stat.h>
+#include <unistd.h>
 
 namespace fs = std::filesystem;
 
@@ -44,7 +53,8 @@ int callSocket(
     const std::string& method,
     const std::string& paramsJson,
     std::string& responseOut,
-    std::string* errOut) {
+    std::string* errOut,
+    int timeoutMs = 30000) {
     QLocalSocket sock;
     QEventLoop loop;
     QTimer timeout;
@@ -88,9 +98,11 @@ int callSocket(
         loop.quit();
     });
 
-    timeout.start(5000);
+    timeout.start(timeoutMs);
     sock.connectToServer(QString::fromStdString(sockPath));
-    loop.exec();
+    if (!failed && !gotLine) {
+        loop.exec();
+    }
     return (!failed && !timedOut && gotLine) ? 0 : 1;
 }
 
@@ -210,29 +222,198 @@ int runBrightnessCli(const std::vector<std::string>& args, std::ostream& out, st
     return 2;
 }
 
-int runNotifyCli(const std::vector<std::string>& args, std::ostream& out, std::ostream& err) {
-    std::string appName = "dms";
+int runNotifyCli(const std::string& sock, const std::vector<std::string>& args, std::ostream& out, std::ostream& err) {
+    std::string appName = "DMS";
+    std::string appIcon;
     std::string icon;
+    std::string filePath;
+    std::string urgency;
+    std::string category;
+    bool transient = false;
+    bool printId = false;
+    uint32_t replaceId = 0;
     int timeoutMs = -1;
+    std::vector<std::string> hintSpecs;
+    std::vector<std::string> actionSpecs;
     std::vector<std::string> pos;
+
+    bool afterDash = false;
     for (size_t i = 1; i < args.size(); ++i) {
         const std::string& a = args[i];
-        if ((a == "-a" || a == "--app-name") && i + 1 < args.size()) {
-            appName = args[++i];
-        } else if ((a == "-i" || a == "--icon") && i + 1 < args.size()) {
-            icon = args[++i];
-        } else if ((a == "-t" || a == "--expire-time") && i + 1 < args.size()) {
-            timeoutMs = std::atoi(args[++i].c_str());
+        if (afterDash) {
+            pos.push_back(a);
+            continue;
+        }
+        if (a == "--") {
+            afterDash = true;
+            continue;
+        }
+        auto takeVal = [&](std::string_view flag, std::string& dst) -> bool {
+            if (a == flag) {
+                if (i + 1 >= args.size()) {
+                    err << "missing value for " << flag << "\n";
+                    return false;
+                }
+                dst = args[++i];
+                return true;
+            }
+            if (a.size() > flag.size() + 1 && a.starts_with(flag) && a[flag.size()] == '=') {
+                dst = a.substr(flag.size() + 1);
+                return true;
+            }
+            return false;
+        };
+
+        std::string tmp;
+        if (a == "--help") {
+            out << "Usage: dms notify [-a|--app name] [-i|--icon icon] [-n|--app-icon icon] "
+                   "[-t|--timeout ms] [-u|--urgency level] [--file path] [-p] <summary> [body]\n";
+            return 0;
+        }
+        if (a == "-a" || a == "--app-name" || a == "--app" ||
+            a.starts_with("--app-name=") || a.starts_with("--app=")) {
+            if (!takeVal(a.starts_with("--app-name") ? "--app-name" : (a.starts_with("--app") ? "--app" : "-a"), tmp)) {
+                return 2;
+            }
+            appName = tmp;
+        } else if (a == "-i" || a == "--icon" || a.starts_with("--icon=")) {
+            if (!takeVal(a.starts_with("--icon") ? "--icon" : "-i", tmp)) return 2;
+            icon = tmp;
+        } else if (a == "-n" || a == "--app-icon" || a.starts_with("--app-icon=")) {
+            if (!takeVal(a.starts_with("--app-icon") ? "--app-icon" : "-n", tmp)) return 2;
+            appIcon = tmp;
+        } else if (a == "--file" || a.starts_with("--file=")) {
+            if (!takeVal("--file", tmp)) return 2;
+            filePath = tmp;
+        } else if (a == "-t" || a == "--expire-time" || a == "--timeout" ||
+                   a.starts_with("--expire-time=") || a.starts_with("--timeout=")) {
+            const std::string_view f = a.starts_with("--expire-time") ? std::string_view("--expire-time")
+                                     : (a.starts_with("--timeout") ? std::string_view("--timeout")
+                                                                   : std::string_view("-t"));
+            if (!takeVal(f, tmp)) return 2;
+            timeoutMs = std::atoi(tmp.c_str());
+        } else if (a == "-u" || a == "--urgency" || a.starts_with("--urgency=")) {
+            if (!takeVal(a.starts_with("--urgency") ? "--urgency" : "-u", tmp)) return 2;
+            urgency = tmp;
+        } else if (a == "--category" || a.starts_with("--category=")) {
+            if (!takeVal("--category", tmp)) return 2;
+            category = tmp;
+        } else if (a == "-r" || a == "--replace-id" || a.starts_with("--replace-id=")) {
+            if (!takeVal(a.starts_with("--replace-id") ? "--replace-id" : "-r", tmp)) return 2;
+            replaceId = static_cast<uint32_t>(std::strtoul(tmp.c_str(), nullptr, 10));
+        } else if (a == "-h" || a == "--hint" || a.starts_with("--hint=")) {
+            if (!takeVal(a.starts_with("--hint") ? "--hint" : "-h", tmp)) return 2;
+            hintSpecs.push_back(tmp);
+        } else if (a == "-A" || a == "--action" || a.starts_with("--action=")) {
+            if (!takeVal(a.starts_with("--action") ? "--action" : "-A", tmp)) return 2;
+            actionSpecs.push_back(tmp);
+        } else if (a == "-e" || a == "--transient") {
+            transient = true;
+        } else if (a == "-p" || a == "--print-id") {
+            printId = true;
+        } else if (!a.empty() && a[0] == '-') {
+            err << "unknown notify flag: " << a << "\n";
+            return 2;
         } else {
             pos.push_back(a);
         }
     }
     if (pos.empty()) {
-        err << "Usage: dms-backend notify [-a app] [-i icon] [-t ms] <summary> [body]\n";
+        err << "Usage: dms notify [-a|--app app] [-i icon] [-t|--timeout ms] [--file path] <summary> [body]\n";
         return 2;
     }
+    if (!filePath.empty() && !actionSpecs.empty()) {
+        err << "--file and --action cannot be combined\n";
+        return 2;
+    }
+
     const std::string summary = pos[0];
     const std::string body = pos.size() > 1 ? pos[1] : "";
+    if (icon.empty() && appName == "DMS") {
+        icon = "dev.duxlabs.shell";
+    }
+
+    QStringList actions;
+    if (!filePath.empty()) {
+        actions << QStringLiteral("open") << QStringLiteral("Open")
+                << QStringLiteral("folder") << QStringLiteral("Open Folder");
+    } else {
+        for (size_t idx = 0; idx < actionSpecs.size(); ++idx) {
+            const std::string& spec = actionSpecs[idx];
+            const size_t eq = spec.find('=');
+            if (eq == std::string::npos) {
+                actions << QString::number(idx) << QString::fromStdString(spec);
+            } else {
+                actions << QString::fromStdString(spec.substr(0, eq)) << QString::fromStdString(spec.substr(eq + 1));
+            }
+        }
+    }
+
+    QVariantMap hints;
+    if (appName == "DMS") {
+        hints.insert(QStringLiteral("desktop-entry"), QStringLiteral("dev.duxlabs.shell"));
+    }
+    std::string resolvedFilePath;
+    if (!filePath.empty()) {
+        std::error_code ec;
+        const fs::path abs = fs::absolute(fs::path(filePath), ec);
+        resolvedFilePath = ec ? filePath : abs.string();
+        const QString fileUri = QUrl::fromLocalFile(QString::fromStdString(resolvedFilePath)).toString(QUrl::FullyEncoded);
+        hints.insert(QStringLiteral("image_path"), fileUri);
+        hints.insert(QStringLiteral("image-path"), fileUri);
+    }
+    QString effectiveIcon = QString::fromStdString(icon);
+    if (!appIcon.empty()) {
+        effectiveIcon = QString::fromStdString(appIcon);
+        if (!icon.empty()) {
+            hints.insert(QStringLiteral("image-path"), QString::fromStdString(icon));
+        }
+    }
+    if (!urgency.empty()) {
+        uchar lvl = 1;
+        if (urgency == "low" || urgency == "0") {
+            lvl = 0;
+        } else if (urgency == "normal" || urgency == "1") {
+            lvl = 1;
+        } else if (urgency == "critical" || urgency == "2") {
+            lvl = 2;
+        } else {
+            err << "invalid urgency: " << urgency << "\n";
+            return 2;
+        }
+        hints.insert(QStringLiteral("urgency"), QVariant::fromValue(lvl));
+    }
+    if (!category.empty()) {
+        hints.insert(QStringLiteral("category"), QString::fromStdString(category));
+    }
+    if (transient) {
+        hints.insert(QStringLiteral("transient"), true);
+    }
+    for (const auto& spec : hintSpecs) {
+        const size_t c1 = spec.find(':');
+        const size_t c2 = (c1 == std::string::npos) ? std::string::npos : spec.find(':', c1 + 1);
+        if (c1 == std::string::npos || c2 == std::string::npos || c2 == c1 + 1) {
+            err << "invalid hint: " << spec << "\n";
+            return 2;
+        }
+        const std::string typ = spec.substr(0, c1);
+        const QString name = QString::fromStdString(spec.substr(c1 + 1, c2 - c1 - 1));
+        const std::string val = spec.substr(c2 + 1);
+        if (typ == "string") {
+            hints.insert(name, QString::fromStdString(val));
+        } else if (typ == "int") {
+            hints.insert(name, static_cast<qint32>(std::atoi(val.c_str())));
+        } else if (typ == "double") {
+            hints.insert(name, std::strtod(val.c_str(), nullptr));
+        } else if (typ == "byte") {
+            hints.insert(name, static_cast<uchar>(std::strtoul(val.c_str(), nullptr, 0)));
+        } else if (typ == "boolean") {
+            hints.insert(name, val == "true" || val == "1");
+        } else {
+            err << "invalid hint type: " << typ << "\n";
+            return 2;
+        }
+    }
 
     QDBusInterface iface(
         QStringLiteral("org.freedesktop.Notifications"),
@@ -241,21 +422,201 @@ int runNotifyCli(const std::vector<std::string>& args, std::ostream& out, std::o
     const QDBusMessage reply = iface.call(
         QStringLiteral("Notify"),
         QString::fromStdString(appName),
-        static_cast<uint>(0),
-        QString::fromStdString(icon),
+        static_cast<uint>(replaceId),
+        effectiveIcon,
         QString::fromStdString(summary),
         QString::fromStdString(body),
-        QStringList{},
-        QVariantMap{},
+        actions,
+        hints,
         timeoutMs);
     if (reply.type() == QDBusMessage::ErrorMessage) {
         err << reply.errorMessage().toStdString() << "\n";
         return 1;
     }
+    uint notifId = 0;
     if (!reply.arguments().isEmpty()) {
-        out << reply.arguments().first().toUInt() << "\n";
+        notifId = reply.arguments().first().toUInt();
+        if (printId || actionSpecs.empty()) {
+            out << notifId << "\n";
+        }
+    }
+    if (!resolvedFilePath.empty() && notifId > 0) {
+        ipc::JsonMutDoc doc;
+        yyjson_mut_val* root = doc.setRootObj();
+        doc.addUInt(root, "id", notifId);
+        doc.addStr(root, "path", resolvedFilePath);
+        std::string params = doc.toNdjson();
+        if (!params.empty() && params.back() == '\n') {
+            params.pop_back();
+        }
+        std::string resp, watchErr;
+        (void)callSocket(sock, "notify.watchAction", params, resp, &watchErr);
     }
     return 0;
+}
+
+int runClipboardCli(const std::string& sock, const std::vector<std::string>& args, std::ostream& out, std::ostream& err) {
+    const std::string sub = args.size() >= 2 ? args[1] : "list";
+    if (sub == "paste") {
+        const QString wlPaste = QStandardPaths::findExecutable(QStringLiteral("wl-paste"));
+        if (wlPaste.isEmpty()) {
+            err << "wl-paste not found\n";
+            return 1;
+        }
+        QStringList pasteArgs{QStringLiteral("--no-newline")};
+        for (size_t i = 2; i < args.size(); ++i) {
+            if ((args[i] == "-t" || args[i] == "--type") && i + 1 < args.size()) {
+                pasteArgs << QStringLiteral("--type") << QString::fromStdString(args[++i]);
+            } else if (args[i] == "-p" || args[i] == "--primary") {
+                pasteArgs << QStringLiteral("--primary");
+            }
+        }
+        QProcess proc;
+        proc.start(wlPaste, pasteArgs);
+        if (!proc.waitForFinished(3000) || proc.exitCode() != 0) {
+            const QByteArray stderrBytes = proc.readAllStandardError();
+            if (!stderrBytes.isEmpty()) {
+                err.write(stderrBytes.constData(), stderrBytes.size());
+            }
+            return proc.exitCode() != 0 ? proc.exitCode() : 1;
+        }
+        const QByteArray data = proc.readAllStandardOutput();
+        out.write(data.constData(), data.size());
+        return out.good() ? 0 : 1;
+    }
+
+    if (sub == "copy") {
+        std::string mimeType;
+        std::vector<std::string> pos;
+        bool afterDash = false;
+        for (size_t i = 2; i < args.size(); ++i) {
+            const std::string& a = args[i];
+            if (afterDash) {
+                pos.push_back(a);
+                continue;
+            }
+            if (a == "--") {
+                afterDash = true;
+                continue;
+            }
+            if ((a == "-t" || a == "--type") && i + 1 < args.size()) {
+                mimeType = args[++i];
+            } else if (a == "-f" || a == "--foreground" || a == "-o" || a == "--paste-once") {
+                // Accepted for CLI compatibility; wl-copy handles background selection persistence.
+            } else if (!a.empty() && a[0] == '-') {
+                err << "unknown clipboard copy flag: " << a << "\n";
+                return 2;
+            } else {
+                pos.push_back(a);
+            }
+        }
+        std::string payload;
+        if (!pos.empty()) {
+            payload = pos[0];
+        } else {
+            payload.assign((std::istreambuf_iterator<char>(std::cin)), std::istreambuf_iterator<char>());
+        }
+        const QString wlCopy = QStandardPaths::findExecutable(QStringLiteral("wl-copy"));
+        if (wlCopy.isEmpty()) {
+            err << "wl-copy not found\n";
+            return 1;
+        }
+        QStringList copyArgs;
+        if (!mimeType.empty()) {
+            copyArgs << QStringLiteral("--type") << QString::fromStdString(mimeType);
+        }
+        QProcess proc;
+        proc.start(wlCopy, copyArgs);
+        if (!proc.waitForStarted(1500)) {
+            err << "wl-copy failed to start\n";
+            return 1;
+        }
+        if (!payload.empty()) {
+            proc.write(payload.data(), static_cast<qint64>(payload.size()));
+        }
+        proc.closeWriteChannel();
+        if (!proc.waitForFinished(3000) || proc.exitCode() != 0) {
+            err << "wl-copy failed\n";
+            return 1;
+        }
+        return 0;
+    }
+
+    std::string method = "clipboard.getHistory";
+    std::string params;
+    if (sub == "clear") {
+        method = "clipboard.clearHistory";
+    } else if (sub == "get" && args.size() >= 3) {
+        method = "clipboard.getEntry";
+        params = R"({"id":)" + std::to_string(std::strtoull(args[2].c_str(), nullptr, 10)) + "}";
+    } else if (sub == "delete" && args.size() >= 3) {
+        method = "clipboard.deleteEntry";
+        params = R"({"id":)" + std::to_string(std::strtoull(args[2].c_str(), nullptr, 10)) + "}";
+    }
+    std::string resp, e;
+    const int rc = callSocket(sock, method, params, resp, &e);
+    if (rc != 0) {
+        err << "dms-backend: " << e << "\n";
+        return rc;
+    }
+    out << resp;
+    return 0;
+}
+
+std::vector<std::string> readNullDelimitedTokens(const fs::path& filePath) {
+    std::ifstream in(filePath, std::ios::binary);
+    if (!in) {
+        return {};
+    }
+    std::string raw((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    std::vector<std::string> tokens;
+    size_t start = 0;
+    for (size_t i = 0; i < raw.size(); ++i) {
+        if (raw[i] == '\0') {
+            if (i > start) {
+                tokens.emplace_back(raw.substr(start, i - start));
+            }
+            start = i + 1;
+        }
+    }
+    if (start < raw.size()) {
+        tokens.emplace_back(raw.substr(start));
+    }
+    return tokens;
+}
+
+std::string readProcEnvValue(const fs::path& procDir, std::string_view key) {
+    for (const auto& entry : readNullDelimitedTokens(procDir / "environ")) {
+        if (entry.size() > key.size() && entry.compare(0, key.size(), key) == 0 && entry[key.size()] == '=') {
+            return entry.substr(key.size() + 1);
+        }
+    }
+    return {};
+}
+
+pid_t readProcPPid(const fs::path& procDir) {
+    std::ifstream in(procDir / "status");
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.starts_with("PPid:")) {
+            const char* p = line.c_str() + 5;
+            while (*p == ' ' || *p == '\t') {
+                ++p;
+            }
+            const long val = std::strtol(p, nullptr, 10);
+            return val > 0 ? static_cast<pid_t>(val) : -1;
+        }
+    }
+    return -1;
+}
+
+std::string normalizePath(const std::string& p) {
+    if (p.empty()) {
+        return {};
+    }
+    std::error_code ec;
+    const fs::path can = fs::weakly_canonical(p, ec);
+    return (!ec && !can.empty()) ? can.string() : fs::path(p).lexically_normal().string();
 }
 
 }  // namespace
@@ -264,21 +625,176 @@ std::string discoverSocketPath(const std::string& explicitSocket) {
     if (!explicitSocket.empty()) {
         return explicitSocket;
     }
-    if (const char* envSock = std::getenv("DMS_SOCKET"); envSock != nullptr && envSock[0] != '\0') {
+    if (const char* envSock = std::getenv("DMS_SOCKET");
+        envSock != nullptr && envSock[0] != '\0' && isLiveSocket(envSock)) {
         return envSock;
     }
     const char* rt = std::getenv("XDG_RUNTIME_DIR");
     const fs::path rtDir = (rt != nullptr && rt[0] != '\0') ? fs::path(rt) : fs::path("/tmp");
     std::error_code ec;
     if (fs::exists(rtDir, ec)) {
+        std::string bestSock;
+        long bestPid = -1;
         for (const auto& ent : fs::directory_iterator(rtDir, ec)) {
             const std::string fn = ent.path().filename().string();
-            if (fn.starts_with("dms-") && fn.ends_with(".sock") && isLiveSocket(ent.path().string())) {
-                return ent.path().string();
+            if (!fn.starts_with("dms-") || !fn.ends_with(".sock")) {
+                continue;
             }
+            const std::string mid = fn.substr(4, fn.size() - 9);
+            const bool isNumericPid = !mid.empty() && std::all_of(mid.begin(), mid.end(), [](unsigned char c) {
+                return std::isdigit(c) != 0;
+            });
+            long pid = -1;
+            if (isNumericPid) {
+                pid = std::strtol(mid.c_str(), nullptr, 10);
+                if (pid <= 0 || ::kill(static_cast<pid_t>(pid), 0) != 0) {
+                    continue;
+                }
+            }
+            if (isLiveSocket(ent.path().string())) {
+                if (bestSock.empty() || pid > bestPid) {
+                    bestSock = ent.path().string();
+                    bestPid = pid;
+                }
+            }
+        }
+        if (!bestSock.empty()) {
+            return bestSock;
         }
     }
     return (rtDir / ("dms-cpp-" + std::to_string(::getpid()) + ".sock")).string();
+}
+
+bool hasQuickshellTargetArg(const std::vector<std::string>& args) {
+    for (size_t i = 1; i < args.size(); ++i) {
+        const std::string_view a(args[i]);
+        if (a == "-i" || a == "--id" || a.starts_with("--id=") || a == "--pid" || a.starts_with("--pid=") ||
+            a == "-p" || a == "--path" || a.starts_with("--path=") || a.starts_with("-p=") || a == "-c" ||
+            a == "--config" || a.starts_with("--config=") || a.starts_with("-c=") || a == "-m" ||
+            a == "--manifest" || a.starts_with("--manifest=") || a == "-h" || a == "--help") {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool isDmsUiProcess(
+    pid_t /*pid*/, const std::string& procDir, const std::string& expectedShellDir, const std::string& procRoot) {
+    const auto tokens = readNullDelimitedTokens(fs::path(procDir) / "cmdline");
+    if (tokens.empty()) {
+        return false;
+    }
+    const std::string exeBase = fs::path(tokens[0]).filename().string();
+    if (exeBase == "dms" && tokens.size() >= 2 && tokens[1] == "qs") {
+        return true;
+    }
+
+    if (!expectedShellDir.empty()) {
+        const std::string normExpected = normalizePath(expectedShellDir);
+        for (size_t i = 1; i < tokens.size(); ++i) {
+            const std::string_view a(tokens[i]);
+            std::string candidate;
+            if ((a == "-p" || a == "--path") && i + 1 < tokens.size()) {
+                candidate = tokens[i + 1];
+            } else if (a.starts_with("--path=")) {
+                candidate = std::string(a.substr(7));
+            }
+            if (!candidate.empty() && normalizePath(candidate) == normExpected) {
+                return true;
+            }
+        }
+    }
+
+    if (exeBase == "qs" || exeBase == "quickshell" || exeBase == "dms") {
+        const pid_t ppid = readProcPPid(procDir);
+        if (ppid > 0) {
+            std::ifstream commIn(fs::path(procRoot) / std::to_string(ppid) / "comm");
+            std::string comm;
+            std::getline(commIn, comm);
+            if (!comm.empty() && comm.back() == '\n') {
+                comm.pop_back();
+            }
+            if (comm == "dms") {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+std::optional<pid_t> discoverQuickshellUiPid(
+    const std::string& runtimeDir,
+    const std::string& callerDisplay,
+    const std::string& expectedShellDir,
+    const std::string& procRoot) {
+    if (runtimeDir.empty()) {
+        return std::nullopt;
+    }
+    const fs::path byPidDir = fs::path(runtimeDir) / "quickshell" / "by-pid";
+    std::error_code ec;
+    if (!fs::exists(byPidDir, ec) || !fs::is_directory(byPidDir, ec)) {
+        return std::nullopt;
+    }
+
+    std::optional<pid_t> bestPid;
+    for (const auto& ent : fs::directory_iterator(byPidDir, ec)) {
+        const std::string pidStr = ent.path().filename().string();
+        if (pidStr.empty() || !std::all_of(pidStr.begin(), pidStr.end(), [](unsigned char ch) {
+                return std::isdigit(ch) != 0;
+            })) {
+            continue;
+        }
+        const long parsed = std::strtol(pidStr.c_str(), nullptr, 10);
+        if (parsed <= 0) {
+            continue;
+        }
+        const pid_t pid = static_cast<pid_t>(parsed);
+        const fs::path ipcSock = ent.path() / "ipc.sock";
+        if (!fs::is_socket(ipcSock, ec)) {
+            continue;
+        }
+        const fs::path procDir = fs::path(procRoot) / pidStr;
+        if (!fs::exists(procDir, ec)) {
+            continue;
+        }
+        if (procRoot == "/proc" && ::kill(pid, 0) != 0) {
+            continue;
+        }
+        if (!isDmsUiProcess(pid, procDir.string(), expectedShellDir, procRoot)) {
+            continue;
+        }
+        if (!callerDisplay.empty()) {
+            const std::string procDisplay = readProcEnvValue(procDir, "WAYLAND_DISPLAY");
+            if (procDisplay != callerDisplay) {
+                continue;
+            }
+        }
+        if (!bestPid.has_value() || pid > *bestPid) {
+            bestPid = pid;
+        }
+    }
+    return bestPid;
+}
+
+std::vector<std::string> buildQuickshellIpcArgs(
+    const std::vector<std::string>& args,
+    std::optional<pid_t> uiPid,
+    const std::string& fallbackShellDir) {
+    std::vector<std::string> outArgs;
+    outArgs.emplace_back("ipc");
+    if (args.size() > 1 && !hasQuickshellTargetArg(args)) {
+        if (uiPid.has_value()) {
+            outArgs.emplace_back("--pid");
+            outArgs.emplace_back(std::to_string(*uiPid));
+        } else if (!fallbackShellDir.empty()) {
+            outArgs.emplace_back("-p");
+            outArgs.emplace_back(fallbackShellDir);
+        }
+    }
+    for (size_t i = 1; i < args.size(); ++i) {
+        outArgs.push_back(args[i]);
+    }
+    return outArgs;
 }
 
 bool renderQrTerminal(
@@ -390,6 +906,184 @@ int runDoctor(bool jsonOutput, std::ostream& out) {
     return 0;
 }
 
+int runMatugenCli(const std::string& sock, const std::vector<std::string>& args, std::ostream& out, std::ostream& err) {
+    if (args.size() < 2) {
+        err << "Usage: dms matugen <queue|generate|check|preview|qtengine> [flags]\n";
+        return 2;
+    }
+    const std::string& sub = args[1];
+
+    if (sub == "check") {
+        out << matugen::MatugenManager::checkTemplatesJson() << "\n";
+        return 0;
+    }
+
+    auto parseFlags = [&](size_t startIdx, auto&& onFlag) {
+        for (size_t i = startIdx; i < args.size(); ++i) {
+            const std::string& a = args[i];
+            if (!a.starts_with("--")) continue;
+            std::string_view key(a);
+            key.remove_prefix(2);
+            std::string val;
+            bool hasEq = false;
+            if (const size_t eq = key.find('='); eq != std::string_view::npos) {
+                val = std::string(key.substr(eq + 1));
+                key = key.substr(0, eq);
+                hasEq = true;
+            }
+            auto nextVal = [&]() -> std::string {
+                if (hasEq) return val;
+                if (i + 1 < args.size()) return args[++i];
+                return {};
+            };
+            auto boolVal = [&]() -> bool {
+                if (!hasEq) return true;
+                return val != "false" && val != "0" && val != "no";
+            };
+            onFlag(key, hasEq, val, nextVal, boolVal);
+        }
+    };
+
+    if (sub == "preview") {
+        std::string sourceColor, imagePath, spec;
+        double contrast = 0.0;
+        parseFlags(2, [&](std::string_view key, bool, const std::string&, auto nextVal, auto) {
+            if (key == "source-color") sourceColor = nextVal();
+            else if (key == "image") imagePath = nextVal();
+            else if (key == "spec") spec = nextVal();
+            else if (key == "contrast") {
+                try { contrast = std::stod(nextVal()); } catch (...) {}
+            }
+        });
+        std::string perr;
+        auto res = matugen::MatugenManager::previewSchemesJson(sourceColor, contrast, imagePath, spec, &perr);
+        if (!res.has_value()) {
+            err << "Failed to generate Matugen previews: " << perr << "\n";
+            return 1;
+        }
+        out << *res << "\n";
+        return 0;
+    }
+
+    if (sub == "qtengine") {
+        std::string cfgDir, iconTheme;
+        parseFlags(2, [&](std::string_view key, bool, const std::string&, auto nextVal, auto) {
+            if (key == "config-dir") cfgDir = nextVal();
+            else if (key == "icon-theme") iconTheme = nextVal();
+        });
+        std::string qerr;
+        if (!matugen::MatugenManager::syncQtengineConfig(cfgDir, iconTheme, &qerr)) {
+            err << "Failed to sync qtengine config: " << qerr << "\n";
+            return 1;
+        }
+        return 0;
+    }
+
+    if (sub == "generate" || sub == "queue") {
+        matugen::Options opts;
+        bool wait = true;
+        int timeoutMs = 90000;
+        parseFlags(2, [&](std::string_view key, bool, const std::string&, auto nextVal, auto boolVal) {
+            if (key == "state-dir") opts.stateDir = nextVal();
+            else if (key == "shell-dir") opts.shellDir = nextVal();
+            else if (key == "config-dir") opts.configDir = nextVal();
+            else if (key == "kind") opts.kind = nextVal();
+            else if (key == "value") opts.value = nextVal();
+            else if (key == "mode") opts.mode = nextVal();
+            else if (key == "icon-theme") opts.iconTheme = nextVal();
+            else if (key == "matugen-type") opts.matugenType = nextVal();
+            else if (key == "run-user-templates") opts.runUserTemplates = boolVal();
+            else if (key == "stock-colors") opts.stockColors = nextVal();
+            else if (key == "sync-mode-with-portal") opts.syncModeWithPortal = boolVal();
+            else if (key == "terminals-always-dark") opts.terminalsAlwaysDark = boolVal();
+            else if (key == "terminal-opacity") {
+                try { opts.terminalOpacity = std::stoi(nextVal()); } catch (...) {}
+            } else if (key == "terminal-palette") opts.terminalPalette = nextVal();
+            else if (key == "skip-templates") opts.skipTemplates = nextVal();
+            else if (key == "contrast") {
+                try { opts.contrast = std::stod(nextVal()); } catch (...) {}
+            } else if (key == "source-mode") opts.sourceMode = nextVal();
+            else if (key == "seed-color") opts.seedColor = nextVal();
+            else if (key == "spec") opts.spec = nextVal();
+            else if (key == "wait") wait = boolVal();
+            else if (key == "timeout") {
+                const std::string tv = nextVal();
+                if (!tv.empty()) {
+                    try {
+                        timeoutMs = std::max(1000, std::stoi(tv) * (tv.back() == 's' ? 1000 : 1));
+                    } catch (...) {}
+                }
+            }
+        });
+
+        if (sub == "queue" && !sock.empty() && isLiveSocket(sock)) {
+            ipc::JsonMutDoc pdoc;
+            yyjson_mut_val* obj = pdoc.setRootObj();
+            pdoc.addStr(obj, "stateDir", opts.stateDir);
+            pdoc.addStr(obj, "shellDir", opts.shellDir);
+            pdoc.addStr(obj, "configDir", opts.configDir);
+            pdoc.addStr(obj, "kind", opts.kind);
+            pdoc.addStr(obj, "value", opts.value);
+            pdoc.addStr(obj, "mode", opts.mode);
+            pdoc.addStr(obj, "iconTheme", opts.iconTheme);
+            pdoc.addStr(obj, "matugenType", opts.matugenType);
+            pdoc.addDouble(obj, "contrast", opts.contrast);
+            pdoc.addStr(obj, "sourceMode", opts.sourceMode);
+            pdoc.addStr(obj, "seedColor", opts.seedColor);
+            pdoc.addStr(obj, "spec", opts.spec);
+            pdoc.addStr(obj, "stockColors", opts.stockColors);
+            pdoc.addStr(obj, "skipTemplates", opts.skipTemplates);
+            pdoc.addStr(obj, "terminalPalette", opts.terminalPalette);
+            pdoc.addInt(obj, "terminalOpacity", opts.terminalOpacity);
+            pdoc.addBool(obj, "runUserTemplates", opts.runUserTemplates);
+            pdoc.addBool(obj, "colorsOnly", opts.colorsOnly);
+            pdoc.addBool(obj, "syncModeWithPortal", opts.syncModeWithPortal);
+            pdoc.addBool(obj, "terminalsAlwaysDark", opts.terminalsAlwaysDark);
+            pdoc.addBool(obj, "wait", wait);
+
+            size_t len = 0;
+            char* rawParams = yyjson_mut_write(pdoc.raw(), YYJSON_WRITE_NOFLAG, &len);
+            if (rawParams != nullptr) {
+                const std::string paramsStr(rawParams, len);
+                std::free(rawParams);
+                std::string resp, ipcErr;
+                if (callSocket(sock, "matugen.queue", paramsStr, resp, &ipcErr, timeoutMs) == 0) {
+                    auto rdoc = ipc::JsonDoc::parse(resp);
+                    if (rdoc.valid()) {
+                        if (auto rerr = ipc::json::getStr(rdoc.root(), "error")) {
+                            err << "Theme generation failed: " << *rerr << "\n";
+                            return 1;
+                        }
+                        yyjson_val* resObj = yyjson_obj_get(rdoc.root(), "result");
+                        const bool noChanges = ipc::json::getBool(resObj, "noChanges").value_or(false);
+                        const std::string msg(ipc::json::getStr(resObj, "message").value_or(""));
+                        if (noChanges || msg == "cancelled") {
+                            return 2;
+                        }
+                        out << (wait ? "Theme generation completed\n" : "Theme generation queued\n");
+                        return 0;
+                    }
+                }
+            }
+        }
+
+        matugen::BuildResult res;
+        std::string berr;
+        if (!matugen::MatugenManager::runBuild(opts, &res, &berr)) {
+            err << "Theme generation failed: " << berr << "\n";
+            return 1;
+        }
+        if (!res.changed) {
+            return 2;
+        }
+        out << "Theme generation completed\n";
+        return 0;
+    }
+
+    err << "Unknown matugen subcommand: " << sub << "\n";
+    return 2;
+}
+
 std::optional<int> dispatchSubcommand(
     const std::vector<std::string>& args,
     const std::string& socketOverride,
@@ -409,24 +1103,28 @@ std::optional<int> dispatchSubcommand(
         const std::string shell = args.size() >= 2 ? args[1] : "bash";
         if (shell == "bash") {
             out << "_dms_complete() {\n"
-                   "  local cmds=\"serve run version ping call brightness clipboard notify qr dank16 randr dpms doctor ipc backup kill restart open trash plugins themes color screenshot keybinds windowrules systemd greeter update completion\"\n"
+                   "  local cmds=\"serve run version ping call config brightness clipboard notify qr dank16 matugen randr dpms doctor ipc backup kill restart open trash plugins themes color screenshot keybinds windowrules systemd greeter update completion\"\n"
                    "  COMPREPLY=($(compgen -W \"$cmds\" -- \"${COMP_WORDS[1]}\"))\n"
                    "}\ncomplete -F _dms_complete dms\n";
             return 0;
         }
         if (shell == "zsh") {
             out << "#compdef dms\n_dms() {\n"
-                   "  local -a cmds=(serve run version ping call brightness clipboard notify qr dank16 randr dpms doctor ipc backup kill restart open trash plugins themes color screenshot keybinds windowrules systemd greeter update completion)\n"
+                   "  local -a cmds=(serve run version ping call config brightness clipboard notify qr dank16 matugen randr dpms doctor ipc backup kill restart open trash plugins themes color screenshot keybinds windowrules systemd greeter update completion)\n"
                    "  _describe 'command' cmds\n"
                    "}\n_dms \"$@\"\n";
             return 0;
         }
         if (shell == "fish") {
-            out << "complete -c dms -f -a 'serve run version ping call brightness clipboard notify qr dank16 randr dpms doctor ipc backup kill restart open trash plugins themes color screenshot keybinds windowrules systemd greeter update completion'\n";
+            out << "complete -c dms -f -a 'serve run version ping call config brightness clipboard notify qr dank16 matugen randr dpms doctor ipc backup kill restart open trash plugins themes color screenshot keybinds windowrules systemd greeter update completion'\n";
             return 0;
         }
         err << "Unsupported shell: " << shell << "\n";
         return 2;
+    }
+
+    if (cmd == "config") {
+        return runConfigCli(args, out, err);
     }
 
     const std::string sock = discoverSocketPath(socketOverride);
@@ -463,7 +1161,7 @@ std::optional<int> dispatchSubcommand(
     }
 
     if (cmd == "notify") {
-        return runNotifyCli(args, out, err);
+        return runNotifyCli(sock, args, out, err);
     }
 
     if (cmd == "qr") {
@@ -516,34 +1214,17 @@ std::optional<int> dispatchSubcommand(
         return 0;
     }
 
+    if (cmd == "matugen") {
+        return runMatugenCli(sock, args, out, err);
+    }
+
     if (cmd == "doctor") {
         const bool jsonOut = std::find(args.begin(), args.end(), "--json") != args.end();
         return runDoctor(jsonOut, out);
     }
 
     if (cmd == "clipboard" || cmd == "cl") {
-        const std::string sub = args.size() >= 2 ? args[1] : "list";
-        std::string method = "clipboard.getHistory";
-        std::string params;
-        if (sub == "clear") {
-            method = "clipboard.clearHistory";
-        } else if (sub == "copy" && args.size() >= 3) {
-            QProcess wlCopy;
-            wlCopy.start(QStringLiteral("wl-copy"), {QString::fromStdString(args[2])});
-            if (!wlCopy.waitForFinished(3000) || wlCopy.exitCode() != 0) {
-                err << "wl-copy failed\n";
-                return 1;
-            }
-            return 0;
-        }
-        std::string resp, e;
-        const int rc = callSocket(sock, method, params, resp, &e);
-        if (rc != 0) {
-            err << "dms-backend: " << e << "\n";
-            return rc;
-        }
-        out << resp;
-        return 0;
+        return runClipboardCli(sock, args, out, err);
     }
 
     if (cmd == "randr") {
@@ -587,17 +1268,65 @@ std::optional<int> dispatchSubcommand(
     }
 
     if (cmd == "ipc") {
-        QProcess qs;
+        std::error_code ec;
+        const fs::path selfExe = fs::read_symlink("/proc/self/exe", ec);
+        const std::string exeDir = (!ec && selfExe.has_parent_path()) ? selfExe.parent_path().string() : ".";
+
+        const char* envShellDir = std::getenv("DMS_SHELL_DIR");
+        const std::string expectedShellDir =
+            launcher::resolveShellDir(envShellDir != nullptr ? envShellDir : "", exeDir);
+
+        const char* rt = std::getenv("XDG_RUNTIME_DIR");
+        const std::string runtimeDir = (rt != nullptr && rt[0] != '\0') ? rt : "/tmp";
+        const char* disp = std::getenv("WAYLAND_DISPLAY");
+        const std::string callerDisplay = (disp != nullptr) ? disp : "";
+
+        const char* qsCfgPath = std::getenv("QS_CONFIG_PATH");
+        const char* qsCfgName = std::getenv("QS_CONFIG_NAME");
+        const bool hasEnvConfig =
+            (qsCfgPath != nullptr && qsCfgPath[0] != '\0') || (qsCfgName != nullptr && qsCfgName[0] != '\0');
+        const std::optional<pid_t> uiPid = (!hasEnvConfig && !hasQuickshellTargetArg(args))
+                                               ? discoverQuickshellUiPid(runtimeDir, callerDisplay, expectedShellDir)
+                                               : std::nullopt;
+        const std::vector<std::string> ipcArgs = buildQuickshellIpcArgs(args, uiPid, expectedShellDir);
+
+        const char* envQs = std::getenv("DMS_QS_CHILD");
+        const bool useUpstreamQs = (envQs != nullptr && std::string_view(envQs) == "1");
+        const std::string qtBaseLib = launcher::findQtBaseLibrary(exeDir);
+        const bool canUseSelfQs = !useUpstreamQs && !ec && !selfExe.empty() && fs::exists(qtBaseLib, ec);
+
+        QString runnerExe;
         QStringList qArgs;
-        qArgs << QStringLiteral("ipc");
-        for (size_t i = 1; i < args.size(); ++i) {
-            qArgs << QString::fromStdString(args[i]);
+        if (canUseSelfQs) {
+            runnerExe = QString::fromStdString(selfExe.string());
+            qArgs << QStringLiteral("qs");
+        } else {
+            runnerExe = QStandardPaths::findExecutable(QStringLiteral("qs"));
+            if (runnerExe.isEmpty()) {
+                err << "dms: upstream 'qs' binary not found in PATH\n";
+                return 1;
+            }
         }
-        qs.start(QStringLiteral("qs"), qArgs);
-        qs.waitForFinished(5000);
+        for (const auto& a : ipcArgs) {
+            qArgs << QString::fromStdString(a);
+        }
+
+        QProcess qs;
+        qs.start(runnerExe, qArgs);
+        if (!qs.waitForStarted(2000)) {
+            err << "dms: failed to start " << runnerExe.toStdString() << " ipc: "
+                << qs.errorString().toStdString() << "\n";
+            return 1;
+        }
+        if (!qs.waitForFinished(5000)) {
+            err << "dms: timed out waiting for ipc response\n";
+            qs.kill();
+            qs.waitForFinished(1000);
+            return 1;
+        }
         out << qs.readAllStandardOutput().toStdString();
         err << qs.readAllStandardError().toStdString();
-        return qs.exitCode();
+        return (qs.exitStatus() == QProcess::NormalExit) ? qs.exitCode() : 1;
     }
 
     if (cmd == "kill") {
@@ -754,18 +1483,7 @@ std::optional<int> dispatchSubcommand(
     }
 
     if (cmd == "screenshot") {
-        const std::string mode = args.size() >= 2 ? args[1] : "full";
-        if (!QStandardPaths::findExecutable(QStringLiteral("niri")).isEmpty() && mode == "full") {
-            return QProcess::execute(QStringLiteral("niri"), {QStringLiteral("msg"), QStringLiteral("action"), QStringLiteral("screenshot-screen")});
-        }
-        if (!QStandardPaths::findExecutable(QStringLiteral("grim")).isEmpty()) {
-            const std::string outPath = "/tmp/dms-screenshot.png";
-            const int rc = QProcess::execute(QStringLiteral("grim"), {QString::fromStdString(outPath)});
-            if (rc == 0) out << outPath << "\n";
-            return rc;
-        }
-        err << "No supported screenshot tool found (grim / niri)\n";
-        return 1;
+        return dms::screenshot::runScreenshotCommand(args, out, err);
     }
 
     if (cmd == "keybinds" || cmd == "cheatsheet" || cmd == "chsht") {

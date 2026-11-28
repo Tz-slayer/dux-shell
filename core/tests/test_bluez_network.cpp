@@ -225,6 +225,15 @@ TEST(NetworkManagerTest, DeduplicatesSsidsAndResolvesPreference) {
     ASSERT_TRUE(QTest::qWaitFor([&]() { return client.canReadLine(); }, 2000));
     (void)client.readLine();
     EXPECT_TRUE(rawPtr->hotspotRunning);
+
+    client.write(R"({"id":5,"method":"network.getState"})" "\n");
+    client.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&]() { return client.canReadLine(); }, 2000));
+    auto stDoc = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+    yyjson_val* stRes = yyjson_obj_get(stDoc.root(), "result");
+    EXPECT_EQ(dms::ipc::json::getBool(stRes, "wifiConnected"), true);
+    EXPECT_EQ(dms::ipc::json::getStr(stRes, "wifiSSID"), "HomeNet");
+    EXPECT_TRUE(yyjson_is_arr(yyjson_obj_get(stRes, "savedWifiNetworks")));
 }
 
 TEST(TrayRecoveryTest, ExcludesCoreServicesAndBuildsCandidatePaths) {

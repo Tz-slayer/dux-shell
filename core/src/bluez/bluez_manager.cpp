@@ -2,6 +2,7 @@
 
 #include <QDBusArgument>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusInterface>
 #include <QDBusMessage>
 #include <QDBusReply>
@@ -45,8 +46,7 @@ BluezDbusBackend::BluezDbusBackend(QObject* parent) : IBluezBackend(parent) {
     if (!bus.isConnected()) {
         return;
     }
-    QDBusInterface peer(kBluezDest, QStringLiteral("/"), QStringLiteral("org.freedesktop.DBus.Peer"), bus);
-    available_ = peer.isValid() && peer.call(QStringLiteral("Ping")).type() != QDBusMessage::ErrorMessage;
+    available_ = bus.interface() != nullptr && bus.interface()->isServiceRegistered(QString::fromLatin1(kBluezDest));
     if (!available_) {
         return;
     }

@@ -6,7 +6,6 @@ import qs.DCommon.Widgets
 
 DModal {
     id: root
-
     property bool lockOnSwitch: false
 
     function showFromPowerMenu() {
@@ -88,7 +87,7 @@ DModal {
                     width: parent.width
                     height: Theme.listItemTwoLineHeight
                     radius: Theme.cornerRadiusL
-                    color: _pal.secondaryContainer
+                    color: Theme.secondaryContainer
                     Accessible.name: modelData.username
                     onClicked: root._doSwitch(modelData.sessionId, modelData.username)
 
@@ -100,7 +99,7 @@ DModal {
                         DIcon {
                             name: "account_circle"
                             size: Theme.iconSize + 4
-                            color: _pal.primary
+                            color: Theme.primary
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
@@ -113,7 +112,7 @@ DModal {
                                 text: sessionRow.modelData.username
                                 font.pixelSize: Theme.fontSizeMedium
                                 font.weight: Theme.fontWeightMedium
-                                color: _pal.surfaceText
+                                color: Theme.surfaceText
                             }
 
                             StyledText {
@@ -129,7 +128,7 @@ DModal {
                                     return parts.join(" · ");
                                 }
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: _pal.surfaceVariantText
+                                color: Theme.surfaceVariantText
                             }
                         }
 
@@ -137,14 +136,14 @@ DModal {
                             id: chevron
                             name: I18n.isRtl ? "chevron_left" : "chevron_right"
                             size: Theme.iconSize
-                            color: _pal.surfaceVariantText
+                            color: Theme.surfaceVariantText
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
 
                     StateLayer {
                         control: sessionRow
-                        stateColor: _pal.onSecondaryContainer
+                        stateColor: Theme.onSecondaryContainer
                     }
                 }
             }
@@ -159,9 +158,9 @@ DModal {
                 width: parent.width
                 height: bodyCol.implicitHeight + Theme.spacingM * 2
                 radius: Theme.cornerRadiusL
-                color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
+                color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
                 border.width: Theme.layerOutlineWidth
-                border.color: _pal.outlineMedium
+                border.color: Theme.outlineMedium
 
                 Row {
                     anchors.fill: parent
@@ -171,7 +170,7 @@ DModal {
                     DIcon {
                         name: "info"
                         size: Theme.iconSize
-                        color: _pal.surfaceVariantText
+                        color: Theme.surfaceVariantText
                         anchors.top: parent.top
                         anchors.topMargin: 2
                     }
@@ -185,14 +184,14 @@ DModal {
                             text: I18n.tr("No other active sessions on this seat")
                             font.pixelSize: Theme.fontSizeMedium
                             font.weight: Theme.fontWeightMedium
-                            color: _pal.surfaceText
+                            color: Theme.surfaceText
                         }
 
                         StyledText {
                             width: parent.width
                             text: I18n.tr("To sign in as a different user, log out and pick the account from the greeter. Creating a fresh session in parallel needs a multi-session greeter (%1).", "switch user note, %1 lists multi-session greeters").arg("greetd-flexiserver / GDM / LightDM")
                             font.pixelSize: Theme.fontSizeSmall
-                            color: _pal.surfaceVariantText
+                            color: Theme.surfaceVariantText
                             wrapMode: Text.WordWrap
                         }
                     }

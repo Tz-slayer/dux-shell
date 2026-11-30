@@ -6,8 +6,6 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var tray: null
     property var trayItem: null
     property string source: ""
@@ -16,7 +14,7 @@ Item {
     property real iconSaturation: tray ? tray.trayIconSaturation : 0
     property real iconColorization: tray ? tray.trayIconColorization : 0
     property color iconTintColor: tray ? tray.trayIconTintColor : "transparent"
-    property color fallbackTextColor: tray ? (tray.trayTextColor ?? _pal.widgetTextColor) : _pal.widgetTextColor
+    property color fallbackTextColor: tray ? (tray.trayTextColor ?? Theme.widgetTextColor) : Theme.widgetTextColor
     property real fallbackTextSize: 10
     property string fallbackSource: ""
     property bool hasImage: false

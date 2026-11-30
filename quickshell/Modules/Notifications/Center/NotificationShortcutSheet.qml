@@ -9,8 +9,6 @@ import "../NotificationShortcuts.js" as Shortcuts
 
 FocusScope {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property real bottomInset: 0
     property bool alignEnd: false
     property bool editing: false
@@ -20,7 +18,7 @@ FocusScope {
     property bool keyboardOpened: false
     property bool opened: false
     property real progress: opened ? 1 : 0
-    readonly property bool animationsEnabled: !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+    readonly property bool animationsEnabled: !Theme.reduceMotion
 
     signal chosen(string action)
 
@@ -114,7 +112,7 @@ FocusScope {
         NumberAnimation {
             duration: Theme.expressiveDurations.expressiveEffects
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: Theme.expressiveCurves.emphasizedDecel
+            easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
         }
     }
 
@@ -141,9 +139,9 @@ FocusScope {
         width: Math.min(parent.width, Math.max(title.implicitWidth, root.tileActions.length * (NotificationMetrics.shortcutTileWidth + Theme.spacingS) - Theme.spacingS) + Theme.spacingL * 2)
         height: Math.min(content.implicitHeight + Theme.spacingL * 2, Math.max(0, root.height - root.bottomInset - Theme.spacingS))
         radius: Theme.cornerRadiusXL
-        color: _pal.foregroundColor(_pal.chipSurface, Theme.isFloatingWindow(root))
+        color: Theme.foregroundColor(Theme.chipSurface, Theme.isFloatingWindow(root))
         border.width: Theme.layerOutlineWidth
-        border.color: _pal.outlineMedium
+        border.color: Theme.outlineMedium
         opacity: root.progress
         scale: Theme.popupEnterScale + (1 - Theme.popupEnterScale) * root.progress
         transformOrigin: root.alignEnd !== I18n.isRtl ? Item.BottomRight : Item.BottomLeft
@@ -176,7 +174,7 @@ FocusScope {
                     text: root.editing ? I18n.tr("Edit shortcut") : I18n.tr("Add shortcut")
                     font.pixelSize: Theme.fontSizeLarge
                     font.weight: Theme.fontWeightMedium
-                    color: _pal.onSurface
+                    color: Theme.onSurface
                     elide: Text.ElideRight
                 }
 
@@ -203,8 +201,8 @@ FocusScope {
                                 size: "m"
                                 width: Theme.buttonHeightM
                                 variant: "tonal"
-                                containerColor: _pal.foregroundColor(_pal.chipSurfaceNested, Theme.isFloatingWindow(root))
-                                contentColor: _pal.onSurfaceVariant
+                                containerColor: Theme.foregroundColor(Theme.chipSurfaceNested, Theme.isFloatingWindow(root))
+                                contentColor: Theme.onSurfaceVariant
                                 iconName: Shortcuts.icon(tile.modelData)
                                 Accessible.name: root.label(tile.modelData)
                                 onClicked: root.chosen(tile.modelData)
@@ -216,7 +214,7 @@ FocusScope {
                                 width: parent.width
                                 text: root.label(tile.modelData)
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: _pal.onSurfaceVariant
+                                color: Theme.onSurfaceVariant
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.WordWrap
                                 maximumLineCount: 2

@@ -7,7 +7,6 @@ import qs.Widgets
 
 DFloatingWindow {
     id: root
-    readonly property var _pal: dmsPalette
     readonly property var log: Log.scoped("GreeterModal")
 
     property int currentPage: 0
@@ -220,11 +219,10 @@ DFloatingWindow {
                         width: isActive ? Theme.spacingXL : Theme.spacingS
                         height: Theme.spacingS
                         radius: Theme.fullRadius(width, height)
-                        color: isActive ? _pal.primary : _pal.outlineVariant
+                        color: isActive ? Theme.primary : Theme.outlineVariant
                         anchors.verticalCenter: parent.verticalCenter
 
                         Behavior on width {
-                            enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
                             NumberAnimation {
                                 duration: Theme.expressiveDurations.expressiveFastSpatial
                                 easing.type: Easing.BezierSpline
@@ -233,7 +231,6 @@ DFloatingWindow {
                         }
 
                         Behavior on color {
-                            enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
                             ColorAnimation {
                                 duration: Theme.expressiveDurations.expressiveEffects
                                 easing.type: Easing.BezierSpline

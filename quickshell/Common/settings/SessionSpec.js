@@ -1,13 +1,15 @@
 .pragma library
 .import "../../DCommon/Common/settings/SharedSessionSpec.js" as Shared
 .import "../../DCommon/Common/settings/SpecUtil.js" as Util
+.import "../WallpaperTransitions.js" as Transitions
 
 function coerceWallpaperFolders(value) {
     if (!Array.isArray(value))
         return [];
     return value.filter(e => e !== null && typeof e === "object" && typeof e.path === "string" && e.path.startsWith("/")).map(e => Object.assign({}, e, {
         recursive: e.recursive === true,
-        hidden: e.hidden === true
+        hidden: e.hidden === true,
+        appearance: e.appearance === "light" || e.appearance === "dark" ? e.appearance : ""
     }));
 }
 
@@ -71,7 +73,7 @@ var LOCAL_SPEC = {
         def: 1000
     },
     includedTransitions: {
-        def: ["fade", "wipe", "disc", "stripes", "iris bloom", "pixelate", "portal"]
+        def: Transitions.NAMES.filter(t => t !== "none")
     },
     wallpaperCyclingEnabled: {
         def: false
@@ -104,6 +106,9 @@ var LOCAL_SPEC = {
     wallpaperFolderSelection: {
         def: [],
         coerce: coerceWallpaperFolderSelection
+    },
+    wallpaperHideMismatched: {
+        def: false
     },
     monitorCyclingSettings: {
         def: {}
@@ -178,7 +183,9 @@ var LOCAL_SPEC = {
         def: true
     },
     dockPins: {
-        def: {}
+        def: {
+            dock: ["dms_notepad", "dms_sysmon", "dms_colorpicker", "dms_qr_generator", "dms_settings"]
+        }
     },
     barPinnedApps: {
         def: []
@@ -231,6 +238,9 @@ var LOCAL_SPEC = {
     appOverrides: {
         def: {}
     },
+    launcherFolders: {
+        def: []
+    },
     searchAppActions: {
         def: true
     },
@@ -247,6 +257,9 @@ var LOCAL_SPEC = {
         def: ""
     },
     deviceMaxVolumes: {
+        def: {}
+    },
+    deviceBalances: {
         def: {}
     },
     hiddenOutputDeviceNames: {
@@ -270,6 +283,9 @@ var LOCAL_SPEC = {
     },
     hyprlandOutputSettings: {
         def: {}
+    },
+    activeConfigProfile: {
+        def: ""
     },
     activeDisplayProfile: {
         def: {}
@@ -297,6 +313,9 @@ var LOCAL_SPEC = {
     },
     lastAppliedIconTheme: {
         def: ""
+    },
+    iconFoldersPresent: {
+        def: false
     },
     launcherLastMode: {
         def: "all"

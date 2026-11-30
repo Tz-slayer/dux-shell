@@ -8,8 +8,6 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: section
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var reorderGroup
     property var groupId: null
     property string groupName: ""
@@ -35,7 +33,7 @@ Column {
         iconName: section.isUngrouped ? "widgets" : "folder"
         trailingBadge: section.instances.length.toString()
         visible: section.showHeader
-        rowColor: section.isDropTarget ? _pal.selectedContainer : SettingsMetrics.rowColorFor(_pal)
+        rowColor: section.isDropTarget ? Theme.selectedContainer : SettingsMetrics.rowColor
         clickable: true
         onClicked: section.collapseToggled(section.sectionKey)
 
@@ -43,7 +41,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             name: section.collapsed ? "expand_more" : "expand_less"
             size: Theme.iconSize
-            color: _pal.onSurfaceVariant
+            color: Theme.onSurfaceVariant
         }
     }
 
@@ -88,15 +86,15 @@ Column {
             height: Theme.listItemHeight
             radius: Theme.groupedListOuterRadius
             visible: section.dragActive && section.instances.length === 0
-            color: section.isDropTarget ? _pal.selectedContainer : "transparent"
+            color: section.isDropTarget ? Theme.selectedContainer : "transparent"
             border.width: Theme.outlineWidth
-            border.color: section.isDropTarget ? _pal.primary : _pal.outline
+            border.color: section.isDropTarget ? Theme.primary : Theme.outline
 
             StyledText {
                 anchors.centerIn: parent
                 text: I18n.tr("Drop here")
                 font.pixelSize: Theme.fontSizeSmall
-                color: section.isDropTarget ? _pal.onSelectedContainer : _pal.surfaceVariantText
+                color: section.isDropTarget ? Theme.onSelectedContainer : Theme.surfaceVariantText
             }
         }
     }

@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell.Io
 import qs.Common
 import qs.Modals.Common
-import qs.Modules.ColorPicker
+import qs.Services
 
 DModal {
     id: root
@@ -10,7 +10,7 @@ DModal {
     layerNamespace: "dms:color-picker"
 
     property string pickerTitle: I18n.tr("Choose color", "color picker title")
-    property color selectedColor: SessionData.recentColors.length > 0 ? SessionData.recentColors[0] : _pal.primary
+    property color selectedColor: SessionData.recentColors.length > 0 ? SessionData.recentColors[0] : Theme.primary
     property var onColorSelectedCallback: null
 
     signal colorSelected(color selectedColor)
@@ -22,6 +22,10 @@ DModal {
     allowStacking: true
 
     function show(overlayLayer = false) {
+        if (PopoutService.settingsModal?.hostsColorPicker) {
+            PopoutService.settingsModal.pickColor(root);
+            return;
+        }
         useOverlayLayer = overlayLayer;
         open();
         contentLoader?.item?.setColor(selectedColor);
@@ -101,19 +105,5 @@ DModal {
         target: "color-picker"
     }
 
-    content: Component {
-        ColorPickerContent {
-            anchors.fill: parent
-            pickerTitle: root.pickerTitle
-            initialColor: root.selectedColor
-            showSaveButton: typeof root.onColorSelectedCallback === "function"
-            onColorSelected: color => root.colorSelected(color)
-            onCloseRequested: root.hide()
-            onHideRequested: {
-                root.hideInstant();
-                startScreenPick();
-            }
-            onShowRequested: root.show(root.useOverlayLayer)
-        }
-    }
+    contentSource: Qt.resolvedUrl("ColorPickerModalContent.qml")
 }

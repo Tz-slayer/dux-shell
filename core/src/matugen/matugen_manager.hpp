@@ -39,6 +39,16 @@ struct Options {
     bool colorsJsonOnly = false;
     bool syncModeWithPortal = false;
     bool terminalsAlwaysDark = false;
+    bool iconFolders = false;
+    std::string iconAppStyle = "color";
+    std::string iconShape;
+    bool iconGradient = false;
+    std::string iconTileColor = "theme";
+    std::string iconColorSource = "score";
+    std::string iconTileStyle = "tonal";
+    int iconTileTone = -1;
+    int iconOwnTone = -1;
+    std::string iconFileStyle = "standard";
 };
 
 struct BuildResult {

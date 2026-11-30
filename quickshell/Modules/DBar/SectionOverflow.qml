@@ -9,8 +9,6 @@ import "OverflowLayout.js" as OverflowLayout
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var sectionContext
     readonly property alias button: button
     property bool wantOpen: false
@@ -97,14 +95,13 @@ Item {
         }
         content: Component {
             Item {
-                readonly property var _pal: Theme.ofWindow(Window.window)
                 implicitWidth: Math.max(0, root.button.widgetThickness - root.button.horizontalPadding * 2)
                 implicitHeight: implicitWidth
                 DIcon {
                     anchors.centerIn: parent
                     name: OverflowLayout.expanderIcon(root.sectionContext.axis?.edge, root.open)
                     size: Theme.iconSizeSmall
-                    color: _pal.widgetTextColor
+                    color: Theme.widgetTextColor
                 }
             }
         }

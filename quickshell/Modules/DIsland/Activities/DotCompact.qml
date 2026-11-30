@@ -7,8 +7,6 @@ import qs.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var controller
     property string iconName: "blur_on"
     property string iconMode: "icon"
@@ -21,9 +19,9 @@ Item {
         switch (root.iconColor) {
         case "":
         case "primary":
-            return _pal.primary;
+            return Theme.primary;
         case "surface":
-            return _pal.surfaceText;
+            return Theme.surfaceText;
         default:
             return root.iconColor;
         }
@@ -61,7 +59,7 @@ Item {
         width: badgeSize
         height: badgeSize
         radius: badgeSize / 2
-        color: _pal.error
+        color: Theme.error
         visible: root.controller.homeNotificationBadge
     }
 }

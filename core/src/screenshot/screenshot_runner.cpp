@@ -25,7 +25,7 @@ namespace {
 void printHelp(std::ostream& out) {
     out << "Capture screenshots from Wayland displays.\n\n"
            "Usage:\n"
-           "  dms screenshot [region|full|all|output|window|last|scroll|list] [flags]\n\n"
+           "  dms screenshot [region|full|all|output|window|last|scroll|draw|list] [flags]\n\n"
            "Flags:\n"
            "  --cursor <on|off>   Include cursor in screenshot (default: off)\n"
            "  -d, --dir <dir>     Output directory\n"
@@ -38,6 +38,7 @@ void printHelp(std::ostream& out) {
            "  --no-file           Don't save to file\n"
            "  --no-notify         Don't show desktop notification\n"
            "  --no-confirm        Capture immediately on mouse release\n"
+           "  --annotate          Region mode: draw on the selected region before saving\n"
            "  --reset             Clear saved last region before selecting\n"
            "  --stdout            Write encoded image bytes to stdout\n"
            "  --json              Print capture metadata as JSON\n"
@@ -88,7 +89,7 @@ void startSilentDetached(const QString& program, const QStringList& arguments) {
     proc.startDetached();
 }
 
-void notifyShellScreenshotMode(bool begin) {
+bool callShellScreenshotIpc(const QString& fn, const QStringList& extraArgs, bool detached, std::string* stdoutOut, std::string& errOut) {
     std::error_code ec;
     const fs::path selfExe = fs::read_symlink("/proc/self/exe", ec);
     const std::string exeDir = (!ec && selfExe.has_parent_path()) ? selfExe.parent_path().string() : ".";
@@ -99,29 +100,91 @@ void notifyShellScreenshotMode(bool begin) {
     const auto uiPid = cli::discoverQuickshellUiPid(
         runtimeDir(), disp != nullptr ? disp : "", expectedShellDir);
     if (!uiPid.has_value()) {
-        return;
+        errOut = "DMS shell is not running";
+        return false;
     }
 
     const std::string qtBaseLib = launcher::findQtBaseLibrary(exeDir);
     const char* envQs = std::getenv("DMS_QS_CHILD");
     const bool useUpstreamQs = (envQs != nullptr && std::string_view(envQs) == "1");
-    const char* fn = begin ? "begin" : "end";
 
+    QString program;
+    QStringList args;
     if (!useUpstreamQs && !ec && !selfExe.empty() && fs::exists(qtBaseLib, ec)) {
-        startSilentDetached(
-            QString::fromStdString(selfExe.string()),
-            {QStringLiteral("qs"), QStringLiteral("ipc"), QStringLiteral("--pid"),
-             QString::number(*uiPid), QStringLiteral("call"), QStringLiteral("screenshot"),
-             QString::fromLatin1(fn)});
-        return;
+        program = QString::fromStdString(selfExe.string());
+        args << QStringLiteral("qs");
+    } else {
+        program = QStandardPaths::findExecutable(QStringLiteral("qs"));
+        if (program.isEmpty()) {
+            errOut = "qs executable not found";
+            return false;
+        }
     }
-    const QString qsExe = QStandardPaths::findExecutable(QStringLiteral("qs"));
-    if (!qsExe.isEmpty()) {
-        startSilentDetached(
-            qsExe,
-            {QStringLiteral("ipc"), QStringLiteral("--pid"), QString::number(*uiPid),
-             QStringLiteral("call"), QStringLiteral("screenshot"), QString::fromLatin1(fn)});
+    args << QStringLiteral("ipc") << QStringLiteral("--pid") << QString::number(*uiPid)
+         << QStringLiteral("call") << QStringLiteral("screenshot") << fn;
+    args.append(extraArgs);
+
+    if (detached) {
+        startSilentDetached(program, args);
+        return true;
     }
+    QProcess proc;
+    proc.setStandardInputFile(QProcess::nullDevice());
+    proc.start(program, args);
+    if (!proc.waitForFinished(5000)) {
+        errOut = "timed out calling shell screenshot IPC";
+        return false;
+    }
+    if (proc.exitCode() != 0) {
+        errOut = proc.readAllStandardError().trimmed().toStdString();
+        if (errOut.empty()) {
+            errOut = "shell screenshot IPC failed";
+        }
+        return false;
+    }
+    if (stdoutOut != nullptr) {
+        *stdoutOut = proc.readAllStandardOutput().trimmed().toStdString();
+    }
+    return true;
+}
+
+void notifyShellScreenshotMode(bool begin) {
+    std::string ignored;
+    callShellScreenshotIpc(begin ? QStringLiteral("begin") : QStringLiteral("end"), {}, true, nullptr, ignored);
+}
+
+bool openDrawOverlay(const ScreenshotOptions& opts, std::string& errOut) {
+    std::string outputDir = !opts.outputDir.empty() ? opts.outputDir : getDefaultOutputDir();
+    std::error_code ec;
+    const fs::path absDir = fs::absolute(fs::path(outputDir), ec);
+    if (!ec) {
+        outputDir = absDir.string();
+    }
+
+    auto boolStr = [](bool v) { return v ? "true" : "false"; };
+    ipc::JsonMutDoc doc;
+    yyjson_mut_val* root = doc.setRootObj();
+    doc.addBool(root, "cursor", opts.cursor);
+    yyjson_mut_val* finish = doc.newArr();
+    doc.arrAddStr(finish, "--format=" + formatExtension(opts.format));
+    doc.arrAddStr(finish, "--quality=" + std::to_string(opts.quality));
+    doc.arrAddStr(finish, "--dir=" + outputDir);
+    doc.arrAddStr(finish, "--filename=" + opts.filename);
+    doc.arrAddStr(finish, std::string("--no-file=") + boolStr(!opts.saveFile));
+    doc.arrAddStr(finish, std::string("--no-clipboard=") + boolStr(!opts.clipboard));
+    doc.arrAddStr(finish, std::string("--clipboard-file=") + boolStr(opts.clipboardFile));
+    doc.arrAddStr(finish, std::string("--no-notify=") + boolStr(!opts.notify));
+    doc.addVal(root, "finish", finish);
+
+    std::string res;
+    if (!callShellScreenshotIpc(QStringLiteral("draw"), {QString::fromStdString(doc.toNdjson())}, false, &res, errOut)) {
+        return false;
+    }
+    if (res == "DRAW_BUSY" || res == "DRAW_OPENED") {
+        return true;
+    }
+    errOut = "shell could not open the draw overlay: " + res;
+    return false;
 }
 
 struct ShellScreenshotGuard {
@@ -183,6 +246,79 @@ void sendScreenshotNotification(const std::string& filePath, int width, int heig
          QStringLiteral("Screenshot Captured"), body});
 }
 
+int deliverScreenshot(const ScreenshotOptions& opts, const CapturedFrame& result, std::ostream& out, std::ostream& err) {
+    if (opts.geometryOnly) {
+        if (opts.json) {
+            ipc::JsonMutDoc doc;
+            yyjson_mut_val* root = doc.setRootObj();
+            doc.addStr(root, "status", "success");
+            doc.addInt(root, "x", result.region.x);
+            doc.addInt(root, "y", result.region.y);
+            doc.addInt(root, "width", result.region.width);
+            doc.addInt(root, "height", result.region.height);
+            out << doc.toNdjson();
+        } else {
+            out << result.region.geometryString() << "\n";
+        }
+        return 0;
+    }
+
+    if (opts.toStdout) {
+        std::vector<uint8_t> bytes;
+        std::string encErr;
+        if (!encodeImageBytes(result.image, opts.format, opts.quality, bytes, encErr)) {
+            err << "Error encoding stdout image: " << encErr << "\n";
+            return 1;
+        }
+        out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+        return out.good() ? 0 : 1;
+    }
+
+    std::string savedPath;
+    if (opts.saveFile) {
+        const std::string dir = !opts.outputDir.empty() ? opts.outputDir : getDefaultOutputDir();
+        const std::string name = !opts.filename.empty() ? opts.filename : generateFilename(opts.format);
+        savedPath = (fs::path(dir) / name).string();
+        std::string writeErr;
+        if (!writeImageToFile(result.image, savedPath, opts.format, opts.quality, writeErr)) {
+            if (opts.json) {
+                writeJsonError(out, writeErr);
+            } else {
+                err << "Error: " << writeErr << "\n";
+            }
+            return 1;
+        }
+        if (!opts.json) {
+            out << savedPath << "\n";
+        }
+    }
+
+    if (opts.clipboard) {
+        copyToClipboard(result.image, opts.format, opts.quality, savedPath, opts.clipboardFile);
+    }
+    if (opts.notify) {
+        sendScreenshotNotification(savedPath, result.image.width, result.image.height);
+    }
+
+    if (opts.json) {
+        ipc::JsonMutDoc doc;
+        yyjson_mut_val* root = doc.setRootObj();
+        doc.addStr(root, "status", "success");
+        if (!savedPath.empty()) {
+            doc.addStr(root, "path", savedPath);
+        }
+        doc.addInt(root, "x", result.region.x);
+        doc.addInt(root, "y", result.region.y);
+        doc.addInt(root, "width", result.image.width);
+        doc.addInt(root, "height", result.image.height);
+        doc.addDouble(root, "scale", result.scale);
+        doc.addStr(root, "mime", formatMimeType(opts.format));
+        out << doc.toNdjson();
+    }
+
+    return 0;
+}
+
 }  // namespace
 
 int runScreenshotCommand(const std::vector<std::string>& args, std::ostream& out, std::ostream& err) {
@@ -200,6 +336,53 @@ int runScreenshotCommand(const std::vector<std::string>& args, std::ostream& out
     if (opts.showHelp) {
         printHelp(out);
         return 0;
+    }
+
+    if (opts.mode == Mode::Finish) {
+        if (opts.finishMode == "copy") {
+            opts.saveFile = false;
+            opts.clipboard = true;
+        } else if (opts.finishMode == "save") {
+            opts.saveFile = true;
+            opts.clipboard = false;
+        } else if (opts.finishMode != "confirm") {
+            err << "Error: unknown finish mode \"" << opts.finishMode << "\"\n";
+            return 1;
+        }
+        ImageBuffer img;
+        std::string ppmErr;
+        const bool ok = decodePpmFile(opts.finishPath, img, ppmErr);
+        std::error_code ec;
+        fs::remove(fs::path(opts.finishPath), ec);
+        if (!ok) {
+            err << "Error reading the capture: " << ppmErr << "\n";
+            return 1;
+        }
+        CapturedFrame frame{
+            .image = std::move(img),
+            .region = Region{0, 0, img.width, img.height, {}},
+            .scale = 1.0,
+        };
+        return deliverScreenshot(opts, frame, out, err);
+    }
+
+    if (opts.mode == Mode::Draw ||
+        (opts.mode == Mode::Region && opts.annotate && !opts.toStdout && !opts.geometryOnly && !opts.json &&
+         (opts.saveFile || opts.clipboard))) {
+        if (opts.toStdout || opts.geometryOnly || opts.json) {
+            err << "Error: draw does not support --stdout, --geometry or --json\n";
+            return 1;
+        }
+        if (!opts.saveFile && !opts.clipboard) {
+            err << "Error: draw needs a file or clipboard destination\n";
+            return 1;
+        }
+        std::string drawErr;
+        if (openDrawOverlay(opts, drawErr)) {
+            return 0;
+        }
+        err << "Draw overlay unavailable, using region select: " << drawErr << "\n";
+        opts.mode = Mode::Region;
     }
 
     WaylandCaptureSession wl;
@@ -331,6 +514,8 @@ int runScreenshotCommand(const std::vector<std::string>& args, std::ostream& out
             break;
         }
         case Mode::List:
+        case Mode::Draw:
+        case Mode::Finish:
             break;
     }
 
@@ -344,76 +529,7 @@ int runScreenshotCommand(const std::vector<std::string>& args, std::ostream& out
         return 1;
     }
 
-    if (opts.geometryOnly) {
-        if (opts.json) {
-            ipc::JsonMutDoc doc;
-            yyjson_mut_val* root = doc.setRootObj();
-            doc.addStr(root, "status", "success");
-            doc.addInt(root, "x", result->region.x);
-            doc.addInt(root, "y", result->region.y);
-            doc.addInt(root, "width", result->region.width);
-            doc.addInt(root, "height", result->region.height);
-            out << doc.toNdjson();
-        } else {
-            out << result->region.geometryString() << "\n";
-        }
-        return 0;
-    }
-
-    if (opts.toStdout) {
-        std::vector<uint8_t> bytes;
-        std::string encErr;
-        if (!encodeImageBytes(result->image, opts.format, opts.quality, bytes, encErr)) {
-            err << "Error encoding stdout image: " << encErr << "\n";
-            return 1;
-        }
-        out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-        return out.good() ? 0 : 1;
-    }
-
-    std::string savedPath;
-    if (opts.saveFile) {
-        const std::string dir = !opts.outputDir.empty() ? opts.outputDir : getDefaultOutputDir();
-        const std::string name = !opts.filename.empty() ? opts.filename : generateFilename(opts.format);
-        savedPath = (fs::path(dir) / name).string();
-        std::string writeErr;
-        if (!writeImageToFile(result->image, savedPath, opts.format, opts.quality, writeErr)) {
-            if (opts.json) {
-                writeJsonError(out, writeErr);
-            } else {
-                err << "Error: " << writeErr << "\n";
-            }
-            return 1;
-        }
-        if (!opts.json) {
-            out << savedPath << "\n";
-        }
-    }
-
-    if (opts.clipboard) {
-        copyToClipboard(result->image, opts.format, opts.quality, savedPath, opts.clipboardFile);
-    }
-    if (opts.notify) {
-        sendScreenshotNotification(savedPath, result->image.width, result->image.height);
-    }
-
-    if (opts.json) {
-        ipc::JsonMutDoc doc;
-        yyjson_mut_val* root = doc.setRootObj();
-        doc.addStr(root, "status", "success");
-        if (!savedPath.empty()) {
-            doc.addStr(root, "path", savedPath);
-        }
-        doc.addInt(root, "x", result->region.x);
-        doc.addInt(root, "y", result->region.y);
-        doc.addInt(root, "width", result->image.width);
-        doc.addInt(root, "height", result->image.height);
-        doc.addDouble(root, "scale", result->scale);
-        doc.addStr(root, "mime", formatMimeType(opts.format));
-        out << doc.toNdjson();
-    }
-
-    return 0;
+    return deliverScreenshot(opts, *result, out, err);
 }
 
 }  // namespace dms::screenshot

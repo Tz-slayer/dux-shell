@@ -4,7 +4,6 @@ import QtQuick
 
 BarSection {
     id: root
-
     property alias widgetLayoutLoader: layoutLoader
     readonly property var layoutItem: layoutLoader.item
     entryRepeater: layoutItem?.repeater ?? null

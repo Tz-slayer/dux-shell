@@ -11,7 +11,6 @@ import "../../../DCommon/Common/FocusNavigation.js" as FocusNavigation
 
 MediaChromeBase {
     id: root
-
     readonly property real contentWidth: Math.max(0, width - (padding + Theme.layerOutlineWidth) * 2)
     readonly property bool compact: width < Theme.smallBreakpoint
     // Whole pixels throughout: the lyrics draw through a layer, and a layer placed between pixels
@@ -23,7 +22,9 @@ MediaChromeBase {
     readonly property bool cardBackgrounds: root.player.options?.cardBackgrounds ?? MediaOptions.defaults.cardBackgrounds
     readonly property real cardPadding: cardBackgrounds ? Theme.spacingL : 0
     // The transport takes what the artwork leaves over, so both columns end up about as tall.
-    readonly property real deckFixedHeight: sourceRow.height + titleBlock.height + (seekBlock.visible ? seekBlock.height + Theme.spacingL : 0) + optionGroup.height + cardPadding * 2 + Theme.spacingXL * 2 + Theme.spacingL
+    // seekBlock.visible reads false while a sheet hides the controls, which would resize the transport.
+    readonly property bool seekShown: seekbarEnabled && !!presentation
+    readonly property real deckFixedHeight: sourceRow.height + titleBlock.height + (seekShown ? seekBlock.height + Theme.spacingL : 0) + optionGroup.height + cardPadding * 2 + Theme.spacingXL * 2 + Theme.spacingL
     readonly property real transportSize: Math.round(Math.max(Theme.buttonHeightM, Math.min(DashMetrics.mediaTransportMaxHeight, artworkSize - deckFixedHeight)))
     readonly property real stageWidth: lyricsShown && !compact ? artColumnWidth : artworkSize
     readonly property real stageHeight: lyricsShown && !compact ? Math.max(artworkSize, deck.height) : artworkSize
@@ -42,7 +43,7 @@ MediaChromeBase {
         SettingsData.createDesktopWidgetInstance("desktopLyrics", I18n.tr("Desktop lyrics"), DesktopWidgetRegistry.getDefaultConfig("desktopLyrics"));
     }
 
-    surfaceColor: _pal.foregroundColor(_pal.hostSurface)
+    surfaceColor: Theme.foregroundColor(Theme.hostSurface)
     baseHeight: Math.max(DashMetrics.tabMinHeight, padding * 2 + columnHeight)
     focusTargets: [playerButton].concat(seekbar.canSeek && root.hasSeekbar ? [seekbar] : [], transport.focusTargets, optionGroup.segments)
     panelButtons: [playerButton, volumeButton, outputButton]
@@ -98,7 +99,7 @@ MediaChromeBase {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, sourceRow.width / 2)
                         text: I18n.tr("Listening from", "Label before the active media player")
-                        color: _pal.onSurfaceVariant
+                        color: Theme.onSurfaceVariant
                         font.pixelSize: Theme.fontSizeMedium
                         wrapMode: Text.NoWrap
                         elide: Text.ElideRight
@@ -132,9 +133,9 @@ MediaChromeBase {
                     anchors.fill: parent
                     visible: root.cardBackgrounds
                     radius: DashMetrics.mediaInnerRadius
-                    color: DashMetrics.cardColorFor(_pal)
+                    color: DashMetrics.cardColor
                     border.width: Theme.layerOutlineWidth
-                    border.color: _pal.outlineMedium
+                    border.color: Theme.outlineMedium
                 }
 
                 Column {
@@ -197,7 +198,7 @@ MediaChromeBase {
                         ScrollingText {
                             width: parent.width
                             text: [root.artist, root.album].filter(Boolean).join(" · ") || " "
-                            color: _pal.onSurfaceVariant
+                            color: Theme.onSurfaceVariant
                             font.pixelSize: Theme.fontSizeMedium
                             horizontalAlignment: Text.AlignHCenter
                             active: root.scrolling
@@ -220,7 +221,7 @@ MediaChromeBase {
 
                             width: parent.width
                             spacing: Theme.spacingXS
-                            visible: root.seekbarEnabled && !!root.presentation
+                            visible: root.seekShown
                             LayoutMirroring.enabled: false
                             LayoutMirroring.childrenInherit: true
 
@@ -329,7 +330,7 @@ MediaChromeBase {
                                 onClicked: root.toggleDesktopLyrics()
                             }
 
-                            MediaTransportButton {
+                            DashTransportButton {
                                 id: shuffleButton
                                 player: root.player
                                 mediaAction: "shuffle"
@@ -344,7 +345,7 @@ MediaChromeBase {
                                 }
                             }
 
-                            MediaTransportButton {
+                            DashTransportButton {
                                 id: repeatButton
                                 player: root.player
                                 mediaAction: "repeat"

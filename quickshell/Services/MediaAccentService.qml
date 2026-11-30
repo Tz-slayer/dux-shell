@@ -10,7 +10,6 @@ import "../DCommon/Common/Hct.js" as Hct
 
 Singleton {
     id: root
-
     readonly property bool hasAccent: MediaOptions.albumArtAccent ? _accent !== null : true
     readonly property bool artAccent: MediaOptions.albumArtAccent && _accent !== null
     // A new track's colours arrive after its art decodes, so the accent crossfades rather than snaps.
@@ -18,16 +17,20 @@ Singleton {
     property color highlight: artAccent ? _accent : Theme.tertiary
 
     Behavior on accent {
-        enabled: !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+        enabled: !Theme.reduceMotion
         ColorAnimation {
             duration: Theme.expressiveDurations.expressiveEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
         }
     }
 
     Behavior on highlight {
-        enabled: !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+        enabled: !Theme.reduceMotion
         ColorAnimation {
             duration: Theme.expressiveDurations.expressiveEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
         }
     }
     property int lyricsConsumers: 0

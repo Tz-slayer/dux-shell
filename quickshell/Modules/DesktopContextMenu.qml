@@ -62,12 +62,12 @@ DContextMenu {
             type: "item",
             icon: "extension",
             text: I18n.tr("Plugins"),
-            action: () => PopoutService.openSettingsWithTab("plugins", null, null, { screen: root.targetScreen })
+            action: () => PopoutService.openSettingsWithTab("plugins")
         }, {
             type: "item",
             icon: "palette",
             text: I18n.tr("Wallpaper & colors"),
-            action: () => PopoutService.openSettingsWithTab("personalization", null, null, { screen: root.targetScreen })
+            action: () => PopoutService.openSettingsWithTab("personalization")
         });
         if (wallpaperDir || materialWallpaper)
             items.push({
@@ -104,7 +104,7 @@ DContextMenu {
         text: I18n.tr("All settings")
         indent: Theme.spacingS
         hidden: !root.settingsExpanded
-        action: () => PopoutService.openSettings({ screen: root.targetScreen })
+        action: () => PopoutService.openSettings()
     }
 
     MenuEntry {
@@ -113,7 +113,7 @@ DContextMenu {
         text: I18n.tr("Desktop widgets")
         indent: Theme.spacingS
         hidden: !root.settingsExpanded
-        action: () => PopoutService.openSettingsWithTab("desktop_widgets", null, null, { screen: root.targetScreen })
+        action: () => PopoutService.openSettingsWithTab("desktop_widgets")
     }
 
     MenuEntry {
@@ -122,7 +122,7 @@ DContextMenu {
         text: I18n.tr("Displays")
         indent: Theme.spacingS
         hidden: !root.settingsExpanded
-        action: () => PopoutService.openSettingsWithTab("displays", null, null, { screen: root.targetScreen })
+        action: () => PopoutService.openSettingsWithTab("displays")
     }
 
     onBackdropRightClicked: (x, y) => openForWidget(targetScreen, x, y, "")
@@ -153,7 +153,7 @@ DContextMenu {
     }
 
     function setWallpaper(path) {
-        SessionData.applyWallpaperPick(targetScreen?.name ?? "", path);
+        SessionData.applyWallpaperPick(targetScreen?.name ?? "", WallpaperLibraryService.variantPath(path, targetScreen?.name ?? ""));
     }
 
     // Order is fixed per open so a pick moves the check, not the list.
@@ -190,7 +190,7 @@ DContextMenu {
 
     function fillFromLibrary() {
         if (renderActive && listMode && !materialWallpaper && stripItems.length === 0 && WallpaperLibraryService.loaded)
-            loadStrip(WallpaperLibraryService.selected(WallpaperLibraryService.items).map(item => item.path));
+            loadStrip(WallpaperLibraryService.fitting(WallpaperLibraryService.selected(WallpaperLibraryService.items), targetScreen?.name ?? "").map(item => item.path));
     }
 
     Ref {
@@ -269,13 +269,13 @@ DContextMenu {
                         width: Theme.iconSizeLarge
                         height: width
                         radius: width / 2
-                        color: _pal.primaryContainer
+                        color: Theme.primaryContainer
                         scale: thumb.current ? 1 : 0
                         visible: scale > 0
 
                         Behavior on scale {
                             NumberAnimation {
-                                duration: SettingsData.reduceMotion ? 0 : Theme.expressiveDurations.expressiveFastSpatial
+                                duration: Theme.reduceMotion ? 0 : Theme.expressiveDurations.expressiveFastSpatial
                                 easing.type: Easing.BezierSpline
                                 easing.bezierCurve: Theme.expressiveCurves.expressiveFastSpatial
                             }
@@ -285,7 +285,7 @@ DContextMenu {
                             anchors.centerIn: parent
                             name: "check"
                             size: Theme.iconSizeMedium
-                            color: _pal.onPrimaryContainer
+                            color: Theme.onPrimaryContainer
                         }
                     }
                 }

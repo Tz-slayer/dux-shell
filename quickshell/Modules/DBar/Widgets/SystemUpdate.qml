@@ -7,7 +7,6 @@ import qs.DCommon.Widgets
 
 BasePill {
     id: root
-
     property var widgetData: null
     property bool isActive: false
 
@@ -24,22 +23,25 @@ BasePill {
 
     Behavior on width {
         NumberAnimation {
-            duration: Theme.shortDuration
-            easing.type: Theme.standardEasing
+            duration: Theme.expressiveDurations.expressiveDefaultSpatial
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
         }
     }
 
     Behavior on height {
         NumberAnimation {
-            duration: Theme.shortDuration
-            easing.type: Theme.standardEasing
+            duration: Theme.expressiveDurations.expressiveDefaultSpatial
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
         }
     }
 
     Behavior on opacity {
         NumberAnimation {
-            duration: Theme.shortDuration
-            easing.type: Theme.standardEasing
+            duration: Theme.expressiveDurations.expressiveFastEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
         }
     }
 
@@ -49,7 +51,6 @@ BasePill {
 
     content: Component {
         Item {
-            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: root.isVerticalOrientation ? root.widgetThickness : updaterIcon.implicitWidth
             implicitHeight: root.widgetThickness
 
@@ -70,19 +71,19 @@ BasePill {
                 size: Theme.barIconSize(root.barThickness, -4, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
                 color: {
                     if (SystemUpdateService.hasError)
-                        return _pal.error;
+                        return Theme.error;
                     if (root.hasUpdates)
-                        return _pal.primary;
-                    return root.isActive ? _pal.primary : _pal.surfaceText;
+                        return Theme.primary;
+                    return root.isActive ? Theme.primary : Theme.surfaceText;
                 }
 
                 RotationAnimator on rotation {
                     id: rotationAnimation
                     from: 0
                     to: 360
-                    duration: Theme.expressiveDurations.extraLarge
+                    duration: Theme.extraLongDuration
                     loops: Animation.Infinite
-                    running: root.isChecking && root.surfaceLive
+                    running: root.isChecking && root.surfaceLive && !Theme.motionOff
 
                     onRunningChanged: {
                         if (!running)
@@ -95,7 +96,7 @@ BasePill {
                 width: BarMetrics.badgeSize
                 height: BarMetrics.badgeSize
                 radius: Theme.cornerRadiusFull
-                color: _pal.error
+                color: Theme.error
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.rightMargin: (barConfig?.widgetPadding ?? SettingsData.barWidgetPaddingDefault) === 0 ? 0 : BarMetrics.badgeInset
@@ -125,19 +126,19 @@ BasePill {
                     size: Theme.barIconSize(root.barThickness, -4, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
                     color: {
                         if (SystemUpdateService.hasError)
-                            return _pal.error;
+                            return Theme.error;
                         if (root.hasUpdates)
-                            return _pal.primary;
-                        return root.isActive ? _pal.primary : _pal.surfaceText;
+                            return Theme.primary;
+                        return root.isActive ? Theme.primary : Theme.surfaceText;
                     }
 
                     RotationAnimator on rotation {
                         id: rotationAnimationHorizontal
                         from: 0
                         to: 360
-                        duration: Theme.expressiveDurations.extraLarge
+                        duration: Theme.extraLongDuration
                         loops: Animation.Infinite
-                        running: root.isChecking && root.surfaceLive
+                        running: root.isChecking && root.surfaceLive && !Theme.motionOff
 
                         onRunningChanged: {
                             if (!running)
@@ -151,7 +152,7 @@ BasePill {
                     anchors.verticalCenter: parent.verticalCenter
                     text: SystemUpdateService.updateCount.toString()
                     font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
-                    color: _pal.widgetTextColor
+                    color: Theme.widgetTextColor
                     visible: root.hasUpdates && !root.isChecking
                 }
             }

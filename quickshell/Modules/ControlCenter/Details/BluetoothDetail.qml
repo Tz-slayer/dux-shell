@@ -13,8 +13,6 @@ import "../../../Common/QmlUtils.js" as QmlUtils
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     Ref {
         service: BatteryService
         active: root.visible
@@ -39,7 +37,6 @@ Item {
 
         DDropdown {
             id: adapterDropdown
-
             function adapterLabel(adapter) {
                 const name = adapter.name || adapter.adapterId;
                 const collides = BluetoothService.adapters.some(a => a !== adapter && (a.name || a.adapterId) === name);
@@ -175,15 +172,9 @@ Item {
             const pinnedList = root.pinnedDevices;
             const devices = [...root.adapter.devices.values.filter(dev => dev && (dev.paired || dev.trusted))];
             devices.sort((a, b) => {
-                const aPinnedIndex = pinnedList.indexOf(a.address);
-                const bPinnedIndex = pinnedList.indexOf(b.address);
-                if (aPinnedIndex !== -1 || bPinnedIndex !== -1) {
-                    if (aPinnedIndex === -1)
-                        return 1;
-                    if (bPinnedIndex === -1)
-                        return -1;
-                    return aPinnedIndex - bPinnedIndex;
-                }
+                const pinOrder = QmlUtils.comparePinOrder(pinnedList, a.address, b.address);
+                if (pinOrder !== 0)
+                    return pinOrder;
                 if (a.connected !== b.connected)
                     return a.connected ? -1 : 1;
                 return (b.signalStrength || 0) - (a.signalStrength || 0);
@@ -216,7 +207,7 @@ Item {
             CcGroup {
                 CcToggleRow {
                     iconName: "bluetooth"
-                    iconColor: root.adapterEnabled ? _pal.primary : _pal.surfaceText
+                    iconColor: root.adapterEnabled ? Theme.primary : Theme.surfaceText
                     text: I18n.tr("Bluetooth")
                     description: root.adapter ? (root.adapter.name || root.adapter.adapterId) : I18n.tr("No Bluetooth adapter found")
                     checked: root.adapterEnabled
@@ -264,7 +255,7 @@ Item {
                         iconName: BluetoothService.getDeviceIcon(modelData)
                         iconColor: {
                             if (isConnecting)
-                                return _pal.warning;
+                                return Theme.warning;
                             return contentColor;
                         }
                         active: isConnected
@@ -281,7 +272,7 @@ Item {
                                 parts.push(modelData.signalStrength + "%");
                             return parts.join(" • ");
                         }
-                        subtitleColor: isConnecting ? _pal.warning : _pal.surfaceVariantText
+                        subtitleColor: isConnecting ? Theme.warning : Theme.surfaceVariantText
                         clickable: true
                         onClicked: {
                             if (isConnected) {
@@ -304,7 +295,7 @@ Item {
                             iconSize: Theme.iconSizeMedium
                             iconName: "more_horiz"
                             Accessible.name: I18n.tr("Options")
-                            iconColor: _pal.surfaceText
+                            iconColor: Theme.surfaceText
                             onClicked: root.openDeviceMenu(pairedRow.modelData, optionsButton)
                         }
                     }
@@ -352,7 +343,7 @@ Item {
                                 return I18n.tr("Pairing...");
                             return canConnect ? I18n.tr("Pair") : I18n.tr("Cannot pair");
                         }
-                        trailingBadgeColor: isInteractive ? _pal.primary : _pal.surfaceVariantText
+                        trailingBadgeColor: isInteractive ? Theme.primary : Theme.surfaceVariantText
                         enabled: isInteractive
                         clickable: true
                         onClicked: root.handlePairDevice(modelData)

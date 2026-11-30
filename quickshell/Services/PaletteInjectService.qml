@@ -14,7 +14,6 @@ import qs.Common
 // list on the next save.
 Singleton {
     id: root
-
     readonly property var log: Log.scoped("PaletteInjectService")
 
     readonly property string configRoot: Paths.strip(StandardPaths.writableLocation(StandardPaths.ConfigLocation))

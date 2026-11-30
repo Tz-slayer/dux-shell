@@ -5,8 +5,6 @@ import qs.Widgets
 
 DPopout {
     id: root
-    readonly property var _pal: dmsPalette
-
     layerNamespace: "dms:color-picker"
     popupWidth: Math.min(Theme.dialogMaxWidth, (screen?.width ?? Theme.dialogMaxWidth + Theme.spacingXL * 2) - Theme.spacingXL * 2)
     popupHeight: Math.min(contentLoader.item?.implicitHeight ?? Theme.fieldDefaultWidth * 3, (screen?.height ?? 1080) - Theme.barHeight - Theme.spacingXL * 2)
@@ -30,7 +28,7 @@ DPopout {
     content: Component {
         ColorPickerContent {
             anchors.fill: parent
-            initialColor: SessionData.recentColors.length > 0 ? SessionData.recentColors[0] : _pal.primary
+            initialColor: SessionData.recentColors.length > 0 ? SessionData.recentColors[0] : Theme.primary
             onCloseRequested: root.close()
             onHideRequested: {
                 root.instantClose();

@@ -8,7 +8,6 @@ import qs.Services
 
 Item {
     id: root
-
     property var hyprlandOverviewLoader: null
 
     readonly property var hostSlots: ShellLayout.islandKeys
@@ -124,6 +123,7 @@ Item {
         case "notificationcenter":
         case "clipboard":
         case "powermenu":
+        case "profiles":
             return requested;
         case "power-menu":
             return "powermenu";

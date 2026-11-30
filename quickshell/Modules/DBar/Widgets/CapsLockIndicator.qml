@@ -32,22 +32,23 @@ BasePill {
         Transition {
             NumberAnimation {
                 properties: "width,height"
-                duration: Theme.shortDuration
-                easing.type: Theme.standardEasing
+                duration: Theme.expressiveDurations.expressiveDefaultSpatial
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
             }
         }
     ]
 
     Behavior on opacity {
         NumberAnimation {
-            duration: Theme.shortDuration
-            easing.type: Theme.standardEasing
+            duration: Theme.expressiveDurations.expressiveFastEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
         }
     }
 
     content: Component {
         Item {
-            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: icon.width
             implicitHeight: root.contentThickness
 
@@ -56,7 +57,7 @@ BasePill {
                 anchors.centerIn: parent
                 name: "shift_lock"
                 size: Theme.barIconSize(root.barThickness, undefined, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
-                color: _pal.primary
+                color: Theme.primary
             }
         }
     }

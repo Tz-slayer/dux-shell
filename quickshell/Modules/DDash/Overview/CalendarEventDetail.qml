@@ -7,8 +7,6 @@ import "../../../Common/Format.js" as Format
 
 Column {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
@@ -41,7 +39,7 @@ Column {
     function _styleAnchors(html) {
         return html.replace(/<a\s([^>]*)>/gi, (m, attrs) => {
             const cleaned = attrs.replace(/style="[^"]*"/gi, "");
-            return "<a style=\"text-decoration:none; color:" + _pal.primary + ";\" " + cleaned + ">";
+            return "<a style=\"text-decoration:none; color:" + Theme.primary + ";\" " + cleaned + ">";
         });
     }
 
@@ -167,9 +165,9 @@ Column {
         text: root._descriptionRichText()
         visible: !!(root.eventData && root.eventData.description)
         textFormat: Text.RichText
-        linkColor: _pal.primary
+        linkColor: Theme.primary
         font.pixelSize: Theme.fontSizeSmall
-        color: _pal.surfaceText
+        color: Theme.surfaceText
         horizontalAlignment: Text.AlignLeft
         wrapMode: Text.Wrap
         onLinkActivated: link => Qt.openUrlExternally(link)
@@ -196,8 +194,8 @@ Column {
             text: I18n.tr("Delete")
             iconName: "delete"
             buttonHeight: Theme.buttonHeightS
-            backgroundColor: _pal.errorHover
-            textColor: _pal.error
+            backgroundColor: Theme.errorHover
+            textColor: Theme.error
             visible: root.canEdit
             onClicked: root.deleteRequested()
         }
@@ -213,7 +211,6 @@ Column {
 
     component DetailRow: Rectangle {
         id: detailRow
-
         property string iconName: ""
         property string text: ""
         property bool link: false
@@ -247,7 +244,7 @@ Column {
         StateLayer {
             visible: detailRow.link
             disabled: !detailRow.link
-            stateColor: _pal.primary
+            stateColor: Theme.primary
             cornerRadius: detailRow.radius
             onClicked: detailRow.activated()
         }
@@ -264,7 +261,7 @@ Column {
             DIcon {
                 name: detailRow.iconName
                 size: Theme.iconSizeSmall
-                color: detailRow.link ? _pal.primary : _pal.onSurfaceVariant
+                color: detailRow.link ? Theme.primary : Theme.onSurfaceVariant
                 anchors.top: parent.top
                 anchors.topMargin: Theme.spacingXXS
             }
@@ -273,7 +270,7 @@ Column {
                 width: parent.width - Theme.iconSizeSmall - parent.spacing
                 text: detailRow.text
                 font.pixelSize: Theme.fontSizeSmall
-                color: detailRow.link ? _pal.primary : _pal.onSurfaceVariant
+                color: detailRow.link ? Theme.primary : Theme.onSurfaceVariant
                 wrapMode: detailRow.wrapMode
                 maximumLineCount: 2
                 elide: Text.ElideRight

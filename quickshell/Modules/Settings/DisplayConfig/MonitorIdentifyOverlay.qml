@@ -9,14 +9,11 @@ Variants {
 
     PanelWindow {
         id: identifyWindow
-        readonly property var _pal: dmsPalette
-
         required property var modelData
         readonly property var outputData: DisplayConfigState.allOutputs[screen.name]
         readonly property string displayName: DisplayConfigState.getOutputDisplayName(outputData, screen.name)
 
         screen: modelData
-        readonly property var dmsPalette: Theme.forScreen(screen?.name ?? "")
         visible: true
         color: "transparent"
 
@@ -51,7 +48,7 @@ Variants {
             Rectangle {
                 anchors.fill: parent
                 color: "transparent"
-                border.color: _pal.primary
+                border.color: Theme.primary
                 border.width: 4
             }
 
@@ -60,7 +57,7 @@ Variants {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: identifyLabel.implicitWidth + Theme.spacingL * 2
                 height: identifyLabel.implicitHeight + Theme.spacingS * 2
-                color: _pal.primary
+                color: Theme.primary
                 bottomLeftRadius: Theme.cornerRadius
                 bottomRightRadius: Theme.cornerRadius
 
@@ -76,7 +73,7 @@ Variants {
                     }
                     font.pixelSize: Theme.fontSizeMedium
                     font.weight: Theme.fontWeightMedium
-                    color: _pal.primaryText
+                    color: Theme.primaryText
                 }
             }
         }

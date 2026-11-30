@@ -8,7 +8,6 @@ import "../Weather/WeatherVisuals.js" as Visuals
 
 Card {
     id: root
-
     property bool live: Window.window?.visible ?? false
     property bool weatherRefHeld: false
 

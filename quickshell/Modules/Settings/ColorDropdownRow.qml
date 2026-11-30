@@ -9,8 +9,6 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     readonly property bool isSettingsRow: true
 
     property string text: ""
@@ -23,7 +21,7 @@ Column {
     property color customColor: "#6750A4"
     property string pickerTitle: text
     property int dropdownWidth: 230
-    property color defaultColor: _pal.primary
+    property color defaultColor: Theme.primary
 
     readonly property var optionColorMap: {
         var map = {};
@@ -43,7 +41,7 @@ Column {
         case "default":
             return root.defaultColor;
         default:
-            return _pal.roleColor(value);
+            return Theme.roleColor(value);
         }
     }
 
@@ -114,7 +112,7 @@ Column {
 
         Behavior on height {
             NumberAnimation {
-                duration: SettingsMetrics.transitionDuration
+                duration: SettingsMetrics.expandDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
             }
@@ -136,7 +134,7 @@ Column {
             width: parent.width - SettingsMetrics.rowPaddingH * 2
             height: Theme.listItemHeight
             radius: Theme.cornerRadiusM
-            color: SettingsMetrics.controlColorFor(_pal)
+            color: SettingsMetrics.controlColor
             activeFocusOnTab: root.currentMode === "custom"
             Accessible.role: Accessible.Button
             Accessible.name: I18n.tr("Custom color")
@@ -166,7 +164,7 @@ Column {
                         anchors.centerIn: parent
                         name: "colorize"
                         size: Theme.iconSizeSmall
-                        color: _pal.isLightColor(root.customColor) ? _pal.contrastDark : _pal.contrastLight
+                        color: Theme.isLightColor(root.customColor) ? Theme.contrastDark : Theme.contrastLight
                     }
                 }
 
@@ -179,7 +177,7 @@ Column {
                         text: I18n.tr("Custom color")
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: Theme.fontWeightMedium
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         width: parent.width
                         horizontalAlignment: Text.AlignLeft
                     }
@@ -187,7 +185,7 @@ Column {
                     StyledText {
                         text: root.customColor.toString()
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceVariantText
+                        color: Theme.surfaceVariantText
                         width: parent.width
                         elide: Text.ElideRight
                         horizontalAlignment: Text.AlignLeft
@@ -198,13 +196,13 @@ Column {
                     id: editIcon
                     name: "edit"
                     size: Theme.iconSizeSmall
-                    color: _pal.surfaceVariantText
+                    color: Theme.surfaceVariantText
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
 
             StateLayer {
-                stateColor: _pal.surfaceText
+                stateColor: Theme.surfaceText
                 cornerRadius: customChip.radius
                 focused: chipRing.visible
                 onClicked: {

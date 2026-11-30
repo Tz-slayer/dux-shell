@@ -8,7 +8,6 @@ import qs.Widgets
 
 DFloatingWindow {
     id: root
-
     function show() {
         visible = true;
     }

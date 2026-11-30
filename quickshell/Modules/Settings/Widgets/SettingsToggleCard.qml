@@ -5,8 +5,6 @@ import qs.Common
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
@@ -37,9 +35,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.groupedListOuterRadius
-        color: SettingsMetrics.rowColorFor(_pal)
+        color: SettingsMetrics.rowColor
         border.width: Theme.layerOutlineWidth
-        border.color: _pal.outlineMedium
+        border.color: Theme.outlineMedium
         visible: root.standalone
     }
 
@@ -75,9 +73,9 @@ Item {
             clip: true
 
             Behavior on height {
-                enabled: root.userToggled && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+                enabled: root.userToggled
                 NumberAnimation {
-                    duration: SettingsMetrics.transitionDuration
+                    duration: SettingsMetrics.expandDuration
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
                     onRunningChanged: {
@@ -89,7 +87,6 @@ Item {
 
             Column {
                 id: expandedContent
-
                 readonly property bool isSettingsGroupHost: true
 
                 function isEdge(item, first) {

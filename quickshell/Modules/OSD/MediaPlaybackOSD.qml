@@ -9,7 +9,6 @@ import Quickshell.Widgets
 
 DOSD {
     id: root
-
     osdKind: "mediaPlayback"
 
     readonly property int artDecodeSize: Math.max(1, Math.ceil(Math.max(alignedWidth, alignedHeight) * (screen?.devicePixelRatio ?? 1)))
@@ -20,7 +19,7 @@ DOSD {
 
     osdWidth: useVertical ? Theme.osdHeight : Math.min(Theme.osdMediaWidth, screenWidth - Theme.spacingM * 2)
     osdHeight: Theme.osdHeight
-    surfaceColor: useVertical ? MediaAccentService.accent : _pal.hostSurface
+    surfaceColor: useVertical ? MediaAccentService.accent : Theme.standaloneSurface
     surfaceRadius: useVertical ? (contentLoader.item?.surfaceRadius ?? Theme.cornerRadiusM) : Theme.fullRadius(alignedWidth, alignedHeight)
     autoHideInterval: 3000
     enableMouseInteraction: true
@@ -73,7 +72,7 @@ DOSD {
         // art url can land in a later metadata update than the title
         if (TrackArtService.getArtworkUrl(player) === "") {
             _pendingShow = true;
-            pendingShowFallback.interval = 600;
+            pendingShowFallback.interval = Timing.settleLong;
             pendingShowFallback.restart();
             return;
         }
@@ -82,20 +81,20 @@ DOSD {
             return;
         }
         _pendingShow = true;
-        pendingShowFallback.interval = 1500;
+        pendingShowFallback.interval = Timing.holdShort;
         pendingShowFallback.restart();
     }
 
     Timer {
         id: iconDebounce
-        interval: 150
+        interval: Timing.debounce
         property string pendingIcon: "music_note"
         onTriggered: root._displayIcon = pendingIcon
     }
 
     Timer {
         id: pendingShowFallback
-        interval: 1500
+        interval: Timing.holdShort
         onTriggered: {
             if (!root._pendingShow)
                 return;
@@ -107,7 +106,7 @@ DOSD {
     Image {
         id: artPreloader
         sourceSize: Qt.size(root.artDecodeSize, root.artDecodeSize)
-        source: SettingsData.osdMediaPlaybackEnabled ? TrackArtService.resolvedArtUrl : ""
+        source: TrackArtService.resolvedArtUrl
         visible: false
         asynchronous: true
         cache: true
@@ -138,7 +137,7 @@ DOSD {
         if (!_pendingShow)
             return;
         if (trackArtLoading) {
-            pendingShowFallback.interval = 1500;
+            pendingShowFallback.interval = Timing.holdShort;
             pendingShowFallback.restart();
             return;
         }
@@ -152,12 +151,9 @@ DOSD {
 
     Connections {
         target: player
-        enabled: SettingsData.osdMediaPlaybackEnabled
 
         function handleUpdate() {
             if (!root.player?.trackTitle)
-                return;
-            if (!SettingsData.osdMediaPlaybackEnabled)
                 return;
             if (MprisController.isFirefoxYoutubeHoverPreview(player))
                 return;
@@ -195,6 +191,17 @@ DOSD {
             handleUpdate();
         }
         function onMetadataChanged() {
+            handleUpdate();
+        }
+        // metadataChanged fires before the track* properties update; when the art url
+        // stays the same (same album) nothing else follows, so listen to them directly.
+        function onTrackTitleChanged() {
+            handleUpdate();
+        }
+        function onTrackArtistChanged() {
+            handleUpdate();
+        }
+        function onTrackAlbumChanged() {
             handleUpdate();
         }
         function onIsPlayingChanged() {
@@ -268,7 +275,7 @@ DOSD {
                 Rectangle {
                     anchors.fill: parent
                     radius: Theme.fullRadius(width, height)
-                    color: _pal.hostSurface
+                    color: Theme.hostSurface
                     opacity: 0.3
                 }
             }
@@ -286,7 +293,7 @@ DOSD {
                     objectName: "previousTrack"
                     iconName: "skip_previous"
                     iconSize: Theme.iconSizeSmall
-                    iconColor: _pal.onSurface
+                    iconColor: Theme.onSurface
                     Accessible.name: I18n.tr("Previous")
                     enabled: root.player?.canGoPrevious ?? false
                     onClicked: {
@@ -319,7 +326,7 @@ DOSD {
                     anchors.verticalCenter: parent.verticalCenter
                     iconName: "skip_next"
                     iconSize: Theme.iconSizeSmall
-                    iconColor: _pal.onSurface
+                    iconColor: Theme.onSurface
                     Accessible.name: I18n.tr("Next")
                     enabled: root.player?.canGoNext ?? false
                     onClicked: {
@@ -341,7 +348,7 @@ DOSD {
                     text: player ? (root._displayTitle || I18n.tr("Unknown Title")) : ""
                     font.pixelSize: Theme.fontSizeMedium
                     font.weight: Theme.fontWeightMedium
-                    color: _pal.surfaceText
+                    color: Theme.surfaceText
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }
@@ -352,7 +359,7 @@ DOSD {
                     text: player ? ((root._displayArtist || I18n.tr("Unknown Artist")) + (root._displayAlbum ? ` • ${root._displayAlbum}` : "")) : ""
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Theme.fontWeight
-                    color: _pal.surfaceText
+                    color: Theme.surfaceText
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }

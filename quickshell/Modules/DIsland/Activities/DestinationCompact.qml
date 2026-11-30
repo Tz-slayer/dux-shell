@@ -6,14 +6,12 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var controller
     required property string activityId
     required property string label
     property string value: ""
     property string iconName: ""
-    property color iconColor: _pal.primary
+    property color iconColor: Theme.primary
     property Component leading: null
 
     readonly property bool isVertical: root.controller.isVertical
@@ -52,7 +50,7 @@ Item {
         StyledText {
             anchors.verticalCenter: parent.verticalCenter
             text: root.label
-            color: _pal.surfaceText
+            color: Theme.surfaceText
             font.pixelSize: Theme.fontSizeMedium
             font.weight: Theme.fontWeightMedium
         }
@@ -61,7 +59,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.value !== ""
             text: root.value
-            color: _pal.surfaceTextSecondary
+            color: Theme.surfaceTextSecondary
             font.pixelSize: Theme.fontSizeMedium
         }
     }
@@ -95,7 +93,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: root.value !== ""
             text: root.value
-            color: _pal.surfaceTextSecondary
+            color: Theme.surfaceTextSecondary
             font.pixelSize: Theme.fontSizeSmall
         }
     }

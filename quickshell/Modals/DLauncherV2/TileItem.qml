@@ -7,6 +7,7 @@ import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
 import qs.Modals.DLauncherV2.Components
+import qs.Widgets as Widgets
 
 LauncherTile {
     id: root
@@ -41,8 +42,6 @@ LauncherTile {
             return "material:" + (item.icon || "image");
         case "unicode":
             return "unicode:" + (item.icon || "");
-        case "composite":
-            return item.iconFull || "";
         case "image":
         default:
             return item.icon || "";
@@ -64,9 +63,9 @@ LauncherTile {
             id: imageContainer
             anchors.fill: parent
             radius: Theme.cornerRadiusM
-            color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
+            color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
             border.width: Theme.layerOutlineWidth
-            border.color: _pal.outlineMedium
+            border.color: Theme.outlineMedium
 
             ScreencopyView {
                 id: screencopyView
@@ -77,18 +76,30 @@ LauncherTile {
 
                 Rectangle {
                     anchors.fill: parent
-                    color: root.isHovered ? _pal.withAlpha(_pal.onSurface, Theme.stateLayerHover) : _pal.withAlpha(_pal.surfaceVariant, 0)
+                    color: root.isHovered ? Theme.withAlpha(Theme.onSurface, Theme.stateLayerHover) : Theme.withAlpha(Theme.surfaceVariant, 0)
                 }
             }
 
             AppIconRenderer {
                 anchors.fill: parent
-                iconValue: root.imageIconValue
+                iconValue: root.isFolder ? "" : root.imageIconValue
                 iconSize: Math.min(parent.width, parent.height)
                 animate: root.visible && root.item?.data?.animated === true
                 fallbackText: (root.item?.name?.length > 0) ? root.item.name.charAt(0).toUpperCase() : "?"
                 materialIconSizeAdjustment: iconSize * 0.3
-                visible: !root.hasScreencopy
+                visible: !root.hasScreencopy && !root.isFolder
+            }
+
+            Loader {
+                anchors.centerIn: parent
+                width: Math.min(parent.width, parent.height) - Theme.spacingL * 2
+                height: width
+                active: root.isFolder
+                visible: active
+                sourceComponent: Widgets.AppFolderIcon {
+                    members: root.item?.data?.members ?? []
+                    materialIcon: root.item?.icon ?? ""
+                }
             }
 
             Rectangle {
@@ -96,7 +107,7 @@ LauncherTile {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: labelText.implicitHeight + Theme.spacingS * 2
-                color: root.isSelected ? _pal.selectedContainer : _pal.foregroundColor(_pal.chipSurface, Theme.isFloatingWindow(root))
+                color: root.isSelected ? Theme.selectedContainer : Theme.foregroundColor(Theme.chipSurface, Theme.isFloatingWindow(root))
                 visible: root.item?.name?.length > 0
 
                 StyledText {
@@ -104,11 +115,13 @@ LauncherTile {
                     anchors.fill: parent
                     anchors.margins: Theme.spacingXS
                     text: root.item?._hName ?? root.item?.name ?? ""
-                    textFormat: root.item?._hRich ? Text.RichText : Text.PlainText
+                    // RichText ignores elide and maximumLineCount, so only dmenu markup rows get it.
+                    textFormat: !root.item?._hRich ? Text.PlainText : root.item.data?.markup ? Text.RichText : Text.StyledText
                     font.pixelSize: Theme.fontSizeSmall
                     font.family: Theme.fontFamily
                     color: root.contentColor
                     elide: Text.ElideRight
+                    maximumLineCount: 2
                     horizontalAlignment: Text.AlignLeft
                     verticalAlignment: Text.AlignVCenter
                 }
@@ -121,14 +134,14 @@ LauncherTile {
                 width: Theme.iconSizeMedium
                 height: Theme.iconSizeMedium
                 radius: Theme.fullRadius(width, height)
-                color: _pal.primary
+                color: Theme.primary
                 visible: root.isSelected
 
                 DIcon {
                     anchors.centerIn: parent
                     name: "check"
                     size: Theme.iconSizeSmall
-                    color: _pal.primaryText
+                    color: Theme.primaryText
                 }
             }
 
@@ -140,7 +153,7 @@ LauncherTile {
                 width: root.hasScreencopy ? Theme.buttonHeightXS : Theme.buttonHeightS
                 height: root.hasScreencopy ? Theme.buttonHeightXS : Theme.iconSizeSmall
                 radius: root.hasScreencopy ? Theme.fullRadius(width, height) : Theme.cornerRadiusXS
-                color: root.hasScreencopy ? _pal.chipSurface : _pal.withAlpha(_pal.chipSurface, 0)
+                color: root.hasScreencopy ? Theme.chipSurface : Theme.withAlpha(Theme.chipSurface, 0)
                 visible: attributionImage.status === Image.Ready
 
                 Image {

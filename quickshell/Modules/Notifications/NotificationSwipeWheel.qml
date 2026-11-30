@@ -4,7 +4,6 @@ import "../../DCommon/Widgets/ScrollConstants.js" as Scroll
 
 WheelHandler {
     id: handler
-
     property real travel: 0
     property real drift: 0
     property bool engaged: false

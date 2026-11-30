@@ -9,30 +9,17 @@ import "../NotificationShortcuts.js" as Shortcuts
 
 DIconButton {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property string settingKey
     required property string shortcut
-    property bool live: false
-    property bool squeezed: false
     property bool historyActive: false
     property bool hintsActive: false
-    property color restColor: _pal.cardSurface
+    property color restColor: Theme.cardSurface
 
     readonly property bool empty: shortcut === ""
-    readonly property real targetScale: {
-        if (!Theme.shapeMorph)
-            return 1;
-        if (pressed)
-            return 1 + Theme.buttonGroupExpandRatio;
-        return squeezed ? 1 - Theme.buttonGroupExpandRatio : 1;
-    }
-    readonly property var pressSpring: Theme.springPreset("fast", Theme.expressiveDurations.expressiveFastSpatial)
 
     signal editRequested
 
-    buttonSize: Theme.iconButtonSize
-    width: buttonSize * widthSpring.value
+    buttonSize: NotificationMetrics.footerHeight
     iconSize: Theme.iconSizeMedium
     variant: empty ? "standard" : "tonal"
     checkable: shortcut === "dnd" || shortcut === "history" || shortcut === "hints"
@@ -47,8 +34,8 @@ DIconButton {
         }
         return false;
     }
-    containerColor: checked ? _pal.primary : restColor
-    contentColor: checked ? _pal.onPrimary : _pal.onSurfaceVariant
+    containerColor: checked ? Theme.primary : restColor
+    contentColor: checked ? Theme.onPrimary : Theme.onSurfaceVariant
     iconName: Shortcuts.icon(shortcut)
     tooltipText: {
         switch (shortcut) {
@@ -67,7 +54,6 @@ DIconButton {
 
     onPressAndHold: editRequested()
     Keys.onMenuPressed: editRequested()
-    onTargetScaleChanged: widthSpring.retarget(targetScale)
 
     TapHandler {
         acceptedButtons: Qt.RightButton
@@ -78,11 +64,10 @@ DIconButton {
         anchors.fill: parent
         active: root.empty
         sourceComponent: Shape {
-            readonly property var _pal: Theme.ofWindow(Window.window)
             preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
-                strokeColor: root.enabled ? _pal.outline : _pal.onSurface_12
+                strokeColor: root.enabled ? Theme.outline : Theme.onSurface_12
                 strokeWidth: Theme.outlineWidth
                 strokeStyle: ShapePath.DashLine
                 dashPattern: NotificationMetrics.shortcutDashPattern
@@ -97,13 +82,5 @@ DIconButton {
                 }
             }
         }
-    }
-
-    SpringMotion {
-        id: widthSpring
-        enabled: root.live && root.visible && !Theme.springMotionDisabled
-        stiffness: root.pressSpring.stiffness
-        damping: root.pressSpring.damping
-        Component.onCompleted: snapTo(root.targetScale)
     }
 }

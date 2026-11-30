@@ -21,7 +21,7 @@ MediaChromeBase {
         anchors.rightMargin: Theme.spacingM
         y: (sourceGroup.height - height) / 2
         text: root.presentation?.identity ?? ""
-        color: _pal.onSurfaceVariant
+        color: Theme.onSurfaceVariant
         font.pixelSize: Theme.fontSizeMedium
         font.weight: Theme.fontWeightMedium
         wrapMode: Text.NoWrap
@@ -53,7 +53,6 @@ MediaChromeBase {
         // Lyrics take the art's column rather than the card, so the title and seekbar stay put.
         MediaArtView {
             id: art
-
             readonly property real columnWidth: Math.max(0, parent.width / 2 - Theme.spacingL)
 
             anchors.right: parent.right
@@ -76,7 +75,7 @@ MediaChromeBase {
                 width: parent.width
                 text: root.title
                 fontToken: root.titleFontToken
-                color: _pal.surfaceText
+                color: Theme.surfaceText
                 font.pixelSize: Theme.fontSizeXXLarge
                 elide: Text.ElideRight
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -86,7 +85,7 @@ MediaChromeBase {
             StyledText {
                 width: parent.width
                 text: root.artist
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
                 font.pixelSize: Theme.fontSizeMedium
                 elide: Text.ElideRight
             }
@@ -94,7 +93,7 @@ MediaChromeBase {
             StyledText {
                 width: parent.width
                 text: root.album
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
                 font.pixelSize: Theme.fontSizeSmall
                 elide: Text.ElideRight
                 visible: text.length > 0
@@ -128,7 +127,7 @@ MediaChromeBase {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Format.formatDuration(Math.max(0, Math.min(root.activePlayer?.position ?? 0, root.player.stableLength || Infinity))) + " / " + durationText
                 reserveText: durationText + " / " + durationText
-                color: _pal.surfaceText
+                color: Theme.surfaceText
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Theme.fontWeightMedium
             }

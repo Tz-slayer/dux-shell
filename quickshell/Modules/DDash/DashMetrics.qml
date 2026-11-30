@@ -7,7 +7,6 @@ import qs.Modules.ControlCenter
 
 Singleton {
     id: root
-
     readonly property int defaultGridColumns: 6
     readonly property int minimumGridColumns: 3
     readonly property int maximumGridColumns: 8
@@ -144,30 +143,15 @@ Singleton {
     readonly property real cardRadius: Theme.cornerRadius
     readonly property real surfaceRadius: Theme.cornerRadiusXL
     readonly property real mutedAlpha: 0.72
+
     readonly property color cardColor: Theme.foregroundColor(Theme.cardSurface, false)
     readonly property color chipColor: Theme.foregroundColor(Theme.chipSurface, false)
-
-    function cardColorFor(c) {
-        const pal = c || Theme;
-        return pal.foregroundColor(pal.cardSurface, false);
-    }
-
-    function chipColorFor(c) {
-        const pal = c || Theme;
-        return pal.foregroundColor(pal.chipSurface, false);
-    }
     readonly property real optionSheetWidth: 440
 
     readonly property real avatarSize: Theme.buttonHeightM
     readonly property real avatarSizeHero: 72
 
-    readonly property real tileTrendRatio: 0.45
-    readonly property real tileTrendFillAlpha: 0.1
     readonly property real tileValueSizeCompact: Math.round((Theme.fontSizeXXLarge + Theme.fontSizeXLarge) / 2)
-    readonly property real gaugeSize: Theme.buttonHeightXS
-    readonly property real gaugeSizeHero: CcMetrics.baseIconBoxSize
-    readonly property real gaugeStroke: 3
-    readonly property real gaugeGap: Theme.spacingXXS
     readonly property real batteryMeterThickness: 28
     readonly property real batteryMeterThicknessHero: 40
     readonly property real batteryMeterThicknessCompact: 20
@@ -178,15 +162,6 @@ Singleton {
 
     readonly property real meterBarThickness: Theme.spacingM
     readonly property real overviewPlayWidth: 64
-    readonly property int meterDuration: fadeDuration
-    readonly property real cpuWarnPercent: 60
-    readonly property real cpuCriticalPercent: 80
-    readonly property real tempWarnDegrees: 69
-    readonly property real tempCriticalDegrees: 85
-    readonly property real memoryWarnPercent: 75
-    readonly property real memoryCriticalPercent: 90
-    readonly property real diskWarnPercent: 85
-    readonly property real diskCriticalPercent: 95
 
     readonly property real overviewArtFrame: gridRowUnit
     readonly property real overviewArtHero: gridRowUnit * 1.5 + Theme.spacingL
@@ -226,6 +201,7 @@ Singleton {
     readonly property int mediaArtDiscRotationDuration: 20000
     readonly property real mediaArtSwayAngle: 10
     readonly property int mediaArtSwayDuration: 8000
+    readonly property int mediaArtSpinInterval: Timing.cappedTick
     readonly property real mediaSeekbarHeight: 22
     readonly property real mediaSeekbarHandleSize: 16
     readonly property real mediaSeekbarHandleDragWidth: 5
@@ -251,7 +227,6 @@ Singleton {
     readonly property real mediaDeviceNameWidthRatio: 0.42
     readonly property real accentSelectedAlpha: 0.2
     readonly property real groupIdleAlpha: 0.1
-    readonly property int mediaPositionPollInterval: 1000
     readonly property int mediaVolumeEchoTimeout: 1500
     readonly property int mediaTransitionGraceInterval: 3000
     readonly property int mediaPlayerLossGraceInterval: 1500

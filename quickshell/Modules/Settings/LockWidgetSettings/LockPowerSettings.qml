@@ -8,8 +8,6 @@ import qs.Modules.Settings.DesktopWidgetSettings
 
 DesktopWidgetInstanceSettings {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     readonly property var shapes: ["round", "cookie9", "clover4", "sunny", "softBurst"]
     readonly property string shape: cfg.shape ?? "round"
 
@@ -34,8 +32,8 @@ DesktopWidgetInstanceSettings {
                     width: (parent.width - Theme.spacingS * (root.shapes.length - 1)) / root.shapes.length
                     height: Theme.listItemHeight + Theme.spacingXS
                     radius: Theme.cornerRadius
-                    color: selected ? _pal.primarySelected : SettingsMetrics.controlColorFor(_pal)
-                    border.color: selected ? _pal.primary : _pal.withAlpha(_pal.primary, 0)
+                    color: selected ? Theme.primarySelected : SettingsMetrics.controlColor
+                    border.color: selected ? Theme.primary : Theme.withAlpha(Theme.primary, 0)
                     border.width: Theme.outlineWidthFocused
                     Accessible.role: Accessible.RadioButton
                     Accessible.name: modelData
@@ -45,13 +43,13 @@ DesktopWidgetInstanceSettings {
                         width: Theme.iconSizeLarge
                         height: Theme.iconSizeLarge
                         shape: swatch.modelData === "round" ? "circle" : swatch.modelData
-                        color: _pal.secondaryContainer
+                        color: Theme.secondaryContainer
 
                         DIcon {
                             anchors.centerIn: parent
                             name: "power_settings_new"
                             size: Theme.iconSizeSmall
-                            color: _pal.onSecondaryContainer
+                            color: Theme.onSecondaryContainer
                         }
                     }
 

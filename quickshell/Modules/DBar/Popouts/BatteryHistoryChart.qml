@@ -11,8 +11,6 @@ import "../../../DCommon/Common/WheelInput.js" as WheelInput
 
 DCard {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var samples: []
     property real rangeStart: 0
     property real rangeEnd: 1
@@ -56,11 +54,11 @@ DCard {
     function kindColor(kind) {
         switch (kind) {
         case "plugged":
-            return _pal.primary;
+            return Theme.primary;
         case "low":
-            return _pal.error;
+            return Theme.error;
         default:
-            return _pal.success;
+            return Theme.success;
         }
     }
 
@@ -94,7 +92,7 @@ DCard {
             width: parent.width
             text: root.deviceName
             visible: text !== ""
-            color: _pal.onSurfaceVariant
+            color: Theme.onSurfaceVariant
             font.pixelSize: Theme.fontSizeSmall
             elide: Text.ElideMiddle
         }
@@ -124,7 +122,7 @@ DCard {
                     return start === end ? start : `${start} - ${end}`;
                 }
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
             }
 
             Row {
@@ -175,7 +173,7 @@ DCard {
                     width: timeline.width
                     height: Theme.dividerWidth
                     y: Theme.spacingXS + index * (chart.height - Theme.spacingXS * 2) / 2
-                    color: _pal.outlineVariant
+                    color: Theme.outlineVariant
                 }
             }
 
@@ -274,7 +272,7 @@ DCard {
                         x: root.pointX(root.hoverPoint?.[0] ?? 0) - width / 2
                         width: Theme.dividerWidth
                         height: parent.height
-                        color: _pal.outline
+                        color: Theme.outline
                     }
 
                     StyledRect {
@@ -318,7 +316,7 @@ DCard {
                 y: Theme.spacingXS - height / 2
                 text: "100%"
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
             }
 
             Repeater {
@@ -330,7 +328,7 @@ DCard {
                     y: Theme.spacingXS + (1 - modelData / 100) * (chart.height - Theme.spacingXS * 2) - height / 2
                     text: modelData + "%"
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.onSurfaceVariant
+                    color: Theme.onSurfaceVariant
                 }
             }
         }
@@ -355,7 +353,7 @@ DCard {
                 visible: timeline.atXEnd
                 text: I18n.tr("now")
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
             }
 
             Repeater {
@@ -370,7 +368,7 @@ DCard {
                         return time.getHours() === 0 ? time.toLocaleDateString(I18n.locale(), "MMM d") : time.toLocaleTimeString(I18n.locale(), root.timeFormat);
                     }
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.onSurfaceVariant
+                    color: Theme.onSurfaceVariant
                 }
             }
         }

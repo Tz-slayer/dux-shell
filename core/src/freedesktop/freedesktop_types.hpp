@@ -28,6 +28,8 @@ struct AccountsState {
 struct SettingsState {
     bool available = false;
     uint32_t colorScheme = 0;
+    bool reducedMotion = false;
+    uint64_t reducedMotionRevision = 0;
 
     bool operator==(const SettingsState& other) const noexcept = default;
 };

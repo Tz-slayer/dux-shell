@@ -1,17 +1,11 @@
 import QtQuick
-import qs.Common
 import qs.Services
-import qs.Widgets
 
-DOSD {
+IconOSD {
     id: root
 
     osdKind: "capsLock"
-
-    osdWidth: Theme.osdHeight
-    osdHeight: Theme.osdHeight
-    autoHideInterval: 2000
-    enableMouseInteraction: false
+    iconName: DMSService.capsLockState ? "shift_lock" : "shift_lock_off"
 
     property bool lastCapsLockState: false
 
@@ -19,7 +13,7 @@ DOSD {
         target: DMSService
 
         function onCapsLockStateChanged() {
-            if (lastCapsLockState !== DMSService.capsLockState && SettingsData.osdCapsLockEnabled) {
+            if (lastCapsLockState !== DMSService.capsLockState) {
                 root.show();
             }
             lastCapsLockState = DMSService.capsLockState;
@@ -28,15 +22,5 @@ DOSD {
 
     Component.onCompleted: {
         lastCapsLockState = DMSService.capsLockState;
-    }
-
-    content: Item {
-        readonly property var _pal: Theme.ofWindow(Window.window)
-        OsdIcon {
-            tonal: false
-            anchors.centerIn: parent
-            iconName: DMSService.capsLockState ? "shift_lock" : "shift_lock_off"
-            iconColor: _pal.primary
-        }
     }
 }

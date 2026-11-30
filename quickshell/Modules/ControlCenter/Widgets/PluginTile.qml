@@ -4,7 +4,6 @@ import qs.Services
 
 CcTile {
     id: root
-
     readonly property string widgetId: widgetData.id || ""
     readonly property bool isBuiltin: widgetId.startsWith("builtin_")
     readonly property string pluginId: isBuiltin ? "" : widgetId.replace("plugin_", "")

@@ -6,7 +6,6 @@ import qs.DCommon.Widgets
 
 CcTile {
     id: root
-
     readonly property string mountPath: widgetData.mountPath || "/"
     readonly property bool showMountPath: widgetData.showMountPath !== false
 
@@ -50,8 +49,8 @@ CcTile {
                 value: root.selectedMount ? root.usagePercent / 100 : -1
                 ringColor: {
                     if (root.usagePercent >= CcMetrics.diskCriticalPercent)
-                        return _pal.error;
-                    return root.usagePercent >= CcMetrics.diskWarnPercent ? _pal.warning : _pal.primary;
+                        return Theme.error;
+                    return root.usagePercent >= CcMetrics.diskWarnPercent ? Theme.warning : Theme.primary;
                 }
 
                 StyledText {
@@ -79,7 +78,7 @@ CcTile {
                 width: Math.min(parent.width, parent.height)
                 height: width
                 value: root.selectedMount ? root.usagePercent / 100 : -1
-                ringColor: root.usagePercent >= CcMetrics.diskCriticalPercent ? _pal.error : root.usagePercent >= CcMetrics.diskWarnPercent ? _pal.warning : _pal.primary
+                ringColor: root.usagePercent >= CcMetrics.diskCriticalPercent ? Theme.error : root.usagePercent >= CcMetrics.diskWarnPercent ? Theme.warning : Theme.primary
                 trackGap: Theme.spacingXS
                 strokeWidth: Theme.spacingS
 

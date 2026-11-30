@@ -8,7 +8,6 @@ import qs.Services
 
 Singleton {
     id: root
-
     property int refCount: 0
     readonly property bool watching: refCount > 0 || SettingsData.notificationDndWhileScreenSharing
 

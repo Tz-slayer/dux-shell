@@ -5,10 +5,24 @@ import QtQuick
 // transition.
 Item {
     id: root
-
     property string transitionType: "fade"
     property var sourceA: null
     property var sourceB: null
+    property string type: ""
+    property var params: ({})
+    property var source1: null
+    property var source2: null
+    readonly property string effectiveType: type !== "" ? type : transitionType
+    readonly property var _sourceA: source1 ?? sourceA
+    readonly property var _sourceB: source2 ?? sourceB
+    readonly property real _smoothness: params?.smoothness ?? smoothness
+    readonly property real _direction: params?.direction ?? direction
+    readonly property real _centerX: params?.centerX ?? centerX
+    readonly property real _centerY: params?.centerY ?? centerY
+    readonly property real _stripesCount: params?.stripeCount ?? stripesCount
+    readonly property real _stripesAngle: params?.angle ?? stripesAngle
+    readonly property real _seed: params?.seed ?? seed
+    readonly property int status: effectLoader.item ? (effectLoader.item.status ?? ShaderEffect.Compiled) : ShaderEffect.Compiled
     property real progress: 0
     property real smoothness: 0.1
     property real direction: 0
@@ -16,6 +30,7 @@ Item {
     property real centerY: 0.5
     property real stripesCount: 16
     property real stripesAngle: 0
+    property real seed: 0
     property real fillMode: 0
     property vector4d fillColor: Qt.vector4d(0, 0, 0, 1)
     property real imageWidth: width
@@ -50,9 +65,10 @@ Item {
     }
 
     Loader {
+        id: effectLoader
         anchors.fill: parent
         sourceComponent: {
-            switch (root.transitionType) {
+            switch (root.effectiveType) {
             case "wipe":
                 return wipeComp;
             case "disc":
@@ -143,6 +159,8 @@ Item {
                 return polkaComp;
             case "random squares":
                 return randomSquaresComp;
+            case "tiles":
+                return tilesComp;
             case "fade":
                 return fadeComp;
             default:
@@ -155,8 +173,8 @@ Item {
         id: fadeComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -176,11 +194,11 @@ Item {
         id: wipeComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
-            property real smoothness: root.smoothness
-            property real direction: root.direction
+            property real smoothness: root._smoothness
+            property real direction: root._direction
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
             property real imageWidth1: root.imageWidth
@@ -197,13 +215,13 @@ Item {
         id: discComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
-            property real smoothness: root.smoothness
+            property real smoothness: root._smoothness
             property real aspectRatio: root.aspectRatio
-            property real centerX: root.centerX
-            property real centerY: root.centerY
+            property real centerX: root._centerX
+            property real centerY: root._centerY
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
             property real imageWidth1: root.imageWidth
@@ -220,13 +238,13 @@ Item {
         id: stripesComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
-            property real smoothness: root.smoothness
+            property real smoothness: root._smoothness
             property real aspectRatio: root.aspectRatio
-            property real stripeCount: root.stripesCount
-            property real angle: root.stripesAngle
+            property real stripeCount: root._stripesCount
+            property real angle: root._stripesAngle
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
             property real imageWidth1: root.imageWidth
@@ -243,12 +261,12 @@ Item {
         id: irisComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
-            property real smoothness: root.smoothness
-            property real centerX: root.centerX
-            property real centerY: root.centerY
+            property real smoothness: root._smoothness
+            property real centerX: root._centerX
+            property real centerY: root._centerY
             property real aspectRatio: root.aspectRatio
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -266,10 +284,10 @@ Item {
         id: pixelateComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
-            property real smoothness: root.smoothness
+            property real smoothness: root._smoothness
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
             property real imageWidth1: root.imageWidth
@@ -278,8 +296,8 @@ Item {
             property real imageHeight2: root.imageHeight
             property real screenWidth: root.screenWidth
             property real screenHeight: root.screenHeight
-            property real centerX: root.centerX
-            property real centerY: root.centerY
+            property real centerX: root._centerX
+            property real centerY: root._centerY
             property real aspectRatio: root.aspectRatio
             fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_pixelate.frag.qsb")
         }
@@ -289,13 +307,13 @@ Item {
         id: portalComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
-            property real smoothness: root.smoothness
+            property real smoothness: root._smoothness
             property real aspectRatio: root.aspectRatio
-            property real centerX: root.centerX
-            property real centerY: root.centerY
+            property real centerX: root._centerX
+            property real centerY: root._centerY
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
             property real imageWidth1: root.imageWidth
@@ -312,8 +330,8 @@ Item {
         id: crosshatchComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -331,8 +349,8 @@ Item {
         id: polkaComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -350,8 +368,8 @@ Item {
         id: randomSquaresComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -369,8 +387,8 @@ Item {
         id: crosswarpComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -388,8 +406,8 @@ Item {
         id: flyeyeComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -407,8 +425,8 @@ Item {
         id: glasswarpComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -426,8 +444,8 @@ Item {
         id: heatmeltComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -445,8 +463,8 @@ Item {
         id: morphComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -464,8 +482,8 @@ Item {
         id: wavewarpComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -483,8 +501,8 @@ Item {
         id: colourdistanceComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -502,8 +520,8 @@ Item {
         id: dissolveComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -521,8 +539,8 @@ Item {
         id: overexposureComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -540,8 +558,8 @@ Item {
         id: perlinComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -559,8 +577,8 @@ Item {
         id: pixelfadewaveComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -578,8 +596,8 @@ Item {
         id: softwarpfadeComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -597,8 +615,8 @@ Item {
         id: staticfadeComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -616,8 +634,8 @@ Item {
         id: bounceComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -635,8 +653,8 @@ Item {
         id: polarfunctionComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -654,8 +672,8 @@ Item {
         id: rippleComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -673,8 +691,8 @@ Item {
         id: snapComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -692,8 +710,8 @@ Item {
         id: inkwelldropComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -711,8 +729,8 @@ Item {
         id: plasmaflowComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -730,8 +748,8 @@ Item {
         id: voronoishatterComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -749,8 +767,8 @@ Item {
         id: inksplashComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -768,8 +786,8 @@ Item {
         id: glitchComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -787,8 +805,8 @@ Item {
         id: smokeComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -806,8 +824,8 @@ Item {
         id: chromaticbloomComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -825,8 +843,8 @@ Item {
         id: directionalscaledComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -844,8 +862,8 @@ Item {
         id: fadecolorComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -863,8 +881,8 @@ Item {
         id: glitchdisplaceComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -882,8 +900,8 @@ Item {
         id: mosaictumbleComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -901,8 +919,8 @@ Item {
         id: parametricglitchComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -920,8 +938,8 @@ Item {
         id: puzzlerightComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -939,8 +957,8 @@ Item {
         id: zoomblurpullComp
         ShaderEffect {
             anchors.fill: parent
-            property variant source1: root.sourceA
-            property variant source2: root.sourceB
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
             property real progress: root.progress
             property real fillMode: root.fillMode
             property vector4d fillColor: root.fillColor
@@ -977,6 +995,28 @@ Item {
                 active: sandLoader.status === Loader.Error
                 sourceComponent: fadeComp
             }
+        }
+    }
+
+    Component {
+        id: tilesComp
+        ShaderEffect {
+            anchors.fill: parent
+            property variant source1: root._sourceA
+            property variant source2: root._sourceB
+            property real progress: root.progress
+            property real seed: root._seed
+            property real smoothness: root._smoothness
+            property real aspectRatio: root.aspectRatio
+            property real fillMode: root.fillMode
+            property vector4d fillColor: root.fillColor
+            property real imageWidth1: root.imageWidth
+            property real imageHeight1: root.imageHeight
+            property real imageWidth2: root.imageWidth
+            property real imageHeight2: root.imageHeight
+            property real screenWidth: root.screenWidth
+            property real screenHeight: root.screenHeight
+            fragmentShader: Qt.resolvedUrl("../Shaders/qsb/wp_tiles.frag.qsb")
         }
     }
 }

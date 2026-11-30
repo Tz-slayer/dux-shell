@@ -8,7 +8,6 @@ import "../Common/NotificationInterceptors.js" as Interceptors
 
 Singleton {
     id: root
-
     property var entries: []
     property int revision: 0
     property int activitySequence: 0

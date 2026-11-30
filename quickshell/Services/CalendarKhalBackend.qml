@@ -100,7 +100,6 @@ Item {
 
     Process {
         id: eventsProcess
-
         property date requestStartDate
         property date requestEndDate
         property string rawOutput: ""

@@ -8,7 +8,6 @@ import qs.Services
 // Manages keyboard focus policy for popouts, modals, and Hyprland focus grabs
 Singleton {
     id: root
-
     function keyboardFocus(active, customFocus) {
         if (PopoutManager.screenshotActive)
             return WlrKeyboardFocus.None;
@@ -50,5 +49,17 @@ Singleton {
         const next = barWindows.slice();
         next.splice(idx, 1);
         barWindows = next;
+    }
+
+    // Popout and island focus grabs admit these, so clicking one doesn't dismiss them.
+    property list<var> grabPeerWindows: []
+
+    function registerGrabPeerWindow(window) {
+        if (window && grabPeerWindows.indexOf(window) === -1)
+            grabPeerWindows = grabPeerWindows.concat([window]);
+    }
+
+    function unregisterGrabPeerWindow(window) {
+        grabPeerWindows = grabPeerWindows.filter(w => w !== window);
     }
 }

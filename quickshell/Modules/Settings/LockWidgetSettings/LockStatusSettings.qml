@@ -5,7 +5,6 @@ import qs.Modules.Settings.DesktopWidgetSettings
 
 DesktopWidgetInstanceSettings {
     id: root
-
     property var parentModal: null
 
     showAppearance: false

@@ -9,7 +9,6 @@ import qs.Common
 
 Singleton {
     id: root
-
     readonly property string _homeDir: Quickshell.env("HOME") || ""
     readonly property string _xdgDataHome: Quickshell.env("XDG_DATA_HOME") || (_homeDir + "/.local/share")
     readonly property string trashFilesDir: _xdgDataHome + "/Trash/files"

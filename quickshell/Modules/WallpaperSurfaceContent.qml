@@ -12,7 +12,6 @@ import "../Common/WallpaperFormats.js" as WallpaperFormats
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
     required property var modelData
     required property var hostWindow
     required property var seenScreens
@@ -27,7 +26,7 @@ Item {
         anchors.fill: parent
         enabled: root.desktopMenuOnWallpaper
         acceptedButtons: Qt.RightButton
-        onClicked: mouse => PopoutService.desktopContextMenu?.open(root.modelData, mouse.x, mouse.y, false)
+        onClicked: mouse => PopoutService.desktopMenu()?.open(root.modelData, mouse.x, mouse.y, false)
     }
 
 
@@ -114,6 +113,11 @@ Item {
     property real discCenterY: 0.5
     property real stripesCount: 16
     property real stripesAngle: 0
+    property real transitionSeed: Math.random()
+
+    // A profile switch holds its reveal until the new image is decoded.
+    readonly property bool holdsProfileSwitch: ConfigProfileService.switching && (changePending || framePending)
+    onHoldsProfileSwitchChanged: ConfigProfileService.holdSwitch(modelData.name, holdsProfileSwitch)
 
     readonly property bool transitioning: transitionAnimation.running
     property bool effectActive: false
@@ -130,8 +134,9 @@ Item {
     readonly property bool showsBackdrop: !source || isColorSource || currentWallpaper.status === Image.Error
 
     readonly property bool fullscreenOnScreen: isVideoSource && CompositorService.fullscreenToplevelOnScreen(modelData)
-    // Nothing decodes while the video cannot be seen.
-    readonly property bool videoShouldPlay: isVideoSource && (root.hostWindow?.visible ?? false) && !IdleService.isShellLocked && !IdleService.monitorsOff && !overviewBlurActive && !fullscreenOnScreen
+    readonly property bool pausedOnBattery: SettingsData.pauseVideoWallpaperOnBattery && BatteryService.batteryAvailable && !BatteryService.isPluggedIn
+    // Nothing decodes while the video cannot be seen or while paused on battery.
+    readonly property bool videoShouldPlay: isVideoSource && (root.hostWindow?.visible ?? false) && !IdleService.isShellLocked && !IdleService.monitorsOff && !overviewBlurActive && !fullscreenOnScreen && !pausedOnBattery
     readonly property bool videoRendering: videoLoader.item?.rendering ?? false
 
     function invalidate() {
@@ -234,8 +239,8 @@ Item {
     onSessionPerMonitorWallpaperChanged: regenerate()
 
     // Theme changes repaint DBackdrop but nothing else wakes the render loop
-    readonly property color themePrimary: _pal.primary
-    readonly property color themeBackground: _pal.background
+    readonly property color themePrimary: Theme.primary
+    readonly property color themeBackground: Theme.background
 
     onThemePrimaryChanged: {
         if (!showsBackdrop)
@@ -353,11 +358,12 @@ Item {
         let newTargetY = 50.0;
 
         if (CompositorService.isNiri) {
-            const outputWorkspaces = NiriService.allWorkspaces.filter(ws => ws.output === modelData.name);
+            const outputWorkspaces = NiriService.allWorkspaces.filter(ws => ws.output === modelData.name && !WorkspaceModel.niriScratchpad(ws));
+            const activeIndex = outputWorkspaces.findIndex(ws => ws.is_active);
+            if (activeIndex < 0)
+                return;
             totalWorkspaces = outputWorkspaces.length;
-
-            const activeWs = outputWorkspaces.find(ws => ws.is_active);
-            currentWorkspaceIndex = activeWs ? activeWs.idx : 0;
+            currentWorkspaceIndex = activeIndex + 1;
 
             const scrollPercent = totalWorkspaces > 1 ? ((currentWorkspaceIndex - 1) / (totalWorkspaces - 1)) * 100.0 : 0.0;
 
@@ -536,6 +542,7 @@ Item {
 
     Component.onDestruction: {
         SessionData.clearMonitorScrollPosition(modelData.name);
+        ConfigProfileService.holdSwitch(modelData.name, false);
     }
 
     onScrollingEnabledChanged: {
@@ -625,7 +632,7 @@ Item {
 
     Timer {
         id: transitionDelayTimer
-        interval: 16
+        interval: Timing.frame
         repeat: false
         onTriggered: transitionAnimation.start()
     }
@@ -639,6 +646,10 @@ Item {
             return;
         }
         root.screenScale = CompositorService.getScreenScale(modelData);
+        if (ConfigProfileService.switching) {
+            setWallpaperImmediate(newPath);
+            return;
+        }
         if (root.transitioning || root.effectActive) {
             root.pendingWallpaper = newPath;
             return;
@@ -683,6 +694,9 @@ Item {
         case "stripes":
             root.stripesCount = Math.round(Math.random() * 20 + 4);
             root.stripesAngle = Math.random() * 360;
+            break;
+        case "tiles":
+            root.transitionSeed = Math.random();
             break;
         }
 
@@ -962,6 +976,7 @@ Item {
                 centerY: root.discCenterY
                 stripesCount: root.stripesCount
                 stripesAngle: root.stripesAngle
+                seed: root.transitionSeed
                 fillMode: root.shaderFillMode
                 fillColor: root.fillColor
                 imageWidth: modelData.width

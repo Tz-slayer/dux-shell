@@ -6,7 +6,6 @@ import qs.Widgets
 
 DContextMenu {
     id: root
-
     property var hiddenItems: []
     property var contextMenu: null
     property var parentScreen: null

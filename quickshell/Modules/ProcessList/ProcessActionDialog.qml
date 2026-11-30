@@ -5,8 +5,6 @@ import qs.DCommon.Widgets
 // Confirms a process action. Parent it to an item that covers the window; focus returns to the opener on close.
 Loader {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var process: null
     property string action: "quit"
     property bool warn: false
@@ -58,7 +56,7 @@ Loader {
 
         embedded: false
         opened: false
-        surfaceColor: _pal.hostSurface
+        surfaceColor: Theme.hostSurface
         title: ProcessActions.title(root.action, root.process)
         supportingText: (root.process?.command ?? "") + " (" + I18n.tr("PID %1", "%1 is a process id").arg(root.process?.pid ?? 0) + ")"
         onAccepted: root.choose(root.offerRestart ? "restart" : root.action)
@@ -98,7 +96,7 @@ Loader {
             width: parent.width
             text: I18n.tr("%1 keeps your desktop running. Ending it will likely break your session. If it misbehaves, restarting it is the safer fix.", "warning before ending the compositor, systemd, the session bus or the shell; %1 is the process name").arg(root.process?.command ?? "")
             font.pixelSize: Theme.fontSizeMedium
-            color: _pal.error
+            color: Theme.error
             wrapMode: Text.Wrap
         }
     }

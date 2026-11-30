@@ -11,6 +11,7 @@ import qs.Common
 import qs.Common.settings
 import qs.Services
 import "GSettings.js" as GSettings
+import "IconFolders.js" as IconFolders
 import "LayoutResolver.js" as LayoutResolver
 import "NotificationRuleExpiry.js" as RuleExpiry
 import "settings/SettingsSpec.js" as Spec
@@ -24,7 +25,7 @@ Singleton {
     id: root
     readonly property var log: Log.scoped("SettingsData")
 
-    readonly property int settingsConfigVersion: 43
+    readonly property int settingsConfigVersion: 49
 
     enum Position {
         Top,
@@ -35,14 +36,6 @@ Singleton {
         BottomCenter,
         LeftCenter,
         RightCenter
-    }
-
-    enum AnimationSpeed {
-        None,
-        Short,
-        Medium,
-        Long,
-        Custom
     }
 
     enum AnimationEffect {
@@ -81,6 +74,7 @@ Singleton {
     readonly property string _configUrl: StandardPaths.writableLocation(StandardPaths.ConfigLocation)
     readonly property string _configDir: Paths.strip(_configUrl)
     readonly property string _iconThemeBackup: _configDir + "/gtk-3.0/icon-theme.dms-backup"
+    readonly property string _stateDir: Paths.strip(StandardPaths.writableLocation(StandardPaths.GenericCacheLocation)) + "/dms"
     readonly property string pluginSettingsPath: _configDir + "/dms/plugin_settings.json"
     readonly property bool qtengineActive: Quickshell.env("QT_QPA_PLATFORMTHEME") === "qtengine" || Quickshell.env("QT_QPA_PLATFORMTHEME_QT6") === "qtengine"
 
@@ -90,6 +84,7 @@ Singleton {
     property bool _pluginParseError: false
     property bool _hasLoaded: false
     readonly property bool loaded: _hasLoaded && !_loading && _settingsStage === SettingsData.Stage.Ready
+    property bool _storesLoaded: false
     property bool isReadOnly: false
     property bool unsavedUserChanges: false
     property var pluginSettings: ({})
@@ -121,6 +116,19 @@ Singleton {
     property string clipboardSize: Spec.SPEC.clipboardSize.def
     property string clipboardTypeFilter: Spec.SPEC.clipboardTypeFilter.def
     property var clipboardVisibleEntryActions: Spec.SPEC.clipboardVisibleEntryActions.def
+
+    property string screenshotDir: Spec.SPEC.screenshotDir.def
+    property string screenshotFormat: Spec.SPEC.screenshotFormat.def
+    property int screenshotQuality: Spec.SPEC.screenshotQuality.def
+    property bool screenshotCursor: Spec.SPEC.screenshotCursor.def
+    property bool screenshotClipboard: Spec.SPEC.screenshotClipboard.def
+    property bool screenshotClipboardFile: Spec.SPEC.screenshotClipboardFile.def
+    property bool screenshotSaveFile: Spec.SPEC.screenshotSaveFile.def
+    property bool screenshotNotify: Spec.SPEC.screenshotNotify.def
+    property bool screenshotConfirmRegion: Spec.SPEC.screenshotConfirmRegion.def
+    property bool screenshotAnnotate: Spec.SPEC.screenshotAnnotate.def
+    property string screenshotHud: Spec.SPEC.screenshotHud.def
+    property int screenshotScrollInterval: Spec.SPEC.screenshotScrollInterval.def
 
     property var launcherPluginVisibility: Spec.SPEC.launcherPluginVisibility.def
 
@@ -175,8 +183,6 @@ Singleton {
     property string matugenSpec: Spec.SPEC.matugenSpec.def
     property bool runUserMatugenTemplates: Spec.SPEC.runUserMatugenTemplates.def
     property string matugenTargetMonitor: Spec.SPEC.matugenTargetMonitor.def
-    property string mainDisplay: Spec.SPEC.mainDisplay.def
-    property var independentThemeDisplays: Spec.SPEC.independentThemeDisplays.def
     property real popupTransparency: Spec.SPEC.popupTransparency.def
     property bool floatingWindowSyncGlobal: Spec.SPEC.floatingWindowSyncGlobal.def
     property bool floatingWindowTitleBars: Spec.SPEC.floatingWindowTitleBars.def
@@ -203,11 +209,18 @@ Singleton {
     property int containerSaturation: Spec.SPEC.containerSaturation.def
     property int radiusStrength: Spec.SPEC.radiusStrength.def
     property string radiusMode: Spec.SPEC.radiusMode.def
+    property bool screenCornersEnabled: Spec.SPEC.screenCornersEnabled.def
+    property int screenCornerRadius: Spec.SPEC.screenCornerRadius.def
+    property bool screenCornersOverFullscreen: Spec.SPEC.screenCornersOverFullscreen.def
     property int fixedRadius: Spec.SPEC.fixedRadius.def
     readonly property real cornerRadius: Shape.radius("m", Shape.scaleForStrength(radiusStrength), radiusMode === "fixed" ? fixedRadius : -1)
     property int niriLayoutGapsOverride: Spec.SPEC.niriLayoutGapsOverride.def
     property int niriLayoutRadiusOverride: Spec.SPEC.niriLayoutRadiusOverride.def
     property int niriLayoutBorderSize: Spec.SPEC.niriLayoutBorderSize.def
+    property bool niriLayoutTransparentBackdrop: Spec.SPEC.niriLayoutTransparentBackdrop.def
+    property string compositorAnimationPreset: Spec.SPEC.compositorAnimationPreset.def
+    property real compositorAnimationSlowdown: Spec.SPEC.compositorAnimationSlowdown.def
+    property var compositorAnimationOverrides: Spec.SPEC.compositorAnimationOverrides.def
     property int hyprlandLayoutGapsOverride: Spec.SPEC.hyprlandLayoutGapsOverride.def
     property int hyprlandLayoutGapsOutOverride: Spec.SPEC.hyprlandLayoutGapsOutOverride.def
     property int hyprlandLayoutRadiusOverride: Spec.SPEC.hyprlandLayoutRadiusOverride.def
@@ -262,6 +275,10 @@ Singleton {
     property int mangoLayoutRadiusOverride: Spec.SPEC.mangoLayoutRadiusOverride.def
     property int mangoLayoutBorderSize: Spec.SPEC.mangoLayoutBorderSize.def
     property int focusFollowsMouse: Spec.SPEC.focusFollowsMouse.def
+    property bool niriFocusFollowsMouseOutputsOnly: Spec.SPEC.niriFocusFollowsMouseOutputsOnly.def
+    property bool niriTabletMapToFocusedWindow: Spec.SPEC.niriTabletMapToFocusedWindow.def
+    property string niriTabletMapToOutput: Spec.SPEC.niriTabletMapToOutput.def
+    property bool niriTabletLeftHanded: Spec.SPEC.niriTabletLeftHanded.def
     property bool hyprlandSwallowFocusClick: Spec.SPEC.hyprlandSwallowFocusClick.def
     property bool hyprlandTabletEnabled: Spec.SPEC.hyprlandTabletEnabled.def
     property string mouseAccelProfile: Spec.SPEC.mouseAccelProfile.def
@@ -312,11 +329,9 @@ Singleton {
     property bool showAmPm: Spec.SPEC.showAmPm.def
     property bool useFahrenheit: Spec.SPEC.useFahrenheit.def
     property string windSpeedUnit: Spec.SPEC.windSpeedUnit.def
-    property int animationDuration: Spec.SPEC.animationDuration.def
-    property bool syncComponentAnimationSpeeds: Spec.SPEC.syncComponentAnimationSpeeds.def
-    onSyncComponentAnimationSpeedsChanged: saveSettings()
-    property int popoutAnimationDuration: Spec.SPEC.popoutAnimationDuration.def
-    property int modalAnimationDuration: Spec.SPEC.modalAnimationDuration.def
+    property int motionDuration: Spec.SPEC.motionDuration.def
+    property bool qmlCacheEnabled: Spec.SPEC.qmlCacheEnabled.def
+    property bool renderControlEnabled: Spec.SPEC.renderControlEnabled.def
     property bool reduceMotion: Spec.SPEC.reduceMotion.def
     onReduceMotionChanged: saveSettings()
     property int springBounce: Spec.SPEC.springBounce.def
@@ -325,6 +340,10 @@ Singleton {
     onEnableRippleEffectsChanged: saveSettings()
     property bool scrollbarsEnabled: Spec.SPEC.scrollbarsEnabled.def
     onScrollbarsEnabledChanged: saveSettings()
+    property bool scrollShadowsEnabled: Spec.SPEC.scrollShadowsEnabled.def
+    onScrollShadowsEnabledChanged: saveSettings()
+    property bool switchStateIcons: Spec.SPEC.switchStateIcons.def
+    onSwitchStateIconsChanged: saveSettings()
     property int motionEffect: SettingsData.AnimationEffect.Standard
     onMotionEffectChanged: saveSettings()
     property string density: Spec.SPEC.density.def
@@ -382,6 +401,7 @@ Singleton {
     property int wallpaperDepthThreshold: Spec.SPEC.wallpaperDepthThreshold.def
     property int wallpaperDepthFeather: Spec.SPEC.wallpaperDepthFeather.def
     property bool wallpaperDepthLegacyMigrated: Spec.SPEC.wallpaperDepthLegacyMigrated.def
+    property bool pauseVideoWallpaperOnBattery: Spec.SPEC.pauseVideoWallpaperOnBattery.def
     property string wallpaperBackgroundColorMode: Spec.SPEC.wallpaperBackgroundColorMode.def
     property string wallpaperBackgroundCustomColor: Spec.SPEC.wallpaperBackgroundCustomColor.def
     readonly property color effectiveWallpaperBackgroundColor: wallpaperBackgroundColorFor(wallpaperBackgroundColorMode)
@@ -465,7 +485,9 @@ Singleton {
     property int systemTrayIconTintStrength: Spec.SPEC.systemTrayIconTintStrength.def
 
     property int controlCenterColumns: Spec.SPEC.controlCenterColumns.def
+    property int controlCenterRows: Spec.SPEC.controlCenterRows.def
     property real controlCenterIconScale: Spec.SPEC.controlCenterIconScale.def
+    property string controlCenterEditLayout: Spec.SPEC.controlCenterEditLayout.def
     property var controlCenterWidgets: Spec.SPEC.controlCenterWidgets.def
 
     property var workspaceNameIcons: Spec.SPEC.workspaceNameIcons.def
@@ -486,9 +508,13 @@ Singleton {
     property bool greeterEnableU2f: Spec.SPEC.greeterEnableU2f.def
 
     property string browserPickerViewMode: Spec.SPEC.browserPickerViewMode.def
+    property string configProfilePickerView: Spec.SPEC.configProfilePickerView.def
+    property string configProfileSwitchTransition: Spec.SPEC.configProfileSwitchTransition.def
+    property int configProfileSwitchDuration: Spec.SPEC.configProfileSwitchDuration.def
     property string appPickerViewMode: Spec.SPEC.appPickerViewMode.def
     property bool sortAppsAlphabetically: Spec.SPEC.sortAppsAlphabetically.def
     property int appLauncherGridColumns: Spec.SPEC.appLauncherGridColumns.def
+    property int appLauncherIconColumns: Spec.SPEC.appLauncherIconColumns.def
     property bool closeNiriOverviewOnWindowFocus: Spec.SPEC.closeNiriOverviewOnWindowFocus.def
     property bool rememberLastQuery: Spec.SPEC.rememberLastQuery.def
     property bool launcherHistoryEnabled: Spec.SPEC.launcherHistoryEnabled.def
@@ -502,6 +528,8 @@ Singleton {
     property string niriOverviewLauncherStyle: Spec.SPEC.niriOverviewLauncherStyle.def
     property string dankLauncherV2Size: Spec.SPEC.dankLauncherV2Size.def
     property bool dankLauncherV2ShowSourceBadges: Spec.SPEC.dankLauncherV2ShowSourceBadges.def
+    property bool dankLauncherV2ShowAppIcons: Spec.SPEC.dankLauncherV2ShowAppIcons.def
+    property bool dankLauncherV2ShowAppDescriptions: Spec.SPEC.dankLauncherV2ShowAppDescriptions.def
     property bool dankLauncherV2BorderEnabled: Spec.SPEC.dankLauncherV2BorderEnabled.def
     property int dankLauncherV2BorderThickness: Spec.SPEC.dankLauncherV2BorderThickness.def
     property string dankLauncherV2BorderColor: Spec.SPEC.dankLauncherV2BorderColor.def
@@ -515,6 +543,8 @@ Singleton {
     property bool spotlightBarShowModeChips: Spec.SPEC.spotlightBarShowModeChips.def
     property bool keybindsFloatingWindow: Spec.SPEC.keybindsFloatingWindow.def
     onKeybindsFloatingWindowChanged: saveSettings()
+    property string keybindsModifierStyle: Spec.SPEC.keybindsModifierStyle.def
+    onKeybindsModifierStyleChanged: saveSettings()
 
     property string _legacyWeatherLocation: "New York, NY"
     property string _legacyWeatherCoordinates: "40.7128,-74.0060"
@@ -548,6 +578,10 @@ Singleton {
         },
         {
             "id": "notifications",
+            "enabled": false
+        },
+        {
+            "id": "profiles",
             "enabled": false
         },
         {
@@ -594,6 +628,16 @@ Singleton {
     property bool wellbeingEnabled: Spec.SPEC.wellbeingEnabled.def
     property int wellbeingDailyLimit: Spec.SPEC.wellbeingDailyLimit.def
     property var wellbeingAppLimits: Spec.SPEC.wellbeingAppLimits.def
+    property bool wellbeingBreaksEnabled: Spec.SPEC.wellbeingBreaksEnabled.def
+    property int wellbeingBreakInterval: Spec.SPEC.wellbeingBreakInterval.def
+    property int wellbeingBreakDuration: Spec.SPEC.wellbeingBreakDuration.def
+    property int wellbeingBreaksBeforeLong: Spec.SPEC.wellbeingBreaksBeforeLong.def
+    property int wellbeingLongBreakDuration: Spec.SPEC.wellbeingLongBreakDuration.def
+    property int wellbeingBreakWarning: Spec.SPEC.wellbeingBreakWarning.def
+    property bool wellbeingBreakSuppressFullscreen: Spec.SPEC.wellbeingBreakSuppressFullscreen.def
+    property bool wellbeingBreakSuppressMeetings: Spec.SPEC.wellbeingBreakSuppressMeetings.def
+    property bool wellbeingBreakPauseMedia: Spec.SPEC.wellbeingBreakPauseMedia.def
+    property bool wellbeingBreakSound: Spec.SPEC.wellbeingBreakSound.def
 
     function getDashTabs() {
         const stored = Array.isArray(dashTabs) ? dashTabs : [];
@@ -623,13 +667,20 @@ Singleton {
     function setDashTabOrder(ids) {
         const current = getDashTabs();
         const ordered = [];
+        const seen = {};
         for (var i = 0; i < ids.length; i++) {
-            const existing = current.find(t => t.id === ids[i]);
-            if (existing)
-                ordered.push(existing);
+            const id = ids[i];
+            if (typeof id !== "string" || id === "" || seen[id])
+                continue;
+            seen[id] = true;
+            const existing = current.find(t => t.id === id);
+            ordered.push(existing ?? {
+                "id": id,
+                "enabled": true
+            });
         }
         for (var j = 0; j < current.length; j++) {
-            if (ids.indexOf(current[j].id) < 0)
+            if (!seen[current[j].id])
                 ordered.push(current[j]);
         }
         dashTabs = ordered;
@@ -671,9 +722,44 @@ Singleton {
     property string iconThemeDark: Spec.SPEC.iconThemeDark.def
     property string iconThemeLight: Spec.SPEC.iconThemeLight.def
     property bool iconThemePerMode: Spec.SPEC.iconThemePerMode.def
+    property bool iconFolderRecolor: Spec.SPEC.iconFolderRecolor.def
+    property string iconAppStyle: Spec.SPEC.iconAppStyle.def
+    property string iconShape: Spec.SPEC.iconShape.def
+    property bool iconGradient: Spec.SPEC.iconGradient.def
+    property string iconTileColor: Spec.SPEC.iconTileColor.def
+    property string iconColorSource: Spec.SPEC.iconColorSource.def
+    property string iconTileStyle: Spec.SPEC.iconTileStyle.def
+    property int iconTileTone: Spec.SPEC.iconTileTone.def
+    property int iconOwnTone: Spec.SPEC.iconOwnTone.def
+    property string iconFileStyle: Spec.SPEC.iconFileStyle.def
+    readonly property string iconStyle: IconFolders.style(iconAppStyle, iconShape, iconGradient, {
+        "color": iconTileColor,
+        "source": iconColorSource,
+        "style": iconTileStyle,
+        "tone": iconTileTone,
+        "ownTone": iconOwnTone,
+        "files": iconFileStyle
+    })
+    readonly property var iconStyleRunArgs: IconFolders.runArgs(iconTheme, iconStyle)
     readonly property string iconTheme: resolveIconTheme()
     property var availableIconThemes: Spec.SPEC.availableIconThemes.def
     property string systemDefaultIconTheme: Spec.SPEC.systemDefaultIconTheme.def
+    property var iconFolderState: null
+    // Name handed to the toolkits this session; lastAppliedIconTheme lags it by a process.
+    property string _requestedIconTheme: ""
+    // Generator requests in flight, last finished, and whether a corrective retry was spent.
+    property string _iconFoldersRunning: ""
+    property string _iconFoldersDone: ""
+    property string _iconFoldersRetried: ""
+    property bool _iconFoldersGenerated: false
+
+    // The core generates a theme for the pick: recolored folders, or all of Dux Icons.
+    readonly property bool iconThemeGenerated: IconFolders.generates(iconTheme, iconFolderRecolor)
+
+    onIconThemeGeneratedChanged: {
+        if (!iconThemeGenerated)
+            iconFolderState = null;
+    }
 
     property var cursorSettings: Spec.SPEC.cursorSettings.def
     property var availableCursorThemes: Spec.SPEC.availableCursorThemes.def
@@ -829,6 +915,7 @@ Singleton {
     property bool notificationPopupShadowEnabled: Spec.SPEC.notificationPopupShadowEnabled.def
     property bool notificationPopupPrivacyMode: Spec.SPEC.notificationPopupPrivacyMode.def
     property bool notificationPopupBodyInvokesAction: Spec.SPEC.notificationPopupBodyInvokesAction.def
+    property bool notificationPopupAvoidPopouts: Spec.SPEC.notificationPopupAvoidPopouts.def
     property bool notificationForegroundLayers: Spec.SPEC.notificationForegroundLayers.def
     property int overviewRows: Spec.SPEC.overviewRows.def
     property int overviewColumns: Spec.SPEC.overviewColumns.def
@@ -879,6 +966,9 @@ Singleton {
     property bool lockScreenSecurityKeyShortcutEnabled: Spec.SPEC.lockScreenSecurityKeyShortcutEnabled.def
     property bool greeterPamExternallyManaged: Spec.SPEC.greeterPamExternallyManaged.def
     property string lockScreenInactiveColor: Spec.SPEC.lockScreenInactiveColor.def
+    property bool lockScreenBlurInactiveBackground: Spec.SPEC.lockScreenBlurInactiveBackground.def
+    property int lockScreenBlurStrength: Spec.SPEC.lockScreenBlurStrength.def
+    property int lockScreenScrimOpacity: Spec.SPEC.lockScreenScrimOpacity.def
     property bool lockScreenVideoEnabled: Spec.SPEC.lockScreenVideoEnabled.def
     property string lockScreenVideoPath: Spec.SPEC.lockScreenVideoPath.def
     property bool lockScreenVideoCycling: Spec.SPEC.lockScreenVideoCycling.def
@@ -894,7 +984,6 @@ Singleton {
     property bool notificationShowTimeoutBar: Spec.SPEC.notificationShowTimeoutBar.def
     property bool notificationDedupeEnabled: Spec.SPEC.notificationDedupeEnabled.def
     property int notificationPopupPosition: SettingsData.Position.Top
-    property int notificationAnimationDuration: Spec.SPEC.notificationAnimationDuration.def
     property bool notificationHistoryEnabled: Spec.SPEC.notificationHistoryEnabled.def
     property string notificationLeadingShortcut: Spec.SPEC.notificationLeadingShortcut.def
     property string notificationTrailingShortcut: Spec.SPEC.notificationTrailingShortcut.def
@@ -906,6 +995,7 @@ Singleton {
     property var notificationRules: Spec.SPEC.notificationRules.def
     property bool notificationDndAllowCritical: Spec.SPEC.notificationDndAllowCritical.def
     property bool notificationDndWhileScreenSharing: Spec.SPEC.notificationDndWhileScreenSharing.def
+    property bool notificationHideFromScreenShare: Spec.SPEC.notificationHideFromScreenShare.def
     property bool notificationFocusedMonitor: Spec.SPEC.notificationFocusedMonitor.def
     readonly property var islandBarConfigs: {
         barConfigs;
@@ -1205,6 +1295,7 @@ Singleton {
     property bool osdMediaPlaybackEnabled: Spec.SPEC.osdMediaPlaybackEnabled.def
     property bool osdBrightnessEnabled: Spec.SPEC.osdBrightnessEnabled.def
     property bool osdIdleInhibitorEnabled: Spec.SPEC.osdIdleInhibitorEnabled.def
+    property bool osdDoNotDisturbEnabled: Spec.SPEC.osdDoNotDisturbEnabled.def
     property bool osdMicMuteEnabled: Spec.SPEC.osdMicMuteEnabled.def
     property bool osdMicVolumeEnabled: Spec.SPEC.osdMicVolumeEnabled.def
     property bool osdCapsLockEnabled: Spec.SPEC.osdCapsLockEnabled.def
@@ -1212,6 +1303,7 @@ Singleton {
     property bool osdKeyboardLayoutEnabled: Spec.SPEC.osdKeyboardLayoutEnabled.def
     property bool osdInputMethodEnabled: Spec.SPEC.osdInputMethodEnabled.def
     property bool osdTouchpadEnabled: Spec.SPEC.osdTouchpadEnabled.def
+    property bool osdAirplaneModeEnabled: Spec.SPEC.osdAirplaneModeEnabled.def
     property bool osdPowerProfileEnabled: Spec.SPEC.osdPowerProfileEnabled.def
     property bool osdAudioOutputEnabled: Spec.SPEC.osdAudioOutputEnabled.def
     property bool osdWorkspaceEnabled: Spec.SPEC.osdWorkspaceEnabled.def
@@ -1240,6 +1332,7 @@ Singleton {
     property bool updaterPauseOnBattery: Spec.SPEC.updaterPauseOnBattery.def
     property int updaterNotifyMinSeconds: Spec.SPEC.updaterNotifyMinSeconds.def
     property bool updaterIncludeFlatpak: Spec.SPEC.updaterIncludeFlatpak.def
+    property bool updaterIncludeHomebrew: Spec.SPEC.updaterIncludeHomebrew.def
     property bool updaterAllowAUR: Spec.SPEC.updaterAllowAUR.def
     property bool updaterReopenAfterUpgrade: Spec.SPEC.updaterReopenAfterUpgrade.def
     property bool updaterUpgradeInWindow: Spec.SPEC.updaterUpgradeInWindow.def
@@ -1354,35 +1447,6 @@ Singleton {
         set("greeterWidgetInstances", Spec.greeterWidgetDefaults().map(inst => inst.widgetType === "greeterSession" ? inst : Object.assign(inst, {
                 id: "gw_" + inst.id
             })));
-    }
-
-    function getDefaultSystemMonitorConfig() {
-        return {
-            showHeader: true,
-            transparency: 0.8,
-            colorMode: "primary",
-            customColor: "#ffffff",
-            showCpu: true,
-            showCpuGraph: true,
-            showCpuTemp: true,
-            showGpuTemp: false,
-            gpuPciId: "",
-            showMemory: true,
-            showMemoryGraph: true,
-            showNetwork: true,
-            showNetworkGraph: true,
-            showDisk: true,
-            showTopProcesses: false,
-            topProcessCount: 3,
-            topProcessSortBy: "cpu",
-            layoutMode: "auto",
-            graphInterval: 60,
-            x: -1,
-            y: -1,
-            width: 320,
-            height: 480,
-            displayPreferences: ["all"]
-        };
     }
 
     function widgetInstanceListKey(instanceId) {
@@ -1536,7 +1600,9 @@ Singleton {
     signal blurStrengthRefreshNeeded
     signal compositorInputRefreshNeeded
     signal compositorCursorRefreshNeeded
+    signal compositorAnimationsRefreshNeeded
     signal notificationPopupsInvalidated
+    signal settingsSaved
 
     function refreshAuthAvailability() {
         Processes.detectAuthCapabilities();
@@ -1566,13 +1632,6 @@ Singleton {
     function regenSystemThemes() {
         if (typeof Theme !== "undefined") {
             Theme.generateSystemThemesFromCurrentTheme();
-            Theme.syncAllScreenPalettes();
-        }
-    }
-
-    function syncScreenPalettes() {
-        if (typeof Theme !== "undefined") {
-            Theme.syncAllScreenPalettes();
         }
     }
 
@@ -1582,6 +1641,10 @@ Singleton {
 
     function updateCompositorInput() {
         compositorInputRefreshNeeded();
+    }
+
+    function updateCompositorAnimations() {
+        compositorAnimationsRefreshNeeded();
     }
 
     function updateBlurStrength() {
@@ -1599,14 +1662,156 @@ Singleton {
         return iconThemeDark;
     }
 
+    function resolveAppliedIconTheme() {
+        return IconFolders.appliedName(resolveIconTheme(), _generatesIconTheme(), iconFolderState);
+    }
+
+    // Read in handlers that can run before the iconThemeGenerated binding has caught up.
+    function _generatesIconTheme() {
+        return IconFolders.generates(resolveIconTheme(), iconFolderRecolor);
+    }
+
     function applyStoredIconTheme() {
-        if (resolveIconTheme() !== "System Default") {
-            updateGtkIconTheme();
-            updateQtIconTheme();
-            updateCosmicIconTheme();
+        const picked = resolveIconTheme();
+        if (picked === "System Default") {
+            _requestedIconTheme = "";
+            restoreIconTheme();
+            _syncIconFolders();
             return;
         }
-        restoreIconTheme();
+        _syncIconFolders();
+        // A pack waiting on its overlay is applied once the state lands, as one name change.
+        if (_generatesIconTheme() && _iconFoldersRunning !== "" && !IconFolders.covers(iconFolderState, picked))
+            return;
+        _applyIconTheme();
+    }
+
+    function _applyIconTheme() {
+        _requestedIconTheme = resolveAppliedIconTheme();
+        updateGtkIconTheme();
+        updateQtIconTheme();
+        updateCosmicIconTheme();
+    }
+
+    function _reapplyIconThemeIfChanged() {
+        if (resolveIconTheme() === "System Default")
+            return;
+        if (resolveAppliedIconTheme() === (_requestedIconTheme || SessionData.lastAppliedIconTheme))
+            return;
+        _applyIconTheme();
+    }
+
+    function _wantedIconFolders() {
+        return IconFolders.wanted(resolveIconTheme(), iconFolderRecolor, SessionData.iconFoldersPresent, iconStyle);
+    }
+
+    function _setIconFoldersPresent(present) {
+        if (SessionData.iconFoldersPresent === present)
+            return;
+        SessionData.iconFoldersPresent = present;
+        SessionData.saveSettings();
+    }
+
+    // One generator call at a time, so a clear and an apply never overlap.
+    function _syncIconFolders() {
+        const want = _wantedIconFolders();
+        if (IconFolders.packOf(want))
+            _setIconFoldersPresent(true);
+        if (_iconFoldersRunning !== "")
+            return;
+        if (want !== "clear")
+            iconFoldersClearDelay.stop();
+        if (want === "")
+            return;
+        if (!IconFolders.needsRun(want, _iconFoldersDone, _iconFoldersRetried, _iconFoldersGenerated, IconFolders.covers(iconFolderState, resolveIconTheme())))
+            return;
+        if (want === "clear") {
+            // Delayed so the name switch reaches the toolkits before the overlay directories go.
+            iconFoldersClearDelay.start();
+            return;
+        }
+        _startIconFolders(want);
+    }
+
+    function _startIconFolders(want) {
+        _iconFoldersRetried = want === _iconFoldersDone ? want : "";
+        _iconFoldersRunning = want;
+        iconFoldersProcess.command = [Proc.dmsBin].concat(IconFolders.args(want, SessionData.isLightMode ? "light" : "dark", _stateDir));
+        iconFoldersProcess.running = true;
+    }
+
+    function _startIconFoldersClear() {
+        if (_iconFoldersRunning === "" && _wantedIconFolders() === "clear")
+            _startIconFolders("clear");
+    }
+
+    function _iconFoldersFinished(output) {
+        const ran = _iconFoldersRunning;
+        const result = IconFolders.parseState(output);
+        const cleared = ran === "clear" && result !== null;
+        _iconFoldersRunning = "";
+        _iconFoldersGenerated = IconFolders.covers(result, IconFolders.packOf(ran));
+        // After a clear, the next apply is owed again once something is generated.
+        _iconFoldersDone = cleared ? "" : ran;
+        if (cleared && _wantedIconFolders() === "clear")
+            _setIconFoldersPresent(false);
+        if (_generatesIconTheme()) {
+            iconFolderStateView.reload();
+            return;
+        }
+        _syncIconFolders();
+    }
+
+    // A newly installed app has no tile until the pack is built again; an unchanged build keeps its name.
+    function appsChanged() {
+        if (IconFolders.isSelf(IconFolders.packOf(_wantedIconFolders())))
+            iconAppsRebuildDelay.restart();
+    }
+
+    // A recipe plugin going on or off decides whether the picked pack takes the folder colors.
+    function iconRecipesChanged() {
+        if (IconFolders.packOf(_wantedIconFolders()))
+            iconAppsRebuildDelay.restart();
+    }
+
+    function _rebuildIcons() {
+        const want = _wantedIconFolders();
+        if (_iconFoldersRunning === "" && want === _iconFoldersDone && IconFolders.packOf(want))
+            _startIconFolders(want);
+    }
+
+    function _iconFoldersStartFailed() {
+        if (_iconFoldersRunning !== "" && !iconFoldersProcess.running)
+            _iconFoldersFinished("");
+    }
+
+    function _initIconFolders() {
+        if (_generatesIconTheme()) {
+            _syncIconFolders();
+            return;
+        }
+        // The shell went down between turning the feature off and clearing what it generated.
+        if (SessionData.iconFoldersPresent)
+            applyStoredIconTheme();
+    }
+
+    function themeRunFinished(withIconFolders) {
+        if (_generatesIconTheme()) {
+            iconFolderStateView.reload();
+            return;
+        }
+        if (!withIconFolders)
+            return;
+        // Started before the feature went off, so it may have generated after the clear.
+        _setIconFoldersPresent(true);
+        _syncIconFolders();
+    }
+
+    function _setIconFolderState(state) {
+        iconFolderState = state;
+        _syncIconFolders();
+        if (_iconFoldersRunning === "")
+            _reapplyIconThemeIfChanged();
     }
 
     function _shellQuote(arg) {
@@ -1619,8 +1824,9 @@ Singleton {
         const script = `b=${_shellQuote(_iconThemeBackup)}; cur=$(${current}); if saved=$(cat "$b" 2>/dev/null); then rm -f "$b"; [ "$cur" = ${_shellQuote(SessionData.lastAppliedIconTheme)} ] && { printf 'restore:%s' "$saved"; exit 0; }; fi; printf '%s' "$cur"`;
         Proc.runCommand("restoreIconTheme", ["sh", "-c", script], output => {
             const out = (output || "").trim();
-            const restored = out.startsWith("restore:") ? out.substring(8) : "";
-            const theme = restored || out;
+            // A folder overlay was never the system theme, and it is about to be removed.
+            const restored = IconFolders.baseName(out.startsWith("restore:") ? out.substring(8) : "");
+            const theme = restored || IconFolders.baseName(out);
             if (theme)
                 root.systemDefaultIconTheme = theme;
             root.updateGtkIconTheme();
@@ -1633,6 +1839,7 @@ Singleton {
         iconThemePerMode = false;
         iconThemeDark = "System Default";
         iconThemeLight = "System Default";
+        _requestedIconTheme = "";
         SessionData.lastAppliedIconTheme = "";
         SessionData.saveSettings();
         saveSettings();
@@ -1649,7 +1856,7 @@ Singleton {
             const platform = (output || "").trim();
             if (!platform)
                 return;
-            if (platform === SessionData.lastAppliedIconTheme || platform === root.iconThemeDark || platform === root.iconThemeLight)
+            if (IconFolders.isOwn(platform, SessionData.lastAppliedIconTheme, [root.iconThemeDark, root.iconThemeLight]))
                 return;
             root.setIconThemeUnmanaged();
             ToastService.showWarning(I18n.tr("Icon theme changed outside DMS; switched to System Default", "shown when an external tool overrides the icon theme DMS applied"));
@@ -1686,7 +1893,7 @@ Singleton {
     function updateCosmicIconTheme() {
         if (!cosmicIntegrationAvailable())
             return;
-        const resolved = resolveIconTheme();
+        const resolved = resolveAppliedIconTheme();
         let cosmicThemeName = (resolved === "System Default") ? systemDefaultIconTheme : resolved;
         if (!cosmicThemeName || cosmicThemeName === "System Default") {
             const detectScript = GSettings.getCmd("org.gnome.desktop.interface", "icon-theme");
@@ -1694,7 +1901,7 @@ Singleton {
             Proc.runCommand("detectCosmicIconTheme", ["sh", "-c", detectScript], (output, exitCode) => {
                 if (exitCode !== 0)
                     return;
-                const detected = (output || "").trim();
+                const detected = IconFolders.baseName((output || "").trim());
                 if (!detected || detected === "System Default")
                     return;
                 const detectedEscaped = detected.replace(/'/g, "'\\''");
@@ -1721,15 +1928,15 @@ Singleton {
     }
 
     function updateGtkIconTheme() {
-        const resolved = resolveIconTheme();
-        if (resolved === "System Default") {
+        const picked = resolveIconTheme();
+        if (picked === "System Default") {
             _writeGtkIconTheme(systemDefaultIconTheme);
             return;
         }
+        const applied = resolveAppliedIconTheme();
         // The portal write in _writeGtkIconTheme lands before its script, so back up first.
-        const current = GSettings.getCmd("org.gnome.desktop.interface", "icon-theme");
-        const backup = `b=${_shellQuote(_iconThemeBackup)}; [ -e "$b" ] && exit 0; cur=$(${current}); case "$cur" in ''|${_shellQuote(resolved)}) ;; *) mkdir -p "$(dirname "$b")" && printf '%s\\n' "$cur" > "$b" ;; esac`;
-        Proc.runCommand("backupIconTheme", ["sh", "-c", backup], () => root._writeGtkIconTheme(resolved));
+        const backup = IconFolders.backupScript(_shellQuote(_iconThemeBackup), GSettings.getCmd("org.gnome.desktop.interface", "icon-theme"), _shellQuote(picked));
+        Proc.runCommand("backupIconTheme", ["sh", "-c", backup], () => root._writeGtkIconTheme(applied));
     }
 
     function _writeGtkIconTheme(gtkThemeName) {
@@ -1767,7 +1974,7 @@ Singleton {
     }
 
     function updateQtIconTheme(restored) {
-        const resolved = restored || resolveIconTheme();
+        const resolved = restored || resolveAppliedIconTheme();
         const qtThemeName = (resolved === "System Default") ? "" : resolved;
         if (!qtThemeName)
             return;
@@ -1793,7 +2000,12 @@ Singleton {
         fi
         }
         update_qt_icon_theme ${_configDir}/qt5ct/qt5ct.conf '${qtThemeNameEscaped}'
-        update_qt_icon_theme ${_configDir}/qt6ct/qt6ct.conf '${qtThemeNameEscaped}'`;
+        update_qt_icon_theme ${_configDir}/qt6ct/qt6ct.conf '${qtThemeNameEscaped}'
+        for kwrite in kwriteconfig6 kwriteconfig5; do
+        command -v "$kwrite" >/dev/null 2>&1 || continue
+        "$kwrite" --file ${_configDir}/kdeglobals --group Icons --key Theme '${qtThemeNameEscaped}'
+        break
+        done`;
 
         Quickshell.execDetached(["sh", "-lc", script]);
 
@@ -1896,13 +2108,13 @@ Singleton {
             "applyInterfaceStyle": applyInterfaceStyle,
             "applyStoredTheme": applyStoredTheme,
             "regenSystemThemes": regenSystemThemes,
-            "syncScreenPalettes": syncScreenPalettes,
             "updateCompositorLayout": updateCompositorLayout,
             "updateCompositorInput": updateCompositorInput,
             "updateBlurStrength": updateBlurStrength,
             "applyStoredIconTheme": applyStoredIconTheme,
             "updateBarConfigs": updateBarConfigs,
             "updateCompositorCursor": updateCompositorCursor,
+            "updateCompositorAnimations": updateCompositorAnimations,
             "scheduleAuthApply": scheduleAuthApply,
             "scheduleGreeterAutoLoginSync": scheduleGreeterAutoLoginSync,
             "markGreeterSyncPending": markGreeterSyncPending,
@@ -2012,7 +2224,7 @@ Singleton {
         _commitBarConfigs(configs);
     }
 
-    function _loadSettings() {
+    function _loadSettings(skipTheme) {
         const isInitial = !_hasLoaded || _settingsStage === SettingsData.Stage.Partial;
         let unsavedChanges;
         let obj = _getSettingsObjectFromFiles();
@@ -2097,8 +2309,10 @@ Singleton {
             _mergeSessionState();
             Qt.callLater(checkIconThemeDrift);
         }
-        applyStoredTheme();
-        updateCompositorCursor();
+        if (!skipTheme) {
+            applyStoredTheme();
+            updateCompositorCursor();
+        }
         if (!isInitial) {
             // External edits reload under _loading, which skips the per-property transition triggers
             const frameChanged = (frameEnabled !== prevFrameEnabled || (frameEnabled && frameMode !== prevFrameMode));
@@ -2117,6 +2331,10 @@ Singleton {
     function _mergeSessionState() {
         if (!_hasLoaded || !SessionData._hasLoaded)
             return;
+        if (!_storesLoaded) {
+            _storesLoaded = true;
+            Qt.callLater(_initIconFolders);
+        }
         pruneGreeterSyncPending();
 
         const pluginState = SessionData.builtInPluginState || {};
@@ -2268,12 +2486,86 @@ Singleton {
             file.setSettings(fileSettings, userChanges);
         }
         unsavedUserChanges = _anySettingsFile(file => file.fileUnsavedUserChanges);
+        settingsSaved();
     }
 
     function savePluginSettings() {
         if (_pluginSettingsLoading || _pluginParseError)
             return;
         pluginSettingsFile.setText(JSON.stringify(pluginSettings, null, 2));
+        settingsSaved();
+    }
+
+    function profileSettingsSnapshot() {
+        return Store.toJson(root, new Set());
+    }
+
+    // A key in scope but missing from values goes back to its default. Like a save, a default stays
+    // out of the files unless a file already holds that key.
+    function applyProfileSettings(values, scope) {
+        if (_parseError || !_hasLoaded || _loading)
+            return false;
+        values = values || {};
+        const keys = scope.filter(key => key in Spec.SPEC);
+        if (!keys.length)
+            return true;
+        const held = new Set();
+        for (const file of _settingsFiles.values()) {
+            for (const key in file.settings)
+                held.add(key);
+        }
+        const next = _getCurrentSettings();
+        const before = {};
+        const incoming = key => keys.includes(key) ? values[key] ?? Spec.SPEC[key].def : root[key];
+        for (const key of keys) {
+            before[key] = root[key];
+            const def = Store.densityDefault(key, incoming("density"), incoming("interfaceStyle"));
+            const value = key in values ? values[key] : SpecUtil.cloneDef(def);
+            if (!held.has(key) && SpecUtil.isDefault(value, def))
+                delete next[key];
+            else
+                next[key] = value;
+        }
+        next.configVersion = settingsConfigVersion;
+
+        const splitSettings = _splitSettingsByFile(next);
+        for (const path in splitSettings)
+            _settingsFiles.get(path).setSettings(splitSettings[path], true);
+
+        _loading = true;
+        try {
+            _loadSettings(true);
+            _mergeSessionState();
+        } finally {
+            _loading = false;
+        }
+
+        const skipped = ["applyStoredTheme", "regenSystemThemes"];
+        // These feed Theme.switchTheme but have no onChange hook, since Settings switches the theme itself.
+        const themeKeys = ["currentThemeCategory", "customThemeFile", "registryThemeVariants"];
+        let theme = "";
+        const replayed = new Set();
+        for (const key of keys) {
+            if (SpecUtil.stableStringify(before[key]) === SpecUtil.stableStringify(root[key]))
+                continue;
+            if (key === "frameEnabled" || key === "frameMode" || key === "frameScreenPreferences")
+                Qt.callLater(_reconcileConnectedFrameBarStyles);
+            const hookName = Spec.SPEC[key].onChange;
+            if (hookName === "applyStoredTheme" || themeKeys.includes(key))
+                theme = "applyStoredTheme";
+            else if (hookName === "regenSystemThemes" && !theme)
+                theme = "regenSystemThemes";
+            if (!_hooks[hookName] || skipped.includes(hookName) || replayed.has(hookName))
+                continue;
+            replayed.add(hookName);
+            _hooks[hookName](root, key, before[key]);
+        }
+        if (theme)
+            _hooks[theme](root);
+        // The density and style hooks write sizes, which a normal set() saves afterward.
+        if (replayed.size)
+            saveSettings();
+        return true;
     }
 
     function _connectedFrameBarStyleSnapshot(config) {
@@ -2364,30 +2656,23 @@ Singleton {
 
         const script = `
             echo "SYSDEFAULT:$(${GSettings.getCmd("org.gnome.desktop.interface", "icon-theme")})"
-            for dir in ${pathsArg}; do
-                [ -d "$dir" ] || continue
-                for theme in "$dir"/*/; do
-                    [ -d "$theme" ] || continue
-                    basename "$theme"
+            {
+                for dir in ${pathsArg}; do
+                    [ -d "$dir" ] || continue
+                    for theme in "$dir"/*/; do
+                        [ -d "$theme" ] || continue
+                        basename "$theme"
+                    done
                 done
-            done | grep -v '^icons$' | grep -v '^default$' | grep -v '^hicolor$' | grep -v '^locolor$' | sort -u
+                ${IconFolders.shListSelf()}
+            } | grep -v '^icons$' | grep -v '^default$' | grep -v '^hicolor$' | grep -v '^locolor$' | sort -u
         `;
 
         Proc.runCommand("detectIconThemes", ["sh", "-c", script], (output, exitCode) => {
-            const themes = ["System Default"];
-            if (output && output.trim()) {
-                const lines = output.trim().split('\n');
-                for (let i = 0; i < lines.length; i++) {
-                    const line = lines[i].trim();
-                    if (line.startsWith("SYSDEFAULT:")) {
-                        systemDefaultIconTheme = line.substring(11).trim();
-                        continue;
-                    }
-                    if (line)
-                        themes.push(line);
-                }
-            }
-            availableIconThemes = themes;
+            const found = IconFolders.parseThemeList(output);
+            if (found.systemDefault !== null)
+                systemDefaultIconTheme = found.systemDefault;
+            availableIconThemes = found.themes;
         });
     }
 
@@ -2473,6 +2758,24 @@ Singleton {
         saveSettings();
     }
 
+    function resolveSysmonGpus(gpus) {
+        if (!Store.hasPendingSysmonGpus(root))
+            return;
+        const bars = JSON.stringify(barConfigs);
+        const docks = JSON.stringify(dockConfigs);
+        const snapshot = {
+            barConfigs: JSON.parse(bars),
+            dockConfigs: JSON.parse(docks)
+        };
+        if (!Store.resolveSysmonGpus(snapshot, gpus))
+            return;
+        if (JSON.stringify(snapshot.barConfigs) !== bars)
+            barConfigs = snapshot.barConfigs;
+        if (JSON.stringify(snapshot.dockConfigs) !== docks)
+            dockConfigs = snapshot.dockConfigs;
+        saveSettings();
+    }
+
     // Each screen edge can hold one dock, so resolution and reservation are always edge-scoped.
     function dockConfigsForScreen(screen) {
         if (typeof screen === "string")
@@ -2504,7 +2807,7 @@ Singleton {
 
     function dockReservationForEdge(screen, side) {
         const config = dockConfigForScreenEdge(screen, side);
-        if (!config?.enabled || config.autoHide || config.smartAutoHide)
+        if (!config?.enabled || config.autoHide || (config.smartAutoHide && CompositorService.supportsSmartDock))
             return 0;
         return Math.max(0, DockConfig.effectiveThickness(config) + (config.mode === "taskbar" || (!config.useOverlayLayer && CompositorService.usesConnectedFrameChromeForScreen(screen)) ? 0 : config.margin + config.bottomGap));
     }
@@ -2672,7 +2975,7 @@ Singleton {
         return null;
     }
 
-    function addBarWidget(barId, sectionId, widgetId) {
+    function addBarWidget(barId, sectionId, widgetId, index = -1) {
         const config = getBarConfig(barId);
         if (!config)
             return -1;
@@ -2684,16 +2987,10 @@ Singleton {
         case "spacer":
             entry.size = 20;
             break;
-        case "gpuTemp":
-            entry.selectedGpuIndex = 0;
-            entry.pciId = "";
-            break;
-        case "diskUsage":
-            entry.mountPath = "/";
-            break;
         }
         const listKey = sectionId + "Widgets";
         const list = barSectionWidgets(config, sectionId).slice();
+        const position = index < 0 ? list.length : Math.min(index, list.length);
         if (widgetId === "island") {
             if (sectionId === "island")
                 return -1;
@@ -2701,14 +2998,40 @@ Singleton {
                 return -1;
             const configs = JSON.parse(JSON.stringify(barConfigs));
             const target = configs.find(cfg => cfg.id === barId);
-            list.push(entry);
+            list.splice(position, 0, entry);
             target[listKey] = list;
             _commitIslandOwner(configs, target);
-            return list.length - 1;
+            return position;
         }
-        list.push(entry);
+        list.splice(position, 0, entry);
         _commitBarSection(barId, sectionId, list);
-        return list.length - 1;
+        return position;
+    }
+
+    function removeBarWidget(barId, sectionId, index) {
+        const list = barSectionWidgets(getBarConfig(barId), sectionId).slice();
+        if (index < 0 || index >= list.length)
+            return;
+        list.splice(index, 1);
+        _commitBarSection(barId, sectionId, list);
+    }
+
+    // toIndex counts slots in the target section before the widget is lifted out.
+    function moveBarWidget(barId, fromSection, fromIndex, toSection, toIndex) {
+        const config = getBarConfig(barId);
+        const source = barSectionWidgets(config, fromSection).slice();
+        if (fromIndex < 0 || fromIndex >= source.length)
+            return;
+        const sameSection = fromSection === toSection;
+        const target = sameSection ? source : barSectionWidgets(config, toSection).slice();
+        const entry = source.splice(fromIndex, 1)[0];
+        const slot = sameSection && toIndex > fromIndex ? toIndex - 1 : toIndex;
+        target.splice(Math.max(0, Math.min(slot, target.length)), 0, entry);
+        const updates = {
+            [fromSection + "Widgets"]: source
+        };
+        updates[toSection + "Widgets"] = target;
+        updateBarConfig(barId, updates);
     }
 
     function barSectionWidgets(config, sectionId) {
@@ -3088,6 +3411,7 @@ Singleton {
         case "launcher":
             return "islandRouteLauncher";
         case "home":
+        case "profiles":
             return "islandRouteDash";
         case "media":
             return "islandRouteMedia";
@@ -3299,45 +3623,6 @@ Singleton {
         set("matugenTargetMonitor", monitorName);
     }
 
-    function effectiveMainDisplay(screens) {
-        const list = screens || ((typeof ShellLayout !== "undefined" && ShellLayout.realScreens) ? ShellLayout.realScreens : (typeof Quickshell !== "undefined" ? Quickshell.screens : []));
-        if (!list || list.length === 0)
-            return mainDisplay || matugenTargetMonitor || "";
-        if (mainDisplay && list.some(s => s && s.name === mainDisplay))
-            return mainDisplay;
-        if (matugenTargetMonitor && list.some(s => s && s.name === matugenTargetMonitor))
-            return matugenTargetMonitor;
-        return list[0]?.name ?? "";
-    }
-
-    function setMainDisplay(screenName) {
-        const name = typeof screenName === "string" ? screenName : "";
-        if (!name || (mainDisplay === name && matugenTargetMonitor === name))
-            return;
-        set("mainDisplay", name);
-        if (matugenTargetMonitor !== name)
-            set("matugenTargetMonitor", name);
-    }
-
-    function isDisplayThemeIndependent(screenName) {
-        if (typeof SessionData === "undefined" || !SessionData.perMonitorWallpaper)
-            return false;
-        if (!screenName || screenName === effectiveMainDisplay())
-            return false;
-        return Boolean(independentThemeDisplays && independentThemeDisplays[screenName]);
-    }
-
-    function setDisplayThemeIndependent(screenName, independent) {
-        if (!screenName)
-            return;
-        const next = Object.assign({}, independentThemeDisplays || {});
-        if (independent)
-            next[screenName] = true;
-        else
-            delete next[screenName];
-        set("independentThemeDisplays", next);
-    }
-
     function setCornerRadius(radius) {
         return set("radiusStrength", Shape.strengthFromRadius(radius));
     }
@@ -3372,7 +3657,7 @@ Singleton {
         updated.theme = themeName;
         cursorSettings = updated;
         saveSettings();
-        updateXResources();
+        cursorFilesWriteDebounce.restart();
         updateCompositorCursor();
     }
 
@@ -3383,7 +3668,7 @@ Singleton {
         updated.size = size;
         cursorSettings = updated;
         saveSettings();
-        updateXResources();
+        cursorFilesWriteDebounce.restart();
         updateCompositorCursor();
     }
 
@@ -3418,8 +3703,9 @@ Singleton {
 
             [ "$current_theme" = "$theme_name" ] && [ "$current_size" = "$cursor_size" ] && exit 0
 
-            if [ -f "$xresources_file" ]; then
-                cp "$xresources_file" "\${xresources_file}.backup$(date +%s)"
+            backup_file="\${xresources_file}.bak"
+            if [ -f "$xresources_file" ] && [ ! -e "$backup_file" ]; then
+                cp "$xresources_file" "$backup_file"
             fi
 
             temp_file="\${xresources_file}.tmp.$$"
@@ -3436,6 +3722,75 @@ Singleton {
         `;
 
         Quickshell.execDetached(["sh", "-c", script]);
+    }
+
+    // GTK reads the cursor from settings.ini under XWayland, so a theme picked here
+    // only reaches those apps once the GTK files carry it too
+    function updateGtkCursor() {
+        const homeDir = Paths.strip(StandardPaths.writableLocation(StandardPaths.HomeLocation));
+        const themeName = cursorSettings.theme === "System Default" ? systemDefaultCursorTheme : cursorSettings.theme;
+        const size = cursorSettings.size || 24;
+
+        if (!themeName)
+            return;
+
+        Quickshell.execDetached(["sh", "-c", _gtkCursorScript(), "sh", themeName, String(size), _configDir, homeDir]);
+    }
+
+    // Arguments: theme, size, config dir, home dir. settings.ini gets the entries
+    // added, ~/.gtkrc-2.0 and xsettingsd are only updated where they already set a cursor.
+    function _gtkCursorScript() {
+        return `theme="$1"; size="$2"; config_dir="$3"; home_dir="$4"
+
+        replace_line() {
+            file="$1"; pattern="$2"; line="$3"
+            awk -v p="$pattern" -v l="$line" '$0 ~ p { if (!done) print l; done = 1; next } { print }' "$file" > "$file.dms-tmp.$$" && cat "$file.dms-tmp.$$" > "$file"
+            rm -f "$file.dms-tmp.$$"
+        }
+
+        set_ini() {
+            file="$1"; shift
+            if [ ! -f "$file" ]; then
+                mkdir -p "$(dirname "$file")" && printf '[Settings]\\n' > "$file"
+            fi
+            : > "$file.dms-add.$$"
+            for entry in "$@"; do
+                key="\${entry%%=*}"
+                if grep -q "^[[:space:]]*$key[[:space:]]*=" "$file"; then
+                    replace_line "$file" "^[[:space:]]*$key[[:space:]]*=" "$entry"
+                else
+                    printf '%s\\n' "$entry" >> "$file.dms-add.$$"
+                fi
+            done
+            if [ -s "$file.dms-add.$$" ]; then
+                if grep -q '^\\[Settings\\]' "$file"; then
+                    awk 'FNR == NR { add = add $0 "\\n"; next } { print } /^\\[Settings\\]/ && !done { printf "%s", add; done = 1 }' "$file.dms-add.$$" "$file" > "$file.dms-tmp.$$" && cat "$file.dms-tmp.$$" > "$file"
+                    rm -f "$file.dms-tmp.$$"
+                else
+                    { printf '\\n[Settings]\\n'; cat "$file.dms-add.$$"; } >> "$file"
+                fi
+            fi
+            rm -f "$file.dms-add.$$"
+        }
+
+        for settings_file in "$config_dir/gtk-3.0/settings.ini" "$config_dir/gtk-4.0/settings.ini"; do
+            [ -f "$settings_file" ] && [ ! -w "$settings_file" ] && continue
+            set_ini "$settings_file" "gtk-cursor-theme-name=$theme" "gtk-cursor-theme-size=$size"
+        done
+
+        gtkrc="$home_dir/.gtkrc-2.0"
+        if [ -f "$gtkrc" ] && [ -w "$gtkrc" ]; then
+            grep -q '^[[:space:]]*gtk-cursor-theme-name' "$gtkrc" && replace_line "$gtkrc" '^[[:space:]]*gtk-cursor-theme-name' "gtk-cursor-theme-name=\\"$theme\\""
+            grep -q '^[[:space:]]*gtk-cursor-theme-size' "$gtkrc" && replace_line "$gtkrc" '^[[:space:]]*gtk-cursor-theme-size' "gtk-cursor-theme-size=$size"
+        fi
+
+        xsettings="$config_dir/xsettingsd/xsettingsd.conf"
+        if [ -f "$xsettings" ] && [ -w "$xsettings" ] && grep -q '^[[:space:]]*Gtk/CursorTheme' "$xsettings"; then
+            grep -q '^[[:space:]]*Gtk/CursorThemeName' "$xsettings" && replace_line "$xsettings" '^[[:space:]]*Gtk/CursorThemeName' "Gtk/CursorThemeName \\"$theme\\""
+            grep -q '^[[:space:]]*Gtk/CursorThemeSize' "$xsettings" && replace_line "$xsettings" '^[[:space:]]*Gtk/CursorThemeSize' "Gtk/CursorThemeSize $size"
+            pkill -HUP -x xsettingsd 2>/dev/null
+        fi
+        exit 0`;
     }
 
     function getCursorEnvironment() {
@@ -3613,12 +3968,28 @@ Singleton {
     }
 
     function requestNotificationRuleForNotification(appName, desktopEntry) {
-        const pattern = desktopEntry || appName || "";
-        pendingNotificationRule = _newNotificationRule(pattern ? {
-            field: desktopEntry ? "desktopEntry" : "appName",
-            pattern: pattern,
-            matchType: "exact"
-        } : {});
+        pendingNotificationRule = _newNotificationRule(_appRuleKey(appName, desktopEntry));
+    }
+
+    // A sender with neither (a host app through the notification portal) is keyed on its empty app name.
+    function _appRuleKey(appName, desktopEntry) {
+        if (desktopEntry)
+            return {
+                field: "desktopEntry",
+                pattern: desktopEntry,
+                matchType: "exact"
+            };
+        if (appName)
+            return {
+                field: "appName",
+                pattern: appName,
+                matchType: "exact"
+            };
+        return {
+            field: "appName",
+            pattern: "^$",
+            matchType: "regex"
+        };
     }
 
     function _isMuteRule(rule) {
@@ -3649,27 +4020,23 @@ Singleton {
     function _appRuleIndex(rules, appName, desktopEntry, predicate) {
         const app = (appName || "").toString().toLowerCase();
         const desktop = (desktopEntry || "").toString().toLowerCase();
-        if (!app && !desktop)
-            return -1;
         return rules.findIndex(rule => {
-            if (!predicate(rule) || (rule.matchType || "contains").toString().toLowerCase() !== "exact" || (rule.conditions || []).length > 0)
+            if (!predicate(rule) || (rule.conditions || []).length > 0)
                 return false;
+            const matchType = (rule.matchType || "contains").toString().toLowerCase();
             const pattern = (rule.pattern || "").toString().toLowerCase();
+            if (!app && !desktop)
+                return matchType === "regex" && (!rule.field || rule.field === "appName") && pattern === "^$";
+            if (matchType !== "exact")
+                return false;
             const value = !rule.field || rule.field === "appName" ? app : rule.field === "desktopEntry" ? desktop : "";
             return pattern !== "" && pattern === value;
         });
     }
 
     function _addAppRule(appName, desktopEntry, overrides) {
-        const pattern = desktopEntry || appName || "";
-        if (!pattern)
-            return;
         var rules = JSON.parse(JSON.stringify(notificationRules || []));
-        const rule = _newNotificationRule(Object.assign({
-            field: desktopEntry ? "desktopEntry" : "appName",
-            pattern: pattern,
-            matchType: "exact"
-        }, overrides));
+        const rule = _newNotificationRule(Object.assign(_appRuleKey(appName, desktopEntry), overrides));
         if (!rule.expiresAt)
             delete rule.expiresAt;
         rules.push(rule);
@@ -3974,7 +4341,7 @@ Singleton {
 
         property Timer timer: Timer {
             id: settingsFileReloadDebounce
-            interval: 50
+            interval: Timing.debounceFast
             onTriggered: settingsFileView.reload()
             repeat: false
         }
@@ -4204,7 +4571,7 @@ Singleton {
     }
     Timer {
         id: settingsFilesModelSyncDebounce
-        interval: 50
+        interval: Timing.debounceFast
         repeat: false
         running: false
         onTriggered: _syncSettingsFilesModels()
@@ -4219,7 +4586,6 @@ Singleton {
         }
         sourceComponent: FolderListModel {
             id: settingsFolderModel
-
             property url dir: StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/dms/config.d"
 
             folder: dir
@@ -4295,9 +4661,63 @@ Singleton {
         }
     }
 
+    // Waits for both stores, so the first load compares against the last applied name.
+    FileView {
+        id: iconFolderStateView
+
+        path: root.iconThemeGenerated && root._storesLoaded ? root._stateDir + "/icon-folders.json" : ""
+        blockLoading: false
+        printErrors: false
+        watchChanges: true
+        onLoaded: root._setIconFolderState(IconFolders.parseState(iconFolderStateView.text()))
+        onLoadFailed: root._setIconFolderState(null)
+        onFileChanged: iconFolderStateView.reload()
+    }
+
+    Process {
+        id: iconFoldersProcess
+
+        running: false
+        stdout: StdioCollector {
+            id: iconFoldersOutput
+        }
+        onExited: root._iconFoldersFinished(iconFoldersOutput.text)
+        // FailedToStart only flips running, it never emits exited
+        onRunningChanged: {
+            if (!running)
+                Qt.callLater(root._iconFoldersStartFailed);
+        }
+    }
+
+    Timer {
+        id: iconFoldersClearDelay
+
+        interval: 2000
+        onTriggered: root._startIconFoldersClear()
+    }
+
+    // An install writes its desktop entry and its icons in separate steps.
+    Timer {
+        id: iconAppsRebuildDelay
+
+        interval: 3000
+        onTriggered: root._rebuildIcons()
+    }
+
+    // The size slider emits a change per step while dragging, one write of the cursor files per settled value
+    Timer {
+        id: cursorFilesWriteDebounce
+        interval: Timing.debounceSlow
+        repeat: false
+        onTriggered: {
+            root.updateXResources();
+            root.updateGtkCursor();
+        }
+    }
+
     Timer {
         id: settingsSaveDebounce
-        interval: 50
+        interval: Timing.debounceFast
         repeat: false
         running: false
         onTriggered: _saveSettings(true)

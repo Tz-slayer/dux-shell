@@ -1,6 +1,9 @@
 #include "wallpaper/wallpaper_manager.hpp"
 
 #include <QDateTime>
+#include <QImageReader>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QTimeZone>
 
 #include <algorithm>
@@ -9,6 +12,8 @@
 #include <cstdlib>
 #include <filesystem>
 #include <mutex>
+#include <optional>
+#include <unordered_map>
 #include <unordered_set>
 
 namespace fs = std::filesystem;
@@ -235,6 +240,108 @@ std::string WallpaperManager::folderOf(const std::string& path, const std::vecto
     return best;
 }
 
+void WallpaperManager::populateDimensions(std::vector<Item>& items) {
+    struct CacheEntry {
+        int width = 0;
+        int height = 0;
+        int64_t size = 0;
+        int64_t mtime = 0;
+    };
+    static std::mutex cacheMu;
+    static std::unordered_map<std::string, CacheEntry> cache;
+    static constexpr size_t kCacheMax = 100000;
+
+    QString ffprobeBin;
+    bool checkedFfprobe = false;
+
+    for (auto& it : items) {
+        if (it.path.ends_with(".svg") || it.path.ends_with(".SVG")) {
+            continue;
+        }
+        {
+            std::lock_guard lock(cacheMu);
+            if (auto found = cache.find(it.path);
+                found != cache.end() && found->second.size == it.size && found->second.mtime == it.mtime) {
+                it.width = found->second.width;
+                it.height = found->second.height;
+                continue;
+            }
+        }
+
+        QSize sz = QImageReader(QString::fromStdString(it.path)).size();
+        bool cacheResult = true;
+        if (!sz.isValid()) {
+            if (!checkedFfprobe) {
+                ffprobeBin = QStandardPaths::findExecutable(QStringLiteral("ffprobe"));
+                checkedFfprobe = true;
+            }
+            if (!ffprobeBin.isEmpty()) {
+                QProcess probe;
+                probe.start(
+                    ffprobeBin,
+                    {
+                        QStringLiteral("-v"),
+                        QStringLiteral("error"),
+                        QStringLiteral("-select_streams"),
+                        QStringLiteral("v:0"),
+                        QStringLiteral("-show_entries"),
+                        QStringLiteral("stream=width,height:stream_side_data=rotation"),
+                        QStringLiteral("-of"),
+                        QStringLiteral("json"),
+                        QStringLiteral("-i"),
+                        QString::fromStdString("file:" + it.path),
+                    });
+                if (probe.waitForFinished(2000) && probe.exitCode() == 0) {
+                    const QByteArray out = probe.readAllStandardOutput();
+                    yyjson_doc* doc = yyjson_read(out.constData(), static_cast<size_t>(out.size()), 0);
+                    if (doc != nullptr) {
+                        yyjson_val* root = yyjson_doc_get_root(doc);
+                        yyjson_val* streams = yyjson_is_obj(root) ? yyjson_obj_get(root, "streams") : nullptr;
+                        yyjson_val* st0 = (yyjson_is_arr(streams) && yyjson_arr_size(streams) > 0)
+                            ? yyjson_arr_get_first(streams)
+                            : nullptr;
+                        if (yyjson_is_obj(st0)) {
+                            int w = static_cast<int>(ipc::json::getInt(st0, "width").value_or(0));
+                            int h = static_cast<int>(ipc::json::getInt(st0, "height").value_or(0));
+                            if (yyjson_val* sd = yyjson_obj_get(st0, "side_data_list"); yyjson_is_arr(sd)) {
+                                size_t si = 0, smax = 0;
+                                yyjson_val* item = nullptr;
+                                yyjson_arr_foreach(sd, si, smax, item) {
+                                    if (auto rot = ipc::json::getInt(item, "rotation");
+                                        rot.has_value() && (std::abs(*rot) % 180) == 90) {
+                                        std::swap(w, h);
+                                        break;
+                                    }
+                                }
+                            }
+                            if (w > 0 && h > 0) {
+                                sz = QSize(w, h);
+                            }
+                        }
+                        yyjson_doc_free(doc);
+                    }
+                } else {
+                    cacheResult = false;
+                }
+            } else {
+                cacheResult = false;
+            }
+        }
+
+        const int w = (sz.isValid() && sz.width() > 0 && sz.height() > 0) ? sz.width() : 0;
+        const int h = (w > 0) ? sz.height() : 0;
+        it.width = w;
+        it.height = h;
+        if (cacheResult) {
+            std::lock_guard lock(cacheMu);
+            if (cache.size() >= kCacheMax) {
+                cache.clear();
+            }
+            cache.insert_or_assign(it.path, CacheEntry{w, h, it.size, it.mtime});
+        }
+    }
+}
+
 void WallpaperManager::serializeState(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const State& st) {
     yyjson_mut_val* cfg = doc.newObj();
     doc.addBool(cfg, "perMonitor", st.config.perMonitor);
@@ -332,7 +439,10 @@ void WallpaperManager::registerIpc(ipc::IpcServer& server) {
                     exts.emplace_back(yyjson_get_str(item), yyjson_get_len(item));
                 }
             }
-            const Library lib = listWallpapers(folders, exts);
+            Library lib = listWallpapers(folders, exts);
+            if (ipc::json::getBool(req.params, "dimensions").value_or(false)) {
+                populateDimensions(lib.items);
+            }
             conn.respondWith(req.id, [&lib](ipc::JsonMutDoc& doc) {
                 yyjson_mut_val* obj = doc.newObj();
                 yyjson_mut_val* itemsArr = doc.newArr();
@@ -342,6 +452,12 @@ void WallpaperManager::registerIpc(ipc::IpcServer& server) {
                     doc.addStr(io, "folder", it.folder);
                     doc.addInt(io, "size", it.size);
                     doc.addInt(io, "mtime", it.mtime);
+                    if (it.width > 0) {
+                        doc.addInt(io, "width", it.width);
+                    }
+                    if (it.height > 0) {
+                        doc.addInt(io, "height", it.height);
+                    }
                     doc.arrAddVal(itemsArr, io);
                 }
                 doc.addVal(obj, "items", itemsArr);

@@ -8,7 +8,6 @@ import qs.Widgets
 
 BasePill {
     id: root
-
     readonly property string focusedScreenName: (CompositorService.isHyprland && typeof Hyprland !== "undefined" && Hyprland.focusedMonitor ? (Hyprland.focusedMonitor.name || "") : CompositorService.isNiri && typeof NiriService !== "undefined" && NiriService.currentOutput ? NiriService.currentOutput : "")
     readonly property string targetScreenName: parentScreen?.name || focusedScreenName
 
@@ -89,7 +88,6 @@ BasePill {
 
     content: Component {
         Item {
-            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: notepadIcon.width
             implicitHeight: root.contentThickness
 
@@ -99,7 +97,7 @@ BasePill {
                 anchors.centerIn: parent
                 name: "assignment"
                 size: Theme.barIconSize(root.barThickness, -4, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
-                color: root.isActive ? _pal.primary : _pal.surfaceText
+                color: root.isActive ? Theme.primary : Theme.surfaceText
             }
         }
     }

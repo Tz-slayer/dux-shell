@@ -2,7 +2,9 @@
 
 #include "brightness/sysfs_backend.hpp"
 #include "cli/config_commands.hpp"
+#include "cli/profile_commands.hpp"
 #include "files/files_manager.hpp"
+#include "iconfolders/iconfolders.hpp"
 #include "ipc/json_codec.hpp"
 #include "launcher/qtbase_runner.hpp"
 #include "matugen/matugen_manager.hpp"
@@ -979,6 +981,53 @@ int runMatugenCli(const std::string& sock, const std::vector<std::string>& args,
         return 0;
     }
 
+    if (sub == "icon-folders") {
+        iconfolders::Options ifOpts;
+        bool clearAll = false;
+        bool probe = false;
+        parseFlags(2, [&](std::string_view key, bool, const std::string&, auto nextVal, auto boolVal) {
+            if (key == "icon-theme") ifOpts.iconTheme = nextVal();
+            else if (key == "mode") ifOpts.mode = nextVal();
+            else if (key == "state-dir") ifOpts.stateDir = nextVal();
+            else if (key == "clear") clearAll = boolVal();
+            else if (key == "probe") probe = boolVal();
+            else if (key == "app-style") ifOpts.appStyle = nextVal();
+            else if (key == "shape") ifOpts.shape = nextVal();
+            else if (key == "gradient") ifOpts.gradient = boolVal();
+            else if (key == "tile-color") ifOpts.tileColor = nextVal();
+            else if (key == "color-source") ifOpts.colorSource = nextVal();
+            else if (key == "tile-style") ifOpts.tileStyle = nextVal();
+            else if (key == "tile-tone") { try { ifOpts.tileTone = std::stoi(nextVal()); } catch (...) {} }
+            else if (key == "own-tone") { try { ifOpts.ownTone = std::stoi(nextVal()); } catch (...) {} }
+            else if (key == "file-style") ifOpts.fileStyle = nextVal();
+        });
+        std::string verr;
+        if (!iconfolders::validateFileStyle(ifOpts.fileStyle, verr) ||
+            !iconfolders::validateAppStyle(ifOpts.appStyle, verr)) {
+            err << verr << "\n";
+            return 1;
+        }
+        if (ifOpts.stateDir.empty()) {
+            const char* xdgCache = std::getenv("XDG_CACHE_HOME");
+            const char* home = std::getenv("HOME");
+            const fs::path base = (xdgCache && xdgCache[0]) ? fs::path(xdgCache)
+                                                           : (fs::path(home ? home : "/tmp") / ".cache");
+            ifOpts.stateDir = (base / "dms").string();
+        }
+        if (probe) {
+            out << iconfolders::serializeProbeJson(iconfolders::probeTheme(ifOpts)) << "\n";
+            return 0;
+        }
+        iconfolders::ApplyState st;
+        std::string aerr;
+        if (!iconfolders::runIconFolders(ifOpts, clearAll, st, aerr)) {
+            err << "Failed to update folder icons: " << aerr << "\n";
+            return 1;
+        }
+        out << iconfolders::serializeApplyStateJson(st) << "\n";
+        return 0;
+    }
+
     if (sub == "generate" || sub == "queue") {
         matugen::Options opts;
         bool wait = true;
@@ -1005,6 +1054,16 @@ int runMatugenCli(const std::string& sock, const std::vector<std::string>& args,
             } else if (key == "source-mode") opts.sourceMode = nextVal();
             else if (key == "seed-color") opts.seedColor = nextVal();
             else if (key == "spec") opts.spec = nextVal();
+            else if (key == "icon-folders") opts.iconFolders = boolVal();
+            else if (key == "icon-app-style") opts.iconAppStyle = nextVal();
+            else if (key == "icon-shape") opts.iconShape = nextVal();
+            else if (key == "icon-gradient") opts.iconGradient = boolVal();
+            else if (key == "icon-tile-color") opts.iconTileColor = nextVal();
+            else if (key == "icon-color-source") opts.iconColorSource = nextVal();
+            else if (key == "icon-tile-style") opts.iconTileStyle = nextVal();
+            else if (key == "icon-tile-tone") { try { opts.iconTileTone = std::stoi(nextVal()); } catch (...) {} }
+            else if (key == "icon-own-tone") { try { opts.iconOwnTone = std::stoi(nextVal()); } catch (...) {} }
+            else if (key == "icon-file-style") opts.iconFileStyle = nextVal();
             else if (key == "wait") wait = boolVal();
             else if (key == "timeout") {
                 const std::string tv = nextVal();
@@ -1039,6 +1098,16 @@ int runMatugenCli(const std::string& sock, const std::vector<std::string>& args,
             pdoc.addBool(obj, "colorsOnly", opts.colorsOnly);
             pdoc.addBool(obj, "syncModeWithPortal", opts.syncModeWithPortal);
             pdoc.addBool(obj, "terminalsAlwaysDark", opts.terminalsAlwaysDark);
+            pdoc.addBool(obj, "iconFolders", opts.iconFolders);
+            pdoc.addStr(obj, "iconAppStyle", opts.iconAppStyle);
+            if (!opts.iconShape.empty()) pdoc.addStr(obj, "iconShape", opts.iconShape);
+            pdoc.addBool(obj, "iconGradient", opts.iconGradient);
+            pdoc.addStr(obj, "iconTileColor", opts.iconTileColor);
+            pdoc.addStr(obj, "iconColorSource", opts.iconColorSource);
+            pdoc.addStr(obj, "iconTileStyle", opts.iconTileStyle);
+            pdoc.addInt(obj, "iconTileTone", opts.iconTileTone);
+            pdoc.addInt(obj, "iconOwnTone", opts.iconOwnTone);
+            pdoc.addStr(obj, "iconFileStyle", opts.iconFileStyle);
             pdoc.addBool(obj, "wait", wait);
 
             size_t len = 0;
@@ -1484,6 +1553,137 @@ std::optional<int> dispatchSubcommand(
 
     if (cmd == "screenshot") {
         return dms::screenshot::runScreenshotCommand(args, out, err);
+    }
+
+    if (cmd == "profile") {
+        return runProfileCli(args, out, err);
+    }
+
+    if (cmd == "icon-theme" || cmd == "cursor-theme") {
+        const bool isCursor = (cmd == "cursor-theme");
+        const std::string sub = args.size() >= 2 ? args[1] : "";
+        iconfolders::Options ifOpts;
+        bool replace = false;
+        std::vector<std::string> inUse;
+        std::vector<std::string> pos;
+        for (size_t i = 2; i < args.size(); ++i) {
+            const std::string& a = args[i];
+            if (a == "--replace") {
+                replace = true;
+            } else if (a == "--state-dir" && i + 1 < args.size()) {
+                ifOpts.stateDir = args[++i];
+            } else if (a.rfind("--state-dir=", 0) == 0) {
+                ifOpts.stateDir = a.substr(12);
+            } else if (a == "--in-use" && i + 1 < args.size()) {
+                inUse.push_back(args[++i]);
+            } else if (a.rfind("--in-use=", 0) == 0) {
+                inUse.push_back(a.substr(9));
+            } else {
+                pos.push_back(a);
+            }
+        }
+        if (!isCursor && sub == "list") {
+            out << iconfolders::serializeLibraryJson(
+                       iconfolders::listThemes(ifOpts), iconfolders::listCursors(ifOpts))
+                << "\n";
+            return 0;
+        }
+        if (sub == "install" && pos.size() == 1) {
+            std::vector<std::string> installed;
+            iconfolders::LibraryError lerr;
+            const bool ok = isCursor
+                                ? iconfolders::installCursor(ifOpts, pos[0], replace, installed, lerr)
+                                : iconfolders::installTheme(ifOpts, pos[0], replace, installed, lerr);
+            out << (ok ? iconfolders::serializeThemesResultJson(installed)
+                       : iconfolders::serializeLibraryErrorJson(lerr))
+                << "\n";
+            return ok ? 0 : 1;
+        }
+        if (sub == "remove" && pos.size() == 1) {
+            iconfolders::LibraryError lerr;
+            const bool ok = isCursor
+                                ? iconfolders::removeCursor(ifOpts, pos[0], inUse, lerr)
+                                : iconfolders::removeTheme(ifOpts, pos[0], inUse, lerr);
+            out << (ok ? iconfolders::serializeThemesResultJson({pos[0]})
+                       : iconfolders::serializeLibraryErrorJson(lerr))
+                << "\n";
+            return ok ? 0 : 1;
+        }
+        err << "Usage: dms " << cmd << " <" << (isCursor ? "install|remove" : "list|install|remove") << "> [flags]\n";
+        return 2;
+    }
+
+    if (cmd == "niri-write-config") {
+        if (args.size() != 2) {
+            err << "Usage: dms niri-write-config <path>\n";
+            return 2;
+        }
+        std::ostringstream ss;
+        ss << std::cin.rdbuf();
+        const std::string content = ss.str();
+
+        std::error_code ec;
+        fs::path target(args[1]);
+        if (fs::is_symlink(target, ec)) {
+            fs::path link = fs::read_symlink(target, ec);
+            if (!ec) {
+                target = link.is_absolute() ? link : (target.parent_path() / link);
+            }
+        }
+        if (target.has_parent_path()) {
+            fs::create_directories(target.parent_path(), ec);
+            if (ec) {
+                err << "mkdir " << target.parent_path().string() << ": " << ec.message() << "\n";
+                return 1;
+            }
+        }
+
+        const fs::path tmpPath =
+            target.parent_path() / (target.filename().string() + "." + std::to_string(::getpid()) + ".tmp");
+        {
+            std::ofstream tmpOut(tmpPath, std::ios::binary | std::ios::trunc);
+            if (!tmpOut.is_open()) {
+                err << "failed to create temp file: " << tmpPath.string() << "\n";
+                return 1;
+            }
+            tmpOut.write(content.data(), static_cast<std::streamsize>(content.size()));
+            if (!tmpOut.good()) {
+                fs::remove(tmpPath, ec);
+                err << "failed to write temp file: " << tmpPath.string() << "\n";
+                return 1;
+            }
+        }
+        fs::permissions(tmpPath,
+                        fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read |
+                            fs::perms::others_read,
+                        fs::perm_options::replace, ec);
+
+        bool same = false;
+        if (std::ifstream cur(target, std::ios::binary); cur.is_open()) {
+            std::string existing((std::istreambuf_iterator<char>(cur)), std::istreambuf_iterator<char>());
+            same = (existing == content);
+        }
+        if (!same) {
+            QProcess niriProc;
+            niriProc.start(QStringLiteral("niri"),
+                           {QStringLiteral("validate"), QStringLiteral("-c"),
+                            QString::fromStdString(tmpPath.string())});
+            if (!niriProc.waitForFinished(10000) || niriProc.exitStatus() != QProcess::NormalExit ||
+                niriProc.exitCode() != 0) {
+                const QByteArray combined = niriProc.readAllStandardError() + niriProc.readAllStandardOutput();
+                fs::remove(tmpPath, ec);
+                err << "niri validate failed: " << combined.trimmed().toStdString() << "\n";
+                return 1;
+            }
+        }
+
+        fs::rename(tmpPath, target, ec);
+        if (ec) {
+            fs::remove(tmpPath, ec);
+            err << "rename failed: " << ec.message() << "\n";
+            return 1;
+        }
+        return 0;
     }
 
     if (cmd == "keybinds" || cmd == "cheatsheet" || cmd == "chsht") {

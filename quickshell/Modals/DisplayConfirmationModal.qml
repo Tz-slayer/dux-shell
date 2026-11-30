@@ -5,7 +5,6 @@ import qs.DCommon.Widgets
 
 DModal {
     id: root
-
     property string outputName: ""
     property var changes: []
     property int countdown: 10
@@ -21,7 +20,7 @@ DModal {
 
     Timer {
         id: countdownTimer
-        interval: 1000
+        interval: Timing.second
         repeat: true
         running: root.shouldBeVisible
         onTriggered: {
@@ -50,8 +49,6 @@ DModal {
     content: Component {
         FocusScope {
             id: confirmContent
-            readonly property var _pal: Theme.ofWindow(Window.window)
-
             anchors.fill: parent
             focus: true
             implicitHeight: mainColumn.implicitHeight
@@ -81,7 +78,7 @@ DModal {
                 StyledText {
                     text: I18n.tr("Confirm Display Changes")
                     font.pixelSize: Theme.fontSizeLarge
-                    color: _pal.surfaceText
+                    color: Theme.surfaceText
                     font.weight: Theme.fontWeightMedium
                 }
 
@@ -89,15 +86,15 @@ DModal {
                     width: parent.width
                     height: 70
                     radius: Theme.cornerRadius
-                    color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
+                    color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
                     border.width: Theme.layerOutlineWidth
-                    border.color: _pal.outlineMedium
+                    border.color: Theme.outlineMedium
 
                     StyledText {
                         anchors.centerIn: parent
                         text: root.countdown + "s"
                         font.pixelSize: Theme.fontSizeXLarge * 1.5
-                        color: _pal.primary
+                        color: Theme.primary
                         font.weight: Theme.fontWeightMedium
                     }
                 }
@@ -114,7 +111,7 @@ DModal {
                             required property var modelData
                             text: modelData
                             font.pixelSize: Theme.fontSizeSmall
-                            color: _pal.surfaceVariantText
+                            color: Theme.surfaceVariantText
                         }
                     }
                 }
@@ -132,8 +129,8 @@ DModal {
                             width: Math.max(70, revertText.contentWidth + Theme.spacingM * 2)
                             height: 36
                             radius: Theme.cornerRadius
-                            color: revertArea.containsMouse ? _pal.surfaceTextHover : _pal.withAlpha(_pal.surfaceTextHover, 0)
-                            border.color: _pal.surfaceVariantAlpha
+                            color: revertArea.containsMouse ? Theme.surfaceTextHover : Theme.withAlpha(Theme.surfaceTextHover, 0)
+                            border.color: Theme.surfaceVariantAlpha
                             border.width: 1
 
                             StyledText {
@@ -142,7 +139,7 @@ DModal {
                                 anchors.centerIn: parent
                                 text: I18n.tr("Revert", "verb, undo display changes in confirmation dialog")
                                 font.pixelSize: Theme.fontSizeMedium
-                                color: _pal.surfaceText
+                                color: Theme.surfaceText
                                 font.weight: Theme.fontWeightMedium
                             }
 
@@ -163,7 +160,7 @@ DModal {
                             width: Math.max(80, confirmText.contentWidth + Theme.spacingM * 2)
                             height: 36
                             radius: Theme.cornerRadius
-                            color: confirmArea.containsMouse ? Qt.darker(_pal.primary, 1.1) : _pal.primary
+                            color: confirmArea.containsMouse ? Qt.darker(Theme.primary, 1.1) : Theme.primary
 
                             StyledText {
                                 id: confirmText
@@ -171,7 +168,7 @@ DModal {
                                 anchors.centerIn: parent
                                 text: I18n.tr("Keep Changes")
                                 font.pixelSize: Theme.fontSizeMedium
-                                color: _pal.background
+                                color: Theme.background
                                 font.weight: Theme.fontWeightMedium
                             }
 
@@ -189,8 +186,9 @@ DModal {
 
                             Behavior on color {
                                 ColorAnimation {
-                                    duration: Theme.shortDuration
-                                    easing.type: Theme.standardEasing
+                                    duration: Theme.expressiveDurations.expressiveFastEffects
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
                                 }
                             }
                         }
@@ -206,7 +204,7 @@ DModal {
                 iconName: "close"
                 Accessible.name: I18n.tr("Close")
                 iconSize: Theme.iconSize - 4
-                iconColor: _pal.surfaceText
+                iconColor: Theme.surfaceText
                 onClicked: {
                     root.reverted();
                     root.close();

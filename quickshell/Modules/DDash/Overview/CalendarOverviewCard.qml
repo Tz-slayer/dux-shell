@@ -11,8 +11,6 @@ import "../../../Common/DateOnly.js" as DateOnly
 
 Card {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property bool live: Window.window?.visible ?? false
     property bool showEventDetails: false
     property date selectedDate: systemClock.date
@@ -65,7 +63,7 @@ Card {
     function eventColorsFor(date) {
         if (!CalendarService.calendarAvailable || !CalendarService.hasEventsForDate(date))
             return [];
-        return CalendarService.getEventsForDate(date).map(event => event.color?.length ? event.color : _pal.primary);
+        return CalendarService.getEventsForDate(date).map(event => event.color?.length ? event.color : Theme.primary);
     }
 
     function updateSelectedDateEvents() {
@@ -194,7 +192,6 @@ Card {
 
     Rectangle {
         id: dankWarning
-
         readonly property bool showWarning: CalendarService.dankNeedsLaunch ?? false
 
         anchors.left: parent.left
@@ -203,7 +200,7 @@ Card {
         visible: showWarning
         height: showWarning ? Math.max(Theme.buttonHeightXS, warningRow.implicitHeight) + Theme.spacingXS * 2 : 0
         radius: Theme.cornerRadiusS
-        color: _pal.foregroundColor(_pal.chipSurface, Theme.isFloatingWindow(root))
+        color: Theme.foregroundColor(Theme.chipSurface, Theme.isFloatingWindow(root))
 
         Row {
             id: warningRow
@@ -217,7 +214,7 @@ Card {
             DIcon {
                 name: "warning"
                 size: Theme.iconSizeSmall
-                color: _pal.warning
+                color: Theme.warning
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -226,7 +223,7 @@ Card {
                 anchors.verticalCenter: parent.verticalCenter
                 text: CalendarService.dankBinaryExists ? I18n.tr("Dux Calendar isn't running") : I18n.tr("Dux Calendar isn't installed")
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.surfaceText
+                color: Theme.surfaceText
                 wrapMode: Text.Wrap
             }
 
@@ -257,7 +254,7 @@ Card {
             NavButton {
                 anchors.left: parent.left
                 iconName: I18n.isRtl ? "chevron_right" : "chevron_left"
-                iconColor: _pal.onSurfaceVariant
+                iconColor: Theme.onSurfaceVariant
                 Accessible.name: I18n.tr("Previous")
                 onClicked: root.shiftMonth(-1)
             }
@@ -268,7 +265,7 @@ Card {
                 text: calendarGrid.displayDate.toLocaleDateString(I18n.locale(), "MMMM yyyy")
                 font.pixelSize: Theme.fontSizeLarge
                 font.weight: Theme.fontWeightMedium
-                color: _pal.surfaceText
+                color: Theme.surfaceText
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
             }
@@ -292,7 +289,7 @@ Card {
 
                 NavButton {
                     iconName: I18n.isRtl ? "chevron_left" : "chevron_right"
-                    iconColor: _pal.onSurfaceVariant
+                    iconColor: Theme.onSurfaceVariant
                     Accessible.name: I18n.tr("Next")
                     onClicked: root.shiftMonth(1)
                 }
@@ -322,7 +319,7 @@ Card {
                 }
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Theme.fontWeightMedium
-                color: _pal.surfaceText
+                color: Theme.surfaceText
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
             }
@@ -526,7 +523,7 @@ Card {
     component NavButton: DActionButton {
         buttonSize: DashMetrics.monthNavSize
         iconSize: DashMetrics.monthNavIconSize
-        iconColor: _pal.primary
+        iconColor: Theme.primary
     }
 
     component EventRow: Rectangle {
@@ -557,8 +554,8 @@ Card {
                 return "https://" + loc;
             return modelData.url || "";
         }
-        readonly property color baseAccent: (isLocalTask || !modelData?.color?.length) ? _pal.primary : modelData.color
-        readonly property color accentColor: completed ? _pal.withAlpha(baseAccent, Theme.stateLayerDrag) : baseAccent
+        readonly property color baseAccent: (isLocalTask || !modelData?.color?.length) ? Theme.primary : modelData.color
+        readonly property color accentColor: completed ? Theme.withAlpha(baseAccent, Theme.stateLayerDrag) : baseAccent
         readonly property real leadingWidth: Theme.spacingM + DashMetrics.eventAccentWidth + Theme.spacingM + (isLocalTask ? DashMetrics.eventActionSize + Theme.spacingXS : 0) + (isTask ? DashMetrics.eventActionSize + Theme.spacingXS : 0)
         readonly property real trailingWidth: {
             if (canModify)
@@ -571,7 +568,7 @@ Card {
         width: parent ? parent.width : 0
         height: Math.max(DashMetrics.eventRowMinHeight, eventContent.implicitHeight + Theme.spacingS * 2)
         radius: Theme.cornerRadiusS
-        color: isDragging ? _pal.withAlpha(_pal.primary, Theme.stateLayerDrag) : _pal.foregroundColor(_pal.chipSurface, Theme.isFloatingWindow(root))
+        color: isDragging ? Theme.withAlpha(Theme.primary, Theme.stateLayerDrag) : Theme.foregroundColor(Theme.chipSurface, Theme.isFloatingWindow(root))
         z: isDragging ? 100 : visualIndex
         activeFocusOnTab: !!modelData && !isEditing && root.interactive
 
@@ -617,7 +614,7 @@ Card {
             NumberAnimation {
                 duration: Theme.expressiveDurations.expressiveFastSpatial
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.expressiveCurves.standard
+                easing.bezierCurve: Theme.expressiveCurves.expressiveFastSpatial
             }
         }
 
@@ -659,7 +656,7 @@ Card {
             anchors.verticalCenter: parent.verticalCenter
             name: "drag_indicator"
             size: DashMetrics.eventActionIconSize
-            color: dragMouseArea.containsMouse ? _pal.primary : _pal.onSurfaceVariant
+            color: dragMouseArea.containsMouse ? Theme.primary : Theme.onSurfaceVariant
             visible: taskItem.isLocalTask && !taskItem.isEditing
 
             MouseArea {
@@ -705,7 +702,7 @@ Card {
             iconSize: DashMetrics.eventActionIconSize
             iconName: taskItem.completed ? "check_box" : "check_box_outline_blank"
             Accessible.name: taskItem.completed ? I18n.tr("Mark incomplete") : I18n.tr("Mark complete")
-            iconColor: taskItem.completed ? _pal.primary : _pal.onSurfaceVariant
+            iconColor: taskItem.completed ? Theme.primary : Theme.onSurfaceVariant
             visible: taskItem.isTask
             enabled: taskItem.canModify && !taskItem.isEditing
             onClicked: CalendarService.toggleTask(taskItem.taskId)
@@ -727,7 +724,7 @@ Card {
                 text: taskItem.modelData?.title ?? ""
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Theme.fontWeightMedium
-                color: taskItem.completed ? _pal.onSurfaceVariant : _pal.surfaceText
+                color: taskItem.completed ? Theme.onSurfaceVariant : Theme.surfaceText
                 elide: Text.ElideRight
                 maximumLineCount: 1
             }
@@ -750,7 +747,7 @@ Card {
                     return startTime + cal;
                 }
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
                 visible: text !== "" && !taskItem.isLocalTask
             }
         }
@@ -791,7 +788,7 @@ Card {
             buttonSize: DashMetrics.eventActionSize
             iconSize: DashMetrics.eventActionIconSize
             iconName: taskItem.modelData?.meetingUrl ? "videocam" : "link"
-            iconColor: _pal.primary
+            iconColor: Theme.primary
             visible: taskItem.quickUrl !== "" && !taskItem.canModify
             tooltipText: taskItem.quickUrl
             tooltipSide: "left"
@@ -807,7 +804,7 @@ Card {
             iconSize: DashMetrics.eventActionIconSize
             iconName: taskItem.isEditing ? "close" : "delete"
             Accessible.name: taskItem.isEditing ? I18n.tr("Cancel") : I18n.tr("Delete")
-            iconColor: taskItem.isEditing ? _pal.onSurfaceVariant : _pal.error
+            iconColor: taskItem.isEditing ? Theme.onSurfaceVariant : Theme.error
             visible: taskItem.canModify
             onClicked: {
                 if (taskItem.isEditing) {
@@ -827,7 +824,7 @@ Card {
             iconSize: DashMetrics.eventActionIconSize
             iconName: taskItem.isEditing ? "check" : "edit"
             Accessible.name: taskItem.isEditing ? I18n.tr("Save") : I18n.tr("Edit")
-            iconColor: taskItem.isEditing ? _pal.primary : _pal.onSurfaceVariant
+            iconColor: taskItem.isEditing ? Theme.primary : Theme.onSurfaceVariant
             visible: taskItem.canModify
             onClicked: {
                 if (taskItem.isEditing) {

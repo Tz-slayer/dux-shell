@@ -6,12 +6,10 @@ import "../../Common/QmlUtils.js" as QmlUtils
 
 Column {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property string settingKey
     required property string label
     property string description: ""
-    property color defaultValue: _pal.primary
+    property color defaultValue: Theme.primary
     property color value: defaultValue
 
     width: parent.width
@@ -46,13 +44,13 @@ Column {
         text: root.label
         font.pixelSize: Theme.fontSizeMedium
         font.weight: Theme.fontWeightMedium
-        color: _pal.surfaceText
+        color: Theme.surfaceText
     }
 
     StyledText {
         text: root.description
         font.pixelSize: Theme.fontSizeSmall
-        color: _pal.surfaceVariantText
+        color: Theme.surfaceVariantText
         width: parent.width
         wrapMode: Text.WordWrap
         visible: root.description !== ""
@@ -67,7 +65,7 @@ Column {
             height: 36
             radius: Theme.cornerRadius
             color: root.value
-            border.color: _pal.outlineStrong
+            border.color: Theme.outlineStrong
             border.width: 2
 
             MouseArea {
@@ -89,7 +87,7 @@ Column {
         StyledText {
             text: root.value.toString()
             font.pixelSize: Theme.fontSizeMedium
-            color: _pal.surfaceText
+            color: Theme.surfaceText
             anchors.verticalCenter: parent.verticalCenter
         }
     }

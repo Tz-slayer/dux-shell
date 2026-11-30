@@ -8,7 +8,6 @@ import qs.Services
 
 PanelWindow {
     id: root
-
     property bool active: false
     property bool _completed: false
     property bool fadeEnabled: true

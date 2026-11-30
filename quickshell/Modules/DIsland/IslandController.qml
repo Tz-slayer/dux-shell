@@ -12,7 +12,6 @@ import "../../Common/IslandActivities.js" as Activities
 
 QtObject {
     id: root
-
     property string interactionMode: "click"
     property bool hoverExpanded: false
     property bool inputSuspended: false
@@ -91,16 +90,16 @@ QtObject {
         return true;
     }
 
-    function roleFill(role) {
-        const pal = Theme.forScreen(screen?.name ?? "");
+    function roleFill(role, palette) {
+        const pal = palette ?? Theme;
         const colors = Activities.roleColors(role);
         if (!colors)
             return pal.hostSurface;
         return colors.tint ? pal.blend(pal[colors.fill], pal[colors.tint], colors.tintRatio) : pal[colors.fill];
     }
 
-    function roleForeground(role) {
-        const pal = Theme.forScreen(screen?.name ?? "");
+    function roleForeground(role, palette) {
+        const pal = palette ?? Theme;
         const colors = Activities.roleColors(role);
         return colors ? pal[colors.on] : pal.surfaceText;
     }
@@ -181,7 +180,9 @@ QtObject {
     property real compactThickness: 38
     property string batteryStyle: "duo"
     property bool mediaClockVisible: true
+    property bool mediaControls: true
     property bool mediaLyrics: false
+    property bool mediaScrollLyrics: false
     property bool dashTabs: false
     property string dashDefaultTab: "overview"
     // Carries tab-bar focus across a face switch.
@@ -204,6 +205,13 @@ QtObject {
     property bool suspendedExpanded: false
     property bool suspendedKeyboardDismissRequested: false
     property int hoverOpenDelay: 150
+    property bool hoverExpandBlocked: false
+    // A click while hover is blocked only closes the blocking popout; hover can then open the island.
+    signal blockingPopoutDismissRequested
+    onHoverExpandBlockedChanged: {
+        if (!hoverExpandBlocked && pointerInside && hoverExpandEnabled && !expanded && !slotHovered)
+            hoverOpenTimer.restart();
+    }
     property int hoverCloseDelay: 150
     property int mediaReturnDelay: 1800
     readonly property real controlCenterMaxHeight: dashboardAvailableHeight
@@ -212,10 +220,15 @@ QtObject {
     // The bar host grants the room once its surface has presented a frame at the grown size.
     property bool editRoomGranted: false
     readonly property real controlCenterSheetInset: CcMetrics.islandInset * 2
-    readonly property int controlCenterColumnCap: CcMetrics.columnCapFor(dashboardAvailableWidth - controlCenterSheetInset - PopoutMetrics.editOverflow * 2)
+    property string controlCenterDockSide: ""
+    property bool panelResizing: false
+    readonly property real controlCenterDockReserve: controlCenterDockSide === "" ? 0 : CcMetrics.dockedPanelWidth + CcMetrics.dockedPanelGap
+    readonly property int controlCenterColumnCap: CcMetrics.columnCapFor(dashboardAvailableWidth - controlCenterSheetInset - PopoutMetrics.editOverflow * 2 - controlCenterDockReserve)
     readonly property int controlCenterColumns: Math.min(CcMetrics.gridColumns, controlCenterColumnCap)
+    // Here, not in the activity, because the expanded visuals unload soon after the island collapses.
+    property int controlCenterPage: 0
     readonly property real controlCenterSheetWidth: CcMetrics.sheetWidthFor(controlCenterColumns)
-    readonly property real controlCenterMaxWidth: CcMetrics.sheetWidthFor(editingActivity === "controlcenter" ? controlCenterColumnCap : controlCenterColumns) + controlCenterSheetInset
+    readonly property real controlCenterMaxWidth: CcMetrics.sheetWidthFor(editingActivity === "controlcenter" ? controlCenterColumnCap : controlCenterColumns) + controlCenterSheetInset + controlCenterDockReserve
     readonly property real controlCenterHeight: controlCenterHeightFor(editRoomGranted && editingActivity === "controlcenter")
 
     property bool homeCompactTight: false
@@ -293,6 +306,7 @@ QtObject {
         case "weather":
         case "wellbeing":
         case "wallpaper":
+        case "profiles":
             return entryId;
         }
         return "";
@@ -339,7 +353,10 @@ QtObject {
     }
 
     function controlCenterHeightFor(withEditRoom) {
-        return Math.max(CcMetrics.minHeight + controlCenterSheetInset, Math.min(controlCenterMaxHeight, destinationContentHeight("controlcenter") + (withEditRoom ? root.editRoom : 0)));
+        const docked = controlCenterDockSide !== "";
+        const floor = withEditRoom && docked ? CcMetrics.dockedPanelMinHeight : CcMetrics.minHeight;
+        const room = withEditRoom && !docked ? root.editRoom : 0;
+        return Math.min(controlCenterMaxHeight, Math.max(floor + controlCenterSheetInset, destinationContentHeight("controlcenter") + room));
     }
 
     function dashboardTargetFor(activityId) {
@@ -362,7 +379,7 @@ QtObject {
         powerMenuContentWidth = next;
     }
 
-    readonly property var destinations: ["launcher", "controlcenter", "wallpaper", "weather", "wellbeing", "notificationcenter", "clipboard", "powermenu"]
+    readonly property var destinations: ["launcher", "controlcenter", "wallpaper", "weather", "wellbeing", "notificationcenter", "clipboard", "powermenu", "profiles"]
     readonly property var blankClickOwners: ["live", "launcher", "controlcenter", "wallpaper", "notificationcenter", "clipboard", "powermenu"]
     readonly property var destinationDefaults: ({
             "launcher": {
@@ -395,6 +412,10 @@ QtObject {
             },
             "powermenu": {
                 "contentLength": 150,
+                "contentHeight": 0
+            },
+            "profiles": {
+                "contentLength": 130,
                 "contentHeight": 0
             }
         })
@@ -652,7 +673,7 @@ QtObject {
             "bottomRightRadius": root.dotSize / 2
         })
     readonly property var systemLevelActivities: ["volume", "brightness", "mic"]
-    readonly property var systemStateActivities: ["capslock", "powerprofile", "idleinhibitor", "charging"]
+    readonly property var systemStateActivities: ["capslock", "powerprofile", "idleinhibitor", "dnd", "charging", "airplanemode"]
     readonly property var systemActivities: systemLevelActivities.concat(systemStateActivities)
     readonly property var dotTransientActivities: ["notification", "live"].concat(systemActivities)
     function isSystemActivity(activityId) {
@@ -666,10 +687,19 @@ QtObject {
     readonly property var mediaCompactTarget: pillTarget(mediaCompactLength, compactFaceThickness)
     readonly property var homeExpandedTarget: dashboardTargetFor("home")
     readonly property var mediaExpandedTarget: dashboardTargetFor("media")
-    readonly property real launcherMaxHeight: Math.min(dashboardAvailableHeight, LauncherMetrics.sizeHeight(SettingsData.dankLauncherV2Size, LauncherMetrics.islandEdgeInset, false))
+    readonly property real launcherMaxHeight: Math.min(dashboardAvailableHeight, LauncherMetrics.sizeHeight(SettingsData.dankLauncherV2Size, 0, false))
     readonly property real launcherContentHeight: destinationContentHeight("launcher")
     readonly property var launcherExpandedTarget: sheetTarget(Math.min(dashboardAvailableWidth, LauncherMetrics.sizeWidth(SettingsData.dankLauncherV2Size)), launcherContentHeight > 0 ? Math.min(launcherMaxHeight, launcherContentHeight) : launcherMaxHeight)
-    readonly property var controlCenterExpandedTarget: sheetTarget(controlCenterSheetWidth + controlCenterSheetInset, controlCenterHeight)
+    function controlCenterTargetFor(bodyWidth, height = controlCenterHeight) {
+        const target = sheetTarget(bodyWidth + controlCenterDockReserve, height);
+        const offset = controlCenterDockReserve / 2 * (controlCenterDockSide === "left" ? -1 : 1);
+        if (!isVertical)
+            target.offsetAlong += offset;
+        target.centerOffsetX = offset;
+        return target;
+    }
+
+    readonly property var controlCenterExpandedTarget: controlCenterTargetFor(controlCenterSheetWidth + controlCenterSheetInset)
     readonly property var systemCompactTarget: pillTarget(root.isVertical ? 240 : (SettingsData.osdAlwaysShowValue ? 330 : 282), compactFaceThickness)
     property real systemStateContentLength: 0
     readonly property var systemStateCompactTarget: pillTarget(Math.ceil(Math.max(compactFaceThickness, systemStateContentLength + destinationCompactEndPad * 2)), compactFaceThickness)
@@ -835,7 +865,7 @@ QtObject {
     }
 
     function requestHoverExpand() {
-        if (inputSuspended || hoverHeld || !hoverExpandEnabled || activeActivity === "powermenu")
+        if (inputSuspended || hoverHeld || !hoverExpandEnabled || hoverExpandBlocked || activeActivity === "powermenu")
             return false;
         if (notificationActive) {
             hoverExpanded = true;
@@ -1233,15 +1263,42 @@ QtObject {
 
     onSlotHoveredChanged: {
         if (slotHovered) {
-            hoverOpenTimer.stop();
+            if (!safeZoneHeld)
+                hoverOpenTimer.stop();
             return;
         }
         if (pointerInside && hoverExpandEnabled && !expanded)
             hoverOpenTimer.restart();
     }
 
-    function updatePointerInside(inside) {
+    // The bar's open hover popout owns the pointer inside its safe zone until it stops on the pill or leaves the zone.
+    property var inHoverSafeZone: (gx, gy) => false
+    property bool safeZoneHeld: false
+    signal safeZoneLeft
+
+    function releaseSafeZone() {
+        safeZoneHeld = false;
+        safeZoneLeft();
+    }
+
+    function pointerMoved(gx, gy) {
+        if (!safeZoneHeld || !pointerInside)
+            return;
+        if (inHoverSafeZone(gx, gy)) {
+            hoverOpenTimer.restart();
+            return;
+        }
+        releaseSafeZone();
+        if (hoverExpandEnabled && !expanded && !slotHovered)
+            hoverOpenTimer.restart();
+    }
+
+    function updatePointerInside(inside, gx, gy) {
+        const wasHeld = safeZoneHeld;
+        safeZoneHeld = inside === true && inHoverSafeZone(gx, gy);
         pointerInside = inside === true;
+        if (wasHeld && !safeZoneHeld)
+            safeZoneLeft();
         syncNotificationTimeout(!pointerInside);
         syncTransientTimeout(!pointerInside);
         if (!pointerInside) {
@@ -1253,14 +1310,21 @@ QtObject {
             return;
         }
         hoverCloseTimer.stop();
-        if (hoverExpandEnabled && !expanded && !slotHovered)
+        if (safeZoneHeld || (hoverExpandEnabled && !expanded && !slotHovered))
             hoverOpenTimer.restart();
     }
 
     property Timer hoverOpenTimer: Timer {
         interval: root.hoverOpenDelay
         onTriggered: {
-            if (!root.pointerInside || !root.hoverExpandEnabled || root.inputSuspended || root.slotHovered)
+            if (!root.pointerInside)
+                return;
+            const held = root.safeZoneHeld;
+            if (held)
+                root.releaseSafeZone();
+            if (held && root.expanded)
+                return;
+            if (!root.hoverExpandEnabled || root.inputSuspended || root.slotHovered)
                 return;
             root.requestHoverExpand();
         }
@@ -1303,7 +1367,7 @@ QtObject {
     }
 
     property Timer visualsReleaseTimer: Timer {
-        interval: 260
+        interval: Timing.settle
         onTriggered: root.dropIdleVisuals()
     }
 }

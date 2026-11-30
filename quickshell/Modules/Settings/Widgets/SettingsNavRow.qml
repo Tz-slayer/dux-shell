@@ -3,7 +3,6 @@ import qs.Common
 
 SettingsRow {
     id: root
-
     property string hint: ""
 
     subtitle: hint

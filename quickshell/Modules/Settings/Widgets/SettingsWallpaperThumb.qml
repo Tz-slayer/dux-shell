@@ -9,8 +9,6 @@ import qs.Widgets
 
 Rectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string path: ""
     property string placeholderIcon: "image"
     property string emptyText: I18n.tr("Not set", "wallpaper not set label")
@@ -39,7 +37,7 @@ Rectangle {
 
     height: width * SettingsMetrics.wallpaperThumbRatio
     radius: Theme.cornerRadiusM
-    color: isColor ? path : SettingsMetrics.controlColorFor(_pal)
+    color: isColor ? path : SettingsMetrics.controlColor
 
     ClippingRectangle {
         anchors.fill: parent
@@ -107,7 +105,7 @@ Rectangle {
         anchors.centerIn: parent
         name: root.placeholderIcon
         size: Theme.iconSizeLarge
-        color: _pal.surfaceVariantText
+        color: Theme.surfaceVariantText
         visible: !root.showMaterial && !root.isColor && (!root.isImage || imageLoader.item?.status === Image.Error)
     }
 
@@ -119,12 +117,11 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         radius: root.radius
-        color: _pal.withAlpha(_pal.scrimColor, Theme.scrimAlpha)
+        color: Theme.withAlpha(Theme.scrimColor, Theme.scrimAlpha)
         opacity: hoverArea.containsMouse ? 1 : 0
         visible: opacity > 0
 
         Behavior on opacity {
-            enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
             NumberAnimation {
                 duration: SettingsMetrics.fadeDuration
                 easing.type: Easing.BezierSpline
@@ -140,8 +137,8 @@ Rectangle {
                 buttonSize: Theme.iconButtonSize
                 iconName: root.activateIcon
                 iconSize: Theme.iconSizeMedium
-                backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
-                iconColor: _pal.surfaceText
+                backgroundColor: SettingsMetrics.controlSurface
+                iconColor: Theme.surfaceText
                 visible: root.activateIcon !== ""
                 tooltipText: root.activateText
                 onClicked: root.activated()
@@ -151,8 +148,8 @@ Rectangle {
                 buttonSize: Theme.iconButtonSize
                 iconName: "folder_open"
                 iconSize: Theme.iconSizeMedium
-                backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
-                iconColor: _pal.surfaceText
+                backgroundColor: SettingsMetrics.controlSurface
+                iconColor: Theme.surfaceText
                 Accessible.name: I18n.tr("Browse")
                 onClicked: root.browse()
             }
@@ -161,8 +158,8 @@ Rectangle {
                 buttonSize: Theme.iconButtonSize
                 iconName: "palette"
                 iconSize: Theme.iconSizeMedium
-                backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
-                iconColor: _pal.surfaceText
+                backgroundColor: SettingsMetrics.controlSurface
+                iconColor: Theme.surfaceText
                 visible: root.allowColor
                 tooltipText: I18n.tr("Custom")
                 onClicked: root.pickColor()
@@ -172,8 +169,8 @@ Rectangle {
                 buttonSize: Theme.iconButtonSize
                 iconName: "close"
                 iconSize: Theme.iconSizeMedium
-                backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
-                iconColor: _pal.error
+                backgroundColor: SettingsMetrics.controlSurface
+                iconColor: Theme.error
                 visible: root.clearable
                 Accessible.name: I18n.tr("Clear")
                 onClicked: root.clear()
@@ -191,7 +188,7 @@ Rectangle {
         width: Math.min(chipMetrics.advanceWidth + Theme.spacingS * 2, parent.width - Theme.spacingS * 2)
         height: chipText.implicitHeight + Theme.spacingXS * 2
         radius: Theme.cornerRadiusS
-        color: _pal.withAlpha(_pal.scrimColor, Theme.scrimAlpha)
+        color: Theme.withAlpha(Theme.scrimColor, Theme.scrimAlpha)
         visible: root.showFileName
 
         TextMetrics {
@@ -207,7 +204,7 @@ Rectangle {
             anchors.rightMargin: Theme.spacingS
             text: chipMetrics.text
             font.pixelSize: Theme.fontSizeSmall
-            color: _pal.contrastLight
+            color: Theme.contrastLight
             elide: Text.ElideMiddle
             maximumLineCount: 1
             verticalAlignment: Text.AlignVCenter

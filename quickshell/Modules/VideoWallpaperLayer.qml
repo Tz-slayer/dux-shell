@@ -7,7 +7,6 @@ import "../Common/WallpaperFormats.js" as WallpaperFormats
 // Loaded by url so a missing QtMultimedia leaves the still frame underneath.
 Item {
     id: root
-
     readonly property var log: Log.scoped("VideoWallpaperLayer")
 
     property string screenName: ""
@@ -51,8 +50,9 @@ Item {
     Behavior on opacity {
         NumberAnimation {
             id: fadeAnimation
-            duration: Theme.mediumDuration
-            easing.type: Theme.standardEasing
+            duration: Theme.expressiveDurations.expressiveSlowEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.expressiveCurves.expressiveSlowEffects
         }
     }
 

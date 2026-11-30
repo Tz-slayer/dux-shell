@@ -7,7 +7,6 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-
     property string selectedFilterKey: "all"
     property var keyboardController: null
     property bool keyboardActive: false

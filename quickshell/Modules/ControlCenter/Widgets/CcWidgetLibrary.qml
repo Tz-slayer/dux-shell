@@ -6,8 +6,6 @@ import "../utils/widgets.js" as WidgetUtils
 
 Rectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var widgets: []
     readonly property var matches: WidgetUtils.filterWidgets(widgets, searchField.text)
 
@@ -23,9 +21,9 @@ Rectangle {
     implicitWidth: CcMetrics.libraryPanelWidth
     implicitHeight: CcMetrics.libraryPanelHeight
     radius: Theme.windowRadius
-    color: _pal.readableSurface
+    color: Theme.readableSurface
     border.width: Theme.layerOutlineWidth
-    border.color: _pal.outlineMedium
+    border.color: Theme.outlineMedium
 
     MouseArea {
         anchors.fill: parent
@@ -47,7 +45,7 @@ Rectangle {
             DIcon {
                 name: "add_circle"
                 size: Theme.iconSize
-                color: _pal.primary
+                color: Theme.primary
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -55,7 +53,7 @@ Rectangle {
                 text: I18n.tr("Add widget")
                 font.pixelSize: Theme.fontSizeLarge
                 font.weight: Theme.fontWeightMedium
-                color: _pal.surfaceText
+                color: Theme.surfaceText
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
@@ -66,12 +64,13 @@ Rectangle {
             anchors.topMargin: Theme.spacingM
             anchors.left: parent.left
             anchors.right: parent.right
-            textColor: _pal.surfaceText
+            textColor: Theme.surfaceText
             font.pixelSize: Theme.fontSizeMedium
             placeholderText: I18n.tr("Search widgets...")
             onAccepted: {
-                if (root.matches.length > 0)
-                    root.chosen(root.matches[0].id);
+                const first = root.matches.find(widget => !widget.added);
+                if (first)
+                    root.chosen(first.id);
             }
             Keys.onPressed: event => {
                 if (event.key !== Qt.Key_Escape)
@@ -109,7 +108,7 @@ Rectangle {
                 DIcon {
                     name: "add"
                     size: Theme.iconSize
-                    color: _pal.primary
+                    color: Theme.primary
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }

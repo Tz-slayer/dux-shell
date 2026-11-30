@@ -5,7 +5,6 @@ import qs.Modules.DDash
 
 DashTabFace {
     id: root
-
     property var effectiveScreen: null
 
     activityId: "wallpaper"

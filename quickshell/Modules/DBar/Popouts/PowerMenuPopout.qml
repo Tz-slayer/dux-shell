@@ -5,7 +5,6 @@ import qs.Widgets
 
 DPopout {
     id: root
-
     signal powerActionRequested(string action)
     signal lockRequested
     signal switchUserRequested

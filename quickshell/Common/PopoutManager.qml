@@ -7,7 +7,6 @@ import qs.Common
 
 Singleton {
     id: root
-
     property var currentPopoutsByScreen: ({})
     property var currentPopoutTriggers: ({})
 

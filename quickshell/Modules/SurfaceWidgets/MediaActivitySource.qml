@@ -7,7 +7,6 @@ import qs.Services
 
 QtObject {
     id: root
-
     readonly property var player: MprisController.activePlayer
     readonly property bool available: !!player && player.playbackState !== MprisPlaybackState.Stopped
     readonly property string title: MprisController.stableTitle || player?.trackTitle || I18n.tr("Unknown Track", "island media face: fallback title")

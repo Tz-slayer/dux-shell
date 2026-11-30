@@ -4,7 +4,6 @@ import qs.Common
 // Duck-typed store the Island*Cards read; a stand-in must expose config, setting, apply, isDefault and resetToDefault.
 QtObject {
     id: root
-
     property string barId: ""
 
     readonly property var config: {

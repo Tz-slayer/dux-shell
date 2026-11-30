@@ -8,7 +8,6 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
-
     property var page: null
 
     readonly property string compositorLabel: CompositorService.displayName || I18n.tr("Compositor")
@@ -42,7 +41,7 @@ Column {
             buttonPadding: Theme.spacingS
             minButtonWidth: 44
             textSize: Theme.fontSizeSmall
-            model: [I18n.tr("Apps Icon"), I18n.tr("OS Logo"), "Dank", root.compositorLabel, I18n.tr("Custom")]
+            model: [I18n.tr("Apps Icon"), I18n.tr("OS Logo"), "Dux", root.compositorLabel, I18n.tr("Custom")]
             currentIndex: Math.max(0, modes.indexOf(root.page.value("launcherLogoMode")))
             onSelectionChanged: (index, selected) => {
                 if (!selected)

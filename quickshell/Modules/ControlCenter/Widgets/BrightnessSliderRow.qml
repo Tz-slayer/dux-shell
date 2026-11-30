@@ -5,7 +5,6 @@ import qs.Services
 
 CcSliderRow {
     id: root
-
     property string deviceName: widgetData.deviceName || ""
     property string screenName: host?.screenName ?? ""
 

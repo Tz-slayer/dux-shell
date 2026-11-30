@@ -6,8 +6,6 @@ import "../../Common/ConnectedSurfaceGeometry.js" as SurfaceGeometry
 
 ShaderEffect {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property Item leading
     property Item trailing: null
     required property string screenName
@@ -217,7 +215,7 @@ ShaderEffect {
     // The joined shape is one surface, so it keeps a shadow if either half has one.
     readonly property bool _shadow: Theme.elevationEnabled && popoutActive && (SettingsData.popoutElevationEnabled || SettingsData.barElevationEnabled)
     readonly property string _shadowDirection: Theme.elevationLightDirection === "autoBar" ? barSide : Theme.elevationLightDirection
-    readonly property color _shadowTint: _pal.elevationShadowColor(_level)
+    readonly property color _shadowTint: Theme.elevationShadowColor(_level)
     readonly property var _ambient: Theme.elevationAmbient(_level)
     readonly property real _shadowReach: !_shadow ? 0 : Math.max(shadowParam.x + shadowParam.y + Math.hypot(shadowParam.z, shadowParam.w), ambientParam.x + ambientParam.y)
     readonly property real _reach: Math.max(edgeRadius, joinRadius, endRadiusStart, endRadiusEnd) + _shadowReach + 1

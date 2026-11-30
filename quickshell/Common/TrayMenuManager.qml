@@ -8,7 +8,6 @@ import "../Services/IconThemeIndex.js" as IconIndex
 
 Singleton {
     id: root
-
     property var activeTrayMenus: ({})
     property var _pendingMenuRequest: null
     property var _trayKeyByItem: new Map()

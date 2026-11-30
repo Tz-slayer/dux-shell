@@ -7,7 +7,6 @@ import qs.Modules.DDash
 
 CcSheetDialog {
     id: root
-
     property string appId: ""
     readonly property int minutes: WellbeingService.appLimitMinutes(appId)
 
@@ -24,7 +23,7 @@ CcSheetDialog {
 
     SettingsGroup {
         width: parent.width
-        slotColor: _pal.chipSurface
+        slotColor: Theme.chipSurface
 
         SettingsRow {
             title: I18n.tr("Daily limit", "screen time limit per day, total or for one app")

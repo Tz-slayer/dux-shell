@@ -6,7 +6,6 @@ import qs.Widgets
 
 DContextMenu {
     id: root
-
     property var trayItem: null
     property var bar: null
     readonly property var menuHandle: trayItem?.menu ?? null
@@ -19,7 +18,9 @@ DContextMenu {
         if (!screenName)
             return;
         if (openState) {
-            TrayMenuManager.registerMenu(screenName, { close: () => root.hide() });
+            TrayMenuManager.registerMenu(screenName, {
+                close: () => root.hide()
+            });
             customContentItem?.clearState?.();
         } else {
             TrayMenuManager.unregisterMenu(screenName);
@@ -77,7 +78,7 @@ DContextMenu {
 
     Timer {
         id: pendingActionCloseTimer
-        interval: 80
+        interval: Timing.settleShort
         repeat: false
         onTriggered: root.hide()
     }

@@ -9,8 +9,6 @@ import qs.Modals.DLauncherV2.Components
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
@@ -34,6 +32,11 @@ Item {
             mode: "grid",
             icon: "grid_view",
             label: I18n.tr("Grid", "noun, grid view mode and layout option")
+        },
+        {
+            mode: "icons",
+            icon: "apps",
+            label: I18n.tr("Icons")
         },
         {
             mode: "tile",
@@ -72,7 +75,7 @@ Item {
                 visible: root.hasAppCategories || (labelContent._iconVisible && labelContent._iconType !== "image")
                 name: root.hasAppCategories ? AppSearchService.getCategoryIcon(root.categoryLabel) : (root.section?.icon ?? "folder")
                 size: Theme.iconSizeSmall
-                color: _pal.primary
+                color: Theme.primary
             }
 
             Loader {
@@ -87,10 +90,10 @@ Item {
                     height: Theme.iconSizeSmall
                     iconValue: root.section?.icon ?? ""
                     iconSize: Theme.iconSizeSmall
-                    iconColor: _pal.primary
+                    iconColor: Theme.primary
                     fallbackRadius: Theme.fullRadius(Theme.iconSizeSmall, Theme.iconSizeSmall)
-                    fallbackBackgroundColor: _pal.primaryContainer
-                    fallbackTextColor: _pal.onPrimaryContainer
+                    fallbackBackgroundColor: Theme.primaryContainer
+                    fallbackTextColor: Theme.onPrimaryContainer
                     fallbackText: (root.section?.title ?? "").charAt(0).toUpperCase() || "?"
                 }
             }
@@ -101,7 +104,7 @@ Item {
                 text: root.hasAppCategories ? root.categoryLabel : (root.section?.title ?? "")
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Theme.fontWeightMedium
-                color: _pal.primary
+                color: Theme.primary
                 elide: Text.ElideRight
             }
 
@@ -111,7 +114,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "arrow_drop_down"
                 size: Theme.iconSizeSmall
-                color: _pal.primary
+                color: Theme.primary
             }
         }
 

@@ -31,7 +31,7 @@ Item {
     readonly property bool showOnOverviewOnly: instanceData?.config?.showOnOverviewOnly ?? false
     readonly property bool overviewActive: CompositorService.inOverview
     readonly property bool allowedInOverview: overviewActive ? (showOnOverview || showOnOverviewOnly) : !showOnOverviewOnly
-    readonly property bool animationsEnabled: !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+    readonly property bool animationsEnabled: !Theme.reduceMotion
     readonly property var overviewEffect: OverviewEffects.getEffect(SettingsData.desktopWidgetOverviewAnimation)
     readonly property bool useShaderEffect: overviewEffect.shader !== ""
     readonly property bool clickThrough: instanceData?.config?.clickThrough ?? false
@@ -140,7 +140,7 @@ Item {
         overviewAnim.duration = allowedInOverview ? overviewEffect.enterMs : overviewEffect.exitMs;
         if (overviewEffect.useBezier) {
             overviewAnim.easing.type = Easing.BezierSpline;
-            overviewAnim.easing.bezierCurve = allowedInOverview ? Anims.emphasizedDecel : Anims.emphasizedAccel;
+            overviewAnim.easing.bezierCurve = allowedInOverview ? Theme.expressiveCurves.expressiveEffects : Theme.expressiveCurves.expressiveFastEffects;
         } else {
             overviewAnim.easing.type = Easing.Linear;
         }
@@ -166,7 +166,7 @@ Item {
 
     Timer {
         id: lingerTimer
-        interval: 64
+        interval: Timing.settleShort
         onTriggered: root.surfaceLingering = false
     }
 
@@ -241,12 +241,6 @@ Item {
         property: "implicitHeight"
         value: geometry.widgetHeight
     }
-    Binding {
-        when: subsurfaceLoader.item !== null
-        target: subsurfaceLoader.item
-        property: "dmsPalette"
-        value: Theme.forScreen(root.screen?.name ?? "")
-    }
 
     Loader {
         id: panelWindowLoader
@@ -256,7 +250,6 @@ Item {
         sourceComponent: PanelWindow {
             id: widgetWindow
             screen: root.screen
-            readonly property var dmsPalette: Theme.forScreen(screen?.name ?? "")
             visible: root.contentShowing || root.surfaceLingering
             color: "transparent"
 
@@ -317,12 +310,11 @@ Item {
             anchors.fill: parent
             enabled: CompositorService.desktopContextMenuEnabled && root.allowedInOverview && !overviewAnim.running && !DesktopWidgetRegistry.editing
             acceptedButtons: Qt.RightButton
-            onClicked: mouse => PopoutService.desktopContextMenu?.openForWidget(root.screen, geometry.widgetX + mouse.x, geometry.widgetY + mouse.y, root.instanceId)
+            onClicked: mouse => PopoutService.desktopMenu()?.openForWidget(root.screen, geometry.widgetX + mouse.x, geometry.widgetY + mouse.y, root.instanceId)
         }
 
         DesktopWidgetContent {
             id: content
-
             readonly property bool shaderActive: root.useShaderEffect && (overviewAnim.running || (root.overviewProgress > 0.0001 && root.overviewProgress < 0.9999))
 
             anchors.fill: parent

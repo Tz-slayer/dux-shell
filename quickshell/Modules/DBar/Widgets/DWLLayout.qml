@@ -6,7 +6,6 @@ import qs.DCommon.Widgets
 
 BasePill {
     id: layout
-
     property bool layoutPopupVisible: false
     property var popoutTarget: null
 

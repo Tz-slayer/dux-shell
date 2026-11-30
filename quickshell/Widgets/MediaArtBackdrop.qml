@@ -7,8 +7,6 @@ import qs.Services
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property MprisPlayer activePlayer
     property real radius: Theme.cornerRadius
     property real artOpacity: 0.7
@@ -63,7 +61,7 @@ Item {
         const back = _showA ? layerB : layerA;
         if (layer !== back || layer.art != curArt)
             return;
-        const animate = onScreen && !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None;
+        const animate = onScreen && !Theme.reduceMotion;
         _showA = (layer === layerA);
         if (animate)
             layer.reveal();
@@ -91,7 +89,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: root.radius
-        color: _pal.cardSurface
+        color: Theme.cardSurface
         opacity: root.surfaceTint
     }
 

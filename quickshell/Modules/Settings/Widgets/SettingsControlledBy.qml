@@ -7,8 +7,6 @@ import qs.DCommon.Widgets
 
 StyledRect {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
@@ -59,8 +57,8 @@ StyledRect {
     width: parent?.width ?? 0
     height: contentRow.implicitHeight + Theme.spacingM * 2
     radius: Theme.cornerRadius
-    color: _pal.withAlpha(_pal.primary, Theme.stateLayerHover)
-    border.color: _pal.withAlpha(_pal.primary, Theme.stateLayerDrag)
+    color: Theme.withAlpha(Theme.primary, Theme.stateLayerHover)
+    border.color: Theme.withAlpha(Theme.primary, Theme.stateLayerDrag)
     border.width: Theme.outlineWidth
 
     Row {
@@ -75,7 +73,7 @@ StyledRect {
         DIcon {
             name: root.iconName
             size: Theme.iconSize
-            color: _pal.primary
+            color: Theme.primary
             anchors.verticalCenter: parent.verticalCenter
         }
 
@@ -88,7 +86,7 @@ StyledRect {
                 text: root.settingLabel
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Theme.fontWeightMedium
-                color: _pal.surfaceText
+                color: Theme.surfaceText
                 width: parent.width
                 wrapMode: Text.WordWrap
             }
@@ -96,7 +94,7 @@ StyledRect {
             StyledText {
                 text: root.reason
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.surfaceVariantText
+                color: Theme.surfaceVariantText
                 width: parent.width
                 wrapMode: Text.WordWrap
                 visible: root.reason !== ""

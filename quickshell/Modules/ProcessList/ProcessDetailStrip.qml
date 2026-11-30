@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Widgets
 import qs.Common
 import qs.Services
 import qs.Widgets
@@ -13,8 +12,6 @@ import "../../Common/Format.js" as Format
 
 Rectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var process
 
     readonly property int pid: process?.pid ?? 0
@@ -22,7 +19,7 @@ Rectangle {
     readonly property string command: live?.command ?? ""
     readonly property string fullCommand: live?.fullCommand || command
     readonly property var desktopEntry: ProcessListMetrics.appEntry(live, [sandbox?.id])
-    readonly property string appName: desktopEntry?.name || command
+    readonly property string appName: ProcessListMetrics.displayName(live, desktopEntry)
     readonly property var startTime: live?.startTime ?? null
     readonly property var started: startTime !== null ? new Date(startTime * 1000) : null
     readonly property bool startedToday: started !== null && started.toDateString() === new Date().toDateString()
@@ -177,7 +174,6 @@ Rectangle {
 
     component InfoChip: Rectangle {
         id: chip
-
         property string iconName: ""
         property string text: ""
         property string tip: ""
@@ -187,7 +183,7 @@ Rectangle {
         implicitWidth: chipRow.implicitWidth + Theme.spacingM * 2
         implicitHeight: Theme.buttonHeightXS
         radius: Theme.cornerRadiusS
-        color: emphasis ? _pal.secondaryContainer : _pal.surfaceContainerHighest
+        color: emphasis ? Theme.secondaryContainer : Theme.chipSurfaceNested
         Accessible.role: Accessible.StaticText
         Accessible.name: tip ? tip + ": " + text : text
 
@@ -200,7 +196,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 name: chip.iconName
                 size: Theme.iconSizeSmall
-                color: chip.emphasis ? _pal.onSecondaryContainer : _pal.surfaceVariantText
+                color: chip.emphasis ? Theme.onSecondaryContainer : Theme.surfaceVariantText
             }
 
             StyledText {
@@ -208,7 +204,7 @@ Rectangle {
                 width: Math.min(implicitWidth, Theme.fontSizeMedium * 18)
                 text: chip.text
                 font.pixelSize: Theme.fontSizeSmall
-                color: chip.emphasis ? _pal.onSecondaryContainer : _pal.surfaceText
+                color: chip.emphasis ? Theme.onSecondaryContainer : Theme.surfaceText
                 wrapMode: Text.NoWrap
                 elide: Text.ElideMiddle
             }
@@ -251,13 +247,13 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 name: section.iconName
                 size: Theme.iconSizeSmall
-                color: _pal.primary
+                color: Theme.primary
             }
 
             StyledText {
                 text: section.title
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.primary
+                color: Theme.primary
             }
         }
 
@@ -265,7 +261,7 @@ Rectangle {
             width: parent.width
             customPaddingV: 0
             customPaddingH: Theme.spacingM
-            slotColor: _pal.surfaceContainerHighest
+            slotColor: Theme.chipSurfaceNested
 
             // By count, so a new sample rebinds the rows instead of rebuilding them; hidden tabs build none.
             Repeater {
@@ -285,7 +281,7 @@ Rectangle {
 
     implicitHeight: body.implicitHeight + Theme.spacingL * 2
     radius: Theme.cornerRadiusM
-    color: _pal.surfaceContainerHigh
+    color: Theme.chipSurface
 
     // Clicks between the controls stay here instead of reaching the row, which would collapse the strip.
     MouseArea {
@@ -304,34 +300,16 @@ Rectangle {
             Layout.fillWidth: true
             spacing: Theme.spacingM
 
-            Item {
+            ProcessAppIcon {
                 Layout.preferredWidth: Theme.iconButtonSize
                 Layout.preferredHeight: Theme.iconButtonSize
-
-                IconImage {
-                    id: appIcon
-                    anchors.fill: parent
-                    source: ProcessListMetrics.appIcon(root.live, root.desktopEntry)
-                    smooth: true
-                    mipmap: true
-                    asynchronous: true
-                    visible: status === Image.Ready
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    visible: !appIcon.visible
-                    radius: Theme.cornerRadiusM
-                    color: _pal.secondaryContainer
-
-                    StyledText {
-                        anchors.centerIn: parent
-                        text: root.command.charAt(0).toUpperCase()
-                        font.pixelSize: Theme.fontSizeLarge
-                        font.weight: Theme.fontWeightMedium
-                        color: _pal.onSecondaryContainer
-                    }
-                }
+                process: root.live
+                appEntry: root.desktopEntry
+                mipmap: true
+                radius: Theme.cornerRadiusM
+                fontSize: Theme.fontSizeLarge
+                fallbackColor: Theme.secondaryContainer
+                textColor: Theme.onSecondaryContainer
             }
 
             ColumnLayout {
@@ -342,7 +320,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: root.appName
                     font.pixelSize: Theme.fontSizeLarge
-                    color: _pal.surfaceText
+                    color: Theme.surfaceText
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }
@@ -353,7 +331,7 @@ Rectangle {
                     // Commands can hold whole scripts with line breaks; one line here, the full one is under Details.
                     text: root.fullCommand.replace(/\s+/g, " ")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.surfaceVariantText
+                    color: Theme.surfaceVariantText
                     textFormat: Text.PlainText
                     wrapMode: Text.NoWrap
                     maximumLineCount: 1
@@ -491,7 +469,7 @@ Rectangle {
                 Layout.alignment: Qt.AlignTop
                 title: I18n.tr("CPU")
                 iconName: "memory"
-                rows: [root.row(I18n.tr("Usage", "chart legend: CPU or GPU utilization"), root.cell("cpu")), root.row(I18n.tr("User time", "CPU time spent in the program itself"), root.seconds(root.detail?.userTime)), root.row(I18n.tr("System time", "CPU time the kernel spent on behalf of the program"), root.seconds(root.detail?.systemTime)), root.row(I18n.tr("Last core", "CPU core the process last ran on"), root.detail?.lastCpu), root.row(I18n.tr("Allowed cores", "CPU affinity list"), root.detail?.affinity), root.row(I18n.tr("Scheduling", "Linux scheduling policy"), root.detail?.policy), root.row(I18n.tr("Priority", "kernel scheduling priority"), root.detail?.priority), root.row(I18n.tr("Nice", "process column: Linux nice value, scheduling priority"), root.cell("nice")), root.row(I18n.tr("I/O priority", "disk scheduling class and level"), root.detail?.ioClass ? root.detail.ioClass + (root.detail.ioLevel != null ? " " + root.detail.ioLevel : "") : null), root.row(I18n.tr("Context switches", "times the process gave up the CPU voluntarily"), root.count(root.detail?.voluntarySwitches)), root.row(I18n.tr("Preempted", "times the process was forced off the CPU"), root.count(root.detail?.involuntarySwitches))]
+                rows: [root.row(I18n.tr("Usage", "chart legend: CPU or GPU utilization"), root.cell("cpu")), root.row(I18n.tr("User time", "CPU time spent in the program itself"), root.seconds(root.detail?.userTime)), root.row(I18n.tr("System time", "CPU time the kernel spent on behalf of the program"), root.seconds(root.detail?.systemTime)), root.row(I18n.tr("Last core", "CPU core the process last ran on"), root.detail?.lastCpu), root.row(I18n.tr("Allowed cores", "CPU affinity list"), root.detail?.affinity), root.row(I18n.tr("Scheduling", "Linux scheduling policy"), root.detail?.policy), root.row(I18n.tr("Nice", "process column: Linux nice value, scheduling priority"), root.cell("nice")), root.row(I18n.tr("I/O priority", "disk scheduling class and level"), root.detail?.ioClass ? root.detail.ioClass + (root.detail.ioLevel != null ? " " + root.detail.ioLevel : "") : null), root.row(I18n.tr("Context switches", "times the process gave up the CPU voluntarily"), root.count(root.detail?.voluntarySwitches)), root.row(I18n.tr("Preempted", "times the process was forced off the CPU"), root.count(root.detail?.involuntarySwitches))]
             }
 
             Section {
@@ -606,14 +584,14 @@ Rectangle {
                     leftPadding: Theme.spacingXS
                     text: I18n.tr("Command")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.primary
+                    color: Theme.primary
                 }
 
                 Rectangle {
                     width: parent.width
                     height: Math.max(commandFull.implicitHeight + Theme.spacingS * 2, commandCopy.height + Theme.spacingXS * 2)
                     radius: Theme.cornerRadiusL
-                    color: _pal.surfaceContainerHighest
+                    color: Theme.chipSurfaceNested
 
                     StyledText {
                         id: commandFull
@@ -622,7 +600,7 @@ Rectangle {
                         width: commandCopy.x - x - Theme.spacingS
                         text: root.fullCommand
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         textFormat: Text.PlainText
                         wrapMode: Text.WrapAnywhere
                     }
@@ -633,7 +611,7 @@ Rectangle {
                         anchors.rightMargin: Theme.spacingXS
                         y: Theme.spacingXS
                         iconName: "content_copy"
-                        iconColor: _pal.surfaceText
+                        iconColor: Theme.surfaceText
                         tooltipText: I18n.tr("Copy Full Command")
                         onClicked: Quickshell.execDetached(["dms", "cl", "copy", "--", root.fullCommand])
                     }
@@ -654,8 +632,8 @@ Rectangle {
                 text: I18n.tr("Priority", "process action: opens the priority presets")
                 iconName: "speed"
                 visible: ProcessActions.canSetPriority(root.live)
-                backgroundColor: _pal.secondaryContainer
-                textColor: _pal.onSecondaryContainer
+                backgroundColor: Theme.secondaryContainer
+                textColor: Theme.onSecondaryContainer
                 tooltipText: root.authTip || null
                 onClicked: {
                     priorityMenu.currentValue = String(ProcessActions.priorityPreset(root.live?.nice)?.nice ?? "");
@@ -671,6 +649,7 @@ Rectangle {
                     popupWidth: Theme.fontSizeMedium * 10
                     options: ProcessActions.priorities.map(p => p.label)
                     optionValues: ProcessActions.priorities.map(p => String(p.nice))
+                    optionIcons: ProcessActions.priorities.map(p => p.warning ? "warning" : "")
                     onValueChanged: value => ProcessActions.setPriority(root.live, Number(value))
                 }
             }
@@ -680,8 +659,8 @@ Rectangle {
                 text: paused ? I18n.tr("Resume", "process action: continue a paused process (SIGCONT)") : I18n.tr("Pause", "process action: freeze the process and everything it started (SIGSTOP)")
                 iconName: paused ? "play_arrow" : "pause"
                 visible: ProcessActions.canPause(root.live)
-                backgroundColor: _pal.secondaryContainer
-                textColor: _pal.onSecondaryContainer
+                backgroundColor: Theme.secondaryContainer
+                textColor: Theme.onSecondaryContainer
                 tooltipText: root.authTip || null
                 onClicked: ProcessActions.setPaused(root.live, !paused)
             }

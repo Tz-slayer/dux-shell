@@ -5,12 +5,10 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var instanceData: null
     property var lockHost: null
     readonly property var cfg: instanceData?.config ?? ({})
-    readonly property color contentColor: lockHost?.contentColor(cfg.colorMode ?? "default", cfg.customColor ?? "#ffffff") ?? _pal.lockScreenContentColor
+    readonly property color contentColor: lockHost?.contentColor(cfg.colorMode ?? "default", cfg.customColor ?? "#ffffff") ?? Theme.lockScreenContentColor
     readonly property string fontFamily: SettingsData.lockScreenFontFamily
     readonly property bool resizable: true
     readonly property real minWidth: implicitWidth / 2

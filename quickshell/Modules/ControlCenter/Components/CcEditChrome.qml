@@ -6,7 +6,6 @@ import qs.Modules.ControlCenter
 
 DGridEditChrome {
     id: root
-
     property var widgetData: ({})
 
     signal configRequested(var anchor)

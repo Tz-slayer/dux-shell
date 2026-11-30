@@ -5,7 +5,6 @@ import "BatteryHistory.js" as History
 
 Item {
     id: root
-
     property bool active: false
     property string nativePath: ""
     property bool historyEnabled: true
@@ -129,7 +128,7 @@ Item {
     }
 
     Timer {
-        interval: 60000
+        interval: Timing.minute
         repeat: true
         running: root.active && root.busAvailable && root.nativePath !== ""
         onTriggered: root.refresh()

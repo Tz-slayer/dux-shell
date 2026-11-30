@@ -6,7 +6,6 @@ import qs.Common
 
 Singleton {
     id: root
-
     readonly property int sampleSize: 128
     property var decodedSamples: ({})
     property var layouts: ({})

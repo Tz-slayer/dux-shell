@@ -7,8 +7,6 @@ import qs.Services
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var screen
     required property var layerTree
     property string selectedKey: ""
@@ -52,11 +50,11 @@ Item {
     function accentForLayer(layer) {
         switch (layer) {
         case "overlay":
-            return _pal.tertiary;
+            return Theme.tertiary;
         case "bottom":
-            return _pal.secondary;
+            return Theme.secondary;
         default:
-            return _pal.primary;
+            return Theme.primary;
         }
     }
 
@@ -68,7 +66,7 @@ Item {
         radius: Theme.cornerRadius
         color: SettingsData.effectiveWallpaperBackgroundColor
         border.width: Theme.layerOutlineWidth
-        border.color: _pal.outlineMedium
+        border.color: Theme.outlineMedium
         clip: true
 
         Image {
@@ -86,7 +84,6 @@ Item {
 
             delegate: Item {
                 id: previewBox
-                readonly property var _pal: Theme.ofWindow(Window.window)
                 required property var modelData
                 required property int index
 
@@ -105,10 +102,10 @@ Item {
                     anchors.fill: parent
                     radius: previewBox.isFullScreenSurface ? 0 : Math.max(2, Theme.cornerRadius / 2)
                     color: previewBox.isFullScreenSurface
-                        ? (previewBox.isSelected ? _pal.withAlpha(previewBox.layerAccent, 0.14) : "transparent")
-                        : _pal.withAlpha(previewBox.layerAccent, previewBox.isSelected ? 0.36 : 0.22)
+                        ? (previewBox.isSelected ? Theme.withAlpha(previewBox.layerAccent, 0.14) : "transparent")
+                        : Theme.withAlpha(previewBox.layerAccent, previewBox.isSelected ? 0.36 : 0.22)
                     border.width: previewBox.isSelected ? Math.max(2, Theme.outlineWidthFocused) : 1
-                    border.color: previewBox.isSelected ? _pal.primary : _pal.withAlpha(previewBox.layerAccent, previewBox.isFullScreenSurface ? 0.55 : 0.85)
+                    border.color: previewBox.isSelected ? Theme.primary : Theme.withAlpha(previewBox.layerAccent, previewBox.isFullScreenSurface ? 0.55 : 0.85)
                     opacity: previewBox.modelData.visible ? 1.0 : 0.45
                 }
 
@@ -121,9 +118,9 @@ Item {
                     width: Math.min(parent.width - Theme.spacingS, fgBadgeText.implicitWidth + Theme.spacingS * 2)
                     height: fgBadgeText.implicitHeight + Theme.spacingXXS * 2
                     radius: Theme.cornerRadius / 2
-                    color: _pal.withAlpha(_pal.surfaceContainer, 0.88)
+                    color: Theme.withAlpha(Theme.surfaceContainer, 0.88)
                     border.width: 1
-                    border.color: previewBox.isSelected ? _pal.primary : _pal.outlineMedium
+                    border.color: previewBox.isSelected ? Theme.primary : Theme.outlineMedium
 
                     StyledText {
                         id: fgBadgeText
@@ -131,7 +128,7 @@ Item {
                         width: parent.width - Theme.spacingS
                         text: previewBox.modelData.title
                         font.pixelSize: Math.max(9, Theme.fontSizeSmall - 2)
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         elide: Text.ElideRight
                         horizontalAlignment: Text.AlignHCenter
                     }
@@ -144,7 +141,7 @@ Item {
                     text: previewBox.modelData.title
                     font.pixelSize: Math.max(9, Theme.fontSizeSmall - 2)
                     font.weight: previewBox.isSelected ? Theme.fontWeightBold : Theme.fontWeightMedium
-                    color: _pal.surfaceText
+                    color: Theme.surfaceText
                     elide: Text.ElideRight
                     horizontalAlignment: Text.AlignHCenter
                 }
@@ -165,14 +162,14 @@ Item {
             width: screenBadgeText.implicitWidth + Theme.spacingS * 2
             height: screenBadgeText.implicitHeight + Theme.spacingXXS * 2
             radius: Theme.cornerRadius / 2
-            color: _pal.withAlpha(_pal.surfaceContainer, 0.88)
+            color: Theme.withAlpha(Theme.surfaceContainer, 0.88)
 
             StyledText {
                 id: screenBadgeText
                 anchors.centerIn: parent
                 text: root.screenName + " · " + Math.round(root.screenW) + "×" + Math.round(root.screenH)
                 font.pixelSize: Math.max(9, Theme.fontSizeSmall - 2)
-                color: _pal.surfaceText
+                color: Theme.surfaceText
             }
         }
     }

@@ -17,11 +17,12 @@ namespace dms::sysupdate {
 
 struct UpdatePackage {
     std::string name;
-    std::string repo;     // "system", "aur", "flatpak", "ostree"
-    std::string backend;  // e.g. "pacman", "flatpak"
+    std::string repo;     // "system", "aur", "flatpak", "ostree", "homebrew"
+    std::string backend;  // e.g. "pacman", "flatpak", "homebrew"
     std::string fromVersion;
     std::string toVersion;
     int64_t sizeBytes = 0;
+    bool needsReboot = false;
 };
 
 struct BackendInfo {
@@ -40,6 +41,7 @@ struct ErrorInfo {
 
 struct UpgradeOptions {
     bool includeFlatpak = true;
+    bool includeHomebrew = true;
     bool includeAur = true;
     bool dryRun = false;
     bool interactive = false;
@@ -118,6 +120,7 @@ public:
     void acquire(uint64_t connId);
     void release(uint64_t connId);
     void setInterval(int seconds);
+    void setExcluded(const std::vector<std::string>& repos);
     void refresh(bool force, bool background = false);
     bool upgrade(const UpgradeOptions& opts, std::string* errOut = nullptr);
     void cancel();
@@ -137,6 +140,7 @@ private:
     std::string stateDir_;
     std::unique_ptr<ISysupdateRunner> runner_;
     std::unordered_set<uint64_t> holders_;
+    std::unordered_set<std::string> excluded_;  // repo kinds excluded from refresh
     QTimer schedTimer_;
     ipc::IpcServer* ipcServer_ = nullptr;
     uint64_t opSeq_ = 0;

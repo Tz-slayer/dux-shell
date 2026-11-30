@@ -6,7 +6,6 @@ import "../../../Common/QmlUtils.js" as QmlUtils
 
 CcTile {
     id: root
-
     readonly property var adapter: BluetoothService.adapter
     readonly property bool adapterOn: !!(BluetoothService.available && adapter && adapter.enabled)
 

@@ -75,7 +75,7 @@ DModal {
     useOverlayLayer: SettingsData.clipboardUseOverlayLayer
     modalWidth: Math.min(ClipboardConstants.sizeWidth(SettingsData.clipboardSize), screenWidth - Theme.spacingXL * 2)
     modalHeight: Math.min(ClipboardConstants.sizeHeight(SettingsData.clipboardSize), screenHeight - Theme.spacingXL * 2)
-    backgroundColor: _pal.floatingWindowSurface
+    backgroundColor: Theme.floatingWindowSurface
     enableShadow: true
     closeOnEscapeKey: (contentLoader.item?.mode ?? "history") === "history"
     onBackgroundClicked: hide()
@@ -125,13 +125,7 @@ DModal {
         }
     }
 
-    content: Component {
-        ClipboardHistoryContent {
-            surfaceHost: clipboardHistoryModal
-            transientSurfaceTracker: clipboardHistoryModal.transientSurfaceTracker
-            clearConfirmDialog: clearConfirmDialog
-            onCloseRequested: clipboardHistoryModal.hide()
-            onInstantCloseRequested: clipboardHistoryModal.instantHide()
-        }
-    }
+    readonly property alias confirmDialog: clearConfirmDialog
+
+    contentSource: Qt.resolvedUrl("ClipboardHistoryModalContent.qml")
 }

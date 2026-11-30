@@ -106,7 +106,6 @@ DPopout {
     content: Component {
         Rectangle {
             id: contentContainer
-
             LayoutMirroring.enabled: I18n.isRtl
             LayoutMirroring.childrenInherit: true
 

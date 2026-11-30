@@ -11,21 +11,27 @@ import qs.DCommon.Common as DCommon
 
 Item {
     id: win
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var screen
     required property var surface
+
+    onExitFinished: surface._onPopupExitFinished(win)
+    onExitRequested: surface._onPopupExitRequested(win)
+    onSurfaceMapped: surface._pumpMotion()
+    onPopupHeightChanged: surface._onPopupHeightChanged(win)
+    // createObject() sets screen before surface, and the screen change emits this.
+    onPopupChromeGeometryChanged: surface?._onPopupChromeGeometryChanged(win)
     readonly property alias maskRegion: contentInputMask
     readonly property var blurRegion: blur.effectiveRegion
     readonly property bool wantsOverlay: CompositorService.framePeerSurfacesUseOverlayForScreen(win.screen) || (!!notificationData && (SettingsData.notificationOverlayEnabled || notificationData.urgency === NotificationUrgency.Critical))
     readonly property bool connectedFrameMode: CompositorService.usesConnectedFrameChromeForScreen(win.screen)
+    readonly property color popupSurfaceColor: connectedFrameMode ? Theme.notificationConnectedSurface : Theme.notificationFloatingSurface
     readonly property bool inlineHeightAnimating: heightMotion.running
 
     WindowBlur {
         id: blur
         targetWindow: win.surface
         applyToWindow: false
-        surfaceColor: _pal.notificationFloatingSurface
+        surfaceColor: win.popupSurfaceColor
         readonly property real s: Math.min(1, content.scale) * Math.max(0, content.opacity)
         readonly property real innerW: Math.max(0, content.width - content.cardInset * 2)
         readonly property real innerH: Math.max(0, content.height - content.cardInset * 2)
@@ -59,6 +65,8 @@ Item {
     readonly property real screenY: stackMotion.value
     readonly property real stackTarget: stackMotion.target
     readonly property bool stackMoving: stackMotion.running
+    readonly property real stackOriginTop: Theme.snap(_topEdgeBase() - windowShadowPad, dpr)
+    readonly property real slotBottom: Theme.snap(_topEdgeBase() + stackTarget - windowShadowPad, dpr) + layoutHeight + windowShadowPad * 2
     property real presentationProgress: 0
     property real chromeRelease: 0
     property real layoutHeight: targetAlignedHeight
@@ -198,6 +206,7 @@ Item {
             "timeStr": data.timeStr,
             "urgency": data.urgency,
             "actions": Array.from(data.actions || [], action => ({
+                        "identifier": action.identifier,
                         "text": action.text
                     }))
         };
@@ -409,7 +418,7 @@ Item {
     function _connectedCornerClear() {
         if (isCenterPosition || SettingsData.frameCloseGaps)
             return 0;
-        return Theme.px(SettingsData.frameRounding, dpr) + Theme.px(Theme.connectedCornerRadius, dpr);
+        return Theme.px(Theme.frameRadius, dpr) + Theme.px(Theme.connectedCornerRadius, dpr);
     }
 
     function getTopMargin() {
@@ -418,13 +427,16 @@ Item {
         if (!isTop)
             return 0;
 
+        return _topEdgeBase() + screenY;
+    }
+
+    function _topEdgeBase() {
         if (connectedFrameMode)
-            return _frameEdgeInset("top") + _connectedCornerClear() + screenY;
+            return _frameEdgeInset("top") + _connectedCornerClear();
         if (frameVisibleWithoutConnectedChrome)
-            return _frameGapMargin("top") + screenY;
+            return _frameGapMargin("top");
         const barInfo = getBarInfo();
-        const base = barInfo.topBar > 0 ? barInfo.topBar : Theme.popupDistance;
-        return base + screenY;
+        return barInfo.topBar > 0 ? barInfo.topBar : Theme.popupDistance;
     }
 
     function getBottomMargin() {
@@ -592,26 +604,30 @@ Item {
         property real shadowBlurPx: shadowsAllowed ? elevLevel.blurPx : 0
         property real shadowOffsetX: shadowsAllowed ? Theme.elevationOffsetX(elevLevel) : 0
         property real shadowOffsetY: shadowsAllowed ? Theme.elevationOffsetY(elevLevel) : 0
-        readonly property int shadowMotionDuration: win.inlineHeightAnimating ? Theme.notificationStackShiftDuration : Theme.shortDuration
+        readonly property int shadowMotionDuration: win.inlineHeightAnimating ? NotificationMetrics.heightDuration : Theme.expressiveDurations.expressiveFastEffects
+        readonly property var shadowMotionCurve: win.inlineHeightAnimating ? NotificationMetrics.heightCurve : Theme.expressiveCurves.expressiveFastEffects
 
         Behavior on shadowBlurPx {
             NumberAnimation {
                 duration: content.shadowMotionDuration
-                easing.type: Theme.standardEasing
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: content.shadowMotionCurve
             }
         }
 
         Behavior on shadowOffsetX {
             NumberAnimation {
                 duration: content.shadowMotionDuration
-                easing.type: Theme.standardEasing
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: content.shadowMotionCurve
             }
         }
 
         Behavior on shadowOffsetY {
             NumberAnimation {
                 duration: content.shadowMotionDuration
-                easing.type: Theme.standardEasing
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: content.shadowMotionCurve
             }
         }
 
@@ -624,7 +640,7 @@ Item {
             shadowBlurPx: content.shadowBlurPx
             shadowOffsetX: content.shadowOffsetX
             shadowOffsetY: content.shadowOffsetY
-            shadowColor: content.shadowsAllowed && content.elevLevel ? _pal.elevationShadowColor(content.elevLevel) : _pal.withAlpha(_pal.elevationShadowColor(content.elevLevel), 0)
+            shadowColor: content.shadowsAllowed && content.elevLevel ? Theme.elevationShadowColor(content.elevLevel) : Theme.withAlpha(Theme.elevationShadowColor(content.elevLevel), 0)
             shadowEnabled: !win._isDestroying && win.screenValid && content.shadowsAllowed && !win.connectedFrameMode
 
             sourceX: content.shadowRenderPadding + content.cardInset
@@ -632,8 +648,8 @@ Item {
             sourceWidth: Math.max(0, content.width - (content.cardInset * 2))
             sourceHeight: Math.max(0, content.height - (content.cardInset * 2))
             targetRadius: win.connectedFrameMode ? Theme.connectedSurfaceRadius : NotificationMetrics.popupRadius
-            targetColor: _pal.notificationFloatingSurface
-            borderColor: win.notificationData && win.notificationData.urgency === NotificationUrgency.Critical ? _pal.withAlpha(_pal.primary, Theme.stateLayerPressed) : _pal.outlineVariant
+            targetColor: win.popupSurfaceColor
+            borderColor: win.notificationData && win.notificationData.urgency === NotificationUrgency.Critical ? Theme.withAlpha(Theme.primary, Theme.stateLayerPressed) : Theme.outlineVariant
             borderWidth: win.notificationData && win.notificationData.urgency === NotificationUrgency.Critical ? Theme.outlineWidthFocused : 0
         }
 
@@ -642,7 +658,7 @@ Item {
             anchors.margins: content.cardInset
             radius: win.connectedFrameMode ? Theme.connectedSurfaceRadius : NotificationMetrics.popupRadius
             color: "transparent"
-            border.color: win.connectedFrameMode ? _pal.withAlpha(BlurService.borderColor, 0) : BlurService.borderColor
+            border.color: win.connectedFrameMode ? Theme.withAlpha(BlurService.borderColor, 0) : BlurService.borderColor
             border.width: win.connectedFrameMode ? 0 : BlurService.borderWidth
             z: 100
         }
@@ -683,8 +699,8 @@ Item {
 
                     NotificationCard {
                         id: notificationCard
-                        surfaceColor: _pal.notificationFloatingSurface
-                        chipColor: _pal.notificationChipSurface
+                        surfaceColor: win.popupSurfaceColor
+                        chipColor: Theme.notificationChipSurface
                         width: parent.width
                         height: win.inlineHeightAnimating ? Math.min(targetHeight, cardSurface.height - win.timeoutRailClearance) : targetHeight
                         notificationData: win.exitSnapshot ?? win.notificationData
@@ -753,13 +769,13 @@ Item {
                 height: NotificationMetrics.railHeight
                 radius: Theme.fullRadius(width, height)
                 visible: active && progress > 0
-                color: _pal.secondaryContainer
+                color: Theme.secondaryContainer
 
                 Rectangle {
                     width: parent.width * timeoutBar.progress
                     height: parent.height
                     radius: Theme.fullRadius(width, height)
-                    color: _pal.primary
+                    color: Theme.primary
                 }
 
                 Rectangle {
@@ -768,7 +784,7 @@ Item {
                     width: NotificationMetrics.railStopSize
                     height: width
                     radius: Theme.fullRadius(width, height)
-                    color: _pal.primary
+                    color: Theme.primary
                 }
 
                 NumberAnimation {
@@ -865,7 +881,7 @@ Item {
         target: win
         property: "presentationProgress"
         to: 1
-        duration: NotificationMetrics.animationsEnabled ? Theme.notificationEnterDuration : 0
+        duration: NotificationMetrics.animationsEnabled ? NotificationMetrics.enterDuration : 0
         easing.bezierCurve: NotificationMetrics.enterCurve
         onFinished: {
             if (!win.exiting && !win._isDestroying)
@@ -880,7 +896,7 @@ Item {
             target: win
             property: "presentationProgress"
             to: 0
-            duration: NotificationMetrics.animationsEnabled && !content.chromeOnlyExit ? Theme.notificationExitDuration : 0
+            duration: NotificationMetrics.animationsEnabled && !content.chromeOnlyExit ? NotificationMetrics.exitDuration : 0
             easing.bezierCurve: NotificationMetrics.exitCurve
         }
 
@@ -888,7 +904,7 @@ Item {
             target: win
             property: "chromeRelease"
             to: 1
-            duration: NotificationMetrics.animationsEnabled && win.collapseChromeOnExit ? Theme.notificationStackShiftDuration : 0
+            duration: NotificationMetrics.animationsEnabled && win.collapseChromeOnExit ? NotificationMetrics.heightDuration : 0
             easing.bezierCurve: NotificationMetrics.heightCurve
         }
 
@@ -897,7 +913,6 @@ Item {
 
     Connections {
         id: wrapperConn
-
         function onPopupChanged() {
             if (!win.notificationData || win._isDestroying)
                 return;
@@ -952,7 +967,7 @@ Item {
     Timer {
         id: exitWatchdog
 
-        interval: Math.max(600, Theme.notificationExitDuration + Theme.notificationStackShiftDuration + Theme.shortDuration)
+        interval: Math.max(600, NotificationMetrics.exitDuration + NotificationMetrics.heightDuration + Theme.shortDuration)
         repeat: false
         onTriggered: finalizeExit("watchdog")
     }
@@ -963,8 +978,6 @@ Item {
 
         sourceComponent: NotificationContextMenu {
             transientSurfaceTracker: transientSurfaces
-            appName: notificationData?.appName ?? ""
-            desktopEntry: notificationData?.desktopEntry ?? ""
             dismissText: notificationCard.dismissText
             notification: notificationData
             onAppMuted: {

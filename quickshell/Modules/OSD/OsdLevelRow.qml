@@ -6,8 +6,6 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string iconName: "volume_up"
     property string insetIconName: ""
     property string endIconName: ""
@@ -16,9 +14,9 @@ Item {
     property string iconLabel: ""
     property bool iconInteractive: false
     property bool tonalIcon: true
-    property color iconColor: _pal.onSecondaryContainer
-    property color iconBackgroundColor: _pal.secondaryContainer
-    property color fillColor: _pal.primary
+    property color iconColor: Theme.onSecondaryContainer
+    property color iconBackgroundColor: Theme.secondaryContainer
+    property color fillColor: Theme.primary
     property int value: 0
     property int minimum: 0
     property int maximum: 100
@@ -121,7 +119,7 @@ Item {
             anchors.fill: parent
             text: !root.showEndIcon && root.displayText.length > 0 ? root.displayText : Math.round(root.value) + root.unit
             reserveText: Math.round(root.maximum) + root.unit
-            color: !root.showEndIcon ? _pal.onSurface : root.sliderEnabled ? root.fillColor : _pal.onSurface_38
+            color: !root.showEndIcon ? Theme.onSurface : root.sliderEnabled ? root.fillColor : Theme.onSurface_38
             font.pixelSize: Theme.fontSizeSmall
             font.weight: Theme.fontWeightMedium
             horizontalAlignment: root.vertical || root.showEndIcon ? Text.AlignHCenter : Text.AlignRight

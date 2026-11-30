@@ -5,16 +5,14 @@ import qs.Modules.Settings.Widgets
 
 StyledRect {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
     width: parent.width
     height: messageContent.implicitHeight + Theme.spacingL * 2
     radius: Theme.cornerRadius
-    color: SettingsMetrics.rowColorFor(_pal)
-    border.color: _pal.outlineMedium
+    color: SettingsMetrics.rowColor
+    border.color: Theme.outlineMedium
     border.width: Theme.layerOutlineWidth
 
     Column {
@@ -30,7 +28,7 @@ StyledRect {
             DIcon {
                 name: "monitor"
                 size: Theme.iconSize
-                color: _pal.surfaceVariantText
+                color: Theme.surfaceVariantText
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -43,7 +41,7 @@ StyledRect {
                     text: I18n.tr("Arrangement")
                     font.pixelSize: Theme.fontSizeLarge
                     font.weight: Theme.fontWeightMedium
-                    color: _pal.surfaceText
+                    color: Theme.surfaceText
                     width: parent.width
                     horizontalAlignment: Text.AlignLeft
                 }
@@ -51,7 +49,7 @@ StyledRect {
                 StyledText {
                     text: I18n.tr("Display configuration is not available. WLR output management protocol not supported.")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.surfaceVariantText
+                    color: Theme.surfaceVariantText
                     wrapMode: Text.WordWrap
                     width: parent.width
                     horizontalAlignment: Text.AlignLeft

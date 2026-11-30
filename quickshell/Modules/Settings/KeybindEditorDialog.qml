@@ -12,17 +12,13 @@ import "../../Common/KeybindActions.js" as Actions
 
 DDialog {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
-    readonly property var log: Log.scoped("KeybindEditorDialog")
-
     property var bindData: ({})
     property bool isNew: false
     property bool readOnly: false
     property bool busy: false
     property var panelWindow: null
 
-    property bool recording: false
+    readonly property alias recording: keyCapture.recording
     property int editingKeyIndex: -1
     property bool addingNewKey: false
     property string editKey: ""
@@ -36,10 +32,8 @@ DDialog {
     property string editTrigger: ""
     property string editReleaseAction: ""
     property var editPassThrough: undefined
-    property var _loneModifiers: []
     property bool hasChanges: false
     property bool useCustomCompositor: false
-    property bool _altShiftGhost: false
 
     readonly property var keys: bindData.keys || []
     readonly property var editingKey: keys[editingKeyIndex] ?? null
@@ -60,15 +54,17 @@ DDialog {
     readonly property var dmsParsedArgs: argConfig?.type === "dms" ? Actions.parseDmsActionArgs(editAction) : null
     readonly property var dmsArgDefs: dmsParsedArgs?.base ? (Actions.getDmsActionArgs()[dmsParsedArgs.base]?.args ?? []) : []
     readonly property var dmsFlagArgs: dmsArgDefs.filter(arg => arg.type === "flag")
-    readonly property bool showDmsArgs: actionType === "dms" && argConfig?.type === "dms"
+    readonly property bool dmsArgsOpaque: dmsParsedArgs?.opaque === true
+    readonly property bool showDmsArgs: actionType === "dms" && argConfig?.type === "dms" && !dmsArgsOpaque
     readonly property bool showCompositorPicker: actionType === "compositor" && !useCustomCompositor
     readonly property var compositorParsedArgs: Actions.parseCompositorActionArgs(KeybindsService.currentProvider, editAction)
     readonly property var compositorArgDefs: argConfig?.config?.args ?? []
     readonly property var compositorFlags: compositorFlagOptions()
     readonly property var bindOptionList: bindOptions()
     readonly property bool isNiri: KeybindsService.currentProvider === "niri"
-    readonly property bool showReleaseOption: isNiri && editTrigger !== "both" && !KeyUtils.isScrollTrigger(editKey)
-    readonly property bool showPassThroughOption: isNiri && KeyUtils.isKeyboardTrigger(editKey)
+    // niri 26.04 rejects release, pass-through and lone modifiers; still show a set value so it can be cleared
+    readonly property bool showReleaseOption: isNiri && editTrigger !== "both" && !KeyUtils.isScrollTrigger(editKey) && (KeybindsService.supportsNext("bind-release") || editTrigger === "release")
+    readonly property bool showPassThroughOption: isNiri && KeyUtils.isKeyboardTrigger(editKey) && (KeybindsService.supportsNext("bind-pass-through") || editPassThrough !== undefined)
     readonly property bool effectivePassThrough: editPassThrough ?? editTrigger === "release"
 
     readonly property string customCategory: I18n.tr("Custom")
@@ -90,7 +86,7 @@ DDialog {
     embedded: false
     opened: false
     maximumWidth: SettingsMetrics.formDialogWidth
-    surfaceColor: _pal.hostSurface
+    surfaceColor: Theme.hostSurface
     title: isNew ? I18n.tr("Add shortcut", "keybind editor dialog title and button") : I18n.tr("Edit shortcut", "keybind editor dialog title")
     closeEnabled: !busy
     acceptEnabled: canSubmit
@@ -100,7 +96,7 @@ DDialog {
         // Needed to tell a key the layout cannot reach from one it can, and
         // the layout may have changed since the editor was last open.
         KeybindsService.loadFirstLevelKeymap();
-        recording = false;
+        keyCapture.stopRecording();
         bindData = bind;
         isNew = newBind;
         loadKey(keyIndex);
@@ -258,7 +254,7 @@ DDialog {
         }
         if (!canSubmit)
             return;
-        recording = false;
+        keyCapture.stopRecording();
         const data = {
             "key": editKey,
             "action": editAction,
@@ -277,108 +273,23 @@ DDialog {
         saveRequested(addingNewKey ? "" : originalKey, data);
     }
 
-    function startRecording() {
-        if (readOnly) {
-            KeybindsService.showHyprlandReadOnlyWarning();
-            return;
-        }
-        _loneModifiers = [];
-        recording = true;
-    }
-
-    function stopRecording() {
-        _loneModifiers = [];
-        recording = false;
-    }
-
-    function captureKey(event) {
-        if (KeyUtils.modifierFromQtKey(event.key)) {
-            if (isNiri)
-                _loneModifiers = KeyUtils.heldModifiers(event.key, event.modifiers, _loneModifiers);
-            return;
-        }
-        switch (event.key) {
-        // lock keys are toggles; NumLock picks the numpad keysym (KP_7 vs KP_Home) and must not become the bind
-        case Qt.Key_NumLock:
-        case Qt.Key_CapsLock:
-        case Qt.Key_ScrollLock:
-            return;
-        }
-
-        if (event.key === 0 && (event.modifiers & Qt.AltModifier)) {
-            _altShiftGhost = true;
-            if (_loneModifiers.length)
-                _loneModifiers = KeyUtils.heldModifiers(Qt.Key_Shift, event.modifiers, _loneModifiers);
-            return;
-        }
-        _loneModifiers = [];
-
-        const mods = KeyUtils.modsFromEvent(event.modifiers);
-
-        if (_altShiftGhost && (event.modifiers & Qt.AltModifier) && !mods.includes("Shift"))
-            mods.push("Shift");
-        _altShiftGhost = false;
-
-        const token = KeyUtils.chordToken(event.key, event.modifiers, mods, event.nativeScanCode, KeybindsService.modKey, KeybindsService.modSymbol);
-        if (!token) {
-            log.warn("Unknown key:", event.key, "mods:", event.modifiers);
-            return;
-        }
-
-        updateEdit({
-            "key": token
-        });
-        stopRecording();
-    }
-
     // A lone modifier binds release-only so its chords keep working.
-    function captureKeyRelease(event) {
-        if (_loneModifiers.length === 0 || !KeyUtils.modifierFromQtKey(event.key))
+    function applyCapturedKey(key, loneModifier) {
+        if (!loneModifier) {
+            updateEdit({
+                "key": key
+            });
             return;
-        const token = KeyUtils.bareModifierToken(_loneModifiers, KeybindsService.modKey, KeybindsService.modSymbol);
+        }
         updateEdit({
-            "key": token,
+            "key": key,
             "trigger": "release",
             "repeat": undefined
         });
-        stopRecording();
-    }
-
-    function captureWheel(wheel) {
-        let mods = [];
-        if (wheel.modifiers & Qt.ControlModifier)
-            mods.push("Ctrl");
-        if (wheel.modifiers & Qt.ShiftModifier)
-            mods.push("Shift");
-        if (wheel.modifiers & Qt.AltModifier)
-            mods.push("Alt");
-        if (wheel.modifiers & Qt.MetaModifier)
-            mods.push("Super");
-        mods = KeyUtils.withSymbolicMod(mods, KeybindsService.modKey, KeybindsService.modSymbol);
-
-        const wheelKey = wheelKeyName(wheel.angleDelta);
-        if (!wheelKey)
-            return;
-        updateEdit({
-            "key": KeyUtils.formatToken(mods, wheelKey)
-        });
-        stopRecording();
-    }
-
-    function wheelKeyName(delta) {
-        if (delta.y > 0)
-            return "WheelScrollUp";
-        if (delta.y < 0)
-            return "WheelScrollDown";
-        if (delta.x > 0)
-            return "WheelScrollRight";
-        if (delta.x < 0)
-            return "WheelScrollLeft";
-        return "";
     }
 
     function setDmsArgs(changes) {
-        if (!dmsParsedArgs)
+        if (!dmsParsedArgs || dmsArgsOpaque)
             return;
         const args = Object.assign({}, dmsParsedArgs.args, changes);
         updateEdit({
@@ -430,9 +341,9 @@ DDialog {
 
     function dmsFlagLabel(name) {
         switch (name) {
-        case "no-file":
+        case "save":
             return I18n.tr("Save");
-        case "no-clipboard":
+        case "clipboard":
             return I18n.tr("Clipboard");
         case "clipboard-file":
             return I18n.tr("Copy path");
@@ -445,9 +356,9 @@ DDialog {
 
     function dmsFlagTooltip(name) {
         switch (name) {
-        case "no-file":
+        case "save":
             return saveTooltip;
-        case "no-clipboard":
+        case "clipboard":
             return I18n.tr("Copies the screenshot to the clipboard", "keybind screenshot option tooltip");
         case "clipboard-file":
             return I18n.tr("Copies the saved file too, so terminals paste its path", "keybind screenshot option tooltip");
@@ -459,13 +370,14 @@ DDialog {
     }
 
     function dmsFlagChecked(flag) {
-        const set = dmsParsedArgs?.args[flag.name] === true;
-        return flag.inverted ? !set : set;
+        const state = dmsParsedArgs?.args[flag.name];
+        return state === undefined ? Actions.dmsFlagDefault(flag, dmsParsedArgs?.args, SettingsData) : state;
     }
 
+    // Matching the default drops the flag so the bind keeps following Settings.
     function setDmsFlag(flag, checked) {
         const changes = {};
-        changes[flag.name] = flag.inverted ? !checked : checked;
+        changes[flag.name] = checked === Actions.dmsFlagDefault(flag, dmsParsedArgs?.args, SettingsData) ? undefined : checked;
         setDmsArgs(changes);
     }
 
@@ -512,17 +424,19 @@ DDialog {
 
     function compositorFlagOptions() {
         const base = argConfig?.base ?? "";
-        switch (base) {
-        case "move-column-to-workspace":
-        case "move-column-to-workspace-down":
-        case "move-column-to-workspace-up":
+        const focusArg = isNiri && argConfig?.type === "compositor" ? compositorArgDefs.find(arg => arg.name === "focus") : undefined;
+        if (focusArg) {
+            if (focusArg.next && !KeybindsService.supportsNext(focusArg.next) && compositorParsedArgs?.args?.focus === undefined)
+                return [];
             return [
                 {
                     "label": I18n.tr("Follow focus"),
                     "value": "focus",
-                    "tooltip": I18n.tr("Moves focus along with the column", "keybind option tooltip, niri move column to workspace")
+                    "tooltip": base.startsWith("move-column") ? I18n.tr("Moves focus along with the column", "keybind option tooltip, niri move column to workspace") : I18n.tr("Moves focus along with the window", "keybind option tooltip, niri move window")
                 }
             ];
+        }
+        switch (base) {
         case "quit":
             return [
                 {
@@ -575,8 +489,8 @@ DDialog {
             } : {});
         if (name === "focus") {
             const focusArgs = {};
-            if (base === "move-column-to-workspace")
-                focusArgs.index = compositorParsedArgs?.args?.index || "";
+            if (compositorParsedArgs?.args?.index)
+                focusArgs.index = compositorParsedArgs.args.index;
             if (!checked)
                 focusArgs.focus = false;
             return Actions.buildCompositorAction(provider, base, focusArgs);
@@ -853,109 +767,15 @@ DDialog {
                 width: parent.width
                 spacing: Theme.spacingS
 
-                FocusScope {
-                    id: captureScope
-
-                    readonly property bool rootRecording: root.recording
-
+                KeyCaptureField {
+                    id: keyCapture
                     width: parent.width
-                    height: Theme.iconButtonSize
-                    Accessible.role: Accessible.Button
-                    Accessible.name: I18n.tr("Key", "noun, keybind editor row label for the key combination")
-                    Accessible.description: captureHint.visible ? captureHint.text : root.editKey
-                    Accessible.onPressAction: root.startRecording()
-
-                    onRootRecordingChanged: {
-                        if (rootRecording)
-                            forceActiveFocus();
-                    }
-
-                    onActiveFocusChanged: {
-                        if (!activeFocus)
-                            root.stopRecording();
-                    }
-
-                    Keys.onPressed: event => {
-                        if (!root.recording)
-                            return;
-                        event.accepted = true;
-                        root.captureKey(event);
-                    }
-
-                    Keys.onReleased: event => {
-                        if (!root.recording)
-                            return;
-                        event.accepted = true;
-                        root.captureKeyRelease(event);
-                    }
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: Theme.cornerRadiusXS
-                        color: "transparent"
-                        border.color: root.recording ? _pal.primary : _pal.outline
-                        border.width: root.recording ? Theme.outlineWidthFocused : Theme.outlineWidth
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: root.recording ? Qt.CrossCursor : Qt.PointingHandCursor
-                        onClicked: {
-                            if (!root.recording)
-                                root.startRecording();
-                        }
-                        onWheel: wheel => {
-                            if (!root.recording) {
-                                wheel.accepted = false;
-                                return;
-                            }
-                            wheel.accepted = true;
-                            root.captureWheel(wheel);
-                        }
-                    }
-
-                    Row {
-                        anchors.left: parent.left
-                        anchors.leftMargin: Theme.spacingM
-                        anchors.right: recordButton.left
-                        anchors.rightMargin: Theme.spacingS
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: Theme.spacingM
-
-                        DIcon {
-                            name: "keyboard"
-                            size: Theme.iconSize
-                            color: _pal.surfaceVariantText
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-
-                        DKeycap {
-                            text: root.editKey
-                            visible: root.editKey !== "" && !root.recording
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-
-                        StyledText {
-                            id: captureHint
-                            text: root.recording ? I18n.tr("Press key...") : I18n.tr("Click to capture")
-                            font.pixelSize: Theme.fontSizeMedium
-                            color: _pal.surfaceVariantText
-                            visible: root.editKey === "" || root.recording
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-
-                    DActionButton {
-                        id: recordButton
-                        anchors.right: parent.right
-                        anchors.rightMargin: Theme.spacingXS
-                        anchors.verticalCenter: parent.verticalCenter
-                        focusPolicy: Qt.TabFocus
-                        iconName: root.recording ? "close" : "radio_button_checked"
-                        iconColor: root.recording ? _pal.error : _pal.primary
-                        tooltipText: root.recording ? I18n.tr("Stop") : I18n.tr("Record", "verb, tooltip on button that captures a key combination")
-                        onClicked: root.recording ? root.stopRecording() : root.startRecording()
-                    }
+                    key: root.editKey
+                    modKey: KeybindsService.modKey
+                    modSymbol: KeybindsService.modSymbol
+                    capturesLoneModifiers: KeybindsService.supportsNext("bind-lone-modifier")
+                    capturesWheel: true
+                    onCaptured: (key, loneModifier) => root.applyCapturedKey(key, loneModifier)
                 }
 
                 Row {
@@ -967,14 +787,14 @@ DDialog {
                         id: conflictIcon
                         name: "warning"
                         size: Theme.iconSizeSmall
-                        color: _pal.primary
+                        color: Theme.primary
                     }
 
                     StyledText {
                         width: parent.width - conflictIcon.width - parent.spacing
                         text: I18n.tr("Conflicts with: %1", "keybind warning, %1 is a list of conflicting bind descriptions").arg(root.conflicts.map(bind => bind.desc).join(", "))
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.primary
+                        color: Theme.primary
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignLeft
                     }
@@ -989,14 +809,14 @@ DDialog {
                         id: unreachableIcon
                         name: "warning"
                         size: Theme.iconSizeSmall
-                        color: _pal.error
+                        color: Theme.error
                     }
 
                     StyledText {
                         width: parent.width - unreachableIcon.width - parent.spacing
                         text: I18n.tr("Your keyboard layout puts %1 above the first level, so this bind will never fire. Pick a key the layout types without an extra layer.", "keybind warning, %1 is a key name such as bracketleft").arg(root.editKeysym)
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.error
+                        color: Theme.error
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignLeft
                     }
@@ -1150,7 +970,6 @@ DDialog {
 
             body: DTextField {
                 id: amountField
-
                 readonly property string amount: root.dmsParsedArgs?.args?.amount || ""
 
                 width: parent.width
@@ -1208,6 +1027,12 @@ DDialog {
                         "tab": root.dashTabValue(value)
                     })
             }
+        }
+
+        SettingsRow {
+            visible: root.actionType === "dms" && root.dmsArgsOpaque
+            iconName: "terminal"
+            subtitle: I18n.tr("This command has options the editor doesn't manage, so edit them in your config file", "keybind editor notice for a hand-written screenshot bind with extra options")
         }
 
         SettingsRow {
@@ -1361,6 +1186,6 @@ DDialog {
         anchors.rightMargin: field.contentPadding
         y: field.containerTop + (field.containerHeight - height) / 2
         font.pixelSize: Theme.fontSizeMedium
-        color: _pal.surfaceVariantText
+        color: Theme.surfaceVariantText
     }
 }

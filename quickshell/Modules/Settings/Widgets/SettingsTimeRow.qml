@@ -3,12 +3,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Window
 import qs.Common
+import qs.Widgets
 import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     readonly property bool isSettingsRow: true
     readonly property bool transparentSlot: true
     readonly property bool inGroup: parent?.isSettingsGroupHost ?? false
@@ -23,6 +22,7 @@ Item {
     property int endMinute: 0
     property bool is24Hour: false
     property bool showEnd: true
+    property Item dialogHost: null
 
     signal startChanged(int hour, int minute)
     signal endChanged(int hour, int minute)
@@ -52,23 +52,20 @@ Item {
     width: parent?.width ?? 0
     height: halves.implicitHeight
 
-    Rectangle {
-        x: SettingsMetrics.rowPaddingH
+    DDivider {
         z: 1
-        width: parent.width - SettingsMetrics.rowPaddingH * 2
-        height: Theme.dividerWidth
+        inset: SettingsMetrics.rowPaddingH
         visible: SettingsMetrics.continuousGroups && root.inGroup && !root.isFirstInGroup
-        color: SettingsMetrics.groupDividerColorFor(_pal)
+        color: SettingsMetrics.groupDividerColor
     }
 
-    Rectangle {
-        x: (parent.width - width) / 2
-        y: SettingsMetrics.rowPaddingV
+    DDivider {
+        vertical: true
+        anchors.horizontalCenter: parent.horizontalCenter
         z: 1
-        width: Theme.dividerWidth
-        height: parent.height - SettingsMetrics.rowPaddingV * 2
+        inset: SettingsMetrics.rowPaddingV
         visible: SettingsMetrics.continuousGroups && root.showEnd
-        color: SettingsMetrics.groupDividerColorFor(_pal)
+        color: SettingsMetrics.groupDividerColor
     }
 
     Row {
@@ -87,7 +84,7 @@ Item {
 
                 width: root.showEnd ? (root.width - halves.spacing) / 2 : root.width
                 paintBackground: true
-                rowColor: root.inGroup ? root.parent.slotColor : SettingsMetrics.rowColorFor(_pal)
+                rowColor: root.inGroup ? root.parent.slotColor : SettingsMetrics.rowColor
                 inGroup: root.inGroup
                 dividerBefore: false
                 topLeftRadius: root.isFirstInGroup && leftEdge ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
@@ -96,7 +93,7 @@ Item {
                 bottomRightRadius: root.isLastInGroup && rightEdge ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
                 title: isStart ? root.startTitle : root.endTitle
                 subtitle: root.formatTime(isStart ? root.startHour : root.endHour, isStart ? root.startMinute : root.endMinute)
-                subtitleColor: _pal.surfaceText
+                subtitleColor: Theme.surfaceText
                 clickable: true
                 enabled: root.enabled
                 onClicked: root.edit(isStart)
@@ -104,7 +101,7 @@ Item {
                 DIcon {
                     name: "schedule"
                     size: Theme.iconSize
-                    color: _pal.surfaceVariantText
+                    color: Theme.surfaceVariantText
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -116,7 +113,7 @@ Item {
         active: false
 
         sourceComponent: DTimePicker {
-            parent: root.Window.contentItem
+            parent: root.dialogHost ?? root.Window.contentItem
             is24Hour: root.is24Hour
             onAccepted: (hour, minute) => {
                 if (root._editingStart) {

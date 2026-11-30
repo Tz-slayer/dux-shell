@@ -7,8 +7,6 @@ import qs.Modules.Notepad
 
 DFloatingWindow {
     id: win
-    readonly property var _pal: dmsPalette
-
     property alias shouldBeVisible: win.visible
     property alias notepad: notepad
 
@@ -28,7 +26,7 @@ DFloatingWindow {
     minimumSize: Qt.size(360, 320)
     implicitWidth: 640
     implicitHeight: 760
-    surfaceColor: _pal.notepadWindowSurface
+    surfaceColor: Theme.notepadWindowSurface
     visible: false
 
     onVisibleChanged: {

@@ -2,14 +2,14 @@ import QtQuick
 import Quickshell
 import Quickshell.Widgets
 import qs.Common
+import qs.Services
 import qs.DCommon.Common as DCommon
 import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string appId: ""
+    property var window: null
     property real iconSize: Theme.iconSize
     readonly property int iconRequestSize: DCommon.Style.iconRasterSize(iconSize * Screen.devicePixelRatio)
     property int _desktopEntriesRevision: 0
@@ -27,7 +27,6 @@ Item {
 
     IconImage {
         id: image
-
         property string paintedFor: ""
         readonly property bool holdsCurrentIcon: paintedFor !== "" && paintedFor === root.appId
         readonly property bool showsFrame: status === Image.Ready || (holdsCurrentIcon && status === Image.Loading)
@@ -35,7 +34,7 @@ Item {
         anchors.fill: parent
         source: {
             root._desktopEntriesRevision;
-            return root.appId ? Paths.getAppIcon(root.appId, DesktopEntries.heuristicLookup(root.appId)) : "";
+            return AppSearchService.windowIcon(root.appId, root.window) || (root.appId ? Paths.getAppIcon(root.appId, DesktopEntries.heuristicLookup(root.appId)) : "");
         }
         backer.sourceSize: Qt.size(root.iconRequestSize, root.iconRequestSize)
         backer.retainWhileLoading: true
@@ -54,7 +53,7 @@ Item {
         anchors.centerIn: parent
         name: "apps"
         size: root.iconSize
-        color: _pal.onSurfaceVariant
+        color: Theme.onSurfaceVariant
         visible: image.status === Image.Error || image.source.toString() === ""
     }
 }

@@ -8,7 +8,6 @@ import qs.Services
 
 Singleton {
     id: root
-
     readonly property var log: Log.scoped("LayerShell")
 
     function _toLayer(name) {

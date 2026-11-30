@@ -4,7 +4,6 @@ import qs.Modules.SurfaceWidgets
 
 Item {
     id: root
-
     property real alongPos: 0
     property real alongSize: 0
     property real alongExtent: 0

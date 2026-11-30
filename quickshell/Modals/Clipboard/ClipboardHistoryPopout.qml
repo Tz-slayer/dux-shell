@@ -46,6 +46,24 @@ DPopout {
         }
     }
 
+    // The shell can still be connecting when the popout opens; refetch once
+    // the clipboard service flips available so the list never stays empty.
+    Connections {
+        target: ClipboardService
+        function onClipboardAvailableChanged() {
+            if (!root.shouldBeVisible || !ClipboardService.clipboardAvailable)
+                return;
+            if (Theme.isConnectedEffect) {
+                Qt.callLater(() => {
+                    if (root.shouldBeVisible)
+                        ClipboardService.refresh();
+                });
+            } else {
+                ClipboardService.refresh();
+            }
+        }
+    }
+
     function releaseTextInputFocus() {
         contentLoader.item?.releaseTextInputFocus();
     }

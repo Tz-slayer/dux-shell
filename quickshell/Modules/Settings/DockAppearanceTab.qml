@@ -4,7 +4,6 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
-
     property var parentModal: null
 
     DockSelectionState {
@@ -12,10 +11,12 @@ Item {
     }
 
     SettingsPage {
-        SettingsCard {
-            width: parent.width
-            visible: dock.hasConfig
-            iconName: "tune"
+        SettingsDeferred {
+            when: dock.hasConfig
+
+            SettingsCard {
+                width: parent.width
+                iconName: "tune"
             title: I18n.tr("Appearance preset")
             settingKey: "dockAppearancePreset"
             tags: ["dock", "preset", "native", "goodui", "style", "interaction"]
@@ -37,12 +38,15 @@ Item {
                     dock.applyAppearancePreset(index === 1 ? "goodui" : "native");
                 }
             }
+            }
         }
 
-        SettingsCard {
-            width: parent.width
-            visible: dock.hasConfig
-            iconName: "photo_size_select_large"
+        SettingsDeferred {
+            when: dock.hasConfig
+
+            SettingsCard {
+                width: parent.width
+                iconName: "photo_size_select_large"
             title: I18n.tr("Size")
             settingKey: "dockSizing"
             tags: ["dock", "size", "icon", "spacing", "padding", "margin", "thickness"]
@@ -99,12 +103,15 @@ Item {
                 unit: "px"
                 onSliderValueChanged: value => dock.setOption("margin", value)
             }
+            }
         }
 
-        SettingsToggleCard {
-            width: parent.width
-            visible: dock.hasConfig && dock.isNativePreset
-            iconName: "zoom_in"
+        SettingsDeferred {
+            when: dock.hasConfig && dock.isNativePreset
+
+            SettingsToggleCard {
+                width: parent.width
+                iconName: "zoom_in"
             settingKey: "dockMagnification"
             tags: ["dock", "zoom", "magnification", "hover", "scale", "fisheye"]
             title: I18n.tr("Magnification", "dock setting: enlarge icons near the cursor")
@@ -162,32 +169,15 @@ Item {
                 checked: dock.config?.magnificationExpand ?? false
                 onToggled: checked => dock.setOption("magnificationExpand", checked)
             }
-        }
-
-        SettingsCard {
-            width: parent.width
-            visible: dock.hasConfig && dock.isNativePreset
-            iconName: "mouse"
-            title: I18n.tr("Hover behavior", "dock native hover settings card title")
-            settingKey: "dockNativeHover"
-            tags: ["dock", "hover", "lift", "bounce", "native"]
-
-            SettingsToggleRow {
-                settingKey: "dockNativeHoverLift"
-                tags: ["dock", "hover", "lift", "bounce"]
-                resetStore: dock
-                resetKeys: ["hoverLift"]
-                text: I18n.tr("Hover lift", "dock setting: lift icon on hover")
-                description: I18n.tr("Lift hovered icons slightly when magnification is disabled")
-                checked: dock.config?.hoverLift ?? true
-                onToggled: checked => dock.setOption("hoverLift", checked)
             }
         }
 
-        SettingsToggleCard {
-            width: parent.width
-            visible: dock.hasConfig && dock.isGoodUiPreset
-            iconName: "zoom_in"
+        SettingsDeferred {
+            when: dock.hasConfig && dock.isGoodUiPreset
+
+            SettingsToggleCard {
+                width: parent.width
+                iconName: "zoom_in"
             settingKey: "dockGoodUiMagnification"
             tags: ["dock", "zoom", "magnification", "spring", "goodui", "scale"]
             title: I18n.tr("Spring magnification", "dock goodui magnification toggle")
@@ -234,37 +224,18 @@ Item {
                 checked: dock.config?.magnificationExpand ?? true
                 onToggled: checked => dock.setOption("magnificationExpand", checked)
             }
+            }
         }
 
-        SettingsCard {
-            width: parent.width
-            visible: dock.hasConfig && dock.isGoodUiPreset
-            iconName: "touch_app"
+        SettingsDeferred {
+            when: dock.hasConfig && dock.isGoodUiPreset
+
+            SettingsCard {
+                width: parent.width
+                iconName: "touch_app"
             title: I18n.tr("Interactions", "dock goodui interaction card title")
             settingKey: "dockGoodUiInteractions"
-            tags: ["dock", "interaction", "press", "bounce", "tooltip", "goodui"]
-
-            SettingsToggleRow {
-                settingKey: "dockGoodUiPressFeedback"
-                tags: ["dock", "press", "scale", "feedback"]
-                resetStore: dock
-                resetKeys: ["pressFeedback"]
-                text: I18n.tr("Press feedback", "dock press scale animation toggle")
-                description: I18n.tr("Shrink icons briefly when pressed")
-                checked: dock.config?.pressFeedback ?? true
-                onToggled: checked => dock.setOption("pressFeedback", checked)
-            }
-
-            SettingsToggleRow {
-                settingKey: "dockGoodUiLaunchBounce"
-                tags: ["dock", "launch", "click", "bounce", "animation"]
-                resetStore: dock
-                resetKeys: ["launchBounce"]
-                text: I18n.tr("Launch bounce", "dock click bounce animation toggle")
-                description: I18n.tr("Bounce icons on click or launch")
-                checked: dock.config?.launchBounce ?? true
-                onToggled: checked => dock.setOption("launchBounce", checked)
-            }
+            tags: ["dock", "interaction", "tooltip", "goodui"]
 
             SettingsButtonGroupRow {
                 readonly property var delayValues: [0, 120, 250]
@@ -283,12 +254,15 @@ Item {
                     dock.setOption("tooltipDelayMs", delayValues[index]);
                 }
             }
+            }
         }
 
-        SettingsToggleCard {
-            width: parent.width
-            visible: dock.hasConfig && dock.isGoodUiPreset
-            iconName: "notifications_active"
+        SettingsDeferred {
+            when: dock.hasConfig && dock.isGoodUiPreset
+
+            SettingsToggleCard {
+                width: parent.width
+                iconName: "notifications_active"
             settingKey: "dockGoodUiBadges"
             tags: ["dock", "notification", "badge", "unread", "dot", "pulse", "goodui"]
             title: I18n.tr("Notification badges", "dock unread notification badges card title")
@@ -339,12 +313,15 @@ Item {
                 checked: dock.config?.notificationBadgePulse ?? true
                 onToggled: checked => dock.setOption("notificationBadgePulse", checked)
             }
+            }
         }
 
-        SettingsCard {
-            width: parent.width
-            visible: dock.appsEntry !== null
-            iconName: "auto_awesome"
+        SettingsDeferred {
+            when: dock.appsEntry !== null
+
+            SettingsCard {
+                width: parent.width
+                iconName: "auto_awesome"
             title: I18n.tr("Visual effects")
             settingKey: "dockVisualEffects"
             tags: ["dock", "indicator", "running", "active", "colorize", "highlight"]
@@ -400,12 +377,34 @@ Item {
                 currentMode: dock.appsValue("appsDockActiveColorMode")
                 onModeSelected: mode => dock.setAppsOption("appsDockActiveColorMode", mode)
             }
+            }
         }
 
-        SettingsToggleCard {
-            width: parent.width
-            visible: dock.hasConfig && !dock.connectedFrameModeActive
-            iconName: "border_style"
+        SettingsDeferred {
+            when: dock.paintsOwnSurface
+
+            SettingsCard {
+                width: parent.width
+                iconName: "opacity"
+                title: I18n.tr("Surface")
+                settingKey: "dockSurface"
+                tags: ["dock", "background", "opacity", "transparency", "override"]
+
+                OpacityOverrideRow {
+                    settingKey: "dockOpacity"
+                    tags: ["dock", "opacity", "transparency", "override", "interface", "style"]
+                    isDock: true
+                    config: dock.config
+                }
+            }
+        }
+
+        SettingsDeferred {
+            when: dock.hasConfig && !dock.connectedFrameModeActive
+
+            SettingsToggleCard {
+                width: parent.width
+                iconName: "border_style"
             settingKey: "dockBorder"
             tags: ["dock", "border", "outline"]
             title: I18n.tr("Border")
@@ -450,14 +449,7 @@ Item {
                 unit: "px"
                 onSliderValueChanged: value => dock.setOption("borderThickness", value)
             }
-        }
-
-        SettingsControlledBy {
-            visible: dock.hasConfig && !dock.connectedFrameModeActive
-            target: "surfaces"
-            parentModal: root.parentModal
-            section: "surfaceOpacity_dock_" + dock.selectedDockId
-            settingLabel: I18n.tr("Opacity")
+            }
         }
 
         SettingsControlledBy {

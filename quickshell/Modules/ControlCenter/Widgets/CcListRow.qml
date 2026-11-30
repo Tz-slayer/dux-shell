@@ -7,6 +7,6 @@ SettingsRow {
     minHeight: CcMetrics.rowHeight
     paddingH: CcMetrics.rowPaddingH
     paddingV: CcMetrics.rowPaddingV
-    rowColor: CcMetrics.rowColorFor(_pal)
-    iconColor: active ? _pal.accentOnSelectedContainer : _pal.surfaceText
+    rowColor: CcMetrics.rowColor
+    iconColor: active ? Theme.accentOnSelectedContainer : Theme.surfaceText
 }

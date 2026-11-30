@@ -3,12 +3,11 @@ import Depthscape.SandTransition 1.0
 
 Item {
     id: root
-
     property var transitionRoot: null
-    property var source1: transitionRoot ? transitionRoot.sourceA : null
-    property var source2: transitionRoot ? transitionRoot.sourceB : null
+    property var source1: transitionRoot ? transitionRoot._sourceA : null
+    property var source2: transitionRoot ? transitionRoot._sourceB : null
     property real progress: transitionRoot ? transitionRoot.progress : 0
-    property int style: transitionRoot ? transitionRoot.sandStyleFor(transitionRoot.transitionType) : 0
+    property int style: transitionRoot ? transitionRoot.sandStyleFor(transitionRoot.effectiveType) : 0
     property real fillMode: transitionRoot ? transitionRoot.fillMode : 0
     property vector4d fillColor: transitionRoot ? transitionRoot.fillColor : Qt.vector4d(0, 0, 0, 1)
     property real imageWidth1: transitionRoot ? transitionRoot.imageWidth : width

@@ -5,8 +5,6 @@ import qs.DCommon.Widgets
 // Every island dash face wears the M3 sheet handle instead of a title row: the compact pill already names the page.
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property bool editable: true
     readonly property Item focusTarget: handle
 
@@ -34,12 +32,13 @@ Item {
             width: lit ? parent.width - Theme.spacingL : Theme.bottomSheetHandleWidth
             height: Theme.bottomSheetHandleHeight
             radius: Theme.fullRadius(width, height)
-            color: lit ? _pal.primary : _pal.onSurfaceVariant_30
+            color: lit ? Theme.primary : Theme.onSurfaceVariant_30
 
             Behavior on width {
                 NumberAnimation {
-                    duration: Theme.shortDuration
-                    easing.type: Theme.standardEasing
+                    duration: Theme.expressiveDurations.expressiveDefaultSpatial
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
                 }
             }
         }
@@ -47,7 +46,7 @@ Item {
         StateLayer {
             control: handle
             disabled: !root.editable
-            stateColor: _pal.onSurfaceVariant
+            stateColor: Theme.onSurfaceVariant
         }
     }
 }

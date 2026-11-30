@@ -5,7 +5,6 @@ import qs.Common
 // Versions, themes, packages and boot facts no service keeps, read by one read-only script per refresh.
 Item {
     id: root
-
     property var facts: ({})
     property bool loaded: false
     property var doctor: null

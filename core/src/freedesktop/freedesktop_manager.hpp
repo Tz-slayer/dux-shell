@@ -33,9 +33,11 @@ public:
     virtual bool setLanguage(const std::string& lang, std::string* errOut = nullptr) = 0;
     virtual bool setLocation(const std::string& loc, std::string* errOut = nullptr) = 0;
     virtual bool setIconTheme(const std::string& theme, std::string* errOut = nullptr) = 0;
+    virtual bool setReducedMotion(bool /*reduce*/, std::string* /*errOut*/ = nullptr) { return true; }
 
 signals:
     void colorSchemeChanged(uint32_t value);
+    void reducedMotionChanged(bool reduce);
     void accountsChanged();
 };
 
@@ -56,14 +58,26 @@ public:
     bool setLanguage(const std::string& lang, std::string* errOut = nullptr) override;
     bool setLocation(const std::string& loc, std::string* errOut = nullptr) override;
     bool setIconTheme(const std::string& theme, std::string* errOut = nullptr) override;
+    bool setReducedMotion(bool reduce, std::string* errOut = nullptr) override;
 
 private slots:
     void onPortalSettingChanged(const QString& ns, const QString& key, const QDBusVariant& value);
 
 private:
     bool callUserVoid(const char* method, const QString& arg, std::string* errOut);
+    void settleMotion();
+
+    struct MotionSourceState {
+        bool seen = false;
+        bool reduce = false;
+        int64_t settlesAtMs = 0;
+        std::optional<bool> settlingSignal;
+    };
 
     std::string userPath_;
+    std::mutex motionMu_;
+    MotionSourceState a11yMotion_;
+    MotionSourceState ifaceMotion_;
 };
 
 /// Manages AccountsService, portal color-scheme, ScreenSaver DBus inhibition, and freedesktop.* IPC.
@@ -80,6 +94,7 @@ public:
     [[nodiscard]] ScreensaverState getScreensaverState() const;
 
     void setScreenLockActive(bool active);
+    bool setReducedMotion(bool reduce, uint64_t* revisionOut = nullptr, std::string* errOut = nullptr);
 
     /// Handles org.freedesktop.ScreenSaver.Inhibit semantics (filters audio-only inhibits).
     uint32_t inhibitScreensaver(std::string appName, const std::string& reason, const std::string& peer, std::string* errOut = nullptr);

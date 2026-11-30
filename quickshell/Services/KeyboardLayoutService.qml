@@ -9,7 +9,6 @@ import qs.Services
 
 Singleton {
     id: root
-
     property int consumers: 0
     readonly property bool active: consumers > 0
     property string _polledLayout: ""

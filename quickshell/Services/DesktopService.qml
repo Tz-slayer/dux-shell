@@ -9,7 +9,6 @@ import qs.Services
 
 Singleton {
     id: root
-
     readonly property var log: Log.scoped("DesktopService")
     property var _cache: ({})
 

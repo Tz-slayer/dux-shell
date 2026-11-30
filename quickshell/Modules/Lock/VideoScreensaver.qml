@@ -7,7 +7,6 @@ import qs.Services
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
     readonly property var log: Log.scoped("VideoScreensaver")
 
     required property string screenName
@@ -26,7 +25,7 @@ Item {
     Rectangle {
         id: background
         anchors.fill: parent
-        color: _pal.screenOffColor
+        color: Theme.screenOffColor
         visible: root.active
 
         Loader {
@@ -50,7 +49,7 @@ Item {
 
     Timer {
         id: inputEnableTimer
-        interval: 500
+        interval: Timing.settleLong
         onTriggered: root.inputEnabled = true
     }
 

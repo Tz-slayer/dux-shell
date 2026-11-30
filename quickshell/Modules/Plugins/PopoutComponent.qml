@@ -4,8 +4,6 @@ import qs.DCommon.Widgets
 
 Column {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string headerText: ""
     property string detailsText: ""
     // !TODO: plugin API only, popouts no longer draw a close button; drop once plugins stop setting it
@@ -31,7 +29,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             text: root.headerText
             font.pixelSize: Theme.fontSizeLarge + 4
-            color: _pal.surfaceText
+            color: Theme.surfaceText
         }
 
         Loader {
@@ -48,7 +46,7 @@ Column {
         bottomPadding: Theme.spacingS
         text: root.detailsText
         font.pixelSize: Theme.fontSizeMedium
-        color: _pal.surfaceVariantText
+        color: Theme.surfaceVariantText
         visible: detailsText.length > 0
         wrapMode: Text.WordWrap
     }

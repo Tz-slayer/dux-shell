@@ -9,7 +9,6 @@ import qs.Common
 
 Singleton {
     id: root
-
     property list<int> values: Array(6)
     property int refCount: 0
     // Island faces drop their ref on every morph; respawning cava each time recreates the capture stream, audible on some hardware (#810)
@@ -49,7 +48,7 @@ Singleton {
 
     Timer {
         id: lingerTimer
-        interval: 30000
+        interval: Timing.timeoutLong
     }
 
     Process {

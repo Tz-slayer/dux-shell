@@ -12,7 +12,6 @@ Variants {
         id: hostWindow
         required property var modelData
         readonly property string screenName: modelData?.name ?? ""
-        readonly property var dmsPalette: Theme.forScreen(screenName)
 
         screen: modelData
         WlrLayershell.namespace: "dms:background"

@@ -6,8 +6,6 @@ import "WeatherVisuals.js" as Visuals
 
 Rectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property bool showCity: false
     property bool showSunTimes: true
     property var widgetOptions: ({})
@@ -21,12 +19,11 @@ Rectangle {
     radius: Theme.cornerRadiusXL
     color: flat ? "transparent" : toneColors.surfaceColor
     border.width: flat ? 0 : Theme.layerOutlineWidth
-    border.color: _pal.outlineMedium
+    border.color: Theme.outlineMedium
 
     DTone {
         id: toneColors
         tone: root.tone
-        palette: root._pal
         floatingWindow: Theme.isFloatingWindow(root)
     }
 
@@ -148,13 +145,13 @@ Rectangle {
         width: Math.min(Theme.iconSize * 4, root.height - Theme.spacingL * 2)
         height: width
         shape: Visuals.conditionShape(root.weather.wCode, root.weather.isDay)
-        color: _pal.primary
+        color: Theme.primary
 
         DIcon {
             anchors.centerIn: parent
             name: WeatherService.getWeatherIcon(root.weather.wCode, root.weather.isDay)
             size: parent.width / 2
-            color: _pal.onPrimary
+            color: Theme.onPrimary
         }
     }
 }

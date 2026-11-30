@@ -4,7 +4,6 @@ import qs.Modules.Notifications
 
 QtObject {
     id: controller
-
     property var listView: null
     property bool isOpen: false
     property var onClose: null

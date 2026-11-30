@@ -10,8 +10,6 @@ import qs.Widgets
 
 DPopout {
     id: root
-    readonly property var _pal: dmsPalette
-
     property var currentWindow: null
     property int processId: 0
 
@@ -139,8 +137,6 @@ DPopout {
     content: Component {
         Rectangle {
             id: contentRoot
-            readonly property var _pal: Theme.ofWindow(Window.window)
-
             implicitWidth: 340
             implicitHeight: contentColumn.implicitHeight + PopoutMetrics.contentPadding * 2
             anchors.fill: parent
@@ -166,7 +162,7 @@ DPopout {
                     IconImage {
                         width: Theme.iconSizeMedium
                         height: Theme.iconSizeMedium
-                        source: Paths.getAppIcon(root.appId, DesktopEntries.heuristicLookup(root.appId))
+                        source: AppSearchService.windowIcon(root.appId, root.currentWindow) || (root.appId ? Paths.getAppIcon(root.appId, DesktopEntries.heuristicLookup(root.appId)) : "")
                         asynchronous: true
                         mipmap: true
                         smooth: true
@@ -175,7 +171,7 @@ DPopout {
                     StyledText {
                         width: parent.width - Theme.iconSizeMedium - Theme.spacingS
                         text: root.appName
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: Theme.fontWeightMedium
                         elide: Text.ElideRight
@@ -315,7 +311,7 @@ DPopout {
                 ActionItem {
                     width: parent.width
                     enabled: root.pid > 0
-                    idleContentColor: _pal.error
+                    idleContentColor: Theme.error
                     iconName: "close"
                     text: I18n.tr("Kill Process")
                     onClicked: root.killWindow()
@@ -326,7 +322,6 @@ DPopout {
 
     component ActionItem: DListItem {
         id: actionItem
-
         property string iconName: ""
 
         Accessible.name: text

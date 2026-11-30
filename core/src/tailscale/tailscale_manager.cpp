@@ -1,13 +1,18 @@
 #include "tailscale/tailscale_manager.hpp"
 
 #include <QLocalSocket>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QTimer>
+#include <QUrl>
 
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <filesystem>
 #include <mutex>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <unordered_map>
 
 namespace fs = std::filesystem;
@@ -204,7 +209,10 @@ bool UnixHttpTailscaleClient::isAvailable() const {
 }
 
 bool UnixHttpTailscaleClient::decodeHttpResponse(
-    const QByteArray& raw, std::string& bodyOut, std::string* errOut) {
+    const QByteArray& raw, std::string& bodyOut, std::string* errOut, int* httpStatusOut) {
+    if (httpStatusOut != nullptr) {
+        *httpStatusOut = 0;
+    }
     const int hdrEnd = raw.indexOf("\r\n\r\n");
     if (hdrEnd < 0) {
         if (errOut != nullptr) {
@@ -215,6 +223,12 @@ bool UnixHttpTailscaleClient::decodeHttpResponse(
 
     const int statusEnd = raw.indexOf("\r\n");
     const std::string_view statusLine(raw.constData(), static_cast<size_t>(statusEnd));
+    if (httpStatusOut != nullptr) {
+        const size_t sp = statusLine.find(' ');
+        if (sp != std::string_view::npos) {
+            *httpStatusOut = std::atoi(std::string(statusLine.substr(sp + 1, 3)).c_str());
+        }
+    }
     const std::string headersLower = toLowerAscii(std::string_view(
         raw.constData() + statusEnd + 2, static_cast<size_t>(hdrEnd - statusEnd - 2)));
     const std::string_view rawBody(
@@ -260,7 +274,8 @@ bool UnixHttpTailscaleClient::requestHttp(
     const char* path,
     const std::string& body,
     std::string& bodyOut,
-    std::string* errOut) {
+    std::string* errOut,
+    int* httpStatusOut) {
     QLocalSocket sock;
     sock.connectToServer(QString::fromStdString(socketPath_));
     if (!sock.waitForConnected(1500)) {
@@ -313,7 +328,7 @@ bool UnixHttpTailscaleClient::requestHttp(
     }
     raw.append(sock.readAll());
 
-    return decodeHttpResponse(raw, bodyOut, errOut);
+    return decodeHttpResponse(raw, bodyOut, errOut, httpStatusOut);
 }
 
 bool UnixHttpTailscaleClient::fetchStatusJson(std::string& jsonOut, std::string* errOut) {
@@ -327,6 +342,16 @@ bool UnixHttpTailscaleClient::fetchPrefsJson(std::string& jsonOut, std::string* 
 bool UnixHttpTailscaleClient::patchPrefs(const std::string& patchJson, std::string* errOut) {
     std::string ignored;
     return requestHttp("PATCH", "/localapi/v0/prefs", patchJson, ignored, errOut);
+}
+
+bool UnixHttpTailscaleClient::requestLocalApi(
+    const char* method,
+    const char* path,
+    const std::string& body,
+    std::string& bodyOut,
+    int* httpStatusOut,
+    std::string* errOut) {
+    return requestHttp(method, path, body, bodyOut, errOut, httpStatusOut);
 }
 
 TailscaleManager::TailscaleManager(std::unique_ptr<ITailscaleClient> client, QObject* parent)
@@ -387,10 +412,44 @@ void TailscaleManager::startIpnWatch() {
     connect(watchSock_, &QLocalSocket::readyRead, this, [this]() {
         const QByteArray chunk = watchSock_->readAll();
         if (!watchHeadersParsed_) {
-            if (!chunk.contains("\r\n\r\n")) {
+            const int idx = chunk.indexOf("\r\n\r\n");
+            if (idx < 0) {
                 return;
             }
             watchHeadersParsed_ = true;
+            // Parse any initial JSON lines after headers.
+            const QByteArray rest = chunk.mid(idx + 4);
+            for (const QByteArray& line : rest.split('\n')) {
+                const QByteArray trimmed = line.trimmed();
+                if (trimmed.isEmpty()) continue;
+                auto doc = ipc::JsonDoc::parse(std::string_view(trimmed.constData(), static_cast<size_t>(trimmed.size())));
+                if (doc.valid() && yyjson_is_obj(doc.root())) {
+                    if (auto url = ipc::json::getStr(doc.root(), "BrowseToURL")) {
+                        std::unique_lock lock(mu_);
+                        state_.authUrl.assign(*url);
+                    } else if (yyjson_obj_get(doc.root(), "LoginFinished") != nullptr ||
+                               ipc::json::getInt(doc.root(), "State").value_or(0) == 6) {
+                        std::unique_lock lock(mu_);
+                        state_.authUrl.clear();
+                    }
+                }
+            }
+        } else {
+            for (const QByteArray& line : chunk.split('\n')) {
+                const QByteArray trimmed = line.trimmed();
+                if (trimmed.isEmpty()) continue;
+                auto doc = ipc::JsonDoc::parse(std::string_view(trimmed.constData(), static_cast<size_t>(trimmed.size())));
+                if (doc.valid() && yyjson_is_obj(doc.root())) {
+                    if (auto url = ipc::json::getStr(doc.root(), "BrowseToURL")) {
+                        std::unique_lock lock(mu_);
+                        state_.authUrl.assign(*url);
+                    } else if (yyjson_obj_get(doc.root(), "LoginFinished") != nullptr ||
+                               ipc::json::getInt(doc.root(), "State").value_or(0) == 6) {
+                        std::unique_lock lock(mu_);
+                        state_.authUrl.clear();
+                    }
+                }
+            }
         }
         if (debounceTimer_ != nullptr) {
             debounceTimer_->start();
@@ -494,14 +553,39 @@ void TailscaleManager::refreshState() {
     std::string prefsJson;
     if (client_->fetchPrefsJson(prefsJson)) {
         auto pdoc = ipc::JsonDoc::parse(prefsJson);
-        if (pdoc.valid()) {
+        if (pdoc.valid() && yyjson_is_obj(pdoc.root())) {
+            yyjson_val* pr = pdoc.root();
             next.exitNodeAllowLanAccess =
-                ipc::json::getBool(pdoc.root(), "ExitNodeAllowLANAccess").value_or(false);
+                ipc::json::getBool(pr, "ExitNodeAllowLANAccess").value_or(false);
+            next.prefs.acceptRoutes = ipc::json::getBool(pr, "RouteAll").value_or(false);
+            next.prefs.acceptDns = ipc::json::getBool(pr, "CorpDNS").value_or(false);
+            next.prefs.shieldsUp = ipc::json::getBool(pr, "ShieldsUp").value_or(false);
+            next.prefs.runSsh = ipc::json::getBool(pr, "RunSSH").value_or(false);
+            if (auto v = ipc::json::getStr(pr, "Hostname")) next.prefs.hostname.assign(*v);
+            if (auto v = ipc::json::getStr(pr, "OperatorUser")) next.prefs.operatorUser.assign(*v);
+            if (auto v = ipc::json::getStr(pr, "ControlURL")) next.prefs.controlUrl.assign(*v);
+            if (yyjson_val* routes = yyjson_obj_get(pr, "AdvertiseRoutes"); routes && yyjson_is_arr(routes)) {
+                size_t idx = 0, max = 0;
+                yyjson_val* item = nullptr;
+                yyjson_arr_foreach(routes, idx, max, item) {
+                    if (!yyjson_is_str(item)) continue;
+                    const std::string_view r(yyjson_get_str(item), yyjson_get_len(item));
+                    if (r == "0.0.0.0/0" || r == "::/0") {
+                        next.prefs.advertiseExitNode = true;
+                    } else {
+                        next.prefs.advertiseRoutes.emplace_back(r);
+                    }
+                }
+            }
         }
     }
 
     {
         std::unique_lock lock(mu_);
+        if (next.connected) {
+            state_.authUrl.clear();
+        }
+        next.authUrl = state_.authUrl;
         state_ = next;
     }
     if (ipcServer_ != nullptr) {
@@ -571,6 +655,133 @@ bool TailscaleManager::setAllowLanAccess(bool enabled, std::string* errOut) {
     return true;
 }
 
+bool TailscaleManager::login(std::string* errOut) {
+    if (!available_) {
+        if (errOut != nullptr) *errOut = "tailscale not available";
+        return false;
+    }
+    std::string body;
+    return client_->requestLocalApi("POST", "/localapi/v0/login-interactive", {}, body, nullptr, errOut);
+}
+
+bool TailscaleManager::logout(std::string* errOut) {
+    if (!available_) {
+        if (errOut != nullptr) *errOut = "tailscale not available";
+        return false;
+    }
+    std::string body;
+    if (!client_->requestLocalApi("POST", "/localapi/v0/logout", {}, body, nullptr, errOut)) {
+        return false;
+    }
+    {
+        std::unique_lock lock(mu_);
+        state_.authUrl.clear();
+    }
+    refreshState();
+    return true;
+}
+
+bool TailscaleManager::profiles(ProfilesResult& out, std::string* errOut) {
+    if (!available_) {
+        if (errOut != nullptr) *errOut = "tailscale not available";
+        return false;
+    }
+    std::string curJson, allJson;
+    int status = 0;
+    if (!client_->requestLocalApi("GET", "/localapi/v0/profiles/current", {}, curJson, &status, errOut)) {
+        if (status == 403) {
+            out = ProfilesResult{};
+            out.canOperate = false;
+            return true;
+        }
+        return false;
+    }
+    if (!client_->requestLocalApi("GET", "/localapi/v0/profiles/", {}, allJson, &status, errOut)) {
+        if (status == 403) {
+            out = ProfilesResult{};
+            out.canOperate = false;
+            return true;
+        }
+        return false;
+    }
+    out.canOperate = true;
+    auto cdoc = ipc::JsonDoc::parse(curJson);
+    if (cdoc.valid() && yyjson_is_obj(cdoc.root())) {
+        if (auto id = ipc::json::getStr(cdoc.root(), "ID")) {
+            out.current.assign(*id);
+        }
+    }
+    auto adoc = ipc::JsonDoc::parse(allJson);
+    if (adoc.valid() && yyjson_is_arr(adoc.root())) {
+        size_t idx = 0, max = 0;
+        yyjson_val* item = nullptr;
+        yyjson_arr_foreach(adoc.root(), idx, max, item) {
+            if (!yyjson_is_obj(item)) continue;
+            TailscaleProfile p;
+            if (auto id = ipc::json::getStr(item, "ID")) p.id.assign(*id);
+            if (auto name = ipc::json::getStr(item, "Name")) p.name.assign(*name);
+            if (yyjson_val* np = yyjson_obj_get(item, "NetworkProfile"); np && yyjson_is_obj(np)) {
+                if (auto dn = ipc::json::getStr(np, "DisplayName"); dn && !dn->empty()) {
+                    p.tailnet.assign(*dn);
+                } else if (auto dom = ipc::json::getStr(np, "DomainName")) {
+                    p.tailnet.assign(*dom);
+                }
+            }
+            out.profiles.push_back(std::move(p));
+        }
+    }
+    return true;
+}
+
+bool TailscaleManager::switchProfile(const std::string& id, std::string* errOut) {
+    if (!available_) {
+        if (errOut != nullptr) *errOut = "tailscale not available";
+        return false;
+    }
+    const std::string path = "/localapi/v0/profiles/" + QUrl::toPercentEncoding(QString::fromStdString(id)).toStdString();
+    std::string body;
+    if (!client_->requestLocalApi("POST", path.c_str(), {}, body, nullptr, errOut)) {
+        return false;
+    }
+    {
+        std::unique_lock lock(mu_);
+        state_.authUrl.clear();
+    }
+    refreshState();
+    return true;
+}
+
+bool TailscaleManager::removeProfile(const std::string& id, std::string* errOut) {
+    if (!available_) {
+        if (errOut != nullptr) *errOut = "tailscale not available";
+        return false;
+    }
+    const std::string path = "/localapi/v0/profiles/" + QUrl::toPercentEncoding(QString::fromStdString(id)).toStdString();
+    std::string body;
+    if (!client_->requestLocalApi("DELETE", path.c_str(), {}, body, nullptr, errOut)) {
+        return false;
+    }
+    refreshState();
+    return true;
+}
+
+bool TailscaleManager::suggestExitNode(ExitNodeSuggestion& out, std::string* errOut) {
+    if (!available_) {
+        if (errOut != nullptr) *errOut = "tailscale not available";
+        return false;
+    }
+    std::string body;
+    if (!client_->requestLocalApi("GET", "/localapi/v0/suggest-exit-node", {}, body, nullptr, errOut)) {
+        return false;
+    }
+    auto doc = ipc::JsonDoc::parse(body);
+    if (doc.valid() && yyjson_is_obj(doc.root())) {
+        if (auto id = ipc::json::getStr(doc.root(), "ID")) out.id.assign(*id);
+        if (auto name = ipc::json::getStr(doc.root(), "Name")) out.name.assign(*name);
+    }
+    return true;
+}
+
 void TailscaleManager::serializeState(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const TailscaleState& st) {
     doc.addBool(obj, "connected", st.connected);
     doc.addStr(obj, "version", st.version);
@@ -590,6 +801,26 @@ void TailscaleManager::serializeState(ipc::JsonMutDoc& doc, yyjson_mut_val* obj,
         doc.arrAddVal(peers, po);
     }
     doc.addVal(obj, "peers", peers);
+
+    yyjson_mut_val* prefsObj = doc.newObj();
+    doc.addBool(prefsObj, "acceptRoutes", st.prefs.acceptRoutes);
+    doc.addBool(prefsObj, "acceptDns", st.prefs.acceptDns);
+    doc.addBool(prefsObj, "shieldsUp", st.prefs.shieldsUp);
+    doc.addBool(prefsObj, "runSsh", st.prefs.runSsh);
+    doc.addStr(prefsObj, "hostname", st.prefs.hostname);
+    doc.addStr(prefsObj, "operatorUser", st.prefs.operatorUser);
+    doc.addStr(prefsObj, "controlUrl", st.prefs.controlUrl);
+    doc.addBool(prefsObj, "advertiseExitNode", st.prefs.advertiseExitNode);
+    yyjson_mut_val* routesArr = doc.newArr();
+    for (const auto& r : st.prefs.advertiseRoutes) {
+        doc.arrAddStr(routesArr, r);
+    }
+    doc.addVal(prefsObj, "advertiseRoutes", routesArr);
+    doc.addVal(obj, "prefs", prefsObj);
+
+    if (!st.authUrl.empty()) {
+        doc.addStr(obj, "authUrl", st.authUrl);
+    }
 }
 
 void TailscaleManager::registerIpc(ipc::IpcServer& server) {
@@ -638,6 +869,188 @@ void TailscaleManager::registerIpc(ipc::IpcServer& server) {
             const bool en = ipc::json::getBool(req.params, "enabled").value_or(false);
             ok = setAllowLanAccess(en, &err);
             msg = "lan access updated";
+        } else if (req.method == "tailscale.login") {
+            ok = login(&err);
+            msg = "ok";
+        } else if (req.method == "tailscale.logout") {
+            ok = logout(&err);
+            msg = "ok";
+        } else if (req.method == "tailscale.switchProfile") {
+            const std::string id(ipc::json::getStr(req.params, "id").value_or(""));
+            ok = switchProfile(id, &err);
+            msg = "ok";
+        } else if (req.method == "tailscale.removeProfile") {
+            const std::string id(ipc::json::getStr(req.params, "id").value_or(""));
+            ok = removeProfile(id, &err);
+            msg = "ok";
+        } else if (req.method == "tailscale.profiles") {
+            ProfilesResult res;
+            if (!profiles(res, &err)) {
+                conn.respondError(req.id, err);
+                return;
+            }
+            if (!res.canOperate) {
+                const QString pkexec = QStandardPaths::findExecutable(QStringLiteral("pkexec"));
+                const QString ts = QStandardPaths::findExecutable(QStringLiteral("tailscale"));
+                res.grantAvailable = !pkexec.isEmpty() && !ts.isEmpty();
+            }
+            conn.respondWith(req.id, [&res](ipc::JsonMutDoc& doc) {
+                yyjson_mut_val* obj = doc.newObj();
+                doc.addBool(obj, "canOperate", res.canOperate);
+                doc.addBool(obj, "grantAvailable", res.grantAvailable);
+                doc.addStr(obj, "current", res.current);
+                yyjson_mut_val* arr = doc.newArr();
+                for (const auto& p : res.profiles) {
+                    yyjson_mut_val* po = doc.newObj();
+                    doc.addStr(po, "id", p.id);
+                    doc.addStr(po, "name", p.name);
+                    doc.addStr(po, "tailnet", p.tailnet);
+                    doc.arrAddVal(arr, po);
+                }
+                doc.addVal(obj, "profiles", arr);
+                return obj;
+            });
+            return;
+        } else if (req.method == "tailscale.suggestExitNode") {
+            ExitNodeSuggestion sug;
+            if (!suggestExitNode(sug, &err)) {
+                conn.respondError(req.id, err);
+                return;
+            }
+            conn.respondWith(req.id, [&sug](ipc::JsonMutDoc& doc) {
+                yyjson_mut_val* obj = doc.newObj();
+                doc.addStr(obj, "id", sug.id);
+                doc.addStr(obj, "name", sug.name);
+                return obj;
+            });
+            return;
+        } else if (req.method == "tailscale.setPrefs") {
+            ipc::JsonMutDoc patchDoc;
+            yyjson_mut_val* root = patchDoc.setRootObj();
+            auto applyBool = [&](const char* paramKey, const char* apiKey, const char* setKey) {
+                if (auto v = ipc::json::getBool(req.params, paramKey)) {
+                    patchDoc.addBool(root, apiKey, *v);
+                    patchDoc.addBool(root, setKey, true);
+                }
+            };
+            applyBool("acceptRoutes", "RouteAll", "RouteAllSet");
+            applyBool("acceptDns", "CorpDNS", "CorpDNSSet");
+            applyBool("shieldsUp", "ShieldsUp", "ShieldsUpSet");
+            applyBool("runSsh", "RunSSH", "RunSSHSet");
+            if (auto hn = ipc::json::getStr(req.params, "hostname")) {
+                patchDoc.addStr(root, "Hostname", *hn);
+                patchDoc.addBool(root, "HostnameSet", true);
+            }
+            const auto advExit = ipc::json::getBool(req.params, "advertiseExitNode");
+            yyjson_val* advRoutesVal = yyjson_obj_get(req.params, "advertiseRoutes");
+            if (advExit.has_value() || (advRoutesVal != nullptr && yyjson_is_arr(advRoutesVal))) {
+                const TailscaleState cur = getState();
+                const bool wantExit = advExit.value_or(cur.prefs.advertiseExitNode);
+                std::vector<std::string> routes;
+                if (advRoutesVal != nullptr && yyjson_is_arr(advRoutesVal)) {
+                    size_t idx = 0, max = 0;
+                    yyjson_val* item = nullptr;
+                    yyjson_arr_foreach(advRoutesVal, idx, max, item) {
+                        if (yyjson_is_str(item)) {
+                            const std::string r(yyjson_get_str(item), yyjson_get_len(item));
+                            if (r != "0.0.0.0/0" && r != "::/0") {
+                                routes.push_back(r);
+                            }
+                        }
+                    }
+                } else {
+                    routes = cur.prefs.advertiseRoutes;
+                }
+                if (wantExit) {
+                    routes.emplace_back("0.0.0.0/0");
+                    routes.emplace_back("::/0");
+                }
+                yyjson_mut_val* arr = patchDoc.newArr();
+                for (const auto& r : routes) {
+                    patchDoc.arrAddStr(arr, r);
+                }
+                patchDoc.addVal(root, "AdvertiseRoutes", arr);
+                patchDoc.addBool(root, "AdvertiseRoutesSet", true);
+            }
+            if (!client_->patchPrefs(patchDoc.toNdjson(), &err)) {
+                conn.respondError(req.id, err);
+                return;
+            }
+            refreshState();
+            conn.respondWith(req.id, [](ipc::JsonMutDoc& doc) {
+                yyjson_mut_val* obj = doc.newObj();
+                doc.addBool(obj, "success", true);
+                return obj;
+            });
+            return;
+        } else if (req.method == "tailscale.grantOperator") {
+            const QString pkexec = QStandardPaths::findExecutable(QStringLiteral("pkexec"));
+            const QString ts = QStandardPaths::findExecutable(QStringLiteral("tailscale"));
+            const char* user = std::getenv("USER");
+            if (pkexec.isEmpty() || ts.isEmpty() || user == nullptr || user[0] == '\0') {
+                conn.respondError(req.id, "pkexec or tailscale not found");
+                return;
+            }
+            QProcess proc;
+            proc.start(pkexec, {ts, QStringLiteral("set"), QStringLiteral("--operator=") + QString::fromUtf8(user)});
+            if (!proc.waitForFinished(180000) || proc.exitCode() != 0) {
+                conn.respondError(req.id, proc.exitCode() == 126 ? "permission not granted"
+                                                                 : proc.readAllStandardError().trimmed().toStdString());
+                return;
+            }
+            refreshState();
+            ProfilesResult res;
+            if (!profiles(res, &err)) {
+                conn.respondError(req.id, err);
+                return;
+            }
+            conn.respondWith(req.id, [&res](ipc::JsonMutDoc& doc) {
+                yyjson_mut_val* obj = doc.newObj();
+                doc.addBool(obj, "canOperate", res.canOperate);
+                doc.addBool(obj, "grantAvailable", res.grantAvailable);
+                doc.addStr(obj, "current", res.current);
+                yyjson_mut_val* arr = doc.newArr();
+                for (const auto& p : res.profiles) {
+                    yyjson_mut_val* po = doc.newObj();
+                    doc.addStr(po, "id", p.id);
+                    doc.addStr(po, "name", p.name);
+                    doc.addStr(po, "tailnet", p.tailnet);
+                    doc.arrAddVal(arr, po);
+                }
+                doc.addVal(obj, "profiles", arr);
+                return obj;
+            });
+            return;
+        } else if (req.method == "tailscale.addProfile") {
+            const QString pkexec = QStandardPaths::findExecutable(QStringLiteral("pkexec"));
+            const QString ts = QStandardPaths::findExecutable(QStringLiteral("tailscale"));
+            const char* user = std::getenv("USER");
+            if (pkexec.isEmpty() || ts.isEmpty() || user == nullptr || user[0] == '\0') {
+                conn.respondError(req.id, "pkexec or tailscale not found");
+                return;
+            }
+            std::string server(ipc::json::getStr(req.params, "server").value_or("https://controlplane.tailscale.com"));
+            if (server.empty()) server = "https://controlplane.tailscale.com";
+            const QUrl url(QString::fromStdString(server));
+            if (!url.isValid() || (url.scheme() != QStringLiteral("http") && url.scheme() != QStringLiteral("https")) ||
+                url.host().isEmpty() || !url.userInfo().isEmpty() || url.hasQuery() || url.hasFragment()) {
+                conn.respondError(req.id, "login server must be an http or https URL without credentials, query or fragment");
+                return;
+            }
+            QProcess proc;
+            proc.start(pkexec, {ts, QStringLiteral("login"),
+                                QStringLiteral("--operator=") + QString::fromUtf8(user),
+                                QStringLiteral("--login-server=") + QString::fromStdString(server),
+                                QStringLiteral("--timeout=1s")});
+            proc.waitForFinished(180000);
+            if (proc.exitCode() == 126 || proc.exitCode() == 127) {
+                conn.respondError(req.id, "permission not granted");
+                return;
+            }
+            login(&err);
+            refreshState();
+            conn.respondSuccess(req.id);
+            return;
         } else {
             conn.respondError(req.id, "unknown method: " + std::string(req.method));
             return;

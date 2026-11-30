@@ -13,12 +13,10 @@ import "LyricsModel.js" as LyricsModel
 
 FocusScope {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var player: null
     property var lyrics: null
     property real radius: DashMetrics.mediaInnerRadius
-    property color backgroundColor: DashMetrics.cardColorFor(_pal)
+    property color backgroundColor: DashMetrics.cardColor
     property bool following: true
     property real now: 0
     property int pushedItem: -1
@@ -33,7 +31,7 @@ FocusScope {
     readonly property bool hasPronunciation: ready && controller.lines.some(line => (line.parts ?? []).some(part => part.secondaryRole === "pronunciation"))
     readonly property bool hasSecondaryLyrics: hasTranslation || hasPronunciation
     readonly property bool showFollow: ready && synced && !following
-    readonly property bool animationsEnabled: !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+    readonly property bool animationsEnabled: !Theme.reduceMotion
     readonly property bool sweep: (root.player?.smoothLyrics ?? MediaOptions.defaults.smoothLyrics) && animationsEnabled
     readonly property bool playing: controller.playing
     readonly property real sampleTime: controller.sampleTime
@@ -279,7 +277,6 @@ FocusScope {
     // the new line instead of starting over.
     SpringMotion {
         id: scrollSpring
-        enabled: !Theme.springMotionDisabled
         stiffness: DashMetrics.lyricsScrollStiffness
         damping: DashMetrics.lyricsScrollDamping
         positionEpsilon: DashMetrics.lyricsScrollSettleDistance
@@ -305,15 +302,6 @@ FocusScope {
         onRunningChanged: root.now = root.controller.shownTime()
     }
 
-    NumberAnimation on opacity {
-        running: root.animationsEnabled
-        from: 0
-        to: 1
-        duration: Theme.expressiveDurations.expressiveEffects
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
-    }
-
     Rectangle {
         anchors.fill: parent
         radius: root.radius
@@ -336,7 +324,6 @@ FocusScope {
     // Rows are measured by the same text type that draws them, so a row never comes out wider than it was laid out.
     component LineMeasure: Item {
         id: measure
-
         property alias font: probe.font
         readonly property real lineHeight: metrics.height
 
@@ -377,7 +364,7 @@ FocusScope {
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width - Theme.spacingM * 2
             text: I18n.tr("Unsynced", "Lyrics have no timestamps")
-            color: _pal.onSurfaceVariant
+            color: Theme.onSurfaceVariant
             font.pixelSize: Theme.fontSizeSmall
             horizontalAlignment: Text.AlignHCenter
             visible: root.unsynced && !root.compact
@@ -425,7 +412,6 @@ FocusScope {
                     height: root.endPadding
                 }
                 footer: Item {
-                    readonly property var _pal: Theme.ofWindow(Window.window)
                     width: transcript.width
                     height: Math.max(root.endPadding, credit.implicitHeight + Theme.spacingM * 2)
 
@@ -436,7 +422,7 @@ FocusScope {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: Math.min(implicitWidth, parent.width)
                         text: root.controller.attributionName
-                        color: _pal.outline
+                        color: Theme.outline
                         font.pixelSize: Theme.fontSizeSmall
                         elide: Text.ElideRight
                     }
@@ -445,7 +431,7 @@ FocusScope {
                         anchors.fill: credit
                         anchors.margins: -Theme.spacingXS
                         cornerRadius: Theme.cornerRadius
-                        stateColor: _pal.outline
+                        stateColor: Theme.outline
                         visible: root.controller.attributionUrl !== ""
                         tooltipText: root.controller.attributionText || root.controller.attributionUrl
                         onClicked: Qt.openUrlExternally(root.controller.attributionUrl)
@@ -523,8 +509,8 @@ FocusScope {
             visible: root.ready && root.hasSecondaryLyrics
             opacity: displayHover.hovered || activeFocus ? 1 : 0
             iconName: "translate"
-            backgroundColor: root.controller.showTranslation || root.controller.showPronunciation ? MediaAccentService.accentContainer : _pal.chipSurface
-            iconColor: root.controller.showTranslation || root.controller.showPronunciation ? MediaAccentService.onAccentContainer : _pal.onSurface
+            backgroundColor: root.controller.showTranslation || root.controller.showPronunciation ? MediaAccentService.accentContainer : Theme.chipSurface
+            iconColor: root.controller.showTranslation || root.controller.showPronunciation ? MediaAccentService.onAccentContainer : Theme.onSurface
             tooltipText: I18n.tr("Lyrics display options")
             Accessible.name: tooltipText
 
@@ -629,7 +615,7 @@ FocusScope {
             StyledText {
                 width: parent.width
                 text: root.message
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
                 font.pixelSize: Theme.fontSizeMedium
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -653,8 +639,8 @@ FocusScope {
 
             readonly property string stateKey: root.controller.state
             readonly property string targetShape: stateKey === "none" ? "cookie9" : stateKey === "instrumental" ? "clover4" : "sunny"
-            readonly property color badgeColor: stateKey === "error" ? _pal.errorContainer : MediaAccentService.accentSecondaryContainer
-            readonly property color glyphColor: stateKey === "error" ? _pal.onErrorContainer : MediaAccentService.onAccentSecondaryContainer
+            readonly property color badgeColor: stateKey === "error" ? Theme.errorContainer : MediaAccentService.accentSecondaryContainer
+            readonly property color glyphColor: stateKey === "error" ? Theme.onErrorContainer : MediaAccentService.onAccentSecondaryContainer
             property string fromShape: "circle"
             property string currentShape: targetShape
             property real morphProgress: root.animationsEnabled ? 0 : 1

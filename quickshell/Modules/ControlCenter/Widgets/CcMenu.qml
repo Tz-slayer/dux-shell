@@ -9,7 +9,6 @@ import "../../../Common/QmlUtils.js" as QmlUtils
 
 Item {
     id: root
-
     property var items: []
     property var transientSurfaceTracker: null
     property Item _anchor: null

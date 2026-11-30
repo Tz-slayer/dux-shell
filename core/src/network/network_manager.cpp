@@ -1,5 +1,7 @@
 #include "network/network_manager.hpp"
 
+#include "network/network_ext.hpp"
+
 #include <QDBusArgument>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -1216,6 +1218,8 @@ void NetworkManager::registerIpc(ipc::IpcServer& server) {
                 return;
             }
             ok = setPreference(std::string(*pref), &err);
+        } else if (handleExtendedNetworkRequest(conn, req, *this)) {
+            return;
         } else {
             conn.respondError(req.id, "unknown method: " + std::string(req.method));
             return;

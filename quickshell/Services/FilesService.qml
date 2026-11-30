@@ -7,7 +7,6 @@ import qs.Services
 
 Singleton {
     id: root
-
     readonly property bool connected: DMSService.isConnected && DMSService.subscribeConnected && DMSService.capabilities.includes("files")
     readonly property var capabilities: ({
             "mkdir": true,

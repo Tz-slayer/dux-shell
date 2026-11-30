@@ -5,8 +5,6 @@ import qs.Modules.Settings.Widgets
 
 SettingsCard {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string outputName: ""
     property var outputData: null
     readonly property bool is10Bit: {
@@ -138,9 +136,9 @@ SettingsCard {
     SettingsRow {
         visible: root.is10Bit && root.isHdrMode
         iconName: "warning"
-        iconColor: _pal.warning
+        iconColor: Theme.warning
         title: I18n.tr("Experimental feature")
-        titleColor: _pal.warning
+        titleColor: Theme.warning
         subtitle: root.hdrCapable ? I18n.tr("HDR mode is experimental. Verify your monitor supports HDR before enabling.") : I18n.tr("This display does not report HDR support, so Hyprland falls back to sRGB.")
     }
 

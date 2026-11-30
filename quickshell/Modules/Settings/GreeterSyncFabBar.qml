@@ -6,7 +6,6 @@ import qs.Modules.Settings.Widgets
 
 SettingsFabBar {
     id: root
-
     property bool blocked: false
 
     shown: SessionData.greeterSyncPending && GreeterService.binaryExists

@@ -9,9 +9,12 @@ import "../Common/Format.js" as Format
 
 DIdleSurface {
     id: root
-    readonly property var _pal: dmsPalette
-
     WlrLayershell.namespace: "dms:toast"
+    // Maps per show, so it stacks above overlay surfaces mapped since the last one.
+    keepMapped: false
+    // Covers the level-3 shadow and the copy tooltips centered on edge buttons.
+    readonly property real renderPadding: Theme.elevationRenderPadding(Theme.elevationLevel3, Theme.elevationLightDirection, 6, Theme.spacingS, Theme.spacingL)
+    requestedBounds: Qt.rect(surfaceX + shadowBuffer - renderPadding, surfaceY + shadowBuffer - renderPadding, toastWidth + renderPadding * 2, toastHeight + renderPadding * 2)
 
     property var modelData
     property bool shouldBeVisible: false
@@ -39,7 +42,7 @@ DIdleSurface {
 
     Timer {
         id: closeTimer
-        interval: Theme.mediumDuration + 50
+        interval: Theme.expressiveDurations.expressiveSlowEffects + 50
     }
 
     screen: modelData
@@ -61,7 +64,6 @@ DIdleSurface {
 
     Rectangle {
         id: toast
-
         property bool expanded: false
 
         function linkify(text) {
@@ -79,20 +81,18 @@ DIdleSurface {
             }
         }
 
-        x: root.surfaceX + root.shadowBuffer
-        y: root.surfaceY + root.shadowBuffer
+        x: root.surfaceX + root.shadowBuffer - root.bandX
+        y: root.surfaceY + root.shadowBuffer - root.bandY
         width: root.toastWidth
         height: root.toastHeight
         readonly property color surfaceColor: {
             switch (ToastService.currentLevel) {
             case ToastService.levelError:
-                return _pal.error;
+                return Theme.error;
             case ToastService.levelWarn:
-                return _pal.warning;
-            case ToastService.levelInfo:
-                return _pal.readableSurface;
+                return Theme.warning;
             default:
-                return _pal.readableSurface;
+                return Theme.readableStandaloneSurface;
             }
         }
         color: "transparent"
@@ -133,9 +133,9 @@ DIdleSurface {
                         switch (ToastService.currentLevel) {
                         case ToastService.levelError:
                         case ToastService.levelWarn:
-                            return SessionData.isLightMode ? _pal.surfaceText : _pal.background;
+                            return SessionData.isLightMode ? Theme.surfaceText : Theme.background;
                         default:
-                            return _pal.surfaceText;
+                            return Theme.surfaceText;
                         }
                     }
                     anchors.left: parent.left
@@ -150,9 +150,9 @@ DIdleSurface {
                         switch (ToastService.currentLevel) {
                         case ToastService.levelError:
                         case ToastService.levelWarn:
-                            return SessionData.isLightMode ? _pal.surfaceText : _pal.background;
+                            return SessionData.isLightMode ? Theme.surfaceText : Theme.background;
                         default:
-                            return _pal.surfaceText;
+                            return Theme.surfaceText;
                         }
                     }
                     anchors.left: statusIcon.right
@@ -173,9 +173,9 @@ DIdleSurface {
                         switch (ToastService.currentLevel) {
                         case ToastService.levelError:
                         case ToastService.levelWarn:
-                            return SessionData.isLightMode ? _pal.surfaceText : _pal.background;
+                            return SessionData.isLightMode ? Theme.surfaceText : Theme.background;
                         default:
-                            return _pal.surfaceText;
+                            return Theme.surfaceText;
                         }
                     }
                     buttonSize: Theme.iconSize + 8
@@ -203,9 +203,9 @@ DIdleSurface {
                         switch (ToastService.currentLevel) {
                         case ToastService.levelError:
                         case ToastService.levelWarn:
-                            return SessionData.isLightMode ? _pal.surfaceText : _pal.background;
+                            return SessionData.isLightMode ? Theme.surfaceText : Theme.background;
                         default:
-                            return _pal.surfaceText;
+                            return Theme.surfaceText;
                         }
                     }
                     buttonSize: Theme.iconSize + 8
@@ -250,9 +250,9 @@ DIdleSurface {
                                 switch (ToastService.currentLevel) {
                                 case ToastService.levelError:
                                 case ToastService.levelWarn:
-                                    return SessionData.isLightMode ? _pal.surfaceText : _pal.background;
+                                    return SessionData.isLightMode ? Theme.surfaceText : Theme.background;
                                 default:
-                                    return _pal.primary;
+                                    return Theme.primary;
                                 }
                             }
                             font.pixelSize: Theme.fontSizeSmall
@@ -260,9 +260,9 @@ DIdleSurface {
                                 switch (ToastService.currentLevel) {
                                 case ToastService.levelError:
                                 case ToastService.levelWarn:
-                                    return SessionData.isLightMode ? _pal.surfaceText : _pal.background;
+                                    return SessionData.isLightMode ? Theme.surfaceText : Theme.background;
                                 default:
-                                    return _pal.surfaceText;
+                                    return Theme.surfaceText;
                                 }
                             }
                             anchors.left: parent.left
@@ -287,9 +287,9 @@ DIdleSurface {
                                 switch (ToastService.currentLevel) {
                                 case ToastService.levelError:
                                 case ToastService.levelWarn:
-                                    return SessionData.isLightMode ? _pal.surfaceText : _pal.background;
+                                    return SessionData.isLightMode ? Theme.surfaceText : Theme.background;
                                 default:
-                                    return _pal.surfaceText;
+                                    return Theme.surfaceText;
                                 }
                             }
                             buttonSize: Theme.iconSizeSmall + 8
@@ -306,7 +306,7 @@ DIdleSurface {
 
                             Timer {
                                 id: detailsTooltipTimer
-                                interval: 1500
+                                interval: Timing.holdShort
                                 onTriggered: copyDetailsButton.showTooltip = false
                             }
 
@@ -314,7 +314,7 @@ DIdleSurface {
                                 visible: copyDetailsButton.showTooltip
                                 width: detailsTooltipLabel.implicitWidth + Theme.spacingM * 2
                                 height: detailsTooltipLabel.implicitHeight + Theme.spacingS * 2
-                                color: _pal.tooltipSurface
+                                color: Theme.tooltipSurface
                                 radius: Theme.cornerRadiusXS
                                 y: -height - Theme.spacingS
                                 x: -width / 2 + copyDetailsButton.width / 2
@@ -324,7 +324,7 @@ DIdleSurface {
                                     anchors.centerIn: parent
                                     text: root.copiedText
                                     font.pixelSize: Theme.fontSizeSmall
-                                    color: _pal.tooltipText
+                                    color: Theme.tooltipText
                                 }
                             }
                         }
@@ -346,9 +346,9 @@ DIdleSurface {
                                 switch (ToastService.currentLevel) {
                                 case ToastService.levelError:
                                 case ToastService.levelWarn:
-                                    return SessionData.isLightMode ? _pal.surfaceText : _pal.background;
+                                    return SessionData.isLightMode ? Theme.surfaceText : Theme.background;
                                 default:
-                                    return _pal.surfaceText;
+                                    return Theme.surfaceText;
                                 }
                             }
                             isMonospace: true
@@ -369,9 +369,9 @@ DIdleSurface {
                                 switch (ToastService.currentLevel) {
                                 case ToastService.levelError:
                                 case ToastService.levelWarn:
-                                    return SessionData.isLightMode ? _pal.surfaceText : _pal.background;
+                                    return SessionData.isLightMode ? Theme.surfaceText : Theme.background;
                                 default:
-                                    return _pal.surfaceText;
+                                    return Theme.surfaceText;
                                 }
                             }
                             buttonSize: Theme.iconSizeSmall + 8
@@ -390,7 +390,7 @@ DIdleSurface {
 
                             Timer {
                                 id: tooltipTimer
-                                interval: 1500
+                                interval: Timing.holdShort
                                 onTriggered: copyButton.showTooltip = false
                             }
 
@@ -398,7 +398,7 @@ DIdleSurface {
                                 visible: copyButton.showTooltip
                                 width: tooltipLabel.implicitWidth + Theme.spacingM * 2
                                 height: tooltipLabel.implicitHeight + Theme.spacingS * 2
-                                color: _pal.tooltipSurface
+                                color: Theme.tooltipSurface
                                 radius: Theme.cornerRadiusXS
                                 y: -height - Theme.spacingS
                                 x: -width / 2 + copyButton.width / 2
@@ -408,7 +408,7 @@ DIdleSurface {
                                     anchors.centerIn: parent
                                     text: root.copiedText
                                     font.pixelSize: Theme.fontSizeSmall
-                                    color: _pal.tooltipText
+                                    color: Theme.tooltipText
                                 }
                             }
                         }
@@ -436,8 +436,9 @@ DIdleSurface {
 
         Behavior on opacity {
             NumberAnimation {
-                duration: Theme.mediumDuration
-                easing.type: Theme.emphasizedEasing
+                duration: Theme.expressiveDurations.expressiveSlowEffects
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.expressiveCurves.expressiveSlowEffects
             }
         }
 

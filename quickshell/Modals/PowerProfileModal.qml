@@ -126,7 +126,6 @@ DModal {
 
     content: Component {
         Item {
-            readonly property var _pal: Theme.ofWindow(Window.window)
             anchors.fill: parent
 
             Column {
@@ -144,14 +143,14 @@ DModal {
                         StyledText {
                             text: I18n.tr("Power Mode")
                             font.pixelSize: Theme.fontSizeLarge
-                            color: _pal.surfaceText
+                            color: Theme.surfaceText
                             font.weight: Theme.fontWeightMedium
                         }
 
                         StyledText {
                             text: I18n.tr("Choose a power profile")
                             font.pixelSize: Theme.fontSizeSmall
-                            color: _pal.surfaceTextMedium
+                            color: Theme.surfaceTextMedium
                             width: parent.width
                             elide: Text.ElideRight
                         }
@@ -161,7 +160,7 @@ DModal {
                         iconName: "close"
                         Accessible.name: I18n.tr("Close")
                         iconSize: Theme.iconSize - 4
-                        iconColor: _pal.surfaceText
+                        iconColor: Theme.surfaceText
                         onClicked: root.hideDialog()
                     }
                 }
@@ -189,15 +188,15 @@ DModal {
 
                             color: {
                                 if (isActive)
-                                    return _pal.selectedContainer;
+                                    return Theme.selectedContainer;
                                 if (isSelected)
-                                    return _pal.primaryHoverLight;
+                                    return Theme.primaryHoverLight;
                                 if (mouseArea.containsMouse)
-                                    return _pal.foregroundColor(_pal.chipSurface, true);
-                                return _pal.floatingWindowNestedSurface;
+                                    return Theme.foregroundColor(Theme.chipSurface, true);
+                                return Theme.floatingWindowNestedSurface;
                             }
 
-                            border.color: isSelected ? _pal.focusRingColor : _pal.outlineMedium
+                            border.color: isSelected ? Theme.focusRingColor : Theme.outlineMedium
                             border.width: isSelected ? Theme.outlineWidthFocused : Theme.layerOutlineWidth
 
                             // Shortcut Key Badge on Top-Right Corner
@@ -208,13 +207,13 @@ DModal {
                                 width: 20
                                 height: 20
                                 radius: Theme.cornerRadiusXS
-                                color: _pal.chipSurface
+                                color: Theme.chipSurface
 
                                 StyledText {
                                     text: (index + 1).toString()
                                     font.pixelSize: Theme.fontSizeSmall
                                     font.weight: Theme.fontWeightMedium
-                                    color: isActive ? _pal.accentOnSelectedContainer : _pal.surfaceTextMedium
+                                    color: isActive ? Theme.accentOnSelectedContainer : Theme.surfaceTextMedium
                                     anchors.centerIn: parent
                                 }
                             }
@@ -226,7 +225,7 @@ DModal {
                                 DIcon {
                                     name: Theme.getPowerProfileIcon(modelData)
                                     size: Theme.iconSize + 16
-                                    color: isActive ? _pal.accentOnSelectedContainer : _pal.surfaceText
+                                    color: isActive ? Theme.accentOnSelectedContainer : Theme.surfaceText
                                     filled: isActive
                                     anchors.horizontalCenter: parent.horizontalCenter
                                 }
@@ -234,7 +233,7 @@ DModal {
                                 StyledText {
                                     text: Theme.getPowerProfileLabel(modelData)
                                     font.pixelSize: Theme.fontSizeMedium
-                                    color: isActive ? _pal.onSelectedContainer : _pal.surfaceText
+                                    color: isActive ? Theme.onSelectedContainer : Theme.surfaceText
                                     font.weight: Theme.fontWeightMedium
                                     anchors.horizontalCenter: parent.horizontalCenter
                                 }
@@ -260,7 +259,7 @@ DModal {
                 StyledText {
                     text: (root.selectedIndex >= 0 && root.selectedIndex < root.profileModel.length) ? root.getPowerProfileDescription(root.profileModel[root.selectedIndex]) : ""
                     font.pixelSize: Theme.fontSizeMedium
-                    color: _pal.surfaceTextMedium
+                    color: Theme.surfaceTextMedium
                     horizontalAlignment: Text.AlignHCenter
                     anchors.horizontalCenter: parent.horizontalCenter
                     wrapMode: Text.WordWrap
@@ -276,13 +275,13 @@ DModal {
                     DIcon {
                         name: "keyboard"
                         size: Theme.fontSizeSmall
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                     }
 
                     StyledText {
                         text: I18n.tr("Use keys 1-3 or arrows, Enter/Space to select")
                         font.pixelSize: Theme.fontSizeXSmall
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                     }
                 }
             }

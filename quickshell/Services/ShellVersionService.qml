@@ -7,7 +7,6 @@ import Quickshell.Io
 
 Singleton {
     id: root
-
     property string shellVersion: ""
     property string shellCodename: ""
     property string semverVersion: ""

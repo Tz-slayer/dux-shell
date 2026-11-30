@@ -8,14 +8,12 @@ import qs.Services
 import qs.Widgets
 import qs.DCommon.Widgets
 import qs.Modules.Settings.Widgets
-import "Drives.js" as Drives
+import "../../Services/Drives.js" as Drives
 import "../../Common/Format.js" as Format
 import "../../Services/SysmonDevices.js" as Devices
 
 Rectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var drive: null
     property var mounts: []
 
@@ -30,13 +28,14 @@ Rectangle {
 
     readonly property bool asleep: drive?.asleep ?? false
     readonly property var rates: (DgopService.diskRates ?? []).find(d => d.device === drive?.name) ?? null
-    readonly property var history: DgopService.deviceHistory[Devices.deviceKey("disk", drive?.name ?? "")] ?? ({})
-    readonly property real axisMax: Devices.rateAxisMax(history.a, history.b, 1024 * 1024)
+    readonly property var historyA: DgopService.history(Devices.deviceKey("disk", drive?.name ?? ""), "read")
+    readonly property var historyB: DgopService.history(Devices.deviceKey("disk", drive?.name ?? ""), "write")
+    readonly property real axisMax: Devices.rateAxisMax(historyA, historyB, 1024 * 1024)
     readonly property var allRows: Drives.summaryRows(drive)
     readonly property var powerOn: allRows.find(r => r.id === "powerOnTime") ?? null
     readonly property var smartRows: allRows.filter(r => r.id !== "wear" && r.id !== "powerOnTime" && r.id !== "dataWritten")
     readonly property var wear: drive?.nvme?.percentUsed ?? null
-    readonly property color healthTint: level === "failing" ? _pal.error : level === "warning" ? _pal.warning : _pal.success
+    readonly property color healthTint: level === "failing" ? Theme.error : level === "warning" ? Theme.warning : Theme.success
     readonly property real pad: Theme.spacingL
     property bool expanded: false
     readonly property var filesystems: Drives.partitionStrip(drive, mounts)
@@ -69,7 +68,7 @@ Rectangle {
 
     implicitHeight: body.implicitHeight + pad * 2
     radius: Theme.cornerRadiusL
-    color: _pal.surfaceContainerLow
+    color: ProcessListMetrics.cardColor
 
     function rowLabel(id) {
         switch (id) {
@@ -132,7 +131,7 @@ Rectangle {
         const yes = I18n.tr("Yes");
         const sector = q?.logicalBlock > 0 ? (q.physicalBlock > q.logicalBlock ? q.logicalBlock + " B / " + Format.formatBytes(q.physicalBlock, true) : q.logicalBlock + " B") : "";
         const bus = drive?.connectionBus ? drive.connectionBus.toUpperCase() : "";
-        const rows = [[I18n.tr("Serial number", "drive serial number"), drive?.serial ?? ""], [I18n.tr("WWN", "drive world wide name, a unique id"), drive?.wwn ?? ""], [I18n.tr("Interface"), [bus, drive?.link ?? ""].filter(s => s).join(", ")], [I18n.tr("Partition table"), drive?.tableType === "gpt" ? "GPT" : drive?.tableType === "dos" ? "MBR" : ""], [I18n.tr("Sector size", "logical and physical disk sector size"), sector], [I18n.tr("I/O scheduler", "Linux block I/O scheduler"), q?.scheduler ?? ""], [I18n.tr("Write cache", "disk write cache mode"), q?.writeCache ?? ""], [I18n.tr("TRIM", "SSD discard support"), q ? (q.trim ? yes : I18n.tr("No")) : ""], [I18n.tr("Queue depth", "block device request queue depth"), q?.depth > 0 ? String(q.depth) : ""], [I18n.tr("Removable"), drive?.removable ? yes : ""]];
+        const rows = [[I18n.tr("Serial number", "drive serial number"), drive?.serial ?? ""], ["WWN", drive?.wwn ?? ""], [I18n.tr("Interface"), [bus, drive?.link ?? ""].filter(s => s).join(", ")], [I18n.tr("Partition table"), drive?.tableType === "gpt" ? "GPT" : drive?.tableType === "dos" ? "MBR" : ""], [I18n.tr("Sector size", "logical and physical disk sector size"), sector], [I18n.tr("I/O scheduler", "Linux block I/O scheduler"), q?.scheduler ?? ""], [I18n.tr("Write cache", "disk write cache mode"), q?.writeCache ?? ""], ["TRIM", q ? (q.trim ? yes : I18n.tr("No")) : ""], [I18n.tr("Queue depth", "block device request queue depth"), q?.depth > 0 ? String(q.depth) : ""], [I18n.tr("Removable"), drive?.removable ? yes : ""]];
         return rows.filter(r => r[1] !== "").map(r => ({
                     "label": r[0],
                     "value": r[1]
@@ -147,7 +146,6 @@ Rectangle {
     // A titled grouped list; count models so a 30 s drive poll rebinds rows instead of rebuilding them.
     component DetailGroup: ColumnLayout {
         id: group
-
         property string title: ""
         property var rows: []
 
@@ -165,6 +163,7 @@ Rectangle {
 
         SettingsGroup {
             Layout.fillWidth: true
+            slotColor: ProcessListMetrics.cardInsetColor
             customPaddingV: 0
             customPaddingH: Theme.spacingL
 
@@ -232,13 +231,13 @@ Rectangle {
                     Layout.preferredWidth: Theme.iconButtonSize
                     Layout.preferredHeight: Layout.preferredWidth
                     radius: Theme.cornerRadiusM
-                    color: _pal.secondaryContainer
+                    color: Theme.secondaryContainer
 
                     DeviceIcon {
                         anchors.centerIn: parent
                         name: Drives.driveIcon(root.drive)
                         size: Theme.iconSize
-                        color: _pal.onSecondaryContainer
+                        color: Theme.onSecondaryContainer
                     }
                 }
 
@@ -250,7 +249,7 @@ Rectangle {
                         Layout.fillWidth: true
                         text: root.drive?.model || root.drive?.name || ""
                         font.pixelSize: Theme.fontSizeLarge
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         wrapMode: Text.NoWrap
                         elide: Text.ElideRight
                     }
@@ -260,7 +259,7 @@ Rectangle {
                         visible: text !== ""
                         text: Drives.driveSubtitle(root.drive)
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceVariantText
+                        color: Theme.surfaceVariantText
                         wrapMode: Text.NoWrap
                         elide: Text.ElideRight
                     }
@@ -271,8 +270,8 @@ Rectangle {
                     Layout.preferredWidth: Theme.iconButtonSize * 2
                     Layout.preferredHeight: Theme.buttonHeightXXS
                     compact: true
-                    values: root.history.a ?? []
-                    secondaryValues: root.history.b ?? []
+                    values: root.historyA
+                    secondaryValues: root.historyB
                     maximum: root.axisMax
                     historyLength: DgopService.historySize
                 }
@@ -281,13 +280,13 @@ Rectangle {
                     visible: root.drive?.temperature != null
                     text: Devices.formatTemp(root.drive?.temperature ?? null)
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.surfaceVariantText
+                    color: Theme.surfaceVariantText
                 }
 
                 Pill {
                     visible: root.asleep
                     text: I18n.tr("Asleep", "drive is in standby and was not woken")
-                    dotColor: _pal.surfaceVariantText
+                    dotColor: Theme.surfaceVariantText
                     tooltip: (root.drive?.smartUpdated ?? 0) > 0 ? Qt.formatDateTime(new Date(root.drive.smartUpdated * 1000), Locale.ShortFormat) : ""
                 }
 
@@ -295,13 +294,13 @@ Rectangle {
                     visible: root.level !== ""
                     text: health.text
                     dotColor: root.healthTint
-                    textColor: root.level === "healthy" ? _pal.surfaceText : root.healthTint
+                    textColor: root.level === "healthy" ? Theme.surfaceText : root.healthTint
                     tooltip: root.warnTooltip()
                 }
 
                 DActionButton {
                     iconName: "content_copy"
-                    iconColor: _pal.surfaceText
+                    iconColor: Theme.surfaceText
                     tooltipText: I18n.tr("Copy")
                     onClicked: Quickshell.execDetached(["dms", "cl", "copy", "--", root.cardText()])
                 }
@@ -324,14 +323,14 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.horizontalStretchFactor: 3
                 Layout.alignment: Qt.AlignTop
-                cardColor: _pal.surfaceContainer
+                cardColor: ProcessListMetrics.cardInsetColor
                 chartHeight: Math.max(Theme.listItemHeight * 1.5, stats.height - Theme.spacingL * 2 - Theme.spacingS * 2 - Theme.fontSizeSmall * 3)
                 label: I18n.tr("Disk read", "disk read rate")
                 valueText: root.rates?.readRate != null ? Format.formatRate(root.rates.readRate, 1) : "—"
                 secondaryLabel: I18n.tr("Disk write", "disk write rate")
                 secondaryValueText: root.rates?.writeRate != null ? Format.formatRate(root.rates.writeRate, 1) : "—"
-                values: root.history.a ?? []
-                secondaryValues: root.history.b ?? []
+                values: root.historyA
+                secondaryValues: root.historyB
                 maximum: root.axisMax
                 maximumText: Format.formatRate(root.axisMax, 1)
                 historyLength: DgopService.historySize
@@ -339,6 +338,7 @@ Rectangle {
 
             SettingsGroup {
                 id: stats
+                slotColor: ProcessListMetrics.cardInsetColor
                 Layout.fillWidth: true
                 Layout.horizontalStretchFactor: 2
                 Layout.maximumWidth: Theme.fontSizeMedium * 25
@@ -363,6 +363,7 @@ Rectangle {
 
         SettingsGroup {
             visible: root.expanded && root.filesystems.length > 0
+            slotColor: ProcessListMetrics.cardInsetColor
             Layout.fillWidth: true
             customPaddingV: 0
             customPaddingH: Theme.spacingL
@@ -383,14 +384,14 @@ Rectangle {
                     DIcon {
                         name: fsRow.modelData.swap ? "swap_horiz" : fsRow.modelData.encrypted ? "lock" : "folder"
                         size: Theme.iconSizeSmall
-                        color: _pal.surfaceVariantText
+                        color: Theme.surfaceVariantText
                     }
 
                     StyledText {
                         Layout.fillWidth: true
                         text: fsRow.modelData.swap ? I18n.tr("Swap") : fsRow.modelData.label ?? ""
                         font.pixelSize: Theme.fontSizeMedium
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         wrapMode: Text.NoWrap
                         elide: Text.ElideMiddle
                     }
@@ -399,7 +400,7 @@ Rectangle {
                         Layout.preferredWidth: Theme.fontSizeMedium * 7
                         text: fsRow.modelData.fsType ?? ""
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceVariantText
+                        color: Theme.surfaceVariantText
                         wrapMode: Text.NoWrap
                         elide: Text.ElideRight
                     }
@@ -408,14 +409,14 @@ Rectangle {
                         Layout.preferredWidth: Theme.fontSizeMedium * 10
                         Layout.preferredHeight: Theme.spacingS
                         radius: height / 2
-                        color: _pal.surfaceContainerHighest
+                        color: Theme.chipSurfaceNested
                         opacity: fsRow.modelData.usedRatio != null ? 1 : 0
 
                         Rectangle {
                             width: parent.width * Math.min(1, fsRow.modelData.usedRatio ?? 0)
                             height: parent.height
                             radius: height / 2
-                            color: _pal.primary
+                            color: Theme.primary
                         }
                     }
 
@@ -424,7 +425,7 @@ Rectangle {
                         horizontalAlignment: Text.AlignRight
                         text: root.spaceText(fsRow.modelData)
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                     }
                 }
             }
@@ -459,7 +460,7 @@ Rectangle {
                 visible: DriveService.smartctlPath === "" && DriveService.installCommand === ""
                 text: I18n.tr("Requires %1", "missing program", true).arg("smartctl")
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.surfaceVariantText
+                color: Theme.surfaceVariantText
             }
 
             DButton {
@@ -494,14 +495,14 @@ Rectangle {
         id: pill
 
         property string text: ""
-        property color dotColor: _pal.success
-        property color textColor: _pal.surfaceText
+        property color dotColor: Theme.success
+        property color textColor: Theme.surfaceText
         property string tooltip: ""
 
         implicitWidth: pillRow.implicitWidth + Theme.spacingM * 2
         implicitHeight: Theme.buttonHeightXS
         radius: height / 2
-        color: _pal.surfaceContainerHighest
+        color: Theme.chipSurfaceNested
 
         Row {
             id: pillRow

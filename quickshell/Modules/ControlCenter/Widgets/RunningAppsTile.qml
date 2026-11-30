@@ -8,7 +8,6 @@ import qs.DCommon.Widgets
 
 CcTile {
     id: root
-
     readonly property var toplevels: host?.runningToplevels ?? []
     readonly property var appIds: {
         const ids = [];
@@ -95,7 +94,7 @@ CcTile {
                         width: body.iconBox
                         height: width
                         radius: Theme.fullRadius(width, height)
-                        color: CcMetrics.iconBoxInactiveColorFor(_pal)
+                        color: CcMetrics.iconBoxInactiveColor
 
                         CcAppIcon {
                             anchors.centerIn: parent
@@ -129,7 +128,7 @@ CcTile {
                 anchors.verticalCenter: parent.verticalCenter
                 name: I18n.isRtl ? "chevron_left" : "chevron_right"
                 size: Theme.iconSizeSmall
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
                 visible: body.showChevron
             }
         }

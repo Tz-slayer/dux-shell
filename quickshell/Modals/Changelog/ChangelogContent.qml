@@ -9,8 +9,6 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     readonly property string migrateDocsUrl: Site.docs + "/dms/cli-migrate"
     readonly property string compositorDocsUrl: Site.docs + "/dms/compositors"
 
@@ -157,7 +155,6 @@ Column {
 
     Grid {
         id: grid
-
         readonly property real cardWidth: (width - columnSpacing * (columns - 1)) / columns
         readonly property real cellHeight: {
             let tallest = 0;
@@ -202,7 +199,7 @@ Column {
 
                 required property var modelData
 
-                readonly property var accentPair: _pal.accent(modelData.accent)
+                readonly property var accentPair: Theme.accent(modelData.accent)
 
                 title: modelData.title
                 subtitle: modelData.subtitle
@@ -215,13 +212,13 @@ Column {
                     width: SettingsMetrics.navIconSize
                     height: width
                     radius: Theme.fullRadius(width, height)
-                    color: addition.accentPair?.container ?? _pal.primaryContainer
+                    color: addition.accentPair?.container ?? Theme.primaryContainer
 
                     DIcon {
                         anchors.centerIn: parent
                         name: addition.modelData.icon
                         size: Theme.iconSizeMedium
-                        color: addition.accentPair?.onContainer ?? _pal.onPrimaryContainer
+                        color: addition.accentPair?.onContainer ?? Theme.onPrimaryContainer
                     }
                 }
             }
@@ -245,13 +242,13 @@ Column {
                 width: Theme.buttonHeightM
                 height: width
                 shape: "cookie6"
-                color: _pal.onTertiaryContainer
+                color: Theme.onTertiaryContainer
 
                 DIcon {
                     anchors.centerIn: parent
                     name: "move_down"
                     size: Theme.iconSize
-                    color: _pal.tertiaryContainer
+                    color: Theme.tertiaryContainer
                 }
             }
 
@@ -265,7 +262,7 @@ Column {
                     text: "Move to the Dux Labs repositories"
                     font.pixelSize: Theme.fontSizeLarge
                     font.weight: Theme.fontWeightBold
-                    color: _pal.onTertiaryContainer
+                    color: Theme.onTertiaryContainer
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignLeft
                 }
@@ -274,7 +271,7 @@ Column {
                     width: parent.width
                     text: "Packaged installs now update from Dux Labs. Run dms migrate dux once, it lists every repository it moves and asks first. On Arch, pacman swaps in dux-shell on its own."
                     font.pixelSize: Theme.fontSizeMedium
-                    color: _pal.onTertiaryContainer
+                    color: Theme.onTertiaryContainer
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignLeft
                 }
@@ -285,8 +282,8 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 text: I18n.tr("Docs")
                 iconName: "open_in_new"
-                backgroundColor: _pal.onTertiaryContainer
-                textColor: _pal.tertiaryContainer
+                backgroundColor: Theme.onTertiaryContainer
+                textColor: Theme.tertiaryContainer
                 onClicked: Qt.openUrlExternally(root.migrateDocsUrl)
             }
         }

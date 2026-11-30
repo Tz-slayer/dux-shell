@@ -5,14 +5,12 @@ import qs.DCommon.Widgets
 
 BasePill {
     id: root
-
     property bool isActive: false
 
     signal colorPickerRequested
 
     content: Component {
         Item {
-            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: icon.width
             implicitHeight: root.contentThickness
 
@@ -21,7 +19,7 @@ BasePill {
                 anchors.centerIn: parent
                 name: "palette"
                 size: Theme.barIconSize(root.barThickness, -4, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
-                color: root.isActive ? _pal.primary : _pal.surfaceText
+                color: root.isActive ? Theme.primary : Theme.surfaceText
             }
         }
     }

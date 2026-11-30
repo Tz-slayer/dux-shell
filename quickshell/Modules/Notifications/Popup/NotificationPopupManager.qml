@@ -10,14 +10,43 @@ import qs.Widgets
 
 DIdleSurface {
     id: manager
-
     property var modelData
     property int topMargin: 0
+    property DPopout _activePopout: null
+    readonly property rect popoutAvoidRect: {
+        const p = _activePopout;
+        if (!p?.shouldBeVisible || !SettingsData.notificationPopupAvoidPopouts || !_stackAnchorsTop())
+            return Qt.rect(0, 0, 0, 0);
+        return Qt.rect(p.alignedX, p.alignedY, p.alignedWidth, p.alignedHeight + p.bottomOverflow);
+    }
+    readonly property bool popoutFrameOwned: _activePopout?.frameOwnsConnectedChrome ?? false
+    readonly property real popoutAvoidOffset: _popoutAvoidance().offset
     readonly property bool overlayWanted: popupWindows.some(p => p?.wantsOverlay ?? false)
     readonly property list<var> blurRegions: popupWindows.map(p => p?.blurRegion ?? null).filter(r => r !== null)
+    // A stack growing from the bottom would move the surface origin under visible cards, so it keeps the band.
+    readonly property bool fitsStack: boundsSupported && _stackAnchorsTop()
+    readonly property bool stackSettled: !popupWindows.some(p => (p?.stackMoving ?? false) || (p?.inlineHeightAnimating ?? false))
 
     screen: modelData
     active: popupWindows.length > 0
+    // A mapped idle band is blacked out by compositor capture rules matching this namespace.
+    keepMapped: false
+    requestedBounds: {
+        if (!fitsStack)
+            return Qt.rect(0, 0, 0, 0);
+        let top = Infinity;
+        let bottom = -Infinity;
+        for (const p of popupWindows) {
+            if (!p || p._finalized)
+                continue;
+            top = Math.min(top, p.stackOriginTop);
+            bottom = Math.max(bottom, p.slotBottom);
+        }
+        if (bottom <= top)
+            return Qt.rect(0, 0, 0, 0);
+        const y = Math.floor(top - Theme.spacingL);
+        return Qt.rect(bandOriginX, y, bandExtent, Math.ceil(bottom + Theme.spacingL) - y);
+    }
     band: stackCentered ? "column" : stackLeft ? "left" : "right"
     bandSize: stackCentered ? cardWidth + 2 * (shadowPad + NotificationMetrics.swipeAttachDistance) : cardWidth + 2 * shadowPad + stackEdgeMargin + NotificationMetrics.swipeAttachDistance
     WlrLayershell.namespace: "dms:notification-popup"
@@ -37,7 +66,7 @@ DIdleSurface {
             return 0;
         const side = stackLeft ? "left" : "right";
         const inset = Math.max(0, Math.round(Theme.px(SettingsData.frameEdgeInsetForSide(modelData, side), dpr)));
-        const cornerClear = Theme.px(SettingsData.frameRounding, dpr) + Theme.px(Theme.connectedCornerRadius, dpr);
+        const cornerClear = Theme.px(Theme.frameRadius, dpr) + Theme.px(Theme.connectedCornerRadius, dpr);
         const bars = SettingsData.getAdjacentBarInfo(modelData, popupPosition, {
             id: "notification-popup",
             screenPreferences: [modelData.name],
@@ -66,27 +95,20 @@ DIdleSurface {
         }
     }
     readonly property real popupSpacing: notificationConnectedMode ? 0 : Theme.groupedListGap
-    readonly property int motionStagger: NotificationMetrics.animationsEnabled ? Theme.notificationStackStaggerDuration : 0
+    readonly property int motionStagger: NotificationMetrics.animationsEnabled ? NotificationMetrics.stackStaggerDuration : 0
     property var popupWindows: []
     property var destroyingWindows: new Set()
     property var pendingDestroys: []
     property int destroyDelayMs: 100
     property bool _chromeSyncPending: false
+    property bool _avoidLowered: false
     property bool _syncingVisibleNotifications: false
     property var _enterQueue: []
     property var _exitQueue: []
     property real _lastEnterMs: 0
     property real _lastExitMs: 0
     readonly property real chromeReleaseTailStart: 0.90
-    property Component popupComponent: Component {
-        NotificationPopup {
-            onExitFinished: manager._onPopupExitFinished(this)
-            onExitRequested: manager._onPopupExitRequested(this)
-            onSurfaceMapped: manager._pumpMotion()
-            onPopupHeightChanged: manager._onPopupHeightChanged(this)
-            onPopupChromeGeometryChanged: manager._onPopupChromeGeometryChanged(this)
-        }
-    }
+    property Component popupComponent: null
 
     Connections {
         function onVisibleNotificationsChanged() {
@@ -94,6 +116,14 @@ DIdleSurface {
         }
 
         target: NotificationService
+    }
+
+    Connections {
+        function onPopoutChanged() {
+            manager._syncActivePopout();
+        }
+
+        target: PopoutManager
     }
 
     mask: Region {
@@ -152,7 +182,7 @@ DIdleSurface {
 
     Timer {
         id: sweeper
-        interval: 500
+        interval: Timing.settleLong
         running: false
         repeat: true
         onTriggered: {
@@ -183,6 +213,11 @@ DIdleSurface {
             if (manager.popupWindows.length === 0)
                 sweeper.stop();
         }
+    }
+
+    function _fitSettledStack() {
+        if (stackSettled)
+            fitBounds();
     }
 
     function _hasWindowFor(w) {
@@ -231,6 +266,8 @@ DIdleSurface {
         if (!wrapper)
             return;
         const notificationId = wrapper?.notification ? wrapper.notification.id : "";
+        if (!popupComponent)
+            popupComponent = Qt.createComponent("NotificationPopup.qml");
         const win = popupComponent.createObject(cardHost, {
             "notificationData": wrapper,
             "notificationId": notificationId,
@@ -249,8 +286,8 @@ DIdleSurface {
                 insertIndex = i + 1;
         }
         popupWindows.splice(insertIndex, 0, win);
-        popupWindows = popupWindows.slice();
         win.setStackPosition(_stackPositionFor(win));
+        popupWindows = popupWindows.slice();
         _enterQueue.push(win);
         if (!sweeper.running)
             sweeper.start();
@@ -306,7 +343,7 @@ DIdleSurface {
     }
 
     function _stackPositionFor(target) {
-        let currentY = topMargin;
+        let currentY = _stackTop();
         for (const p of popupWindows) {
             if (p === target)
                 return currentY;
@@ -318,8 +355,65 @@ DIdleSurface {
         return currentY;
     }
 
+    function _stackTop() {
+        return topMargin + popoutAvoidOffset;
+    }
+
+    function _popoutAvoidance() {
+        const none = {
+            offset: 0,
+            seam: false,
+            edge: 0
+        };
+        const r = popoutAvoidRect;
+        if (r.height <= 0)
+            return none;
+        // A lone exiting card keeps its slot, so the stack does not jump while it leaves.
+        const layout = _layoutWindows();
+        const stack = layout.length > 0 ? layout : popupWindows.filter(_isValidWindow);
+        const p = stack[0];
+        if (!p)
+            return none;
+        const x = p.getContentX();
+        const base = p._topEdgeBase();
+        const height = stack.reduce((sum, w) => sum + _popupHeight(w), 0) - popupSpacing;
+        if (r.x >= x + p.alignedWidth || r.x + r.width <= x || r.y >= base + height)
+            return none;
+        const seam = _seamsToPopout(r, x, p.alignedWidth);
+        // Connected chrome merges shapes closer than a fillet.
+        const gap = seam ? 0 : Theme.popupDistance + (notificationConnectedMode ? Theme.px(Theme.connectedCornerRadius, dpr) : 0);
+        const offset = Math.max(0, Math.round(r.y + r.height + gap - base));
+        if (base + offset + height > modelData.height - _frameEdgeInset("bottom"))
+            return none;
+        return {
+            offset: offset,
+            seam: seam,
+            edge: r.y + r.height
+        };
+    }
+
+    // Whether a connected stack joins the popout's bottom instead of keeping a gap.
+    function _seamsToPopout(r, x, width) {
+        if (!notificationConnectedMode || !popoutFrameOwned)
+            return false;
+        const margin = Theme.px(Theme.connectedCornerRadius, dpr) + Theme.connectedSurfaceRadius;
+        const clearsLeft = r.x + margin <= x;
+        const clearsRight = x + width + margin <= r.x + r.width;
+        if (notifBarSide === "top")
+            return clearsLeft && clearsRight;
+        if (!SettingsData.frameCloseGaps)
+            return false;
+        if (stackLeft)
+            return r.x <= x + 1 && clearsRight;
+        return clearsLeft && x + width <= r.x + r.width + 1;
+    }
+
+    function _syncActivePopout() {
+        _activePopout = PopoutManager.getActivePopout(modelData);
+    }
+
     function _repositionAll() {
-        let currentY = topMargin;
+        let currentY = _stackTop();
         for (const win of _layoutWindows()) {
             const gap = win.layoutPinned ? Math.max(0, win.stackTarget - currentY) : 0;
             const position = currentY + gap;
@@ -412,16 +506,19 @@ DIdleSurface {
     function _frameEdgeInset(side) {
         if (!manager.modelData)
             return 0;
-        const raw = SettingsData.frameEdgeReservation(manager.modelData, side);
+        const raw = SettingsData.frameEdgeInsetForSide(manager.modelData, side);
         const dpr = CompositorService.getScreenScale(manager.modelData);
         return Math.max(0, Math.round(Theme.px(raw, dpr)));
     }
 
-    function _closeGapChromeAnchorEdge(anchorsTop) {
+    function _closeGapChromeAnchorEdge(anchorsTop, lowered, avoid) {
         if (!closeGapNotifications || !manager.modelData)
             return null;
-        if (anchorsTop)
+        if (anchorsTop) {
+            if (lowered)
+                return avoid.seam ? avoid.edge : null;
             return _frameEdgeInset("top") + topMargin;
+        }
         return manager.modelData.height - _frameEdgeInset("bottom") - topMargin;
     }
 
@@ -486,10 +583,18 @@ DIdleSurface {
                 maxYEnd = stackEdge.edge;
         }
         const anchorsTop = stackEdge !== null ? stackEdge.anchorsTop : _stackAnchorsTop();
-        const closeGapAnchorEdge = _closeGapChromeAnchorEdge(anchorsTop);
+        const avoid = _popoutAvoidance();
+        // Follows the live cards, not the target, so the chrome stays off the bar until the stack is back.
+        const liveLowered = anchorsTop && stackEdge !== null && stackEdge.edge > active[0]._topEdgeBase() + topMargin + 1;
+        if (popoutAvoidOffset > 0)
+            _avoidLowered = true;
+        else if (!liveLowered)
+            _avoidLowered = false;
+        const lowered = liveLowered && _avoidLowered;
+        const closeGapAnchorEdge = _closeGapChromeAnchorEdge(anchorsTop, lowered, avoid);
         if (closeGapAnchorEdge !== null) {
             if (anchorsTop)
-                minY = closeGapAnchorEdge;
+                minY = lowered ? Math.min(minY, closeGapAnchorEdge) : closeGapAnchorEdge;
             else
                 maxYEnd = closeGapAnchorEdge;
         }
@@ -521,13 +626,14 @@ DIdleSurface {
             bodyY: minY,
             bodyW: bodyRect.width,
             bodyH: bodyRect.height,
-            omitStartConnector: _notificationOmitStartConnector(),
-            omitEndConnector: _notificationOmitEndConnector()
+            omitStartConnector: _notificationOmitStartConnector(lowered, avoid),
+            omitEndConnector: _notificationOmitEndConnector(),
+            detached: notifBarSide === "top" && lowered
         }, ownerId);
     }
 
-    function _notificationOmitStartConnector() {
-        return closeGapNotifications && (SettingsData.notificationPopupPosition === SettingsData.Position.Top || SettingsData.notificationPopupPosition === SettingsData.Position.Left);
+    function _notificationOmitStartConnector(lowered, avoid) {
+        return closeGapNotifications && (SettingsData.notificationPopupPosition === SettingsData.Position.Top || SettingsData.notificationPopupPosition === SettingsData.Position.Left) && (!lowered || avoid.seam);
     }
 
     function _notificationOmitEndConnector() {
@@ -607,7 +713,10 @@ DIdleSurface {
         _syncNotificationChromeState();
     }
 
-    Component.onCompleted: _sync(NotificationService.visibleNotifications)
+    Component.onCompleted: {
+        _syncActivePopout();
+        _sync(NotificationService.visibleNotifications);
+    }
     Component.onDestruction: {
         for (const p of popupWindows)
             p?.destroy();
@@ -615,6 +724,8 @@ DIdleSurface {
         if (screenName)
             ConnectedModeState.releaseSurface(screenName, "notification", "notification:" + screenName);
     }
+    onRequestedBoundsChanged: Qt.callLater(_fitSettledStack)
+    onStackSettledChanged: Qt.callLater(_fitSettledStack)
     onPopupSpacingChanged: _repositionAll()
     onPopupPositionChanged: _repositionAll()
     onNotificationConnectedModeChanged: _scheduleNotificationChromeSync()
@@ -622,6 +733,8 @@ DIdleSurface {
     onNotifBarSideChanged: _scheduleNotificationChromeSync()
     onModelDataChanged: _scheduleNotificationChromeSync()
     onTopMarginChanged: _repositionAll()
+    onPopoutAvoidOffsetChanged: _repositionAll()
+    onPopoutAvoidRectChanged: _scheduleNotificationChromeSync()
 
     onPopupWindowsChanged: {
         if (popupWindows.length > 0 && !sweeper.running) {

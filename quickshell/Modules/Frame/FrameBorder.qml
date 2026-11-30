@@ -6,7 +6,6 @@ import qs.Common
 // Frame perimeter ring with rounded cutout (SDF).
 Item {
     id: root
-
     anchors.fill: parent
 
     required property real cutoutTopInset

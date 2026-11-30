@@ -2,14 +2,11 @@ import QtQuick
 import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
-import Quickshell.Widgets
 import "ProcessColumns.js" as ProcessColumns
 import "../../Services/ProcessSort.js" as ProcessSort
 
 DListItem {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var process
     property real rowHeight: ProcessListMetrics.rowHeight
     property bool isExpanded: false
@@ -21,7 +18,7 @@ DListItem {
     readonly property int childCount: process?.childCount ?? 0
     readonly property bool member: process?.memberOf !== undefined
     readonly property var appEntry: ProcessListMetrics.appEntry(process)
-    readonly property string displayName: appEntry?.name || command
+    readonly property string displayName: ProcessListMetrics.displayName(process, appEntry)
 
     // The part of a sideways-scrolling table that is on screen; the details stay inside it.
     property real detailX: 0
@@ -29,6 +26,7 @@ DListItem {
 
     signal actionRequested(string action)
     signal groupToggled
+    signal expansionSettled
 
     readonly property real leadWidth: ProcessListMetrics.expanderWidth + (member ? ProcessListMetrics.appIconSize : 0) + ProcessListMetrics.appIconSize + Theme.spacingS
     readonly property real cellsWidth: columns.reduce((sum, id) => sum + cellWidth(id) + Theme.spacingXS, 0)
@@ -49,15 +47,17 @@ DListItem {
 
     // Opening one strip closes another; animating both shows where the selection went.
     Behavior on height {
-        enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
         NumberAnimation {
             id: heightSlide
             duration: Theme.expressiveDurations.expressiveDefaultSpatial
             easing.type: Easing.BezierSpline
             easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
             onRunningChanged: {
-                if (!running)
-                    Qt.callLater(details.release);
+                if (running)
+                    return;
+                Qt.callLater(details.release);
+                if (root.isExpanded)
+                    root.expansionSettled();
             }
         }
     }
@@ -78,7 +78,7 @@ DListItem {
         topRightRadius: root.topRightRadius
         bottomLeftRadius: root.height > root.rowHeight ? root.radius : root.bottomLeftRadius
         bottomRightRadius: bottomLeftRadius
-        color: _pal.selectedContainer
+        color: Theme.selectedContainer
         visible: root.isSelected || root.visualFocus
     }
 
@@ -111,32 +111,12 @@ DListItem {
             width: root.leadWidth
             height: root.rowHeight
 
-            IconImage {
-                id: appIcon
+            ProcessAppIcon {
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.spacingS
                 anchors.verticalCenter: parent.verticalCenter
-                width: ProcessListMetrics.appIconSize
-                height: width
-                source: ProcessListMetrics.appIcon(root.process, root.appEntry)
-                smooth: true
-                asynchronous: true
-                visible: status === Image.Ready
-            }
-
-            Rectangle {
-                anchors.fill: appIcon
-                visible: !appIcon.visible
-                radius: Theme.cornerRadiusXS
-                color: _pal.surfaceContainerHighest
-
-                StyledText {
-                    anchors.centerIn: parent
-                    text: root.command.charAt(0).toUpperCase()
-                    font.pixelSize: Theme.fontSizeSmall
-                    font.weight: Theme.fontWeightMedium
-                    color: _pal.surfaceVariantText
-                }
+                process: root.process
+                appEntry: root.appEntry
             }
         }
 
@@ -157,7 +137,7 @@ DListItem {
             width: root.nameWidth
             height: root.rowHeight
             verticalAlignment: Text.AlignVCenter
-            text: root.childCount > 0 ? root.displayName + " (" + root.childCount + ")" : root.displayName
+            text: root.childCount > 0 ? root.displayName + " (" + (root.childCount + 1) + ")" : root.displayName
             font.pixelSize: Theme.fontSizeMedium
             color: root.contentColor
             textFormat: Text.PlainText
@@ -191,7 +171,7 @@ DListItem {
                 }
                 text: cell.waiting ? "" : cell.absent ? "—" : cell.modelData === "nice" ? ProcessActions.priorityPreset(Number(cell.raw)).label : cell.modelData === "status" ? ProcessListMetrics.statusLabel(cell.raw) : cell.raw
                 font.pixelSize: Theme.fontSizeSmall
-                color: cell.absent || cell.zero ? _pal.surfaceVariantText : cell.col.meter ? root.contentColor : root.supportingContentColor
+                color: cell.absent || cell.zero ? Theme.surfaceVariantText : cell.col.meter ? root.contentColor : root.supportingContentColor
 
                 Loader {
                     anchors.right: parent.right
@@ -250,7 +230,6 @@ DListItem {
         opacity: root.isExpanded ? 1 : 0
 
         Behavior on opacity {
-            enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
             NumberAnimation {
                 duration: Theme.expressiveDurations.expressiveDefaultSpatial
                 easing.type: Easing.BezierSpline

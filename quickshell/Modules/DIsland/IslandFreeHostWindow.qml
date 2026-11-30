@@ -26,7 +26,6 @@ PanelWindow {
     readonly property int idleDelay: root.dot ? body.setting("islandFreeIdleDelay") : 0
     readonly property real screenWidth: root.screen?.width ?? 1920
     readonly property real screenHeight: root.screen?.height ?? 1080
-    readonly property var dmsPalette: Theme.forScreen(root.screen?.name ?? "")
     readonly property string positionKey: IslandHostRegistry.key(root.screen?.name, root.barId)
     readonly property var storedAnchor: SessionData.islandFreePositions[root.positionKey] ?? null
     readonly property point storedPoint: Qt.point(root.clampAnchorX((typeof root.storedAnchor?.x === "number" ? root.storedAnchor.x : 0.5) * root.screenWidth), root.clampAnchorY((typeof root.storedAnchor?.y === "number" ? root.storedAnchor.y : 0.5) * root.screenHeight))
@@ -125,7 +124,6 @@ PanelWindow {
 
     Region {
         id: surfaceBlurRegion
-
         readonly property real left: body.x + body.currentVisualX
         readonly property real top: body.y + body.currentVisualY
 

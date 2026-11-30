@@ -7,8 +7,6 @@ import qs.Modules.Settings.Widgets
 
 DFloatingWindow {
     id: root
-    readonly property var _pal: dmsPalette
-
     property var parentModal: null
     parentWindow: parentModal
     property string searchQuery: ""
@@ -174,7 +172,7 @@ DFloatingWindow {
             DRefreshButton {
                 buttonSize: Theme.buttonHeightXXS
                 iconSize: Theme.iconSizeSmall
-                iconColor: _pal.surfaceText
+                iconColor: Theme.surfaceText
                 busy: root.isLoading
                 onClicked: root.refresh(true)
             }
@@ -210,7 +208,7 @@ DFloatingWindow {
                     anchors.right: parent.right
                     anchors.top: aboveSearchSlot.bottom
                     anchors.topMargin: aboveSearchSlot.height > 0 ? Theme.spacingM : 0
-                    textColor: _pal.surfaceText
+                    textColor: Theme.surfaceText
                     font.pixelSize: Theme.fontSizeMedium
                     placeholderText: root.searchPlaceholder
                     text: root.searchQuery
@@ -271,7 +269,7 @@ DFloatingWindow {
 
             Rectangle {
                 anchors.fill: parent
-                color: _pal.backdropColor
+                color: Theme.backdropColor
                 opacity: Theme.scrimAlpha
             }
 

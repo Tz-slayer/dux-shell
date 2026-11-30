@@ -3,7 +3,6 @@ import qs.Common
 
 Rectangle {
     id: root
-
     property real thickness: Math.min(width, height)
     property string style: "pills"
     property bool vertical: false
@@ -27,7 +26,7 @@ Rectangle {
     bottomRightRadius: endRadius
 
     Behavior on pressProgress {
-        enabled: !Theme.reduceMotion && !Theme.springMotionDisabled
+        enabled: !Theme.reduceMotion
         NumberAnimation {
             duration: Theme.expressiveDurations.expressiveFastSpatial
             easing.type: Easing.BezierSpline
@@ -36,7 +35,7 @@ Rectangle {
     }
 
     Behavior on joinedStartProgress {
-        enabled: !Theme.reduceMotion && !Theme.springMotionDisabled
+        enabled: !Theme.reduceMotion
         NumberAnimation {
             duration: Theme.expressiveDurations.expressiveFastSpatial
             easing.type: Easing.BezierSpline
@@ -45,7 +44,7 @@ Rectangle {
     }
 
     Behavior on joinedEndProgress {
-        enabled: !Theme.reduceMotion && !Theme.springMotionDisabled
+        enabled: !Theme.reduceMotion
         NumberAnimation {
             duration: Theme.expressiveDurations.expressiveFastSpatial
             easing.type: Easing.BezierSpline

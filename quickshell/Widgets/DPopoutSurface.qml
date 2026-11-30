@@ -8,14 +8,12 @@ import "../Common/PopoutBounds.js" as PopoutBounds
 
 DIdleSurface {
     id: root
-
     readonly property int hostCount: hostItem.children.length
     readonly property var activeHost: hostCount > 0 ? (hostItem.children[hostCount - 1].host ?? null) : null
     readonly property alias hostItem: hostItem
-    readonly property var focusWindows: dismissalLoader.item ? [root, dismissalLoader.item] : [root]
+    readonly property var dismissWindows: dismissalLoader.item ? [dismissalLoader.item] : []
 
-    property rect _envelope: Qt.rect(0, 0, 0, 0)
-    readonly property rect requestedBounds: {
+    requestedBounds: {
         if (!idleSupported || !active)
             return Qt.rect(0, 0, 0, 0);
         let bounds = {
@@ -33,21 +31,9 @@ DIdleSurface {
         return Qt.rect(bounds.x, bounds.y, bounds.width, bounds.height);
     }
 
-    onRequestedBoundsChanged: {
-        if (!active)
-            return;
-        const bounds = PopoutBounds.clip(PopoutBounds.unite(_envelope, requestedBounds), screenWidth, screenHeight);
-        _envelope = Qt.rect(bounds.x, bounds.y, bounds.width, bounds.height);
-    }
-    onActiveChanged: {
-        if (active)
-            _envelope = requestedBounds;
-        else
-            _envelope = Qt.rect(0, 0, 0, 0);
-    }
-
-    renderBounds: idleSupported && active ? _envelope : Qt.rect(0, 0, 0, 0)
     kind: "popout"
+    // A full-screen idle surface is blacked out whole by compositor capture rules matching this namespace.
+    compactWhenIdle: true
     active: hostCount > 0
     maskItem: activeHost?.maskItem ?? null
 
@@ -63,7 +49,7 @@ DIdleSurface {
             id: dismissal
             screen: root.screen
             renders: false
-            active: root.active && root.bounded && (root.activeHost?.shouldBeVisible ?? false) && (root.activeHost?.backgroundInteractive ?? false)
+            active: root.active && root.bounded && (root.activeHost?.shouldBeVisible ?? false) && (root.activeHost?.backgroundInteractive ?? false) && !(root.activeHost?.dragPassthrough ?? false)
             WlrLayershell.namespace: "dms:popout-dismiss"
             WlrLayershell.layer: root.WlrLayershell.layer
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None

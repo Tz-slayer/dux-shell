@@ -6,7 +6,6 @@ import qs.Common
 
 Column {
     id: root
-
     property var displayPreferences: []
     property bool emptyMeansAll: true
     property bool allowEmpty: false

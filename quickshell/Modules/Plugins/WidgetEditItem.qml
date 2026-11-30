@@ -6,8 +6,6 @@ import qs.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var instanceData
     required property var screen
     required property var hostLayer
@@ -156,7 +154,6 @@ Item {
         active: root.editMode
 
         sourceComponent: Item {
-            readonly property var _pal: Theme.ofWindow(Window.window)
             readonly property bool interacting: dragArea.pressed || chrome.resizing
             readonly property bool dragging: dragArea.pressed
             readonly property real chromeOutset: chrome.contentInset + Math.max(0, root.selectionFrameGap)
@@ -175,7 +172,7 @@ Item {
                 radius: Theme.cornerRadius
                 color: "transparent"
                 border.width: Theme.outlineWidth
-                border.color: dragArea.containsMouse ? _pal.withAlpha(_pal.primary, 0.7) : _pal.withAlpha(_pal.outline, 0.35)
+                border.color: dragArea.containsMouse ? Theme.withAlpha(Theme.primary, 0.7) : Theme.withAlpha(Theme.outline, 0.35)
                 visible: root.liveHosted && !root.selected && root.neighborRole === ""
             }
 
@@ -186,13 +183,12 @@ Item {
 
                 sourceComponent: Shape {
                     id: neighborShape
-                    readonly property var _pal: Theme.ofWindow(Window.window)
                     preferredRendererType: Shape.CurveRenderer
 
                     ShapePath {
                         strokeColor: {
-                            const base = root.neighborRole === "above" ? _pal.info : _pal.warning;
-                            return dragArea.containsMouse ? base : _pal.withAlpha(base, 0.85);
+                            const base = root.neighborRole === "above" ? Theme.info : Theme.warning;
+                            return dragArea.containsMouse ? base : Theme.withAlpha(base, 0.85);
                         }
                         strokeWidth: Theme.outlineWidthFocused
                         strokeStyle: ShapePath.DashLine
@@ -273,7 +269,6 @@ Item {
 
             DGridEditChrome {
                 id: chrome
-
                 property real startWidth
                 property real startHeight
                 property point startPos

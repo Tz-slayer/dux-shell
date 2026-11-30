@@ -9,8 +9,6 @@ import qs.Widgets
 
 PanelWindow {
     id: root
-    readonly property var _pal: dmsPalette
-
     property string layerNamespace: "dms:slideout"
     WlrLayershell.namespace: layerNamespace
 
@@ -19,7 +17,6 @@ PanelWindow {
     property bool hoverDismissSuspended: false
     property var targetScreen: null
     property var modelData: null
-    readonly property var dmsPalette: Theme.forScreen((targetScreen ?? modelData ?? screen)?.name ?? "")
     property bool triggerUsesOverlayLayer: false
     // Drop off the Overlay layer (back to Top) while an overlay modal
     property bool suppressOverlayLayer: false
@@ -39,6 +36,8 @@ PanelWindow {
     readonly property real surfaceOriginX: slideFromLeft ? frameInsetEdge : Math.max(0, (modelData?.width ?? width) - width - frameInsetEdge)
     readonly property real surfaceOriginY: frameInsetTop
     property Component content: null
+    property url contentSource
+    property var contentProperties: ({})
     property bool contentRequested: false
     property string title: ""
     property alias container: contentContainer
@@ -66,7 +65,6 @@ PanelWindow {
         if (hoverDismissSuspended)
             return;
         hoverDismissEnabled = false;
-        slideContainer.slideSlowExit = true;
         hide();
     }
 
@@ -224,9 +222,8 @@ PanelWindow {
         anchors.rightMargin: root.alignedEdgeGap
         anchors.leftMargin: root.alignedEdgeGap
 
-        property bool slideSlowExit: false
-        readonly property var slideSpringParams: Theme.springPreset("default", slideSlowExit ? Math.round(Theme.expressiveDurations.expressiveDefaultSpatial) : Theme.expressiveDurations.expressiveDefaultSpatial)
-        readonly property var widthSpringParams: Theme.springPreset("default", Theme.popoutAnimationDuration)
+        readonly property var slideSpringParams: Theme.springPreset("defaultSpatial")
+        readonly property var widthSpringParams: Theme.springPreset("defaultSpatial")
 
         SpringMotion {
             id: slideSpring
@@ -244,14 +241,12 @@ PanelWindow {
                     return;
                 if (!root.isVisible)
                     root.mappedVisible = false;
-                slideContainer.slideSlowExit = false;
             }
         }
 
         SpringMotion {
             id: widthSpring
             enabled: root.expandable
-            reducedMotion: Theme.popoutAnimationDuration <= 0
             positionEpsilon: 0.05
             velocityEpsilon: 0.05
             stiffness: slideContainer.widthSpringParams.stiffness
@@ -274,8 +269,8 @@ PanelWindow {
                 if (Theme.isConnectedEffect)
                     return Theme.connectedSurfaceColor;
                 if (root.customTransparency >= 0)
-                    return _pal.withAlpha(_pal.hostSurface, root.customTransparency);
-                return _pal.readableSurface;
+                    return Theme.withAlpha(Theme.hostSurface, root.customTransparency);
+                return Theme.readableSurface;
             }
 
             anchors.top: parent.top
@@ -296,7 +291,7 @@ PanelWindow {
                 anchors.fill: parent
                 color: Theme.isConnectedEffect && !root.frameOwnsConnectedChrome ? contentRect.slideoutSurfaceColor : "transparent"
                 radius: Theme.isConnectedEffect ? Theme.connectedSurfaceRadius : Theme.windowRadius
-                border.color: Theme.isConnectedEffect ? _pal.withAlpha(BlurService.borderColor, 0) : BlurService.borderColor
+                border.color: Theme.isConnectedEffect ? Theme.withAlpha(BlurService.borderColor, 0) : BlurService.borderColor
                 border.width: Theme.isConnectedEffect ? 0 : BlurService.borderWidth
             }
 
@@ -329,7 +324,7 @@ PanelWindow {
                             StyledText {
                                 text: root.title
                                 font.pixelSize: Theme.fontSizeLarge
-                                color: _pal.surfaceText
+                                color: Theme.surfaceText
                                 font.weight: Theme.fontWeightMedium
                             }
                         }
@@ -343,7 +338,7 @@ PanelWindow {
                                 iconName: root.expandedWidth ? "unfold_less" : "unfold_more"
                                 tooltipText: root.expandedWidth ? I18n.tr("Collapse") : I18n.tr("Expand")
                                 iconSize: Theme.iconSize - 4
-                                iconColor: _pal.surfaceText
+                                iconColor: Theme.surfaceText
                                 visible: root.expandable
                                 onClicked: root.expandedWidth = !root.expandedWidth
 
@@ -359,7 +354,7 @@ PanelWindow {
                                 iconName: "close"
                                 Accessible.name: I18n.tr("Close")
                                 iconSize: Theme.iconSize - 4
-                                iconColor: _pal.surfaceText
+                                iconColor: Theme.surfaceText
                                 onClicked: root.hide()
                             }
                         }
@@ -382,6 +377,10 @@ PanelWindow {
                         anchors.fill: parent
                         active: root.contentRequested
                         sourceComponent: root.content
+                        Component.onCompleted: {
+                            if (root.contentSource.toString() !== "")
+                                setSource(root.contentSource, root.contentProperties);
+                        }
                     }
                 }
             }

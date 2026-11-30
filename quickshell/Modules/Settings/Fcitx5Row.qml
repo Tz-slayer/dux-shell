@@ -61,7 +61,7 @@ SettingsRow {
             readonly property string syncedValue: String(root.value ?? "")
 
             onSyncedValueChanged: currentValue = syncedValue
-            backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+            backgroundColor: SettingsMetrics.controlSurface
             options: Fcitx5Schema.toArray(root.row.choices?.labels)
             optionValues: Fcitx5Schema.toArray(root.row.choices?.values)
             width: Math.min(dropdownWidth, root.width - SettingsMetrics.rowPaddingH * 2)

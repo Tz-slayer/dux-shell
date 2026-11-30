@@ -9,8 +9,6 @@ import "../../../Common/Format.js" as Format
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: false
     LayoutMirroring.childrenInherit: true
 
@@ -41,7 +39,7 @@ Item {
     readonly property bool sweep: smoothHighlight && animationsEnabled
     readonly property bool animateWords: current && timedWords && sweep && controller.enabled && controller.playing && visible && inViewport
     readonly property int alignment: part.side === 0 ? Text.AlignHCenter : (part.side < 0) !== I18n.isRtl ? Text.AlignLeft : Text.AlignRight
-    readonly property color secondaryColor: desktopStyle ? (secondaryCurrent ? _pal.onSurface : _pal.onSurfaceVariant) : Qt.tint(_pal.onSurfaceVariant, _pal.withAlpha(accent, DashMetrics.lyricsSecondaryAccentMix))
+    readonly property color secondaryColor: desktopStyle ? (secondaryCurrent ? Theme.onSurface : Theme.onSurfaceVariant) : Qt.tint(Theme.onSurfaceVariant, Theme.withAlpha(accent, DashMetrics.lyricsSecondaryAccentMix))
     readonly property real desktopFitFontSize: {
         if (!desktopStyle || width <= 0 || widthMeasure.width <= 0)
             return leadFontSize;
@@ -65,9 +63,9 @@ Item {
             if (activeOnly)
                 return active ? text : '<font color="transparent">' + text + '</font>';
             if (desktopStyle)
-                return '<font color="' + _pal.onSurface + '">' + text + '</font>';
+                return '<font color="' + Theme.onSurface + '">' + text + '</font>';
             const sung = highlighted && word.t < wordStart;
-            const color = sung || (active && !sweep) ? accent : active ? "transparent" : _pal.onSurfaceVariant;
+            const color = sung || (active && !sweep) ? accent : active ? "transparent" : Theme.onSurfaceVariant;
             return '<font color="' + color + '">' + text + '</font>';
         }).join("");
     }
@@ -187,10 +185,10 @@ Item {
             textFormat: root.timedWords ? Text.StyledText : Text.PlainText
             Accessible.name: root.part.x
             Accessible.description: root.secondary ? (root.secondaryRole === "translation" ? I18n.tr("Translation") : I18n.tr("Pronunciation")) : root.part.voiceName || ""
-            color: root.secondary ? root.secondaryColor : root.desktopStyle && !root.timedWords ? (root.current ? root.accent : _pal.onSurfaceVariant) : root.highlighted ? root.accent : (root.desktopStyle ? _pal.onSurface : _pal.onSurfaceVariant)
+            color: root.secondary ? root.secondaryColor : root.desktopStyle && !root.timedWords ? (root.current ? root.accent : Theme.onSurfaceVariant) : root.highlighted ? root.accent : (root.desktopStyle ? Theme.onSurface : Theme.onSurfaceVariant)
             opacity: root.desktopStyle && root.secondary ? (root.secondaryCurrent ? 1 : DashMetrics.desktopLyricsSecondaryBaseOpacity) : root.desktopStyle && !root.timedWords && !root.current ? DashMetrics.desktopLyricsFallbackBaseOpacity : 1
             style: root.desktopStyle ? Text.Outline : Text.Normal
-            styleColor: root.desktopStyle ? _pal.withAlpha(_pal.surface, DashMetrics.desktopLyricsOutlineOpacity) : "transparent"
+            styleColor: root.desktopStyle ? Theme.withAlpha(Theme.surface, DashMetrics.desktopLyricsOutlineOpacity) : "transparent"
             Behavior on color {
                 enabled: root.sweep && (!root.desktopStyle || root.timedWords && !root.secondary)
                 ColorAnimation {
@@ -223,7 +221,7 @@ Item {
                 textFormat: Text.StyledText
                 Accessible.ignored: true
                 font: line.font
-                color: Qt.tint(_pal.onSurfaceVariant, _pal.withAlpha(root.accent, root.wordProgress))
+                color: Qt.tint(Theme.onSurfaceVariant, Theme.withAlpha(root.accent, root.wordProgress))
                 lineHeight: line.lineHeight
                 horizontalAlignment: line.horizontalAlignment
                 wrapMode: line.wrapMode

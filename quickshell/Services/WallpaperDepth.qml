@@ -9,7 +9,6 @@ import "../Common/WallpaperFormats.js" as WallpaperFormats
 
 Singleton {
     id: root
-
     readonly property var log: Log.scoped("WallpaperDepth")
     readonly property bool backendAvailable: DMSService.isConnected && DMSService.capabilities.includes("depthscape")
     readonly property bool spatialSupported: backendAvailable && DMSService.capabilities.includes("depthscape.spatial")

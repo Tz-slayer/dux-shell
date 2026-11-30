@@ -4,7 +4,6 @@ import qs.Services
 
 Item {
     id: root
-
     readonly property alias mediaDevices: devices
     readonly property alias volumeChangeSound: volumeChangePlayer
     readonly property alias powerPlugSound: powerPlugPlayer

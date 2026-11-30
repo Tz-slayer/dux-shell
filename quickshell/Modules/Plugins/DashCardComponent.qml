@@ -4,7 +4,6 @@ import qs.Modules.DDash.Overview
 
 Card {
     id: root
-
     property string pluginId: ""
     property var pluginService: null
     property var popoutService: null

@@ -43,6 +43,8 @@ struct Item {
     std::string folder;
     int64_t size = 0;
     int64_t mtime = 0;
+    int width = 0;
+    int height = 0;
 };
 
 struct Library {
@@ -64,6 +66,7 @@ public:
 
     [[nodiscard]] static Library listWallpapers(
         const std::vector<Folder>& folders, const std::vector<std::string>& extensions, size_t maxItems = 50000);
+    static void populateDimensions(std::vector<Item>& items);
     [[nodiscard]] static std::vector<std::string> suggestFolders(const std::vector<std::string>& existing);
     [[nodiscard]] static bool folderListed(const std::string& path, const std::vector<std::string>& folders);
     [[nodiscard]] static std::string folderOf(const std::string& path, const std::vector<Folder>& folders);

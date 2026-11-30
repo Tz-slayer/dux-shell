@@ -6,10 +6,10 @@ import Quickshell
 import qs.Common
 import "../Common/settings/SettingsSpec.js" as Spec
 import "../Common/WidgetZOrder.js" as WidgetZOrder
+import "SysmonCatalog.js" as SysmonCatalog
 
 Singleton {
     id: root
-
     property var registeredWidgets: ({})
     property var registeredWidgetsList: []
     property bool editing: false
@@ -221,28 +221,12 @@ Singleton {
     }
 
     function getDefaultSystemMonitorConfig() {
-        return {
-            showHeader: true,
+        return Object.assign(SysmonCatalog.defaultDesktopConfig(), {
             transparency: 0.8,
             colorMode: "primary",
             customColor: "#ffffff",
-            showCpu: true,
-            showCpuGraph: true,
-            showCpuTemp: true,
-            showGpuTemp: false,
-            gpuPciId: "",
-            showMemory: true,
-            showMemoryGraph: true,
-            showNetwork: true,
-            showNetworkGraph: true,
-            showDisk: true,
-            showTopProcesses: false,
-            topProcessCount: 3,
-            topProcessSortBy: "cpu",
-            layoutMode: "auto",
-            graphInterval: 60,
             displayPreferences: ["all"]
-        };
+        });
     }
 
     function registerWidget(widgetDef) {

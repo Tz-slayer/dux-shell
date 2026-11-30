@@ -5,7 +5,6 @@ import qs.Modules.Settings.DesktopWidgetSettings
 
 DesktopWidgetInstanceSettings {
     id: root
-
     readonly property var styles: ["pill", "expressive", "ring", "minimal", "dots"]
     readonly property var styleLabels: [I18n.tr("Pill", "lock screen password field style"), I18n.tr("Expressive"), I18n.tr("Ring"), I18n.tr("Minimal", "lock screen password field style"), I18n.tr("Dots", "lock screen password field style")]
     readonly property var visibilityModes: ["always", "typing", "never"]

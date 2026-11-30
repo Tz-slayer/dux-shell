@@ -5,8 +5,6 @@ import qs.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string text: ""
     property alias actions: actionsRow.data
     property bool collapsible: false
@@ -58,7 +56,7 @@ Item {
         text: root.text
         font.pixelSize: Theme.fontSizeMedium
         font.weight: Theme.fontWeightMedium
-        color: _pal.primary
+        color: Theme.primary
         wrapMode: Text.WordWrap
         horizontalAlignment: Text.AlignLeft
     }
@@ -78,14 +76,13 @@ Item {
         anchors.verticalCenter: label.verticalCenter
         name: "expand_more"
         size: Theme.iconSize
-        color: _pal.surfaceVariantText
+        color: Theme.surfaceVariantText
         visible: root.collapsible
         rotation: root.expanded ? 180 : 0
 
         Behavior on rotation {
-            enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
             NumberAnimation {
-                duration: Theme.expressiveDurations.expressiveFastSpatial
+                duration: Theme.expressiveDurations.expressiveDefaultSpatial
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
             }
@@ -106,7 +103,7 @@ Item {
         z: -1
 
         StateLayer {
-            stateColor: _pal.primary
+            stateColor: Theme.primary
             cornerRadius: parent.radius
             focused: labelRing.visible
             onClicked: {

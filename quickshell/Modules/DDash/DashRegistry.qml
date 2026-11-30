@@ -5,10 +5,10 @@ import Quickshell
 import qs.Common
 import qs.Services
 import "utils/options.js" as Options
+import "../../Common/GridLayout.js" as GridUtils
 
 Singleton {
     id: root
-
     readonly property string pluginPrefix: "plugin_"
     readonly property string overviewId: "overview"
     readonly property string defaultTabId: visibleTabIds[0] ?? ""
@@ -232,6 +232,16 @@ Singleton {
             }
         },
         {
+            "id": "profiles",
+            "text": I18n.tr("Profiles", "dashboard tab name"),
+            "icon": "style",
+            "tab": {
+                "source": Qt.resolvedUrl("../ProfilePicker/ProfilePickerTab.qml"),
+                "async": true,
+                "sizeToContent": true
+            }
+        },
+        {
             "id": "settings",
             "text": I18n.tr("Settings"),
             "icon": "settings",
@@ -243,6 +253,7 @@ Singleton {
             "text": I18n.tr("Clock"),
             "icon": "schedule",
             "card": {
+                "allowMultiple": true,
                 "source": Qt.resolvedUrl("Overview/ClockCard.qml"),
                 "w": 2,
                 "h": 2,
@@ -293,69 +304,14 @@ Singleton {
             "text": I18n.tr("System Monitor"),
             "icon": "monitoring",
             "card": {
+                "allowMultiple": true,
+                "settingsPage": "dash_sysmon_card",
                 "source": Qt.resolvedUrl("Overview/SystemMonitorCard.qml"),
-                "w": 2,
+                "w": 1,
                 "h": 1,
                 "minW": 1,
                 "minH": 1
-            },
-            "options": [toggle("temperature", I18n.tr("Show temperature"), true), toneOption()]
-        },
-        {
-            "id": "cpu",
-            "text": I18n.tr("CPU"),
-            "icon": "memory",
-            "card": {
-                "source": Qt.resolvedUrl("Overview/CpuCard.qml"),
-                "w": 1,
-                "h": 1,
-                "minW": 1,
-                "minH": 1,
-                "maxH": 3
-            },
-            "options": [toggle("trend", I18n.tr("Show trend"), true), toggle("temperature", I18n.tr("Show temperature"), true), toneOption()]
-        },
-        {
-            "id": "memory",
-            "text": I18n.tr("Memory"),
-            "icon": "developer_board",
-            "card": {
-                "source": Qt.resolvedUrl("Overview/MemoryCard.qml"),
-                "w": 1,
-                "h": 1,
-                "minW": 1,
-                "minH": 1,
-                "maxH": 3
-            },
-            "options": [toggle("trend", I18n.tr("Show trend"), true), toggle("swap", I18n.tr("Show swap"), false), toneOption()]
-        },
-        {
-            "id": "network",
-            "text": I18n.tr("Network"),
-            "icon": "swap_vert",
-            "card": {
-                "source": Qt.resolvedUrl("Overview/NetworkCard.qml"),
-                "w": 2,
-                "h": 1,
-                "minW": 1,
-                "minH": 1,
-                "maxH": 3
-            },
-            "options": [toggle("trend", I18n.tr("Show trend"), true), toneOption()]
-        },
-        {
-            "id": "disk",
-            "text": I18n.tr("Disk"),
-            "icon": "hard_drive",
-            "card": {
-                "source": Qt.resolvedUrl("Overview/DiskCard.qml"),
-                "w": 1,
-                "h": 1,
-                "minW": 1,
-                "minH": 1,
-                "maxH": 3
-            },
-            "options": [toggle("trend", I18n.tr("Show trend"), true), toggle("io", I18n.tr("Show I/O"), false), toneOption()]
+            }
         },
         {
             "id": "battery",
@@ -492,7 +448,7 @@ Singleton {
 
     readonly property var cardEntries: entries.filter(e => e.card)
     readonly property var placed: Array.isArray(SettingsData.dashCards) ? SettingsData.dashCards : []
-    readonly property var unplaced: cardEntries.filter(e => e.available !== false && !placed.some(c => c.id === e.id))
+    readonly property var addableCards: cardEntries.filter(e => e.available !== false && (e.card.allowMultiple === true || !placed.some(c => c.id === e.id)))
 
     function pluginOption(pluginId, raw) {
         if (!raw || typeof raw.key !== "string" || raw.key === "" || raw.key === widgetsKey)
@@ -542,7 +498,15 @@ Singleton {
         return sheetOptionSpecs(id, tabScope).length > 0;
     }
 
-    function storedOptions(id) {
+    function instanceIndex(id, instanceId) {
+        return placed.findIndex(c => c.id === id && c.instanceId === instanceId);
+    }
+
+    function storedOptions(id, instanceId = "") {
+        if (instanceId !== "") {
+            const options = placed[instanceIndex(id, instanceId)]?.options;
+            return options && typeof options === "object" && !Array.isArray(options) ? options : {};
+        }
         const all = SettingsData.dashOptions;
         if (!all || typeof all !== "object")
             return {};
@@ -550,8 +514,8 @@ Singleton {
         return mine && typeof mine === "object" ? mine : {};
     }
 
-    function hasStoredOptions(id) {
-        const stored = storedOptions(id);
+    function hasStoredOptions(id, instanceId = "") {
+        const stored = storedOptions(id, instanceId);
         return optionSpecs(id).some(spec => spec.key in stored);
     }
 
@@ -566,20 +530,101 @@ Singleton {
         return Options.value(spec, value);
     }
 
-    function option(id, key) {
-        return resolvedOptions(id)[key];
+    function option(id, key, instanceId = "") {
+        return resolvedOptions(id, storedOptions(id, instanceId))[key];
     }
 
-    function setOption(id, key, value) {
+    function setOption(id, key, value, instanceId = "") {
         setOptions(id, {
             [key]: value
-        });
+        }, instanceId);
     }
 
-    function setOptions(id, values) {
-        const specs = optionSpecs(id);
+    function savePlacementField(index, field, value) {
+        const cards = placed.slice();
+        const card = Object.assign({}, cards[index]);
+        if (value === undefined)
+            delete card[field];
+        else
+            card[field] = value;
+        cards[index] = card;
+        SettingsData.set("dashCards", cards);
+    }
+
+    function saveOptions(id, mine, instanceId) {
+        const empty = Object.keys(mine).length === 0;
+        if (instanceId !== "") {
+            const index = instanceIndex(id, instanceId);
+            if (index >= 0)
+                savePlacementField(index, "options", empty ? undefined : mine);
+            return;
+        }
         const all = Object.assign({}, SettingsData.dashOptions ?? {});
-        const mine = Object.assign({}, storedOptions(id));
+        if (empty)
+            delete all[id];
+        else
+            all[id] = mine;
+        SettingsData.set("dashOptions", all);
+    }
+
+    // A card without an instance id (written by hand) is the first such card of its kind.
+    function configIndex(id, instanceId) {
+        return instanceId ? instanceIndex(id, instanceId) : placed.findIndex(c => c?.id === id && !c.instanceId);
+    }
+
+    function cardConfig(id, instanceId) {
+        const config = placed[configIndex(id, instanceId)]?.config;
+        return config && typeof config === "object" && !Array.isArray(config) ? config : {};
+    }
+
+    function hasCardConfig(id, instanceId) {
+        return Object.keys(cardConfig(id, instanceId)).length > 0;
+    }
+
+    function newInstanceId() {
+        return Date.now().toString(36) + Math.random().toString(36).substring(2);
+    }
+
+    // False when the copy doesn't fit the largest dash.
+    function duplicateCard(id, instanceId) {
+        const cards = placed.slice();
+        const source = cards.find(c => c.id === id && c.instanceId === instanceId);
+        if (!source)
+            return false;
+        const size = GridUtils.fitNewCard(cards, DashMetrics.gridColumns, DashMetrics.maximumGridRows, id, {
+            "w": source.w,
+            "h": source.h
+        }, minSize(id), isCardAvailable);
+        if (!size)
+            return false;
+        const copy = JSON.parse(JSON.stringify(source));
+        copy.instanceId = newInstanceId();
+        copy.w = size.w;
+        copy.h = size.h;
+        cards.push(copy);
+        SettingsData.set("dashCards", cards);
+        return true;
+    }
+
+    function setCardConfig(id, instanceId, values) {
+        const index = configIndex(id, instanceId);
+        if (index < 0)
+            return;
+        const current = cardConfig(id, instanceId);
+        const next = Object.assign({}, current, JSON.parse(JSON.stringify(values)));
+        if (JSON.stringify(next) !== JSON.stringify(current))
+            savePlacementField(index, "config", next);
+    }
+
+    function resetCardConfig(id, instanceId) {
+        const index = configIndex(id, instanceId);
+        if (index >= 0 && "config" in placed[index])
+            savePlacementField(index, "config", undefined);
+    }
+
+    function setOptions(id, values, instanceId = "") {
+        const specs = optionSpecs(id);
+        const mine = Object.assign({}, storedOptions(id, instanceId));
         let changed = false;
         for (const key in values) {
             const spec = specs.find(s => s.key === key);
@@ -594,13 +639,8 @@ Singleton {
                 mine[key] = value;
             changed = true;
         }
-        if (!changed)
-            return;
-        if (Object.keys(mine).length === 0)
-            delete all[id];
-        else
-            all[id] = mine;
-        SettingsData.set("dashOptions", all);
+        if (changed)
+            saveOptions(id, mine, instanceId);
     }
 
     function setPanelSize(id, columns, rows) {
@@ -617,18 +657,13 @@ Singleton {
         setPanelSize(id, DashMetrics.defaultGridColumns, DashMetrics.defaultRowsFor(id));
     }
 
-    function resetOptions(id) {
-        if (!hasStoredOptions(id))
+    function resetOptions(id, instanceId = "") {
+        if (!hasStoredOptions(id, instanceId))
             return;
-        const all = Object.assign({}, SettingsData.dashOptions ?? {});
-        const mine = Object.assign({}, storedOptions(id));
+        const mine = Object.assign({}, storedOptions(id, instanceId));
         for (const spec of optionSpecs(id))
             delete mine[spec.key];
-        if (Object.keys(mine).length === 0)
-            delete all[id];
-        else
-            all[id] = mine;
-        SettingsData.set("dashOptions", all);
+        saveOptions(id, mine, instanceId);
     }
 
     function widgetLayout(id) {
@@ -673,6 +708,17 @@ Singleton {
 
     function isSelectable(id) {
         return visibleTabIds.includes(id);
+    }
+
+    // Only the first build of a tab or card compiles its types, so later builds run synchronously.
+    property var builtSources: ({})
+
+    function markBuilt(source) {
+        if (source === "" || builtSources[source])
+            return;
+        builtSources = Object.assign({}, builtSources, {
+            [source]: true
+        });
     }
 
     // Loading by URL parents the object's context to the Loader, so unloading the dash clears its handlers.

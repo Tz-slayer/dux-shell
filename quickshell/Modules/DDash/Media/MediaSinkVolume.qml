@@ -8,13 +8,11 @@ import qs.DCommon.Widgets
 
 RowLayout {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var node
     property string label: AudioService.displayName(node)
-    property color contentColor: _pal.onSelectedContainer
-    property color rowColor: _pal.selectedContainer
-    property color insetColor: _pal.onPrimary
+    property color contentColor: Theme.onSelectedContainer
+    property color rowColor: Theme.selectedContainer
+    property color insetColor: Theme.onPrimary
     readonly property var focusTargets: [muteButton, volumeSlider]
     // A host that cycles its own focus takes Tab from the slider before Qt's window wide tab chain does.
     property bool hostCyclesFocus: false
@@ -46,7 +44,7 @@ RowLayout {
         Layout.fillWidth: true
         size: "xs"
         insetIcon: ""
-        volume: root.node?.audio?.volume ?? 0
+        volume: AudioService.getNodeVolume(root.node)
         muted: root.node?.audio?.muted ?? false
         maximumVolume: AudioService.getMaxVolumePercent(root.node)
         fillColor: root.contentColor
@@ -61,7 +59,7 @@ RowLayout {
             if (!audio)
                 return;
             SessionData.suppressOSDTemporarily();
-            audio.volume = volume;
+            AudioService.setNodeVolume(root.node, volume);
             if (volume > 0)
                 audio.muted = false;
         }

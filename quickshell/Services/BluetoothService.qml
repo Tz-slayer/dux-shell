@@ -10,7 +10,6 @@ import qs.Services
 
 Singleton {
     id: root
-
     readonly property var log: Log.scoped("BluetoothService")
     readonly property var adapters: Bluetooth.adapters?.values ?? []
     readonly property BluetoothAdapter adapter: adapters.find(a => a.dbusPath === SessionData.bluetoothAdapterOverride) ?? Bluetooth.defaultAdapter

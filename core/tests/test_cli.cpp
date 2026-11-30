@@ -63,7 +63,7 @@ TEST(CliCommandsTest, DoctorAndLiveSocketPingCallAndRandr) {
     EXPECT_EQ(*infoRc, 0);
     auto infoDoc = dms::ipc::JsonDoc::parse(infoOut.str());
     ASSERT_TRUE(infoDoc.valid());
-    EXPECT_EQ(dms::ipc::json::getInt(yyjson_obj_get(infoDoc.root(), "result"), "apiVersion"), 41);
+    EXPECT_EQ(dms::ipc::json::getInt(yyjson_obj_get(infoDoc.root(), "result"), "apiVersion"), dms::ipc::kApiVersion);
 
     std::ostringstream docOut, docErr;
     auto docRc = dms::cli::dispatchSubcommand({"doctor", "--json"}, {}, docOut, docErr);

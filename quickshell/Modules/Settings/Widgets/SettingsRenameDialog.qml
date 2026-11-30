@@ -2,11 +2,9 @@ import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
 
-// Parent to the modal focus scope so it covers the window; focus returns to the opener on close
+// Parent to the page dialog host so it covers the content column; focus returns to the opener on close
 Loader {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string title: I18n.tr("Rename")
     property string supportingText: ""
     property string labelText: I18n.tr("Name")
@@ -56,7 +54,7 @@ Loader {
         embedded: nativeWindow
         opened: nativeWindow
         maximumWidth: SettingsMetrics.formDialogWidth
-        surfaceColor: _pal.hostSurface
+        surfaceColor: Theme.hostSurface
         title: root.title
         supportingText: root.supportingText
         acceptEnabled: root.text.trim() !== ""

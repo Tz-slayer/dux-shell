@@ -26,7 +26,6 @@ Item {
 
     Repeater {
         id: dockRepeater
-
         property int revision: 0
         readonly property var bodies: {
             revision;

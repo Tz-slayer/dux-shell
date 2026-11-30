@@ -5,8 +5,6 @@ import qs.DCommon.Widgets
 
 DListItem {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var entry
     required property int itemIndex
     required property var modal
@@ -18,6 +16,11 @@ DListItem {
     signal unpinRequested(var targetEntry)
     signal editRequested
     signal previewRequested
+    signal dragRequested(var entry)
+
+    property bool _dragTriggered: false
+    property bool _holdReady: false
+    property point _pressPos: Qt.point(0, 0)
 
     readonly property string entryType: modal ? modal.getEntryType(entry) : "text"
     readonly property string entryPreview: modal ? modal.getEntryPreview(entry) : ""
@@ -39,12 +42,65 @@ DListItem {
     lastInGroup: itemIndex === listView.count - 1
     Accessible.name: entryPreview
     Accessible.description: entryType === "image" ? I18n.tr("Image") : I18n.tr("Text")
+    ListView.onPooled: {
+        holdTimer.stop();
+        _holdReady = false;
+        _dragTriggered = false;
+    }
+    ListView.onReused: {
+        holdTimer.stop();
+        _holdReady = false;
+        _dragTriggered = false;
+    }
     onClicked: {
+        if (_dragTriggered) {
+            _dragTriggered = false;
+            return;
+        }
         if (SettingsData.clipboardClickToPaste) {
             pasteRequested();
             return;
         }
         copyRequested();
+    }
+
+    PointHandler {
+        acceptedButtons: Qt.LeftButton
+        onActiveChanged: {
+            if (active) {
+                root._pressPos = point.position;
+                root._holdReady = false;
+                root._dragTriggered = false;
+                holdTimer.restart();
+            } else {
+                holdTimer.stop();
+                root._holdReady = false;
+            }
+        }
+        onPointChanged: {
+            if (!active || !root.down || root._dragTriggered || root.listView?.moving)
+                return;
+            const dx = point.position.x - root._pressPos.x;
+            const dy = point.position.y - root._pressPos.y;
+            if (Math.hypot(dx, dy) < Qt.styleHints.startDragDistance)
+                return;
+            if (!root._holdReady) {
+                holdTimer.stop();
+                return;
+            }
+            root._dragTriggered = true;
+            root.dragRequested(root.entry);
+        }
+    }
+
+    Timer {
+        id: holdTimer
+        interval: Timing.longPress
+        onTriggered: {
+            if (!root.down || root.listView?.moving)
+                return;
+            root._holdReady = true;
+        }
     }
 
     Row {
@@ -75,7 +131,7 @@ DListItem {
                 anchors.centerIn: parent
                 name: "push_pin"
                 size: Theme.iconSizeSmall
-                color: root.colorForRole(_pal.primary)
+                color: root.colorForRole(Theme.primary)
             }
         }
 
@@ -105,7 +161,7 @@ DListItem {
             Accessible.name: root.effectivePinned ? I18n.tr("Unpin") : I18n.tr("Pin", "verb, keep an item pinned in place")
             iconSize: Theme.iconSizeSmall
             iconFilled: root.effectivePinned
-            iconColor: root.effectivePinned ? root.colorForRole(_pal.primary) : root.contentColor
+            iconColor: root.effectivePinned ? root.colorForRole(Theme.primary) : root.contentColor
             visible: root.showPinAction
             onClicked: {
                 if (entry.pinned) {
@@ -159,7 +215,7 @@ DListItem {
 
         ClipboardThumbnail {
             id: thumbnail
-            iconColor: root.colorForRole(_pal.primary)
+            iconColor: root.colorForRole(Theme.primary)
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             width: entryType === "image" ? ClipboardConstants.thumbnailSize : Theme.iconSize
@@ -191,7 +247,7 @@ DListItem {
                     }
                 }
                 font.pixelSize: Theme.fontSizeSmall
-                color: root.colorForRole(_pal.primary)
+                color: root.colorForRole(Theme.primary)
                 font.weight: Theme.fontWeightMedium
                 width: parent.width
                 elide: Text.ElideRight

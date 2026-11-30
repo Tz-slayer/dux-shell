@@ -93,6 +93,116 @@ std::string toLower(std::string s) {
     return s;
 }
 
+std::string expandHomePath(std::string p) {
+    if (p == "~" || p.rfind("~/", 0) == 0) {
+        const char* home = std::getenv("HOME");
+        if (home != nullptr && home[0] != '\0') {
+            return std::string(home) + p.substr(1);
+        }
+    }
+    return p;
+}
+
+std::string settingsJsonPath() {
+    const char* xdgCfg = std::getenv("XDG_CONFIG_HOME");
+    if (xdgCfg != nullptr && xdgCfg[0] != '\0') {
+        return (fs::path(xdgCfg) / "dms" / "settings.json").string();
+    }
+    const char* home = std::getenv("HOME");
+    if (home != nullptr && home[0] != '\0') {
+        return (fs::path(home) / ".config" / "dms" / "settings.json").string();
+    }
+    return {};
+}
+
+void applyScreenshotSettings(ScreenshotOptions& opts) {
+    const std::string cfgPath = settingsJsonPath();
+    if (cfgPath.empty()) {
+        return;
+    }
+    std::ifstream in(cfgPath);
+    if (!in.is_open()) {
+        return;
+    }
+    std::string raw((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    auto doc = ipc::JsonDoc::parse(raw);
+    if (!doc.valid() || !yyjson_is_obj(doc.root())) {
+        return;
+    }
+    yyjson_val* root = doc.root();
+
+    if (!opts.explicitFlags.dir) {
+        if (auto dir = ipc::json::getStr(root, "screenshotDir"); dir && !dir->empty()) {
+            opts.outputDir = expandHomePath(std::string(*dir));
+        }
+    }
+    if (!opts.explicitFlags.format) {
+        if (auto fmt = ipc::json::getStr(root, "screenshotFormat"); fmt && !fmt->empty()) {
+            const std::string low = toLower(std::string(*fmt));
+            if (low == "png") {
+                opts.format = Format::Png;
+            } else if (low == "jpg" || low == "jpeg") {
+                opts.format = Format::Jpeg;
+            } else if (low == "ppm") {
+                opts.format = Format::Ppm;
+            }
+        }
+    }
+    if (!opts.explicitFlags.quality) {
+        if (auto q = ipc::json::getInt(root, "screenshotQuality")) {
+            opts.quality = std::clamp(static_cast<int>(*q), 1, 100);
+        }
+    }
+    if (!opts.explicitFlags.cursor) {
+        if (auto cur = ipc::json::getBool(root, "screenshotCursor"); cur && *cur) {
+            opts.cursor = true;
+        }
+    }
+    if (!opts.explicitFlags.hud) {
+        if (auto hud = ipc::json::getStr(root, "screenshotHud"); hud && !hud->empty()) {
+            opts.hud = std::string(*hud);
+        }
+    }
+    if (!opts.explicitFlags.interval) {
+        if (auto iv = ipc::json::getInt(root, "screenshotScrollInterval")) {
+            opts.intervalMs = std::clamp(static_cast<int>(*iv), 30, 1000);
+        }
+    }
+    // A bind that turns one output off keeps the other, whatever the settings say.
+    const bool explicitNoFile = opts.explicitFlags.noFile && !opts.saveFile;
+    const bool explicitNoClip = opts.explicitFlags.noClipboard && !opts.clipboard;
+    if (!explicitNoFile && !opts.explicitFlags.noClipboard) {
+        if (auto clip = ipc::json::getBool(root, "screenshotClipboard")) {
+            opts.clipboard = *clip;
+        }
+    }
+    if (!explicitNoClip && !opts.explicitFlags.noFile) {
+        if (auto sf = ipc::json::getBool(root, "screenshotSaveFile")) {
+            opts.saveFile = *sf;
+        }
+    }
+    if (!opts.explicitFlags.clipboardFile) {
+        if (auto cf = ipc::json::getBool(root, "screenshotClipboardFile")) {
+            opts.clipboardFile = *cf;
+        }
+    }
+    if (!opts.explicitFlags.noNotify) {
+        if (auto n = ipc::json::getBool(root, "screenshotNotify")) {
+            opts.notify = *n;
+        }
+    }
+    if (!opts.explicitFlags.noConfirm) {
+        if (auto cr = ipc::json::getBool(root, "screenshotConfirmRegion")) {
+            opts.noConfirm = !(*cr);
+        }
+    }
+    if (!opts.explicitFlags.annotate) {
+        if (auto ann = ipc::json::getBool(root, "screenshotAnnotate")) {
+            opts.annotate = *ann;
+        }
+    }
+}
+
 }  // namespace
 
 double OutputInfo::effectiveScale() const {
@@ -166,6 +276,23 @@ bool parseScreenshotArgs(const std::vector<std::string>& args, ScreenshotOptions
             return true;
         };
 
+        auto matchBoolFlag = [&](const char* name, bool& target, bool invert, bool& explicitOut) -> bool {
+            const std::string_view n(name);
+            if (a == n) {
+                target = !invert;
+                explicitOut = true;
+                return true;
+            }
+            if (a.starts_with(n) && a.size() > n.size() && a[n.size()] == '=') {
+                const std::string low = toLower(a.substr(n.size() + 1));
+                const bool val = (low == "true" || low == "1" || low == "on");
+                target = invert ? !val : val;
+                explicitOut = true;
+                return true;
+            }
+            return false;
+        };
+
         if (a == "-h" || a == "--help") {
             opts.showHelp = true;
             return true;
@@ -174,26 +301,12 @@ bool parseScreenshotArgs(const std::vector<std::string>& args, ScreenshotOptions
             opts.allowMultiple = true;
             continue;
         }
-        if (a == "--no-clipboard") {
-            opts.clipboard = false;
-            continue;
-        }
-        if (a == "--no-file") {
-            opts.saveFile = false;
-            continue;
-        }
-        if (a == "--clipboard-file") {
-            opts.clipboardFile = true;
-            continue;
-        }
-        if (a == "--no-notify") {
-            opts.notify = false;
-            continue;
-        }
-        if (a == "--no-confirm") {
-            opts.noConfirm = true;
-            continue;
-        }
+        if (matchBoolFlag("--no-clipboard", opts.clipboard, true, opts.explicitFlags.noClipboard)) continue;
+        if (matchBoolFlag("--no-file", opts.saveFile, true, opts.explicitFlags.noFile)) continue;
+        if (matchBoolFlag("--clipboard-file", opts.clipboardFile, false, opts.explicitFlags.clipboardFile)) continue;
+        if (matchBoolFlag("--no-notify", opts.notify, true, opts.explicitFlags.noNotify)) continue;
+        if (matchBoolFlag("--no-confirm", opts.noConfirm, false, opts.explicitFlags.noConfirm)) continue;
+        if (matchBoolFlag("--annotate", opts.annotate, false, opts.explicitFlags.annotate)) continue;
         if (a == "--reset") {
             opts.reset = true;
             continue;
@@ -217,10 +330,12 @@ bool parseScreenshotArgs(const std::vector<std::string>& args, ScreenshotOptions
             std::string val;
             if (!needNext("--cursor", val)) return false;
             opts.cursor = (toLower(val) == "on" || val == "1" || toLower(val) == "true");
+            opts.explicitFlags.cursor = true;
             continue;
         }
         if (a == "-d" || a == "--dir" || a.starts_with("--dir=") || a.starts_with("-d=")) {
             if (!needNext("--dir", opts.outputDir)) return false;
+            opts.explicitFlags.dir = true;
             continue;
         }
         if (a == "--filename" || a.starts_with("--filename=")) {
@@ -241,12 +356,14 @@ bool parseScreenshotArgs(const std::vector<std::string>& args, ScreenshotOptions
                 errOut = "unsupported format: " + val;
                 return false;
             }
+            opts.explicitFlags.format = true;
             continue;
         }
         if (a == "-q" || a == "--quality" || a.starts_with("--quality=") || a.starts_with("-q=")) {
             std::string val;
             if (!needNext("--quality", val)) return false;
             opts.quality = std::clamp(std::atoi(val.c_str()), 1, 100);
+            opts.explicitFlags.quality = true;
             continue;
         }
         if (a == "-o" || a == "--output" || a.starts_with("--output=") || a.starts_with("-o=")) {
@@ -255,12 +372,14 @@ bool parseScreenshotArgs(const std::vector<std::string>& args, ScreenshotOptions
         }
         if (a == "--hud" || a.starts_with("--hud=")) {
             if (!needNext("--hud", opts.hud)) return false;
+            opts.explicitFlags.hud = true;
             continue;
         }
         if (a == "--interval" || a.starts_with("--interval=")) {
             std::string val;
             if (!needNext("--interval", val)) return false;
             opts.intervalMs = std::clamp(std::atoi(val.c_str()), 30, 1000);
+            opts.explicitFlags.interval = true;
             continue;
         }
         if (a == "--seat" || a.starts_with("--seat=")) {
@@ -291,20 +410,39 @@ bool parseScreenshotArgs(const std::vector<std::string>& args, ScreenshotOptions
                 opts.mode = Mode::Scroll;
             } else if (low == "list") {
                 opts.mode = Mode::List;
+            } else if (low == "draw") {
+                opts.mode = Mode::Draw;
+            } else if (low == "finish") {
+                opts.mode = Mode::Finish;
             } else {
                 errOut = "unknown screenshot mode: " + a;
                 return false;
             }
             continue;
         }
+        if (opts.mode == Mode::Finish) {
+            if (opts.finishMode.empty()) {
+                opts.finishMode = a;
+                continue;
+            }
+            if (opts.finishPath.empty()) {
+                opts.finishPath = a;
+                continue;
+            }
+        }
         errOut = "unexpected screenshot argument: " + a;
         return false;
     }
 
+    if (opts.mode == Mode::Finish && (opts.finishMode.empty() || opts.finishPath.empty())) {
+        errOut = "finish requires <confirm|copy|save> <capture.ppm>";
+        return false;
+    }
     if (opts.json && opts.toStdout) {
         errOut = "--json cannot be combined with --stdout";
         return false;
     }
+    applyScreenshotSettings(opts);
     return true;
 }
 

@@ -10,7 +10,6 @@ import qs.DCommon.Session
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
     property string screenName: ""
     property bool asynchronous: false
     readonly property bool hasCustomWallpaper: SettingsData.lockScreenWallpaperPath !== ""
@@ -70,7 +69,7 @@ Item {
 
         sourceComponent: fillModeName === "Scrolling" ? scrollWallpaperComp : plainWallpaperComp
 
-        layer.enabled: true
+        layer.enabled: Theme.lockScreenBlur > 0
         layer.effect: MultiEffect {
             autoPaddingEnabled: false
             blurEnabled: true
@@ -148,7 +147,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: _pal.screenOffColor
+        color: Theme.screenOffColor
         opacity: Theme.lockScreenScrimAlpha
     }
 }

@@ -5,8 +5,6 @@ import qs.Widgets
 
 Rectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string iconName: ""
     property string title: ""
     property string hint: ""
@@ -15,6 +13,8 @@ Rectangle {
     property bool highlighted: false
 
     signal clicked(bool keyboard)
+
+    readonly property bool hovered: mouseArea.containsMouse
 
     activeFocusOnTab: enabled
     Accessible.role: Accessible.Button
@@ -33,12 +33,12 @@ Rectangle {
         }
     }
 
-    readonly property var accentPair: _pal.accent(accent)
-    readonly property color badgeColor: SettingsMetrics.navIconBadges ? accentPair?.container ?? _pal.withAlpha(_pal.primary, Theme.tonalTintAlpha) : "transparent"
+    readonly property var accentPair: Theme.accent(accent)
+    readonly property color badgeColor: SettingsMetrics.navIconBadges ? accentPair?.container ?? Theme.withAlpha(Theme.primary, Theme.tonalTintAlpha) : "transparent"
     readonly property color glyphColor: {
         if (SettingsMetrics.navIconBadges)
-            return accentPair?.onContainer ?? _pal.primary;
-        return active ? _pal.onSelectedContainer : _pal.primary;
+            return accentPair?.onContainer ?? Theme.primary;
+        return active ? Theme.onSelectedContainer : Theme.primary;
     }
     property bool isFirstInGroup: true
     property bool isLastInGroup: true
@@ -46,7 +46,6 @@ Rectangle {
     property real bottomRadius: (active && Theme.shapeMorph) || isLastInGroup ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
 
     Behavior on topRadius {
-        enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
         NumberAnimation {
             duration: Theme.expressiveDurations.expressiveFastSpatial
             easing.type: Easing.BezierSpline
@@ -55,7 +54,6 @@ Rectangle {
     }
 
     Behavior on bottomRadius {
-        enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
         NumberAnimation {
             duration: Theme.expressiveDurations.expressiveFastSpatial
             easing.type: Easing.BezierSpline
@@ -69,20 +67,17 @@ Rectangle {
     topRightRadius: topRadius
     bottomLeftRadius: bottomRadius
     bottomRightRadius: bottomRadius
-    color: active ? SettingsMetrics.selectedRowColorFor(_pal) : SettingsMetrics.sidebarRowColorFor(_pal)
+    color: active ? SettingsMetrics.selectedRowColor : SettingsMetrics.sidebarRowColor
     border.width: SettingsMetrics.groupEdgeWidth
-    border.color: _pal.outlineMedium
+    border.color: Theme.outlineMedium
 
-    Rectangle {
-        x: Theme.spacingL
-        width: parent.width - Theme.spacingL * 2
-        height: Theme.dividerWidth
+    DDivider {
+        inset: Theme.spacingL
         visible: SettingsMetrics.continuousGroups && !root.isFirstInGroup && !root.active
-        color: SettingsMetrics.groupDividerColorFor(_pal)
+        color: SettingsMetrics.groupDividerColor
     }
 
     Behavior on color {
-        enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
         ColorAnimation {
             duration: SettingsMetrics.fadeDuration
             easing.type: Easing.BezierSpline
@@ -96,11 +91,10 @@ Rectangle {
         topRightRadius: root.topRadius
         bottomLeftRadius: root.bottomRadius
         bottomRightRadius: root.bottomRadius
-        color: _pal.surfaceText
+        color: Theme.surfaceText
         opacity: mouseArea.pressed ? Theme.stateLayerPressed : focusRing.visible ? Theme.stateLayerFocus : (mouseArea.containsMouse || root.highlighted ? Theme.stateLayerHover : 0)
 
         Behavior on opacity {
-            enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
             NumberAnimation {
                 duration: SettingsMetrics.fadeDuration
                 easing.type: Easing.BezierSpline
@@ -111,7 +105,7 @@ Rectangle {
 
     DRipple {
         id: ripple
-        rippleColor: _pal.surfaceText
+        rippleColor: Theme.surfaceText
         topLeftRadius: root.topRadius
         topRightRadius: root.topRadius
         bottomLeftRadius: root.bottomRadius
@@ -129,7 +123,6 @@ Rectangle {
         color: root.badgeColor
 
         Behavior on color {
-            enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
             ColorAnimation {
                 duration: SettingsMetrics.fadeDuration
                 easing.type: Easing.BezierSpline
@@ -160,7 +153,7 @@ Rectangle {
             text: root.title
             font.pixelSize: Theme.fontSizeMedium
             font.weight: Theme.fontWeightMedium
-            color: root.active ? _pal.onSelectedContainer : _pal.surfaceText
+            color: root.active ? Theme.onSelectedContainer : Theme.surfaceText
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignLeft
         }
@@ -169,7 +162,7 @@ Rectangle {
             width: parent.width
             text: root.hint
             font.pixelSize: Theme.fontSizeSmall
-            color: root.active ? _pal.onSelectedContainer : _pal.surfaceVariantText
+            color: root.active ? Theme.onSelectedContainer : Theme.surfaceVariantText
             wrapMode: Text.WordWrap
             visible: root.hint !== ""
             horizontalAlignment: Text.AlignLeft

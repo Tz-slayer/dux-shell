@@ -11,7 +11,6 @@ import "../../../Common/WidgetZOrder.js" as WidgetZOrder
 
 Column {
     id: root
-
     property string screenName: ""
     property bool perMonitor: false
     property string fillMode: "Fill"

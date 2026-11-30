@@ -5,7 +5,6 @@ import qs.Services
 
 SubsurfaceWindow {
     id: wallpaperWindow
-
     property var screenData: null
     property var seenScreens: ({})
     property bool desktopMenuOnWallpaper: false

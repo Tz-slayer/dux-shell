@@ -4,7 +4,6 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
-
     property var page: null
 
     width: parent?.width ?? 0
@@ -35,6 +34,12 @@ Column {
             text: I18n.tr("Current display", "Running apps filter: only show apps from the same monitor")
             checked: root.page.value("runningAppsCurrentMonitor")
             onToggled: checked => root.page.set("runningAppsCurrentMonitor", checked)
+        }
+
+        SettingsToggleRow {
+            text: I18n.tr("Scroll wheel")
+            checked: root.page.value("scrollEnabled")
+            onToggled: checked => root.page.set("scrollEnabled", checked)
         }
     }
 }

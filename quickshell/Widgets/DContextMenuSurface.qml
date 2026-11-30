@@ -4,7 +4,6 @@ import qs.Common
 
 DIdleSurface {
     id: root
-
     readonly property int hostCount: hostItem.children.length
     readonly property var activeHost: hostCount > 0 ? (hostItem.children[hostCount - 1].host ?? null) : null
     readonly property alias hostItem: hostItem

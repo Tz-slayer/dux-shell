@@ -3,7 +3,6 @@ import qs.Common
 
 SettingsDropdownRow {
     id: root
-
     readonly property string autoLabel: I18n.tr("Auto")
 
     text: I18n.tr("Terminal")

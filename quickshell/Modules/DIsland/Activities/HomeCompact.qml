@@ -13,8 +13,6 @@ import "../../../DCommon/Common/LayoutCodes.js" as LayoutCodes
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var controller
     required property var systemModel
 
@@ -320,17 +318,17 @@ Item {
     function connectivityIconColor(type) {
         if (type === "wifi") {
             if (!NetworkService.wifiAvailable || !NetworkService.networkAvailable)
-                return _pal.surfaceTextMedium;
+                return Theme.surfaceTextMedium;
             if (NetworkService.wifiToggling || NetworkService.isWifiConnecting || NetworkService.wifiConnected)
-                return _pal.primary;
+                return Theme.primary;
             if (!NetworkService.wifiEnabled)
-                return _pal.surfaceTextMedium;
-            return _pal.surfaceText;
+                return Theme.surfaceTextMedium;
+            return Theme.surfaceText;
         }
 
         if (!BluetoothService.available || !BluetoothService.enabled)
-            return _pal.surfaceTextMedium;
-        return (BluetoothService.connected || BluetoothService.connecting) ? _pal.primary : _pal.surfaceText;
+            return Theme.surfaceTextMedium;
+        return (BluetoothService.connected || BluetoothService.connecting) ? Theme.primary : Theme.surfaceText;
     }
 
     function connectivityIconOpacity(type) {
@@ -397,8 +395,8 @@ Item {
         displayMode: root.clockDisplay
         fontSize: root.textSize
         availableWidth: root.width
-        dateColor: _pal.surfaceTextMedium
-        separatorColor: _pal.primary
+        dateColor: Theme.surfaceTextMedium
+        separatorColor: Theme.primary
     }
 
     component ConnectivityIcon: Item {
@@ -430,7 +428,7 @@ Item {
 
         visible: active
         size: root.statusIconSize
-        color: _pal.error
+        color: Theme.error
         filled: true
     }
 
@@ -544,7 +542,7 @@ Item {
             width: group.vertical ? root.slotSize : parent.width + Theme.spacingS
             height: group.vertical ? parent.height + Theme.spacingXS : root.slotSize
             radius: group.vertical ? Theme.cornerRadius : Theme.fullRadius(width, height)
-            color: groupArea.containsMouse ? _pal.surfaceTextHover : "transparent"
+            color: groupArea.containsMouse ? Theme.surfaceTextHover : "transparent"
             visible: !group.isClock && !group.isTray && (group.vertical || !group.usesBattery)
         }
 
@@ -587,20 +585,20 @@ Item {
                 visible: group.isMedia && !root.controller.mediaAvailable
                 name: "search"
                 size: root.iconSize
-                color: _pal.surfaceTextMedium
+                color: Theme.surfaceTextMedium
             }
 
             DIcon {
                 visible: group.isWeather
                 name: WeatherService.getWeatherIcon(WeatherService.weather.wCode)
                 size: root.statusIconSize
-                color: _pal.surfaceTextSecondary
+                color: Theme.surfaceTextSecondary
             }
 
             StyledText {
                 visible: group.isWeather
                 text: WeatherService.currentTempText()
-                color: _pal.surfaceTextSecondary
+                color: Theme.surfaceTextSecondary
                 font.pixelSize: root.textSize
             }
 
@@ -608,20 +606,20 @@ Item {
                 visible: group.isNotifications
                 name: "notifications"
                 size: root.statusIconSize
-                color: _pal.secondary
+                color: Theme.secondary
             }
 
             StyledText {
                 visible: group.isNotifications
                 text: root.controller.unreadNotificationCount
-                color: _pal.surfaceTextSecondary
+                color: Theme.surfaceTextSecondary
                 font.pixelSize: root.textSize
             }
 
             NumericText {
                 visible: group.isKeyboardLayout
                 text: root.keyboardLayoutLabel
-                color: _pal.surfaceTextSecondary
+                color: Theme.surfaceTextSecondary
                 font.pixelSize: root.textSize
             }
 
@@ -629,14 +627,14 @@ Item {
                 visible: group.isSystemLevel && (group.vertical || group.levelDisplay !== "percentage")
                 name: group.isVolume ? AudioService.sinkVolumeIconName : BrightnessService.brightnessIconName(root.brightnessDevice, root.brightnessLevel)
                 size: root.statusIconSize
-                color: _pal.surfaceTextSecondary
+                color: Theme.surfaceTextSecondary
             }
 
             NumericText {
                 visible: group.isSystemLevel && group.levelDisplay !== "icon"
                 text: group.vertical ? group.levelPercent : group.levelPercent + "%"
                 reserveText: group.vertical ? group.levelReserve : group.levelReserve + "%"
-                color: _pal.surfaceTextSecondary
+                color: Theme.surfaceTextSecondary
                 font.pixelSize: root.textSize
             }
 
@@ -694,7 +692,7 @@ Item {
                 visible: group.isStatus && !group.usesBattery && !group.usesConnectivity
                 name: "tune"
                 size: root.iconSize
-                color: _pal.surfaceText
+                color: Theme.surfaceText
             }
 
             Repeater {
@@ -721,15 +719,17 @@ Item {
                         Behavior on x {
                             enabled: !root.suppressTrayShiftAnimation && !group.vertical
                             NumberAnimation {
-                                duration: Theme.shortDuration
-                                easing.type: Easing.OutCubic
+                                duration: Theme.expressiveDurations.expressiveFastSpatial
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Theme.expressiveCurves.expressiveFastSpatial
                             }
                         }
                         Behavior on y {
                             enabled: !root.suppressTrayShiftAnimation && group.vertical
                             NumberAnimation {
-                                duration: Theme.shortDuration
-                                easing.type: Easing.OutCubic
+                                duration: Theme.expressiveDurations.expressiveFastSpatial
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Theme.expressiveCurves.expressiveFastSpatial
                             }
                         }
                     }
@@ -747,11 +747,9 @@ Item {
                             id: trayHighlightBg
                             anchors.fill: parent
                             radius: Theme.fullRadius(width, height)
-                            color: trayMouseArea.pressed
-                                ? _pal.withAlpha(_pal.surfaceText, Theme.stateLayerPressed)
-                                : (trayItemRoot.hovered ? _pal.surfaceTextHover : "transparent")
+                            color: trayMouseArea.pressed ? Theme.withAlpha(Theme.surfaceText, Theme.stateLayerPressed) : (trayItemRoot.hovered ? Theme.surfaceTextHover : "transparent")
                             border.width: dragHandler.dragging ? Theme.outlineWidthFocused : 0
-                            border.color: _pal.primary
+                            border.color: Theme.primary
                             opacity: dragHandler.dragging ? 0.8 : 1.0
                         }
 
@@ -760,7 +758,7 @@ Item {
                             trayItem: trayItemRoot.trayItem
                             source: root.trayIconSourceFor(trayItemRoot.trayItem)
                             iconSize: root.statusIconSize
-                            fallbackTextColor: _pal.surfaceTextSecondary
+                            fallbackTextColor: Theme.surfaceTextSecondary
                         }
                     }
 
@@ -900,9 +898,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: Theme.fullRadius(width, height)
-                    color: caretArea.pressed
-                        ? _pal.withAlpha(_pal.surfaceText, Theme.stateLayerPressed)
-                        : (caretRoot.hovered ? _pal.surfaceTextHover : "transparent")
+                    color: caretArea.pressed ? Theme.withAlpha(Theme.surfaceText, Theme.stateLayerPressed) : (caretRoot.hovered ? Theme.surfaceTextHover : "transparent")
                 }
 
                 DIcon {
@@ -923,7 +919,7 @@ Item {
                         }
                     }
                     size: root.statusIconSize
-                    color: _pal.surfaceText
+                    color: Theme.surfaceText
                 }
 
                 MouseArea {
@@ -1054,7 +1050,6 @@ Item {
 
             HoverHandler {
                 id: slotHover
-
                 property bool counted: false
 
                 function sync() {
@@ -1087,6 +1082,8 @@ Item {
                     "background": false
                 }, barWidget.entry)
                 spacerSize: barWidget.entry.size ?? 20
+                // Layout entries keep the bare widget id; the slot keeps repeated widgets apart, as on a bar.
+                instanceId: barWidget.entry.id + "_" + barWidget.slotIndex
                 occurrenceOrder: barWidget.slotIndex
                 components: barWidget.support?.factory.componentMap ?? null
                 axis: barWidget.support?.axis ?? null

@@ -5,7 +5,6 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
-
     property var page: null
 
     readonly property var styleValues: ["icon", "solid", "outline", "ring", "duo"]
@@ -66,6 +65,13 @@ Column {
             text: I18n.tr("Show discharge rate", "Battery bar widget setting: show how many watts the system is drawing from the battery")
             checked: root.page.value("showBatteryPowerDischarging")
             onToggled: checked => root.page.set("showBatteryPowerDischarging", checked)
+        }
+
+        SettingsToggleRow {
+            text: I18n.tr("Scroll wheel")
+            visible: BrightnessService.brightnessAvailable
+            checked: root.page.value("scrollEnabled")
+            onToggled: checked => root.page.set("scrollEnabled", checked)
         }
 
         SettingsButtonGroupRow {

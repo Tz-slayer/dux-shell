@@ -8,7 +8,6 @@ import "../Common/WidgetZOrder.js" as WidgetZOrder
 
 Singleton {
     id: root
-
     readonly property bool supported: ("subsurfaceSupported" in Quickshell) && Quickshell.subsurfaceSupported
     property var _windows: ({})
     property var _surfaces: ({})

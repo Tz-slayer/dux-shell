@@ -4,11 +4,10 @@ import qs.DCommon.Widgets
 
 SettingsRow {
     id: root
-
     property string text: ""
     property string noteIconName: "warning"
-    property color tint: _pal.warning
-    property color tintBackground: _pal.warningHover
+    property color tint: Theme.warning
+    property color tintBackground: Theme.warningHover
     property bool monospace: false
     property real maxHeight: 0
 

@@ -7,11 +7,10 @@ import Quickshell.Io
 import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
+import qs.Widgets
 
 Column {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     Component.onCompleted: {
         if (PluginService.isPluginLoaded("dankNotepadModule")) {
             pluginHighlightedHtml = SettingsData.getBuiltInPluginSetting("dankNotepadModule", "highlightedHtml", "");
@@ -20,6 +19,8 @@ Column {
 
     property alias text: textArea.text
     property alias textArea: textArea
+    property alias contextMenuOpen: contextMenu.renderActive
+    property double contextMenuLastClosedMs: 0
     property bool contentLoaded: false
     property string lastSavedContent: ""
     property var currentTab: NotepadStorageService.tabs.length > NotepadStorageService.currentTabIndex ? NotepadStorageService.tabs[NotepadStorageService.currentTabIndex] : null
@@ -350,7 +351,7 @@ Column {
             running: true
         });
         proc.exited.connect(() => {
-            ToastService.showInfo(I18n.tr("HTML copied to clipboard"));
+            ToastService.showInfo(I18n.tr("Copied to clipboard"));
             proc.destroy();
         });
     }
@@ -374,15 +375,16 @@ Column {
         height: 48
         visible: searchVisible
         opacity: searchVisible ? 1 : 0
-        color: _pal.floatingWindowNestedSurface
+        color: Theme.floatingWindowNestedSurface
         border.width: Theme.layerOutlineWidth
-        border.color: _pal.outlineMedium
+        border.color: Theme.outlineMedium
         radius: Theme.cornerRadius
 
         Behavior on opacity {
             NumberAnimation {
-                duration: Theme.shortDuration
-                easing.type: Theme.standardEasing
+                duration: Theme.expressiveDurations.expressiveFastEffects
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
             }
         }
 
@@ -452,7 +454,7 @@ Column {
                 Layout.alignment: Qt.AlignVCenter
                 text: matchCount > 0 ? "%1/%2".arg(currentMatchIndex + 1).arg(matchCount) : searchQuery.length > 0 ? I18n.tr("No matches") : ""
                 font.pixelSize: Theme.fontSizeSmall
-                color: matchCount > 0 ? _pal.primary : _pal.surfaceTextMedium
+                color: matchCount > 0 ? Theme.primary : Theme.surfaceTextMedium
                 visible: searchQuery.length > 0
                 Layout.rightMargin: Theme.spacingS
             }
@@ -464,7 +466,7 @@ Column {
                 iconName: "keyboard_arrow_up"
                 Accessible.name: I18n.tr("Previous")
                 iconSize: Theme.iconSize
-                iconColor: matchCount > 0 ? _pal.surfaceText : _pal.surfaceTextAlpha
+                iconColor: matchCount > 0 ? Theme.surfaceText : Theme.surfaceTextAlpha
                 enabled: matchCount > 0
                 onClicked: root.findPrevious()
             }
@@ -475,7 +477,7 @@ Column {
                 iconName: "keyboard_arrow_down"
                 Accessible.name: I18n.tr("Next")
                 iconSize: Theme.iconSize
-                iconColor: matchCount > 0 ? _pal.surfaceText : _pal.surfaceTextAlpha
+                iconColor: matchCount > 0 ? Theme.surfaceText : Theme.surfaceTextAlpha
                 enabled: matchCount > 0
                 onClicked: root.findNext()
             }
@@ -486,7 +488,7 @@ Column {
                 iconName: "close"
                 Accessible.name: I18n.tr("Close")
                 iconSize: Theme.iconSize - 2
-                iconColor: _pal.surfaceText
+                iconColor: Theme.surfaceText
                 onClicked: root.hideSearch()
             }
         }
@@ -495,8 +497,8 @@ Column {
     StyledRect {
         width: parent.width
         height: parent.height - bottomControls.height - Theme.spacingM - (searchVisible ? searchBar.height + Theme.spacingM : 0)
-        color: _pal.withAlpha(_pal.cardSurface, Theme.notepadTransparency)
-        border.color: _pal.outlineMedium
+        color: Theme.withAlpha(Theme.cardSurface, Theme.notepadTransparency)
+        border.color: Theme.outlineMedium
         border.width: Theme.layerOutlineWidth
         radius: Theme.cornerRadius
 
@@ -543,7 +545,6 @@ Column {
 
                             delegate: Item {
                                 id: lineDelegate
-                                readonly property var _pal: Theme.ofWindow(Window.window)
                                 required property int index
                                 required property string modelData
                                 width: 32
@@ -565,7 +566,7 @@ Column {
                                     text: index + 1
                                     font.family: textArea.font.family
                                     font.pixelSize: textArea.font.pixelSize
-                                    color: _pal.surfaceVariantText
+                                    color: Theme.surfaceVariantText
                                     horizontalAlignment: Text.AlignRight
                                 }
                             }
@@ -575,13 +576,13 @@ Column {
                     TextArea.flickable: TextArea {
                         id: textArea
                         placeholderText: ""
-                        placeholderTextColor: _pal.surfaceTextSecondary
+                        placeholderTextColor: Theme.surfaceTextSecondary
                         font.family: SettingsData.notepadUseMonospace ? SettingsData.monoFontFamily : (SettingsData.notepadFontFamily || SettingsData.fontFamily)
                         font.pixelSize: SettingsData.notepadFontSize * SettingsData.fontScale
                         font.letterSpacing: 0
-                        color: _pal.surfaceText
-                        selectedTextColor: _pal.background
-                        selectionColor: _pal.primary
+                        color: Theme.surfaceText
+                        selectedTextColor: Theme.background
+                        selectionColor: Theme.primary
                         selectByMouse: true
                         selectByKeyboard: true
                         wrapMode: TextArea.Wrap
@@ -598,7 +599,7 @@ Column {
                         cursorDelegate: DTextCursor {
                             id: notepadCursor
                             width: 1.5
-                            color: _pal.surfaceText
+                            color: Theme.surfaceText
                             x: textArea.cursorRectangle.x
                             y: textArea.cursorRectangle.y
                             height: textArea.cursorRectangle.height
@@ -655,6 +656,13 @@ Column {
                         }
 
                         Keys.onPressed: event => {
+                            if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+                                event.accepted = true;
+                                const rect = textArea.cursorRectangle;
+                                const pos = textArea.mapToItem(root, rect.x, rect.y + rect.height);
+                                root.openContextMenu(pos.x, pos.y, true);
+                                return;
+                            }
                             if (event.modifiers & Qt.ControlModifier) {
                                 switch (event.key) {
                                 case Qt.Key_S:
@@ -683,7 +691,34 @@ Column {
                                         root.previewRequested();
                                     }
                                     break;
+                                case Qt.Key_Plus:
+                                case Qt.Key_Equal:
+                                    event.accepted = true;
+                                    SettingsData.notepadFontSize = Math.min(48, SettingsData.notepadFontSize + 1);
+                                    break;
+                                case Qt.Key_Minus:
+                                case Qt.Key_Underscore:
+                                    event.accepted = true;
+                                    SettingsData.notepadFontSize = Math.max(8, SettingsData.notepadFontSize - 1);
+                                    break;
                                 }
+                            }
+                        }
+
+                        MouseArea {
+                            property bool skipNextOpen: false
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            cursorShape: Qt.IBeamCursor
+                            onPressed: mouse => {
+                                skipNextOpen = contextMenu.renderActive || (Date.now() - root.contextMenuLastClosedMs) < 200;
+                                mouse.accepted = true;
+                            }
+                            onClicked: mouse => {
+                                if (skipNextOpen)
+                                    return;
+                                const pos = mapToItem(root, mouse.x, mouse.y);
+                                root.openContextMenu(pos.x, pos.y, false);
                             }
                         }
 
@@ -695,7 +730,7 @@ Column {
                     StyledText {
                         id: placeholderOverlay
                         text: I18n.tr("Start typing your notes here...")
-                        color: _pal.surfaceTextSecondary
+                        color: Theme.surfaceTextSecondary
                         font.family: textArea.font.family
                         font.pixelSize: textArea.font.pixelSize
                         visible: textArea.text.length === 0 && !textArea.inputMethodComposing
@@ -713,7 +748,7 @@ Column {
                 visible: inlinePreviewVisible && previewMode === "split"
                 Layout.fillHeight: true
                 Layout.preferredWidth: 1
-                color: _pal.outlineMedium
+                color: Theme.outlineMedium
             }
 
             Item {
@@ -731,9 +766,9 @@ Column {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     height: 36
-                    color: _pal.withAlpha(_pal.cardSurface, Theme.notepadTransparency)
+                    color: Theme.withAlpha(Theme.cardSurface, Theme.notepadTransparency)
                     border.width: Theme.layerOutlineWidth
-                    border.color: _pal.outlineMedium
+                    border.color: Theme.outlineMedium
                     z: 2
 
                     Row {
@@ -747,7 +782,7 @@ Column {
                             iconName: "content_copy"
                             Accessible.name: I18n.tr("Copy Text")
                             iconSize: Theme.iconSize - 4
-                            iconColor: _pal.surfaceTextMedium
+                            iconColor: Theme.surfaceTextMedium
                             onClicked: copyPlainTextToClipboard()
                         }
 
@@ -755,13 +790,12 @@ Column {
                             anchors.verticalCenter: parent.verticalCenter
                             text: I18n.tr("Copy Text")
                             font.pixelSize: Theme.fontSizeSmall
-                            color: _pal.surfaceTextMedium
+                            color: Theme.surfaceTextMedium
                         }
 
-                        Rectangle {
-                            width: 1
+                        DDivider {
+                            vertical: true
                             height: 20
-                            color: _pal.outlineVariant
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
@@ -770,7 +804,7 @@ Column {
                             iconName: "code"
                             Accessible.name: I18n.tr("Copy HTML")
                             iconSize: Theme.iconSize - 4
-                            iconColor: _pal.surfaceTextMedium
+                            iconColor: Theme.surfaceTextMedium
                             onClicked: copyHtmlToClipboard()
                         }
 
@@ -778,7 +812,7 @@ Column {
                             anchors.verticalCenter: parent.verticalCenter
                             text: I18n.tr("Copy HTML")
                             font.pixelSize: Theme.fontSizeSmall
-                            color: _pal.surfaceTextMedium
+                            color: Theme.surfaceTextMedium
                         }
                     }
                 }
@@ -801,10 +835,10 @@ Column {
                         wrapMode: Text.WordWrap
                         textFormat: Text.RichText
                         text: inlinePreviewVisible ? renderPreviewHtml() : ""
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         font.family: SettingsData.notepadFontFamily || SettingsData.fontFamily
                         font.pixelSize: Theme.fontSizeMedium
-                        linkColor: _pal.primary
+                        linkColor: Theme.primary
 
                         onLinkActivated: url => Qt.openUrlExternally(url)
                     }
@@ -834,7 +868,7 @@ Column {
                         iconName: "save"
                         Accessible.name: I18n.tr("Save")
                         iconSize: Theme.iconSize - 2
-                        iconColor: _pal.primary
+                        iconColor: Theme.primary
                         enabled: currentTab && (hasUnsavedChanges() || textArea.text.length > 0)
                         onClicked: root.saveRequested()
                     }
@@ -842,7 +876,7 @@ Column {
                         anchors.verticalCenter: parent.verticalCenter
                         text: I18n.tr("Save")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceTextMedium
+                        color: Theme.surfaceTextMedium
                     }
                 }
 
@@ -852,14 +886,14 @@ Column {
                         iconName: "folder_open"
                         Accessible.name: I18n.tr("Open")
                         iconSize: Theme.iconSize - 2
-                        iconColor: _pal.secondary
+                        iconColor: Theme.secondary
                         onClicked: root.openRequested()
                     }
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         text: I18n.tr("Open")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceTextMedium
+                        color: Theme.surfaceTextMedium
                     }
                 }
 
@@ -869,14 +903,14 @@ Column {
                         iconName: "note_add"
                         Accessible.name: I18n.tr("New")
                         iconSize: Theme.iconSize - 2
-                        iconColor: _pal.surfaceText
+                        iconColor: Theme.surfaceText
                         onClicked: root.newRequested()
                     }
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         text: I18n.tr("New")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceTextMedium
+                        color: Theme.surfaceTextMedium
                     }
                 }
 
@@ -887,7 +921,7 @@ Column {
                         iconName: inlinePreviewVisible ? "visibility" : "visibility_off"
                         Accessible.name: I18n.tr("Preview")
                         iconSize: Theme.iconSize - 2
-                        iconColor: _pal.surfaceText
+                        iconColor: Theme.surfaceText
                         enabled: textArea.text.length > 0
                         onClicked: root.previewRequested()
                     }
@@ -895,7 +929,7 @@ Column {
                         anchors.verticalCenter: parent.verticalCenter
                         text: I18n.tr("Preview")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceTextMedium
+                        color: Theme.surfaceTextMedium
                     }
                 }
             }
@@ -907,11 +941,36 @@ Column {
                 spacing: Theme.spacingS
 
                 DActionButton {
+                    iconName: "undo"
+                    tooltipText: I18n.tr("Undo")
+                    iconSize: Theme.iconSize - 2
+                    iconColor: textArea.canUndo ? Theme.surfaceText : Theme.surfaceTextAlpha
+                    enabled: textArea.canUndo
+                    onClicked: textArea.undo()
+                }
+
+                DActionButton {
+                    iconName: "redo"
+                    tooltipText: I18n.tr("Redo")
+                    iconSize: Theme.iconSize - 2
+                    iconColor: textArea.canRedo ? Theme.surfaceText : Theme.surfaceTextAlpha
+                    enabled: textArea.canRedo
+                    onClicked: textArea.redo()
+                }
+
+                DDivider {
+                    vertical: true
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: Theme.iconSize - 2
+                    color: Theme.outlineMedium
+                }
+
+                DActionButton {
                     visible: !root.inPopout
                     iconName: "open_in_new"
                     tooltipText: I18n.tr("Open as window")
                     iconSize: Theme.iconSize - 2
-                    iconColor: _pal.surfaceText
+                    iconColor: Theme.surfaceText
                     onClicked: root.popoutRequested()
                 }
 
@@ -920,7 +979,7 @@ Column {
                     iconName: "dock_to_right"
                     tooltipText: I18n.tr("Dock")
                     iconSize: Theme.iconSize - 2
-                    iconColor: _pal.surfaceText
+                    iconColor: Theme.surfaceText
                     onClicked: root.dockRequested()
                 }
 
@@ -928,7 +987,7 @@ Column {
                     iconName: "more_horiz"
                     tooltipText: I18n.tr("Settings")
                     iconSize: Theme.iconSize - 2
-                    iconColor: _pal.surfaceText
+                    iconColor: Theme.surfaceText
                     onClicked: root.settingsRequested()
                 }
             }
@@ -942,8 +1001,8 @@ Column {
                 width: Math.min(root.width, 360)
                 height: pathInfoRow.implicitHeight + Theme.spacingS * 2
                 radius: Theme.cornerRadius
-                color: _pal.floatingWindowNestedSurface
-                border.color: _pal.outlineMedium
+                color: Theme.floatingWindowNestedSurface
+                border.color: Theme.outlineMedium
                 border.width: Theme.layerOutlineWidth
                 z: 10
 
@@ -959,7 +1018,7 @@ Column {
                     DIcon {
                         name: currentTab && currentTab.isTemporary ? "draft" : "description"
                         size: Theme.iconSize - 4
-                        color: _pal.surfaceVariantText
+                        color: Theme.surfaceVariantText
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -967,7 +1026,7 @@ Column {
                         width: pathInfoRow.width - (Theme.iconSize - 4) - copyPathButton.width - Theme.spacingS * 2
                         text: root.currentFilePath()
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         elide: Text.ElideMiddle
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -977,7 +1036,7 @@ Column {
                         iconName: "content_copy"
                         Accessible.name: I18n.tr("Copy path")
                         iconSize: Theme.iconSize - 6
-                        iconColor: _pal.surfaceTextMedium
+                        iconColor: Theme.surfaceTextMedium
                         anchors.verticalCenter: parent.verticalCenter
                         onClicked: {
                             const proc = clipboardCopyProcComp.createObject(root, {
@@ -985,7 +1044,7 @@ Column {
                                 running: true
                             });
                             proc.exited.connect(() => {
-                                ToastService.showInfo(I18n.tr("Path copied to clipboard"));
+                                ToastService.showInfo(I18n.tr("Copied to clipboard"));
                                 proc.destroy();
                             });
                         }
@@ -1007,13 +1066,13 @@ Column {
                     return len === 1 ? I18n.tr("%1 character", "singular, notepad status bar character count, %1 is 1").arg(len) : I18n.tr("%1 characters", "plural, notepad status bar character count, %1 is a count").arg(len);
                 }
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.surfaceTextMedium
+                color: Theme.surfaceTextMedium
             }
 
             StyledText {
                 text: textArea.lineCount === 1 ? I18n.tr("Line: %1", "singular, notepad status bar line count, %1 is 1").arg(textArea.lineCount) : I18n.tr("Lines: %1", "plural, notepad status bar line count, %1 is a count").arg(textArea.lineCount)
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.surfaceTextMedium
+                color: Theme.surfaceTextMedium
                 visible: textArea.text.length > 0
                 opacity: 1.0
             }
@@ -1039,14 +1098,14 @@ Column {
                     font.pixelSize: Theme.fontSizeSmall
                     color: {
                         if (savingToDisk) {
-                            return _pal.primary;
+                            return Theme.primary;
                         }
 
                         if (currentTab && currentTab.isTemporary) {
-                            return _pal.success;
+                            return Theme.success;
                         }
 
-                        return hasUnsavedChanges() ? _pal.warning : _pal.success;
+                        return hasUnsavedChanges() ? Theme.warning : Theme.success;
                     }
                 }
 
@@ -1055,7 +1114,7 @@ Column {
                     iconName: "info"
                     tooltipText: I18n.tr("File info")
                     iconSize: Theme.iconSizeSmall
-                    iconColor: root.showPathInfo ? _pal.primary : _pal.surfaceTextMedium
+                    iconColor: root.showPathInfo ? Theme.primary : Theme.surfaceTextMedium
                     buttonSize: 20
                     onClicked: root.showPathInfo = !root.showPathInfo
                 }
@@ -1065,7 +1124,7 @@ Column {
 
     Timer {
         id: autoSaveTimer
-        interval: 2000
+        interval: Timing.hold
         repeat: false
         onTriggered: {
             autoSaveToSession();
@@ -1074,7 +1133,7 @@ Column {
 
     Timer {
         id: pluginSyncTimer
-        interval: 350
+        interval: Timing.debounceSlow
         repeat: false
         onTriggered: syncContentToPlugin()
     }
@@ -1134,6 +1193,90 @@ Column {
             textArea.text = buffer.content;
             applyingShared = false;
             syncContentToPlugin();
+        }
+    }
+
+    function openContextMenu(x, y, fromKeyboard) {
+        const hasSelection = textArea.selectedText.length > 0;
+        contextMenu.menuItems = [
+            {
+                type: "item",
+                icon: "content_cut",
+                text: I18n.tr("Cut", "verb, clipboard cut action"),
+                enabled: hasSelection,
+                action: () => textArea.cut()
+            },
+            {
+                type: "item",
+                icon: "content_copy",
+                text: I18n.tr("Copy"),
+                enabled: hasSelection,
+                action: () => textArea.copy()
+            },
+            {
+                type: "item",
+                icon: "content_paste",
+                text: I18n.tr("Paste"),
+                enabled: textArea.canPaste,
+                action: () => textArea.paste()
+            },
+            {
+                type: "item",
+                icon: "delete",
+                text: I18n.tr("Delete"),
+                enabled: hasSelection,
+                action: () => textArea.remove(textArea.selectionStart, textArea.selectionEnd)
+            },
+            {
+                type: "separator"
+            },
+            {
+                type: "item",
+                icon: "select_all",
+                text: I18n.tr("Select All"),
+                enabled: textArea.length > 0,
+                action: () => textArea.selectAll()
+            }
+        ];
+
+        let finalY = y;
+        if (hasSelection) {
+            const startRect = textArea.positionToRectangle(textArea.selectionStart);
+            const endRect = textArea.positionToRectangle(textArea.selectionEnd);
+            const startPos = textArea.mapToItem(root, startRect.x, startRect.y);
+            const endPos = textArea.mapToItem(root, endRect.x, endRect.y + endRect.height);
+            const selTop = Math.min(startPos.y, endPos.y - endRect.height);
+            const selBottom = Math.max(startPos.y + startRect.height, endPos.y);
+            const menuHeight = contextMenu.effectiveMenuHeight;
+            const gap = Theme.spacingXS;
+
+            if (finalY < selBottom && finalY + menuHeight > selTop) {
+                const belowY = selBottom + gap;
+                const aboveY = selTop - gap - menuHeight;
+                if (belowY + menuHeight <= root.height)
+                    finalY = belowY;
+                else if (aboveY >= 0)
+                    finalY = aboveY;
+            }
+        }
+
+        contextMenu.openAtItem(root, x, finalY, fromKeyboard);
+    }
+
+    onSurfaceVisibleChanged: {
+        if (!surfaceVisible)
+            contextMenu.hide();
+    }
+
+    DContextMenu {
+        id: contextMenu
+        keyboardNavigable: true
+        onRenderActiveChanged: {
+            if (!renderActive) {
+                root.contextMenuLastClosedMs = Date.now();
+                if (root.surfaceVisible && textArea.visible)
+                    Qt.callLater(() => textArea.forceActiveFocus());
+            }
         }
     }
 }

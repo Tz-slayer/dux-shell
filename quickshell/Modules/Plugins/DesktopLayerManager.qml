@@ -8,8 +8,6 @@ import qs.Services
 
 Column {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     readonly property bool isSettingsRow: true
     readonly property bool transparentSlot: true
 
@@ -25,7 +23,7 @@ Column {
     signal itemActivated(string key, string instanceId)
     signal configureRequested(string instanceId, string title)
 
-    readonly property string selectedScreenName: fixedScreen ? (fixedScreen.name ?? "") : SettingsUiState.activeScreenName
+    readonly property string selectedScreenName: fixedScreen ? (fixedScreen.name ?? "") : (SettingsUiState.selectedWallpaperScreen || CompositorService.getFocusedScreenName() || "")
 
     readonly property var availableScreens: ShellLayout.realScreens || []
     readonly property var activeScreen: {
@@ -112,6 +110,16 @@ Column {
         }
     }
 
+    SettingsDropdownRow {
+        visible: !root.compact && root.fixedScreen === null && root.availableScreens.length > 1
+        width: root.width
+        text: I18n.tr("Display")
+        options: root.availableScreens.map(screen => SettingsData.getScreenDisplayName(screen))
+        optionValues: root.availableScreens.map(screen => screen.name)
+        currentValue: root.activeScreen?.name ?? ""
+        onValueChanged: value => SettingsUiState.selectedWallpaperScreen = value
+    }
+
     SettingsRow {
         visible: root.showMinimap && root.activeScreen !== null
         width: root.width
@@ -132,7 +140,6 @@ Column {
 
         delegate: Column {
             id: sectionCol
-            readonly property var _pal: Theme.ofWindow(Window.window)
             required property string modelData
 
             readonly property string layerKey: modelData
@@ -148,7 +155,7 @@ Column {
                 width: sectionCol.width
                 title: root.layerTitle(sectionCol.layerKey)
                 iconName: root.layerIcon(sectionCol.layerKey)
-                rowColor: sectionCol.isDropTarget ? _pal.selectedContainer : SettingsMetrics.rowColorFor(_pal)
+                rowColor: sectionCol.isDropTarget ? Theme.selectedContainer : SettingsMetrics.rowColor
                 clickable: true
                 topRadius: Theme.groupedListOuterRadius
                 bottomRadius: (sectionCol.collapsed || (sectionCol.sectionItems.length === 0 && !root.dragActive)) ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
@@ -158,14 +165,14 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     text: sectionCol.sectionItems.length.toString()
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.onSurfaceVariant
+                    color: Theme.onSurfaceVariant
                 }
 
                 DIcon {
                     anchors.verticalCenter: parent.verticalCenter
                     name: sectionCol.collapsed ? "expand_more" : "expand_less"
                     size: Theme.iconSize
-                    color: _pal.onSurfaceVariant
+                    color: Theme.onSurfaceVariant
                 }
             }
 
@@ -204,22 +211,22 @@ Column {
                         readonly property bool canReorderItem: modelData.canReorder === true
                         readonly property bool isSelected: (root.selectedKey !== "" && modelData.key === root.selectedKey)
                             || (root.selectedInstanceId !== "" && modelData.instanceId !== "" && modelData.instanceId === root.selectedInstanceId)
-                        readonly property color baseColor: isSelected ? _pal.selectedContainer : slotColor
+                        readonly property color baseColor: isSelected ? Theme.selectedContainer : slotColor
 
                         reorderList: layerList
                         reorderEnabled: canReorderItem
                         active: isSelected
-                        rowColor: dragging ? _pal.blend(baseColor, _pal.onSurface, Theme.stateLayerDrag) : baseColor
+                        rowColor: dragging ? Theme.blend(baseColor, Theme.onSurface, Theme.stateLayerDrag) : baseColor
                         topRadius: dragging ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
                         bottomRadius: dragging || position === layerList.count - 1 ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
                         opacity: dragging && layerList.crossSectionActive ? 0 : 1
                         title: modelData.title
                         singleLineTitle: true
                         subtitle: deleteBtn.confirming ? I18n.tr("Confirm Delete") : ""
-                        subtitleColor: _pal.error
+                        subtitleColor: Theme.error
                         iconName: root.iconForNode(modelData)
-                        iconColor: isSelected ? _pal.accentOnSelectedContainer : (canReorderItem ? _pal.primary : _pal.onSurfaceVariant)
-                        titleColor: isSelected ? _pal.onSelectedContainer : (canReorderItem ? _pal.surfaceText : _pal.onSurfaceVariant)
+                        iconColor: isSelected ? Theme.accentOnSelectedContainer : (canReorderItem ? Theme.primary : Theme.onSurfaceVariant)
+                        titleColor: isSelected ? Theme.onSelectedContainer : (canReorderItem ? Theme.surfaceText : Theme.onSurfaceVariant)
                         clickable: true
                         onHeaderHoveredChanged: {
                             if (headerHovered)
@@ -239,7 +246,7 @@ Column {
                                 anchors.verticalCenter: parent.verticalCenter
                                 name: "chevron_right"
                                 size: Theme.iconSize
-                                color: nodeRow.isSelected ? _pal.onSelectedContainer : _pal.onSurfaceVariant
+                                color: nodeRow.isSelected ? Theme.onSelectedContainer : Theme.onSurfaceVariant
                                 rotation: I18n.isRtl ? 180 : 0
                             },
                             SettingsDivider {
@@ -276,7 +283,7 @@ Column {
                                 visible: nodeRow.isWidget && root.allowConfigure && root.compact
                                 anchors.verticalCenter: parent.verticalCenter
                                 iconName: "tune"
-                                iconColor: nodeRow.isSelected ? _pal.onSelectedContainer : _pal.onSurfaceVariant
+                                iconColor: nodeRow.isSelected ? Theme.onSelectedContainer : Theme.onSurfaceVariant
                                 tooltipText: I18n.tr("Widget settings")
                                 onClicked: {
                                     root.selectItem(nodeRow.modelData.key, nodeRow.modelData.instanceId);
@@ -293,15 +300,15 @@ Column {
                     height: Theme.listItemHeight
                     radius: Theme.groupedListOuterRadius
                     visible: root.dragActive && sectionCol.sectionItems.length === 0
-                    color: sectionCol.isDropTarget ? _pal.selectedContainer : "transparent"
+                    color: sectionCol.isDropTarget ? Theme.selectedContainer : "transparent"
                     border.width: Theme.outlineWidth
-                    border.color: sectionCol.isDropTarget ? _pal.primary : _pal.outline
+                    border.color: sectionCol.isDropTarget ? Theme.primary : Theme.outline
 
                     StyledText {
                         anchors.centerIn: parent
                         text: I18n.tr("Drop here")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: sectionCol.isDropTarget ? _pal.onSelectedContainer : _pal.surfaceVariantText
+                        color: sectionCol.isDropTarget ? Theme.onSelectedContainer : Theme.surfaceVariantText
                     }
                 }
 
@@ -313,7 +320,7 @@ Column {
                     leftPadding: Theme.spacingS
                     text: I18n.tr("No widgets on this layer", "empty layer placeholder in desktop layer manager")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.onSurfaceVariant
+                    color: Theme.onSurfaceVariant
                 }
             }
         }

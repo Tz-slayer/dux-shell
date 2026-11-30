@@ -32,7 +32,6 @@ FocusScope {
 
     QtObject {
         id: hostContract
-
         readonly property var effectiveScreen: root.effectiveScreen
         readonly property real alignedX: root.alignedX
         readonly property real alignedY: root.alignedY

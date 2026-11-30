@@ -4,7 +4,6 @@ import qs.Common
 // Fallback shader renderer when the Quick3D Spatial3D module is unavailable.
 Item {
     id: root
-
     property string sourcePath: ""
     property string backgroundPath: ""
     property string foregroundPath: ""

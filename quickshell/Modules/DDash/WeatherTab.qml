@@ -10,7 +10,6 @@ import qs.Modules.ControlCenter.Widgets
 
 Item {
     id: root
-
     property string entryId: "weather"
     property bool live: Window.window?.visible ?? false
     property bool editMode: false
@@ -36,6 +35,7 @@ Item {
         }
     ]
     readonly property bool blocksTabNavigation: widgets.blocksTabNavigation
+    readonly property bool sheetShown: widgets.sheetShown
     readonly property bool cardInteracting: widgets.cardInteracting
     readonly property var forecastOptions: [DashRegistry.choice("forecast", I18n.tr("Forecast", "weather widget option label for forecast display type"), "chart", [
             {

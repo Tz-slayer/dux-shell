@@ -3,7 +3,6 @@ import qs.Services
 
 QtObject {
     id: root
-
     property bool active: true
     property bool held: false
 

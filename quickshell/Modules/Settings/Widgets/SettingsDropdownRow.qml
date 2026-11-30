@@ -5,7 +5,6 @@ import qs.Widgets
 
 SettingsRow {
     id: root
-
     property string text: ""
     property string description: ""
     property string currentValue: ""
@@ -34,6 +33,10 @@ SettingsRow {
         dropdown.openDropdownMenu();
     }
 
+    function resync() {
+        dropdown.currentValue = currentValue;
+    }
+
     function closeDropdownMenu() {
         dropdown.closeDropdownMenu();
     }
@@ -45,10 +48,10 @@ SettingsRow {
     DDropdown {
         id: dropdown
         downKeyOpens: false
-        backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+        backgroundColor: SettingsMetrics.controlSurface
         enabled: root.enabled
         Accessible.name: root.text
-        Accessible.description: root.description + (root.description ? " · " : "") + currentValue
+        Accessible.description: root.description + (root.description ? " · " : "") + labelOf(currentValue)
         width: Math.min(dropdownWidth, root.width - SettingsMetrics.rowPaddingH * 2)
         Component.onCompleted: currentValue = root.currentValue
         onValueChanged: value => root.valueChanged(value)

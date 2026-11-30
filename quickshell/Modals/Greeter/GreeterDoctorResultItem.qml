@@ -4,8 +4,6 @@ import qs.DCommon.Widgets
 
 Rectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var resultData: null
 
     readonly property string status: resultData?.status || "ok"
@@ -24,19 +22,19 @@ Rectangle {
     readonly property color statusColor: {
         switch (status) {
         case "error":
-            return _pal.error;
+            return Theme.error;
         case "warn":
-            return _pal.warning;
+            return Theme.warning;
         case "info":
-            return _pal.secondary;
+            return Theme.secondary;
         default:
-            return _pal.success;
+            return Theme.success;
         }
     }
 
     height: Math.round(Theme.fontSizeMedium * 3.4)
     radius: Theme.cornerRadius
-    color: _pal.withAlpha(statusColor, 0.08)
+    color: Theme.withAlpha(statusColor, 0.08)
 
     DIcon {
         id: statusIcon
@@ -61,7 +59,7 @@ Rectangle {
             text: root.resultData?.name || ""
             font.pixelSize: Theme.fontSizeSmall
             font.weight: Theme.fontWeightMedium
-            color: _pal.surfaceText
+            color: Theme.surfaceText
             elide: Text.ElideRight
         }
 
@@ -69,7 +67,7 @@ Rectangle {
             width: parent.width
             text: root.resultData?.message || ""
             font.pixelSize: Theme.fontSizeXSmall
-            color: _pal.surfaceVariantText
+            color: Theme.surfaceVariantText
             elide: Text.ElideRight
             visible: text.length > 0
         }
@@ -83,7 +81,7 @@ Rectangle {
         height: Math.round(Theme.fontSizeSmall * 1.67)
         width: categoryText.implicitWidth + Theme.spacingS
         radius: Theme.spacingXS
-        color: _pal.chipSurface
+        color: Theme.chipSurface
         visible: !!(root.resultData?.category)
 
         StyledText {
@@ -92,7 +90,7 @@ Rectangle {
             text: root.resultData?.category || ""
             font.pixelSize: Theme.fontSizeXSmall
             font.weight: Theme.fontWeightMedium
-            color: _pal.surfaceVariantText
+            color: Theme.surfaceVariantText
         }
     }
 

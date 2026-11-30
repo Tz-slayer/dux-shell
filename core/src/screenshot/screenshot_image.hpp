@@ -29,6 +29,9 @@ void blitScaledImage(ImageBuffer& dst, const ImageBuffer& src, int dstX, int dst
 /// Decodes a PNG file from disk into normalized RGBA8888.
 [[nodiscard]] bool decodePngFile(const std::string& path, ImageBuffer& out, std::string& errOut);
 
+/// Decodes a binary 8-bit P6 PPM file from disk into normalized RGBA8888.
+[[nodiscard]] bool decodePpmFile(const std::string& path, ImageBuffer& out, std::string& errOut);
+
 /// Encodes `img` to memory bytes in `fmt` (`quality` 1-100 for JPEG).
 [[nodiscard]] bool encodeImageBytes(
     const ImageBuffer& img,

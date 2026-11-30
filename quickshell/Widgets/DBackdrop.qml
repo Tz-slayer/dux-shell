@@ -5,15 +5,13 @@ import qs.Common
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string screenName: ""
     property real blur: 0
     property int blurMax: Theme.wallpaperBlurMax
     readonly property string source: SessionData.getMonitorWallpaperImage(screenName)
     readonly property bool isColorWallpaper: source.startsWith("#")
     readonly property var composition: SessionData.getMonitorMaterialWallpaper(screenName)
-    readonly property var palette: _pal.wallpaperPalette()
+    readonly property var palette: Theme.wallpaperPalette()
     readonly property real pixelRatio: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     readonly property string renderKey: JSON.stringify([source, composition, palette, width, height, pixelRatio, blur, blurMax])
     readonly property bool ready: isColorWallpaper || frozenValid
@@ -93,18 +91,19 @@ Item {
         id: liveContainer
         anchors.fill: parent
         visible: root.liveActive
-        layer.enabled: root.liveActive && root.blur > 0
-        layer.effect: MultiEffect {
-            autoPaddingEnabled: false
-            blurEnabled: true
-            blur: root.blur
-            blurMax: root.blurMax
-        }
 
         Loader {
             id: wallpaper
             anchors.fill: parent
             active: root.liveActive
+            // The layer sits below liveContainer: the frozen source grabs its source item without that item's own layer effect.
+            layer.enabled: root.liveActive && root.blur > 0
+            layer.effect: MultiEffect {
+                autoPaddingEnabled: false
+                blurEnabled: true
+                blur: root.blur
+                blurMax: root.blurMax
+            }
             sourceComponent: MaterialWallpaper {
                 composition: root.composition
                 palette: root.palette

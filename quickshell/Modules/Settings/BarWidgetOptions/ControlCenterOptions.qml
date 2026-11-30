@@ -7,7 +7,6 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
-
     property var page: null
 
     readonly property var groups: [
@@ -124,6 +123,16 @@ Column {
 
     width: parent?.width ?? 0
     spacing: Theme.spacingL
+
+    SettingsCard {
+        settingKey: "barWidgetControlCenterInteraction"
+
+        SettingsToggleRow {
+            text: I18n.tr("Scroll wheel")
+            checked: root.page.value("scrollEnabled")
+            onToggled: checked => root.page.set("scrollEnabled", checked)
+        }
+    }
 
     SettingsCard {
         title: I18n.tr("Indicators", "noun, settings label for status indicator icons")

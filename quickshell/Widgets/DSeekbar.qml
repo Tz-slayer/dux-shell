@@ -7,8 +7,6 @@ import qs.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: false
     LayoutMirroring.childrenInherit: true
 
@@ -87,13 +85,13 @@ Item {
         visible: root.activeFocus
         border.color: root.focusRingColor
     }
-    property color accentColor: _pal.primary
-    property color focusRingColor: _pal.focusRingColor
-    property color accentTrackColor: _pal.withAlpha(accentColor, 0.28)
-    property color accentSubtleColor: _pal.withAlpha(accentColor, 0.55)
+    property color accentColor: Theme.primary
+    property color focusRingColor: Theme.focusRingColor
+    property color accentTrackColor: Theme.withAlpha(accentColor, 0.28)
+    property color accentSubtleColor: Theme.withAlpha(accentColor, 0.55)
     // Disabled, the bar takes Material's disabled colours like the controls around it.
-    readonly property color shownAccent: enabled ? accentColor : _pal.onSurface_38
-    readonly property color shownTrack: enabled ? accentTrackColor : _pal.onSurface_12
+    readonly property color shownAccent: enabled ? accentColor : Theme.onSurface_38
+    readonly property color shownTrack: enabled ? accentTrackColor : Theme.onSurface_12
 
     property real waveLineWidth: 2
     property real waveAmplitude: 1.6
@@ -110,7 +108,7 @@ Item {
     property real handleHeight: isSeeking ? handleDragHeight : handleSize
 
     Behavior on handleWidth {
-        enabled: !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+        enabled: !Theme.reduceMotion
         NumberAnimation {
             duration: Theme.expressiveDurations.expressiveEffects
             easing.type: Easing.BezierSpline
@@ -119,7 +117,7 @@ Item {
     }
 
     Behavior on handleHeight {
-        enabled: !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+        enabled: !Theme.reduceMotion
         NumberAnimation {
             duration: Theme.expressiveDurations.expressiveEffects
             easing.type: Easing.BezierSpline
@@ -230,7 +228,7 @@ Item {
 
     Timer {
         id: previewSettleTimer
-        interval: 80
+        interval: Timing.settleShort
         repeat: true
         onTriggered: {
             if (root.isSeeking || root.committedSeekRatio < 0) {
@@ -315,12 +313,11 @@ Item {
 
             Item {
                 id: flatBar
-
                 property real lineWidth: root.showHandle ? root.waveLineWidth : 3
-                property color trackColor: root.showHandle ? root.shownTrack : _pal.withAlpha(_pal.surfaceVariant, 0.40)
+                property color trackColor: root.showHandle ? root.shownTrack : Theme.onSurface_12
                 property color fillColor: root.shownAccent
                 property color playheadColor: root.shownAccent
-                property color actualProgressColor: _pal.onSurface_38
+                property color actualProgressColor: Theme.onSurface_38
                 readonly property real midY: height / 2
                 readonly property real handleX: root.trackValue(root.value) * width
 

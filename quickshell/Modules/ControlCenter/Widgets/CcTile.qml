@@ -6,8 +6,6 @@ import qs.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
@@ -64,7 +62,7 @@ Item {
     }
     property bool showExpand: false
     property bool opensPage: false
-    property color restIconColor: CcMetrics.tileInactiveIconFor(_pal)
+    property color restIconColor: CcMetrics.tileInactiveContent
     property Component tallContent: null
     // The tile's own state. The island disables a face while it fades in, and that must not restyle the tile.
     property bool available: true
@@ -86,40 +84,50 @@ Item {
         return tall ? Math.min(CcMetrics.tallTileRadius, width / 2, height / 2) : CcMetrics.pillRadius(width, bodyHeight);
     }
     property bool acceptsInput: interactive && enabled
+    readonly property bool pressed: bodyLayer.pressed || boxLayer.pressed
+    // The loader sizes and configures a tile after it is built, which is not a change to animate.
+    property bool settled: false
+    readonly property bool morphs: settled && CcMetrics.animationsEnabled
+
+    function settle() {
+        settled = true;
+    }
+
+    Component.onCompleted: Qt.callLater(settle)
     readonly property bool bodyActive: showsActive && !hasIconBox && !bare
     readonly property color bodyColor: {
         if (bare)
             return "transparent";
         if (!available)
-            return _pal.onSurface_12;
-        return bodyActive ? CcMetrics.tileActiveColorFor(_pal) : CcMetrics.tileInactiveColorFor(_pal);
+            return Theme.onSurface_12;
+        return bodyActive ? CcMetrics.tileActiveColor : CcMetrics.tileInactiveColor;
     }
     readonly property color contentColor: {
         if (!available)
-            return _pal.onSurface_38;
-        return bodyActive ? CcMetrics.tileActiveContentFor(_pal) : CcMetrics.tileInactiveContentFor(_pal);
+            return Theme.onSurface_38;
+        return bodyActive ? CcMetrics.tileActiveContent : CcMetrics.tileInactiveContent;
     }
     readonly property color subtitleColor: {
         if (!available)
-            return _pal.onSurface_38;
-        return bodyActive ? CcMetrics.tileActiveContentFor(_pal) : CcMetrics.tileInactiveSubtitleFor(_pal);
+            return Theme.onSurface_38;
+        return bodyActive ? CcMetrics.tileActiveContent : CcMetrics.tileInactiveSubtitle;
     }
     readonly property color iconColor: {
         if (!available)
-            return _pal.onSurface_38;
+            return Theme.onSurface_38;
         if (hasIconBox)
-            return showsActive ? CcMetrics.tileActiveContentFor(_pal) : CcMetrics.tileInactiveContentFor(_pal);
+            return showsActive ? CcMetrics.tileActiveContent : CcMetrics.tileInactiveContent;
         // Without a body, toggles show their state in the icon tint alone.
         if (bare && showsActive)
-            return CcMetrics.bareActiveIconFor(_pal);
+            return CcMetrics.bareActiveIcon;
         if (bare && toggle)
-            return CcMetrics.tileInactiveContentFor(_pal);
-        return bodyActive ? CcMetrics.tileActiveContentFor(_pal) : root.restIconColor;
+            return CcMetrics.tileInactiveContent;
+        return bodyActive ? CcMetrics.tileActiveContent : root.restIconColor;
     }
     readonly property color iconBoxColor: {
         if (!available)
-            return _pal.onSurface_12;
-        return showsActive ? CcMetrics.tileActiveColorFor(_pal) : CcMetrics.iconBoxInactiveColorFor(_pal);
+            return Theme.onSurface_12;
+        return showsActive ? CcMetrics.tileActiveColor : CcMetrics.iconBoxInactiveColor;
     }
 
     property real bodyRadius: bodyLayer.pressed && Theme.shapeMorph ? Math.min(Theme.cornerRadiusM, width / 2, bodyHeight / 2) : restRadius
@@ -177,7 +185,7 @@ Item {
 
     // Animated so a half-row resize reads as the body shrinking.
     Behavior on bodyInset {
-        enabled: CcMetrics.animationsEnabled
+        enabled: root.morphs
         NumberAnimation {
             duration: Theme.expressiveDurations.expressiveFastSpatial
             easing.type: Easing.BezierSpline
@@ -186,7 +194,7 @@ Item {
     }
 
     Behavior on bodyRadius {
-        enabled: CcMetrics.animationsEnabled && !SettingsData.reduceMotion
+        enabled: root.morphs
         NumberAnimation {
             duration: Theme.expressiveDurations.expressiveEffects
             easing.type: Easing.BezierSpline
@@ -195,7 +203,7 @@ Item {
     }
 
     Behavior on iconBoxRadius {
-        enabled: CcMetrics.animationsEnabled && !SettingsData.reduceMotion
+        enabled: root.morphs
         NumberAnimation {
             duration: Theme.expressiveDurations.expressiveEffects
             easing.type: Easing.BezierSpline
@@ -212,10 +220,10 @@ Item {
         radius: root.bodyRadius
         color: root.bodyColor
         border.width: root.bare ? 0 : Theme.layerOutlineWidth
-        border.color: _pal.outlineMedium
+        border.color: Theme.outlineMedium
 
         Behavior on color {
-            enabled: CcMetrics.animationsEnabled && !SettingsData.reduceMotion
+            enabled: root.morphs
             ColorAnimation {
                 duration: Theme.expressiveDurations.expressiveEffects
                 easing.type: Easing.BezierSpline
@@ -297,7 +305,7 @@ Item {
                 radius: root.hasIconBox ? root.iconBoxRadius : 0
                 color: root.hasIconBox ? root.iconBoxColor : "transparent"
                 border.width: root.hasIconBox ? Theme.layerOutlineWidth : 0
-                border.color: _pal.outlineMedium
+                border.color: Theme.outlineMedium
                 activeFocusOnTab: root.showExpand && root.toggle && root.acceptsInput
                 Accessible.role: root.toggle ? Accessible.CheckBox : Accessible.Button
                 Accessible.name: root.title

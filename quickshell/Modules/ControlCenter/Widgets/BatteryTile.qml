@@ -6,7 +6,6 @@ import qs.Widgets
 
 CcTile {
     id: root
-
     property bool live: Window.window?.visible ?? false
     property bool batteryRefHeld: false
     readonly property bool available: BatteryService.batteryAvailable

@@ -6,7 +6,6 @@ import "ProcessColumns.js" as ProcessColumns
 
 CcSheetDialog {
     id: root
-
     property var columns: ProcessColumns.DEFAULT_COLUMNS
 
     signal columnsEdited(var columns)
@@ -24,7 +23,7 @@ CcSheetDialog {
 
     SettingsGroup {
         width: parent.width
-        slotColor: _pal.chipSurface
+        slotColor: Theme.chipSurface
 
         Repeater {
             model: root.entries

@@ -8,8 +8,6 @@ import qs.Modules.Settings.Widgets
 
 DDialog {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var fieldOptions
     required property var matchTypeOptions
     required property var actionOptions
@@ -30,7 +28,7 @@ DDialog {
     embedded: nativeWindow
     opened: nativeWindow
     maximumWidth: SettingsMetrics.formDialogWidth
-    surfaceColor: _pal.hostSurface
+    surfaceColor: Theme.hostSurface
     title: isEditMode ? I18n.tr("Edit rule") : I18n.tr("Add rule", "notification rule dialog title and button")
     acceptEnabled: patternInput.text.trim() !== ""
     onAccepted: submit()
@@ -208,7 +206,7 @@ DDialog {
                         id: removeConditionButton
                         anchors.verticalCenter: parent.verticalCenter
                         iconName: "delete"
-                        iconColor: _pal.error
+                        iconColor: Theme.error
                         Accessible.name: I18n.tr("Remove condition", "button in the notification rule editor, removes this match condition")
                         onClicked: root.removeCondition(conditionRow.index)
                     }

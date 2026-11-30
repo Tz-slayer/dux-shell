@@ -4,7 +4,6 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
-
     property var page: null
 
     width: parent?.width ?? 0
@@ -31,6 +30,12 @@ Column {
                     return;
                 root.page.set("clockDateOrder", index === 1 ? "dateFirst" : "timeFirst");
             }
+        }
+
+        SettingsToggleRow {
+            text: I18n.tr("Show time zone", "clock widget option: show the local time zone abbreviation next to the time")
+            checked: root.page.value("clockShowTimezone")
+            onToggled: checked => root.page.set("clockShowTimezone", checked)
         }
 
         SettingsToggleRow {

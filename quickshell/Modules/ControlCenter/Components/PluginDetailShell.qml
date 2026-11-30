@@ -4,7 +4,6 @@ import qs.Services
 
 Item {
     id: root
-
     property string pluginId: ""
     property var builtinInstance: null
 

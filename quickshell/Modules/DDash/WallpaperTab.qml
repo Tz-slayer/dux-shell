@@ -1,7 +1,6 @@
 import Qt.labs.folderlistmodel
 import QtQuick
 import Quickshell
-import Quickshell.Widgets
 import qs.Common
 import qs.Services
 import qs.Modals.FileBrowser
@@ -12,12 +11,11 @@ import qs.Modules.ControlCenter.Widgets
 import qs.Modules.DDash
 import "../../DCommon/Common/FocusNavigation.js" as FocusNavigation
 import "../../DCommon/Common/WheelInput.js" as WheelInput
+import "../../DCommon/Widgets/ScrollConstants.js" as Scroll
 import "../../Common/WallpaperFormats.js" as WallpaperFormats
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
@@ -146,7 +144,7 @@ Item {
     }
 
     function rebuildWallpaperList(preferCurrentWallpaper) {
-        const selected = useLibrary ? WallpaperLibraryService.selected(WallpaperLibraryService.items) : [];
+        const selected = useLibrary ? WallpaperLibraryService.fitting(WallpaperLibraryService.selected(WallpaperLibraryService.items), targetScreenName) : [];
         if (useLibrary)
             selectedCount = selected.length;
         const paths = useLibrary ? libraryPaths(selected) : [];
@@ -195,8 +193,7 @@ Item {
 
         filteredWallpaperPaths = paths;
         gridRevision++;
-        if (useLibrary)
-            viewRevision++;
+        viewRevision++;
         updateSelectedFileName();
         Qt.callLater(revealSelection);
         if (selectCurrent) {
@@ -254,8 +251,7 @@ Item {
                 "keepOpen": true,
                 "action": () => WallpaperLibraryService.clearSelection()
             },
-            separator
-        ].concat(folderRows, folderRows.length > 0 ? [separator] : [], actions);
+            separator].concat(folderRows, folderRows.length > 0 ? [separator] : [], actions);
     }
 
     function openFolderMenu(fromKeyboard) {
@@ -314,7 +310,7 @@ Item {
     }
 
     function setCurrentWallpaper(path) {
-        SessionData.applyWallpaperPick(targetScreenName, path);
+        SessionData.applyWallpaperPick(targetScreenName, WallpaperLibraryService.variantPath(path, targetScreenName));
     }
 
     onCurrentPageChanged: updateSelectedFileName()
@@ -594,9 +590,20 @@ Item {
 
     onSessionWallpaperPathChanged: reselectCurrent()
     onSessionMonitorWallpapersChanged: reselectCurrent()
-    onSessionPerMonitorWallpaperChanged: reselectCurrent()
+    onSessionPerMonitorWallpaperChanged: {
+        reselectCurrent();
+        refitList();
+    }
 
-    onTargetScreenNameChanged: reselectCurrent()
+    onTargetScreenNameChanged: {
+        reselectCurrent();
+        refitList();
+    }
+
+    function refitList() {
+        if (WallpaperLibraryService.fitFilter && libraryHeld)
+            rebuildWallpaperList(true);
+    }
 
     Ref {
         service: WallpaperLibraryService
@@ -667,7 +674,8 @@ Item {
             }
 
             const ctrlHomeOrEnd = (event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_Home || event.key === Qt.Key_End);
-            const gridNavigationKey = event.key === Qt.Key_Up || event.key === Qt.Key_Down || event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown || event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Escape || ctrlHomeOrEnd;
+            const plainLeftOrRight = root.wallpaperCount > 0 && !(event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier | Qt.AltModifier)) && (event.key === Qt.Key_Left || event.key === Qt.Key_Right);
+            const gridNavigationKey = plainLeftOrRight || event.key === Qt.Key_Up || event.key === Qt.Key_Down || event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown || event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Escape || ctrlHomeOrEnd;
             if (!gridNavigationKey)
                 return;
 
@@ -794,9 +802,61 @@ Item {
                         currentIndex = rootCurrentPage;
                 }
 
+                NumberAnimation {
+                    id: pagerSnapAnim
+                    target: pager
+                    property: "contentY"
+                    duration: root.enableAnimation && DashMetrics.animationsEnabled ? DashMetrics.fadeDuration : 0
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
+                }
+
+                // The pager springs back from a wheel notch unless it scrolled past half a page.
+                WheelHandler {
+                    property int wheelDistance: 0
+                    property bool touchpadActive: false
+
+                    enabled: root.active && root.paged
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    onWheel: event => {
+                        const minY = pager.originY;
+                        if (event.phase === Qt.ScrollEnd && touchpadActive) {
+                            touchpadActive = false;
+                            const page = Math.max(0, Math.min(root.totalPages - 1, Math.round((pager.contentY - minY) / Math.max(1, pager.height))));
+                            if (page !== root.currentPage) {
+                                root.gridIndex = Math.min(root.gridIndex, root.pageItemCount(page) - 1);
+                                root.currentPage = page;
+                            } else {
+                                pagerSnapAnim.to = minY + page * pager.height;
+                                pagerSnapAnim.restart();
+                            }
+                            return;
+                        }
+                        if (WheelInput.isTouchpad(event)) {
+                            touchpadActive = true;
+                            pagerSnapAnim.stop();
+                            const maxY = Math.max(minY, pager.contentHeight - pager.height + minY);
+                            if (event.pixelDelta.y !== 0)
+                                pager.contentY = Math.max(minY, Math.min(maxY, pager.contentY - event.pixelDelta.y * Scroll.touchpadSpeed));
+                            return;
+                        }
+                        if (event.angleDelta.y === 0)
+                            return;
+                        wheelDistance += event.angleDelta.y;
+                        if (Math.abs(wheelDistance) < DashMetrics.wheelNotch)
+                            return;
+                        const next = root.currentPage + (wheelDistance > 0 ? -1 : 1);
+                        wheelDistance = 0;
+                        if (next < 0 || next >= root.totalPages)
+                            return;
+                        root.gridIndex = Math.min(root.gridIndex, root.pageItemCount(next) - 1);
+                        root.currentPage = next;
+                        event.accepted = true;
+                    }
+                }
+
                 delegate: GridView {
                     id: pageGrid
-
                     property int pageIndex: index
 
                     width: pager.width
@@ -867,30 +927,6 @@ Item {
                 onCurrentIndexChanged: root.revealSelection()
             }
 
-            // The pager springs back from a wheel notch unless it scrolled past half a page.
-            MouseArea {
-                property int wheelDistance: 0
-
-                anchors.fill: parent
-                acceptedButtons: Qt.NoButton
-                enabled: root.active && root.paged
-                onWheel: wheel => {
-                    if (WheelInput.isTouchpad(wheel) || wheel.angleDelta.y === 0) {
-                        wheel.accepted = false;
-                        return;
-                    }
-                    wheelDistance += wheel.angleDelta.y;
-                    if (Math.abs(wheelDistance) < DashMetrics.wheelNotch)
-                        return;
-                    const next = root.currentPage + (wheelDistance > 0 ? -1 : 1);
-                    wheelDistance = 0;
-                    if (next < 0 || next >= root.totalPages)
-                        return;
-                    root.gridIndex = Math.min(root.gridIndex, root.pageItemCount(next) - 1);
-                    root.currentPage = next;
-                }
-            }
-
             DSpinner {
                 anchors.centerIn: parent
                 size: DashMetrics.spinnerSize
@@ -942,7 +978,7 @@ Item {
                         buttonHeight: DashMetrics.wallpaperControlSize
                         horizontalPadding: Theme.spacingS
                         backgroundColor: "transparent"
-                        textColor: _pal.onSurfaceVariant
+                        textColor: Theme.onSurfaceVariant
                         onClicked: {
                             if (root.totalPages <= 1)
                                 return;
@@ -1004,7 +1040,7 @@ Item {
                     FooterButton {
                         id: folderButton
                         iconName: "folder_open"
-                        iconColor: root.useLibrary && WallpaperLibraryService.filtering ? _pal.primary : _pal.onSurfaceVariant
+                        iconColor: root.useLibrary && WallpaperLibraryService.filtering ? Theme.primary : Theme.onSurfaceVariant
                         tooltipText: I18n.tr("Choose wallpaper folder")
                         onClicked: root.openFolderMenu(folderButton.visualFocus)
                         Keys.onDownPressed: event => {
@@ -1024,9 +1060,9 @@ Item {
                         Behavior on width {
                             enabled: DashMetrics.animationsEnabled
                             NumberAnimation {
-                                duration: DashMetrics.transitionDuration
+                                duration: Theme.expressiveDurations.expressiveDefaultSpatial
                                 easing.type: Easing.BezierSpline
-                                easing.bezierCurve: Theme.expressiveCurves.standard
+                                easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
                             }
                         }
 
@@ -1082,7 +1118,7 @@ Item {
                 height: DashMetrics.wallpaperFilenameHeight
                 text: root.selectedFileName
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
                 visible: root.selectedFileName !== "" && root.options.filename !== false
                 elide: Text.ElideMiddle
                 horizontalAlignment: Text.AlignHCenter
@@ -1121,9 +1157,9 @@ Item {
         id: pageJumpPopup
         width: DashMetrics.pageJumpWidth
         height: jumpColumn.height + Theme.spacingM * 2
-        color: _pal.nestedSurface
+        color: Theme.nestedSurface
         border.width: Theme.layerOutlineWidth
-        border.color: _pal.outlineMedium
+        border.color: Theme.outlineMedium
         radius: Theme.cornerRadiusM
         visible: false
         z: DashMetrics.overlayZ + 1
@@ -1151,7 +1187,7 @@ Item {
                 text: I18n.tr("Jump to page (1 - %1)", "wallpaper page jump prompt, %1 is the last page number").arg(root.totalPages)
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Theme.fontWeightMedium
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
             }
 
             DTextField {
@@ -1178,6 +1214,7 @@ Item {
     }
 
     component SearchButton: DActionButton {
+        focusPolicy: Qt.TabFocus
         anchors.verticalCenter: parent.verticalCenter
         z: 2
         iconSize: Theme.iconSizeSmall

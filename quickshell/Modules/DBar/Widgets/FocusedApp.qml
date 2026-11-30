@@ -11,7 +11,6 @@ import qs.Widgets
 
 BasePill {
     id: root
-
     property var widgetData: null
     property bool showAppName: SettingsData.widgetOption("focusedWindow", widgetData, "focusedWindowShowAppName")
     property bool showWindowTitle: SettingsData.widgetOption("focusedWindow", widgetData, "focusedWindowShowWindowTitle")
@@ -28,6 +27,7 @@ BasePill {
     readonly property real effectiveHorizontalInnerWidth: Math.max(0, effectiveHorizontalWidth - horizontalPadding * 2)
     property var activeWindow: null
     property var activeDesktopEntry: null
+    readonly property string coreIcon: AppSearchService.windowIcon(activeWindow?.appId, activeWindow)
     property bool isHovered: mouseArea.containsMouse
 
     readonly property string screenName: parentScreen?.name ?? ""
@@ -109,7 +109,6 @@ BasePill {
 
     content: Component {
         Item {
-            readonly property var _pal: Theme.ofWindow(Window.window)
             readonly property bool iconShown: horizontalAppIcon.visible || horizontalSteamIcon.visible
             readonly property real appTextNatural: appText.visible ? Math.min(appText.implicitWidth, root.appNameMaxWidth) : 0
             readonly property real naturalWidth: {
@@ -145,18 +144,18 @@ BasePill {
                 source: {
                     if (!activeWindow || !activeWindow.appId)
                         return "";
-                    return Paths.getAppIcon(activeWindow.appId, activeDesktopEntry);
+                    return IconThemeService.bareIcon(root.coreIcon || Paths.getAppIcon(activeWindow.appId, activeDesktopEntry));
                 }
                 smooth: true
                 mipmap: true
                 asynchronous: true
-                layer.enabled: activeWindow && Paths.isDmsAppId(activeWindow.appId)
+                layer.enabled: activeWindow && !root.coreIcon && Paths.isDmsAppId(activeWindow.appId)
                 layer.smooth: true
                 layer.mipmap: true
                 layer.effect: MultiEffect {
                     saturation: 0
                     colorization: 1
-                    colorizationColor: _pal.primary
+                    colorizationColor: Theme.primary
                 }
             }
 
@@ -205,18 +204,18 @@ BasePill {
                         source: {
                             if (!activeWindow || !activeWindow.appId)
                                 return "";
-                            return Paths.getAppIcon(activeWindow.appId, activeDesktopEntry);
+                            return IconThemeService.bareIcon(root.coreIcon || Paths.getAppIcon(activeWindow.appId, activeDesktopEntry));
                         }
                         smooth: true
                         mipmap: true
                         asynchronous: true
-                        layer.enabled: activeWindow && Paths.isDmsAppId(activeWindow.appId)
+                        layer.enabled: activeWindow && !root.coreIcon && Paths.isDmsAppId(activeWindow.appId)
                         layer.smooth: true
                         layer.mipmap: true
                         layer.effect: MultiEffect {
                             saturation: 0
                             colorization: 1
-                            colorizationColor: _pal.primary
+                            colorizationColor: Theme.primary
                         }
                     }
 
@@ -260,7 +259,7 @@ BasePill {
                         id: appSeparator
                         text: "•"
                         font.pixelSize: root.textSize
-                        color: _pal.outlineButton
+                        color: Theme.outlineButton
                         anchors.verticalCenter: parent.verticalCenter
                         visible: appText.visible && titleText.visible
                     }
@@ -369,8 +368,13 @@ BasePill {
     Loader {
         id: focusedWindowPopoutLoader
         active: false
-        sourceComponent: FocusedWindowContextMenu {
-            onPopoutClosed: root.updateActiveWindow()
+        source: "FocusedWindowContextMenu.qml"
+    }
+
+    Connections {
+        target: focusedWindowPopoutLoader.item
+        function onPopoutClosed() {
+            root.updateActiveWindow();
         }
     }
 

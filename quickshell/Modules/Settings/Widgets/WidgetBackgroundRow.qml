@@ -4,14 +4,13 @@ import qs.Modules.Settings
 
 ColorDropdownRow {
     id: root
-
     readonly property var widgetBackgroundOptions: [({
                 "value": "default",
                 "label": I18n.tr("Default", "widget background color option")
             }), ({
                 "value": "sth",
                 "label": I18n.tr("Overlay", "widget background color option"),
-                "previewColor": _pal.blend(_pal.surfaceContainerHigh, _pal.surfaceText, 0.24)
+                "previewColor": Theme.blend(Theme.surfaceContainerHigh, Theme.surfaceText, 0.24)
             }), ({
                 "value": "s",
                 "label": I18n.tr("Surface", "widget background color option")
@@ -40,7 +39,7 @@ ColorDropdownRow {
     resetKeys: ["widgetBackgroundColor", "widgetBackgroundCustomColor"]
     text: I18n.tr("Background")
     dropdownWidth: 220
-    defaultColor: _pal.cardSurface
+    defaultColor: Theme.cardSurface
     options: root.widgetBackgroundOptions
     currentMode: SettingsData.widgetBackgroundColor
     customColor: SettingsData.widgetBackgroundCustomColor || "#6750A4"

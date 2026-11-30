@@ -14,7 +14,7 @@ test("unknown preset falls back to goodui defaults", () => {
     assert.equal(normalized.appearancePreset, "goodui");
     assert.equal(normalized.magnification, true);
     assert.equal(normalized.magnificationScale, 150);
-    assert.equal(normalized.pressFeedback, true);
+    assert.equal(normalized.magnificationExpand, true);
     assert.equal(normalized.notificationBadges, true);
 });
 
@@ -26,11 +26,10 @@ test("native and goodui presets provide distinct recommended defaults", () => {
     assert.equal(nativeDefaults.magnification, false);
     assert.equal(nativeDefaults.magnificationScale, 130);
     assert.equal(nativeDefaults.magnificationExpand, false);
-    assert.equal(nativeDefaults.hoverLift, true);
-    assert.equal(nativeDefaults.pressFeedback, false);
-    assert.equal(nativeDefaults.launchBounce, false);
     assert.equal(nativeDefaults.tooltipDelayMs, 250);
     assert.equal(nativeDefaults.notificationBadges, false);
+    assert.equal(nativeDefaults.notificationBadgeStyle, "count");
+    assert.equal(nativeDefaults.notificationBadgeColor, "primary");
     assert.equal(nativeDefaults.notificationBadgePulse, false);
 
     assert.equal(goodUiDefaults.appearancePreset, "goodui");
@@ -38,9 +37,6 @@ test("native and goodui presets provide distinct recommended defaults", () => {
     assert.equal(goodUiDefaults.magnificationScale, 150);
     assert.equal(goodUiDefaults.magnificationProfile, "cosine");
     assert.equal(goodUiDefaults.magnificationExpand, true);
-    assert.equal(goodUiDefaults.hoverLift, false);
-    assert.equal(goodUiDefaults.pressFeedback, true);
-    assert.equal(goodUiDefaults.launchBounce, true);
     assert.equal(goodUiDefaults.tooltipDelayMs, 120);
     assert.equal(goodUiDefaults.notificationBadges, true);
     assert.equal(goodUiDefaults.notificationBadgeStyle, "count");
@@ -50,8 +46,8 @@ test("native and goodui presets provide distinct recommended defaults", () => {
 
 test("normalize applies preset defaults for missing keys and bounds tooltipDelayMs and badge style", () => {
     const [nativeDock] = plain(config.normalize([{ id: "d", appearancePreset: "native", tooltipDelayMs: -50, notificationBadgeStyle: "invalid", notificationBadgeColor: "invalid" }]));
-    assert.equal(nativeDock.hoverLift, true);
-    assert.equal(nativeDock.pressFeedback, false);
+    assert.equal(nativeDock.magnification, false);
+    assert.equal(nativeDock.magnificationExpand, false);
     assert.equal(nativeDock.tooltipDelayMs, 0);
     assert.equal(nativeDock.notificationBadgeStyle, "count");
     assert.equal(nativeDock.notificationBadgeColor, "primary");

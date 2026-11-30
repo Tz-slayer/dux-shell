@@ -7,12 +7,11 @@ import qs.DCommon.Widgets
 
 SettingsRow {
     id: root
-
     property string colorMode: "primary"
     property color customColor: "#ffffff"
     property string pickerTitle: I18n.tr("Choose color", "color picker title")
     property bool showDefault: false
-    property color defaultColor: _pal.lockScreenContentColor
+    property color defaultColor: Theme.lockScreenContentColor
 
     signal colorModeSelected(string mode)
     signal customColorSelected(color selectedColor)
@@ -35,12 +34,12 @@ SettingsRow {
                 {
                     id: "primary",
                     label: I18n.tr("Primary"),
-                    color: _pal.primary
+                    color: Theme.primary
                 },
                 {
                     id: "secondary",
                     label: I18n.tr("Secondary"),
-                    color: _pal.secondary
+                    color: Theme.secondary
                 },
                 {
                     id: "custom",
@@ -56,8 +55,8 @@ SettingsRow {
                 width: (parent.width - Theme.spacingS * (swatches.count - 1)) / swatches.count
                 height: Theme.listItemHeight + Theme.spacingXS
                 radius: Theme.cornerRadius
-                color: root.colorMode === modelData.id ? _pal.primarySelected : SettingsMetrics.controlColorFor(_pal)
-                border.color: root.colorMode === modelData.id ? _pal.primary : _pal.withAlpha(_pal.primary, 0)
+                color: root.colorMode === modelData.id ? Theme.primarySelected : SettingsMetrics.controlColor
+                border.color: root.colorMode === modelData.id ? Theme.primary : Theme.withAlpha(Theme.primary, 0)
                 border.width: Theme.outlineWidthFocused
 
                 Column {
@@ -75,14 +74,14 @@ SettingsRow {
                             anchors.centerIn: parent
                             name: "colorize"
                             size: Theme.iconSizeSmall
-                            color: _pal.background
+                            color: Theme.background
                         }
                     }
 
                     StyledText {
                         text: modelData.label
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
                 }

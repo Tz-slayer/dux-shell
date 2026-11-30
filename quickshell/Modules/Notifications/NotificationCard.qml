@@ -7,10 +7,8 @@ import qs.DCommon.Widgets
 
 Rectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
-    property color surfaceColor: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
-    property color chipColor: _pal.chipSurface
+    property color surfaceColor: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
+    property color chipColor: Theme.chipSurface
     property var notificationData: null
     property bool interactive: true
     property bool headerOnly: false
@@ -42,7 +40,12 @@ Rectangle {
     readonly property string contentImageSource: notificationData?.hasDisplayImage ? notificationData?.displayImage || "" : ""
     readonly property bool hasContentImage: contentImageSource.length > 0 && contentImage.status !== Image.Error
     readonly property bool contentVisible: !headerOnly && (!privacyMode || descriptionExpanded)
-    readonly property bool canExpand: !headerOnly && (hasMoreText || hasContentImage || descriptionExpanded || (hasBody && privacyMode))
+    // Layout keys off this, never Item.visible (false while the surface is hidden) or the async decode
+    readonly property bool contentImageShown: contentVisible && hasContentImage
+    // A screenshot is the one case where the full image is the content; others keep the thumbnail
+    readonly property bool isScreenshot: notificationData?.summary === "Screenshot captured" && (notificationData?.appName === "DMS" || notificationData?.appName === "niri")
+    readonly property bool largeImage: descriptionExpanded && isScreenshot
+    readonly property bool canExpand: !headerOnly && (hasMoreText || (hasContentImage && (isScreenshot || privacyMode)) || descriptionExpanded || (hasBody && privacyMode))
     readonly property real targetHeight: Math.max(NotificationMetrics.appIconSize, content.implicitHeight) + NotificationMetrics.cardPadding * 2
     readonly property bool isAnimating: heightAnimation.running
 
@@ -85,9 +88,9 @@ Rectangle {
     topRightRadius: topLeftRadius
     bottomLeftRadius: radius + (outerRadius - radius) * (lastInGroup ? 1 : bottomRoundness)
     bottomRightRadius: bottomLeftRadius
-    color: keyboardSelected ? _pal.selectedContainer : surfaceColor
+    color: keyboardSelected ? Theme.selectedContainer : surfaceColor
     border.width: Theme.layerOutlineWidth
-    border.color: _pal.outlineMedium
+    border.color: Theme.outlineMedium
     clip: true
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -103,7 +106,7 @@ Rectangle {
         enabled: root.animateHeight && NotificationMetrics.animationsEnabled
         NumberAnimation {
             id: heightAnimation
-            duration: root.descriptionExpanded ? Theme.notificationInlineExpandDuration : Theme.notificationInlineCollapseDuration
+            duration: NotificationMetrics.expandDuration
             easing.type: Easing.BezierSpline
             easing.bezierCurve: NotificationMetrics.expandCurve
         }
@@ -127,7 +130,7 @@ Rectangle {
         bottomRightRadius: root.bottomRightRadius
         color: "transparent"
         border.width: Theme.focusRingWidth
-        border.color: _pal.focusRingColor
+        border.color: Theme.focusRingColor
         visible: root.keyboardSelected
         z: 1
     }
@@ -138,7 +141,7 @@ Rectangle {
         width: Theme.outlineWidthFocused
         height: parent.height - NotificationMetrics.cardPadding * 2
         radius: Theme.fullRadius(width, height)
-        color: _pal.primary
+        color: Theme.primary
         opacity: root.contentOpacity
         visible: root.notificationData?.urgency === NotificationUrgency.Critical
     }
@@ -180,14 +183,14 @@ Rectangle {
         AppIconRenderer {
             anchors.fill: parent
             visible: !appImage.visible
-            iconValue: root.dmsIcon ? "svg:" + Theme.shellDir + "/assets/danklogonormal.svg" : NotificationService.notificationFallbackIcon(root.notificationData?.image || "", root.appIcon)
+            iconValue: root.dmsIcon ? "svg:" + Theme.shellDir + "/assets/duxlogo.svg" : IconThemeService.bareIconValue(NotificationService.notificationFallbackIcon(root.notificationData?.image || "", root.appIcon))
             iconSize: NotificationMetrics.appIconSize
-            iconColor: _pal.onSurfaceVariant
-            colorOverride: root.dmsIcon ? _pal.primary : "transparent"
+            iconColor: Theme.onSurfaceVariant
+            colorOverride: root.dmsIcon ? Theme.primary : "transparent"
             fallbackText: (root.notificationData?.appName || "?").charAt(0).toUpperCase()
             fallbackRadius: Theme.fullRadius(width, height)
-            fallbackBackgroundColor: _pal.secondaryContainer
-            fallbackTextColor: _pal.onSecondaryContainer
+            fallbackBackgroundColor: Theme.secondaryContainer
+            fallbackTextColor: Theme.onSecondaryContainer
         }
     }
 
@@ -203,11 +206,11 @@ Rectangle {
 
         Item {
             id: messageBlock
-            readonly property real thumbnailReserve: !root.descriptionExpanded && imagePreview.visible ? imagePreview.width + Theme.spacingM : 0
+            readonly property real thumbnailReserve: !root.largeImage && root.contentImageShown ? NotificationMetrics.thumbnailSize + Theme.spacingM : 0
             readonly property real thumbnailTop: header.height + Theme.spacingS
             readonly property real textHeight: header.height + (root.headerOnly ? 0 : NotificationMetrics.contentSpacing + messageText.implicitHeight)
             width: parent.width
-            height: root.descriptionExpanded ? textHeight + (imagePreview.visible ? NotificationMetrics.contentSpacing + imagePreview.height : 0) : Math.max(textHeight, imagePreview.visible ? thumbnailTop + imagePreview.height : 0)
+            height: root.largeImage ? textHeight + (root.contentImageShown ? NotificationMetrics.contentSpacing + imagePreview.height : 0) : Math.max(textHeight, root.contentImageShown ? thumbnailTop + NotificationMetrics.thumbnailSize : 0)
 
             Item {
                 id: header
@@ -223,7 +226,7 @@ Rectangle {
                     text: (root.notificationData?.appName || "") + (root.showTime && root.notificationData?.timeStr ? " · " + root.notificationData.timeStr : "")
                     horizontalAlignment: Text.AlignLeft
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.onSurfaceVariant
+                    color: Theme.onSurfaceVariant
                     elide: Text.ElideRight
                 }
 
@@ -238,55 +241,72 @@ Rectangle {
                     Behavior on opacity {
                         enabled: NotificationMetrics.animationsEnabled
                         NumberAnimation {
-                            duration: Theme.shortDuration
-                            easing.type: Theme.standardEasing
+                            duration: Theme.expressiveDurations.expressiveFastEffects
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
                         }
                     }
 
-                    Rectangle {
-                        visible: !root.interactive && root.groupCount > 1
-                        width: notificationCount.implicitWidth + Theme.spacingS * 2
-                        height: Theme.iconSize
-                        radius: Theme.fullRadius(width, height)
-                        color: root.chipColor
+                    Loader {
+                        active: !root.interactive && root.groupCount > 1
+                        visible: active
 
-                        StyledText {
-                            id: notificationCount
-                            anchors.centerIn: parent
+                        sourceComponent: Rectangle {
+                            width: notificationCount.implicitWidth + Theme.spacingS * 2
+                            height: Theme.iconSize
+                            radius: Theme.fullRadius(width, height)
+                            color: root.chipColor
+
+                            StyledText {
+                                id: notificationCount
+                                anchors.centerIn: parent
+                                text: root.groupCount.toString()
+                                font.pixelSize: Theme.fontSizeSmall
+                                color: Theme.onSurfaceVariant
+                            }
+                        }
+                    }
+
+                    Loader {
+                        active: root.interactive && root.groupCount > 1
+                        visible: active
+
+                        sourceComponent: DButton {
                             text: root.groupCount.toString()
-                            font.pixelSize: Theme.fontSizeSmall
-                            color: _pal.onSurfaceVariant
+                            iconName: root.groupExpanded ? "expand_less" : "expand_more"
+                            buttonHeight: NotificationMetrics.controlSize
+                            horizontalPadding: Theme.spacingS
+                            backgroundColor: root.chipColor
+                            textColor: Theme.onSurfaceVariant
+                            Accessible.name: root.groupExpanded ? I18n.tr("Collapse") : I18n.tr("Expand")
+                            onClicked: root.groupToggleRequested()
                         }
                     }
 
-                    DButton {
-                        visible: root.interactive && root.groupCount > 1
-                        text: root.groupCount.toString()
-                        iconName: root.groupExpanded ? "expand_less" : "expand_more"
-                        buttonHeight: NotificationMetrics.controlSize
-                        horizontalPadding: Theme.spacingS
-                        backgroundColor: root.chipColor
-                        textColor: _pal.onSurfaceVariant
-                        Accessible.name: root.groupExpanded ? I18n.tr("Collapse") : I18n.tr("Expand")
-                        onClicked: root.groupToggleRequested()
+                    Loader {
+                        active: root.interactive && root.canExpand && root.groupCount <= 1
+                        visible: active
+
+                        sourceComponent: DActionButton {
+                            iconName: root.descriptionExpanded ? "expand_less" : "expand_more"
+                            buttonSize: NotificationMetrics.controlSize
+                            iconSize: Theme.iconSizeSmall
+                            Accessible.name: root.descriptionExpanded ? I18n.tr("Collapse") : I18n.tr("Expand")
+                            onClicked: root.expandRequested()
+                        }
                     }
 
-                    DActionButton {
-                        visible: root.interactive && root.canExpand && root.groupCount <= 1
-                        iconName: root.descriptionExpanded ? "expand_less" : "expand_more"
-                        buttonSize: NotificationMetrics.controlSize
-                        iconSize: Theme.iconSizeSmall
-                        Accessible.name: root.descriptionExpanded ? I18n.tr("Collapse") : I18n.tr("Expand")
-                        onClicked: root.expandRequested()
-                    }
+                    Loader {
+                        active: root.interactive && root.showClose
+                        visible: active
 
-                    DActionButton {
-                        visible: root.interactive && root.showClose
-                        iconName: "close"
-                        buttonSize: NotificationMetrics.controlSize
-                        iconSize: Theme.iconSizeSmall
-                        Accessible.name: I18n.tr("Dismiss")
-                        onClicked: root.closeRequested()
+                        sourceComponent: DActionButton {
+                            iconName: "close"
+                            buttonSize: NotificationMetrics.controlSize
+                            iconSize: Theme.iconSizeSmall
+                            Accessible.name: I18n.tr("Dismiss")
+                            onClicked: root.closeRequested()
+                        }
                     }
                 }
             }
@@ -307,7 +327,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignLeft
                     font.pixelSize: NotificationMetrics.summarySize
                     font.weight: Theme.fontWeightMedium
-                    color: _pal.onSurface
+                    color: Theme.onSurface
                     elide: root.descriptionExpanded ? Text.ElideNone : Text.ElideRight
                     maximumLineCount: root.descriptionExpanded ? -1 : 1
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -321,11 +341,11 @@ Rectangle {
                     textFormat: root.interactive ? Text.StyledText : Text.PlainText
                     horizontalAlignment: Text.AlignLeft
                     font.pixelSize: NotificationMetrics.bodySize
-                    color: _pal.onSurfaceVariant
+                    color: Theme.onSurfaceVariant
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     maximumLineCount: root.descriptionExpanded ? -1 : NotificationMetrics.collapsedLines
                     elide: root.descriptionExpanded ? Text.ElideNone : Text.ElideRight
-                    linkColor: _pal.primary
+                    linkColor: Theme.primary
                     onLinkActivated: link => {
                         if (root.interactive)
                             Qt.openUrlExternally(link);
@@ -358,25 +378,25 @@ Rectangle {
                     text: I18n.tr("Message Content", "notification privacy mode placeholder")
                     horizontalAlignment: Text.AlignLeft
                     font.pixelSize: NotificationMetrics.bodySize
-                    color: _pal.onSurfaceVariant
+                    color: Theme.onSurfaceVariant
                 }
             }
 
             ClippingRectangle {
                 id: imagePreview
-                readonly property bool alignRight: root.descriptionExpanded ? I18n.isRtl : !I18n.isRtl
+                readonly property bool alignRight: root.largeImage ? I18n.isRtl : !I18n.isRtl
                 x: alignRight ? parent.width - width : 0
-                y: root.descriptionExpanded ? messageBlock.textHeight + NotificationMetrics.contentSpacing : messageBlock.thumbnailTop
-                width: root.descriptionExpanded ? Math.min(parent.width, NotificationMetrics.imageMaxHeight * contentImage.aspectRatio) : Math.min(NotificationMetrics.thumbnailSize, NotificationMetrics.thumbnailSize * contentImage.aspectRatio)
+                y: root.largeImage ? messageBlock.textHeight + NotificationMetrics.contentSpacing : messageBlock.thumbnailTop
+                width: root.largeImage ? Math.min(parent.width, NotificationMetrics.imageMaxHeight * contentImage.aspectRatio) : Math.min(NotificationMetrics.thumbnailSize, NotificationMetrics.thumbnailSize * contentImage.aspectRatio)
                 height: width / contentImage.aspectRatio
                 radius: Theme.cornerRadiusM
                 color: "transparent"
-                visible: root.contentVisible && contentImage.implicitWidth > 0 && contentImage.status !== Image.Error
+                visible: root.contentImageShown
 
                 Image {
                     id: contentImage
                     readonly property real aspectRatio: implicitWidth > 0 && implicitHeight > 0 ? implicitWidth / implicitHeight : 1
-                    readonly property real decodeSize: root.persistImage || root.descriptionExpanded ? NotificationMetrics.imageDecodeSize : NotificationMetrics.thumbnailSize * 2
+                    readonly property real decodeSize: root.persistImage || root.largeImage ? NotificationMetrics.imageDecodeSize : NotificationMetrics.thumbnailSize * 2
                     anchors.fill: parent
                     source: root.contentVisible || root.persistImage ? root.contentImageSource : ""
                     sourceSize: Qt.size(decodeSize, decodeSize)
@@ -410,6 +430,8 @@ Rectangle {
                     DButton {
                         required property var modelData
                         required property int index
+                        // Hidden, not filtered: keyboard (n) hints index the raw actions array.
+                        visible: !(modelData.identifier === "default" && (modelData.text || "").trim() === "")
                         text: (modelData.text || I18n.tr("Open")) + (root.keyboardHints && index < 9 ? " (" + (index + 1) + ")" : "")
                         maximumWidth: actions.width
                         wrapText: true

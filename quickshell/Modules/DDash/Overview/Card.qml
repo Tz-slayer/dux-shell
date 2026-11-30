@@ -5,7 +5,6 @@ import qs.Modules.DDash
 
 DCard {
     id: root
-
     property Item focusTarget: clickable ? root : null
     property bool blocksTabNavigation: false
 
@@ -38,6 +37,7 @@ DCard {
     }
 
     property string entryId: ""
+    property string instanceId: ""
 
-    readonly property var options: DashRegistry.resolvedOptions(entryId)
+    readonly property var options: DashRegistry.resolvedOptions(entryId, DashRegistry.storedOptions(entryId, instanceId))
 }

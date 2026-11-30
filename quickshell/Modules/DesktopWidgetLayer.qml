@@ -4,9 +4,8 @@ import qs.Common
 import qs.Services
 import qs.Modules.Plugins
 
-Variants {
+Scope {
     id: root
-    model: ShellLayout.realScreens
 
     Component.onCompleted: Qt.callLater(autoEnablePluginsForInstances)
 
@@ -27,6 +26,8 @@ Variants {
                 continue;
             if (!PluginService.availablePlugins[pluginId])
                 continue;
+            if ((CacheData.disabledPluginsSnapshot || []).includes(pluginId))
+                continue;
             PluginService.enablePlugin(pluginId);
         }
     }
@@ -38,8 +39,11 @@ Variants {
         }
     }
 
-    QtObject {
-        id: screenDelegate
+    Variants {
+        model: ShellLayout.realScreens
+
+        QtObject {
+            id: screenDelegate
 
         required property var modelData
 
@@ -83,7 +87,7 @@ Variants {
         onPluginReadyKeyChanged: rebuildDebounce.restart()
 
         property Timer rebuildDebounce: Timer {
-            interval: 150
+            interval: Timing.debounce
             repeat: false
             onTriggered: {
                 screenDelegate.rebuilding = true;
@@ -92,7 +96,7 @@ Variants {
         }
 
         property Timer rebuildApply: Timer {
-            interval: 32
+            interval: Timing.settleShort
             repeat: false
             onTriggered: screenDelegate.rebuilding = false
         }
@@ -140,5 +144,6 @@ Variants {
                 widgetZ: frontRank
             }
         }
+    }
     }
 }

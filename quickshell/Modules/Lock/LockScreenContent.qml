@@ -10,7 +10,6 @@ import qs.DCommon.Session
 
 FocusScope {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
     readonly property var log: Log.scoped("LockScreenContent")
 
     property string passwordBuffer: ""
@@ -63,13 +62,13 @@ FocusScope {
     function contentColor(mode, custom) {
         switch (mode) {
         case "primary":
-            return _pal.primary;
+            return Theme.primary;
         case "secondary":
-            return _pal.secondary;
+            return Theme.secondary;
         case "custom":
             return custom;
         }
-        return _pal.lockScreenContentColor;
+        return Theme.lockScreenContentColor;
     }
 
     Component.onCompleted: {
@@ -203,7 +202,7 @@ FocusScope {
     Timer {
         id: placeholderDelay
 
-        interval: 4000
+        interval: Timing.holdLong
         onTriggered: root.pamState = ""
     }
 
@@ -211,10 +210,16 @@ FocusScope {
         id: editorLoader
         anchors.fill: parent
         active: root.demoMode
-
-        sourceComponent: WidgetEditorOverlay {
+        Component.onCompleted: setSource("../Plugins/WidgetEditorOverlay.qml", {
             editLayer: widgetLayer
-            onFinished: root.unlockRequested()
+        })
+
+        Connections {
+            target: editorLoader.item
+
+            function onFinished() {
+                root.unlockRequested();
+            }
         }
     }
 

@@ -3,8 +3,13 @@
 #include "ext-data-control-v1-client-protocol.h"
 
 #include <QByteArray>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusReply>
+#include <QDBusUnixFileDescriptor>
 #include <QDateTime>
 #include <QSaveFile>
+#include <QTemporaryFile>
 #include <QTimeZone>
 #include <QUrl>
 #include <sqlite3.h>
@@ -27,6 +32,122 @@ namespace fs = std::filesystem;
 namespace dms::clipboard {
 
 namespace {
+
+std::string dragTempDir() {
+    const char* cache = std::getenv("XDG_CACHE_HOME");
+    std::string base = (cache != nullptr && cache[0] != '\0') ? cache : "";
+    if (base.empty()) {
+        const char* home = std::getenv("HOME");
+        base = (home != nullptr && home[0] != '\0') ? (std::string(home) + "/.cache") : "/tmp";
+    }
+    return base + "/dms/dms-clipboard-drag";
+}
+
+std::string extensionForMime(std::string_view mimeType) {
+    const size_t semi = mimeType.find(';');
+    std::string base(mimeType.substr(0, semi));
+    for (char& c : base) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    while (!base.empty() && std::isspace(static_cast<unsigned char>(base.back()))) base.pop_back();
+    while (!base.empty() && std::isspace(static_cast<unsigned char>(base.front()))) base.erase(base.begin());
+    if (base == "image/png") return ".png";
+    if (base == "image/jpeg" || base == "image/jpg") return ".jpg";
+    if (base == "image/webp") return ".webp";
+    if (base == "image/gif") return ".gif";
+    if (base == "image/svg+xml") return ".svg";
+    if (base == "image/bmp") return ".bmp";
+    if (base == "text/plain") return ".txt";
+    return ".bin";
+}
+
+void removeDragFilesForEntry(const std::string& dir, uint64_t id) {
+    std::error_code ec;
+    if (!fs::exists(dir, ec) || !fs::is_directory(dir, ec)) return;
+    const std::string prefix = "dms-clip-" + std::to_string(id) + "-";
+    for (const auto& ent : fs::directory_iterator(dir, ec)) {
+        if (ent.is_regular_file(ec) && ent.path().filename().string().starts_with(prefix)) {
+            fs::remove(ent.path(), ec);
+        }
+    }
+}
+
+void clearDragTempDir(const std::string& dir) {
+    std::error_code ec;
+    if (!fs::exists(dir, ec) || !fs::is_directory(dir, ec)) return;
+    for (const auto& ent : fs::directory_iterator(dir, ec)) {
+        if (ent.is_regular_file(ec)) {
+            fs::remove(ent.path(), ec);
+        }
+    }
+}
+
+void cleanupExpiredDragFiles(const std::string& dir) {
+    std::error_code ec;
+    if (!fs::exists(dir, ec) || !fs::is_directory(dir, ec)) return;
+    const auto cutoff = fs::file_time_type::clock::now() - std::chrono::minutes(10);
+    for (const auto& ent : fs::directory_iterator(dir, ec)) {
+        if (ent.is_regular_file(ec) && ent.last_write_time(ec) < cutoff) {
+            fs::remove(ent.path(), ec);
+        }
+    }
+}
+
+std::string pathFromFileUri(std::string_view uriLine) {
+    const QUrl url = QUrl::fromEncoded(QByteArray::fromRawData(uriLine.data(), static_cast<qsizetype>(uriLine.size())));
+    if (!url.isValid() || !url.isLocalFile()) {
+        return {};
+    }
+    return url.toLocalFile().toStdString();
+}
+
+void parseUriListFiles(std::string_view data, std::vector<std::string>& urisOut, std::vector<std::string>& pathsOut) {
+    std::error_code ec;
+    size_t pos = 0;
+    while (pos < data.size()) {
+        const size_t nl = data.find('\n', pos);
+        std::string_view line = (nl == std::string_view::npos) ? data.substr(pos) : data.substr(pos, nl - pos);
+        pos = (nl == std::string_view::npos) ? data.size() : nl + 1;
+        while (!line.empty() && std::isspace(static_cast<unsigned char>(line.back()))) line.remove_suffix(1);
+        while (!line.empty() && std::isspace(static_cast<unsigned char>(line.front()))) line.remove_prefix(1);
+        if (line.empty() || line.front() == '#' || !line.starts_with("file://")) {
+            continue;
+        }
+        const std::string path = pathFromFileUri(line);
+        if (path.empty() || !fs::exists(path, ec)) {
+            continue;
+        }
+        urisOut.push_back(QUrl::fromLocalFile(QString::fromStdString(path)).toString(QUrl::FullyEncoded).toStdString());
+        pathsOut.push_back(path);
+    }
+}
+
+std::pair<std::string, std::string> textOnlyPayload(const Entry& e) {
+    if (!e.altMimeType.empty()) {
+        return {e.altData, e.altMimeType};
+    }
+    if (e.mimeType != "text/uri-list") {
+        return {e.data, e.mimeType};
+    }
+    std::string out;
+    size_t pos = 0;
+    while (pos < e.data.size()) {
+        const size_t nl = e.data.find('\n', pos);
+        std::string_view line = (nl == std::string_view::npos)
+            ? std::string_view(e.data).substr(pos)
+            : std::string_view(e.data).substr(pos, nl - pos);
+        pos = (nl == std::string_view::npos) ? e.data.size() : nl + 1;
+        while (!line.empty() && std::isspace(static_cast<unsigned char>(line.back()))) line.remove_suffix(1);
+        while (!line.empty() && std::isspace(static_cast<unsigned char>(line.front()))) line.remove_prefix(1);
+        if (line.empty() || line.front() == '#') {
+            continue;
+        }
+        const std::string p = pathFromFileUri(line);
+        if (!out.empty()) out.push_back('\n');
+        out += p.empty() ? std::string(line) : p;
+    }
+    return {out, "text/plain;charset=utf-8"};
+}
 
 std::string defaultConfigPath() {
     const char* cfg = std::getenv("XDG_CONFIG_HOME");
@@ -836,6 +957,7 @@ bool ClipboardManager::deleteEntry(uint64_t id) {
         }
     }
     if (deleted) {
+        removeDragFilesForEntry(dragTempDir(), id);
         refreshState();
     }
     return deleted;
@@ -898,6 +1020,7 @@ int ClipboardManager::deleteMatching(const std::string& query, const std::string
         }
     }
     if (count > 0) {
+        clearDragTempDir(dragTempDir());
         refreshState();
     }
     return count;
@@ -912,6 +1035,7 @@ void ClipboardManager::clearHistory(bool keepPinned) {
         const char* sql = keepPinned ? "DELETE FROM entries WHERE pinned = 0;" : "DELETE FROM entries;";
         sqlite3_exec(db_, sql, nullptr, nullptr, nullptr);
     }
+    clearDragTempDir(dragTempDir());
     refreshState();
 }
 
@@ -938,6 +1062,7 @@ bool ClipboardManager::pinEntry(uint64_t id, std::string* errOut) {
         }
     }
     if (changed) {
+        removeDragFilesForEntry(dragTempDir(), id);
         refreshState();
     }
     return changed;
@@ -960,6 +1085,7 @@ bool ClipboardManager::unpinEntry(uint64_t id) {
         }
     }
     if (changed) {
+        removeDragFilesForEntry(dragTempDir(), id);
         refreshState();
     }
     return changed;
@@ -1110,7 +1236,7 @@ bool ClipboardManager::copyFileContents(
     return copyTextOrBytes(std::move(data), mimeType, errOut);
 }
 
-bool ClipboardManager::copyEntryById(uint64_t id, std::string* errOut) {
+bool ClipboardManager::copyEntryById(uint64_t id, bool textOnly, std::string* errOut) {
     auto e = getEntry(id);
     if (!e.has_value()) {
         if (errOut != nullptr) {
@@ -1118,8 +1244,177 @@ bool ClipboardManager::copyEntryById(uint64_t id, std::string* errOut) {
         }
         return false;
     }
+    if (textOnly && (!e->altMimeType.empty() || e->mimeType == "text/uri-list")) {
+        auto [data, mime] = textOnlyPayload(*e);
+        setWaylandSelection(std::move(data), std::move(mime));
+        return true;
+    }
     setWaylandSelection(e->data, e->mimeType);
     return true;
+}
+
+std::string ClipboardManager::exportPortalFiles(const std::vector<std::string>& paths) {
+    if (paths.empty()) {
+        return {};
+    }
+    auto session = QDBusConnection::sessionBus();
+    if (!session.isConnected()) {
+        return {};
+    }
+
+    constexpr const char* kPortalBus = "org.freedesktop.portal.Documents";
+    constexpr const char* kPortalPath = "/org/freedesktop/portal/documents";
+    constexpr const char* kTransferIface = "org.freedesktop.portal.FileTransfer";
+
+    std::string prevKey;
+    {
+        std::lock_guard lock(portalMu_);
+        prevKey.swap(portalKey_);
+    }
+    auto stopTransfer = [&](const std::string& k) {
+        if (k.empty()) return;
+        QDBusMessage msg = QDBusMessage::createMethodCall(
+            QString::fromLatin1(kPortalBus),
+            QString::fromLatin1(kPortalPath),
+            QString::fromLatin1(kTransferIface),
+            QStringLiteral("StopTransfer"));
+        msg << QString::fromStdString(k);
+        session.call(msg, QDBus::NoBlock);
+    };
+    stopTransfer(prevKey);
+
+    QVariantMap startOpts;
+    startOpts.insert(QStringLiteral("writable"), false);
+    startOpts.insert(QStringLiteral("autostop"), true);
+    QDBusMessage startMsg = QDBusMessage::createMethodCall(
+        QString::fromLatin1(kPortalBus),
+        QString::fromLatin1(kPortalPath),
+        QString::fromLatin1(kTransferIface),
+        QStringLiteral("StartTransfer"));
+    startMsg << startOpts;
+    QDBusReply<QString> startReply = session.call(startMsg, QDBus::Block, 2000);
+    if (!startReply.isValid() || startReply.value().isEmpty()) {
+        return {};
+    }
+    const std::string key = startReply.value().toStdString();
+
+    static constexpr size_t kBatchSize = 16;
+    for (size_t i = 0; i < paths.size(); i += kBatchSize) {
+        const size_t end = std::min(i + kBatchSize, paths.size());
+        QList<QDBusUnixFileDescriptor> fds;
+        for (size_t j = i; j < end; ++j) {
+            const int fd = ::open(paths[j].c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+            if (fd < 0) {
+                stopTransfer(key);
+                return {};
+            }
+            QDBusUnixFileDescriptor dbusFd(fd);
+            ::close(fd);
+            if (!dbusFd.isValid()) {
+                stopTransfer(key);
+                return {};
+            }
+            fds.append(dbusFd);
+        }
+        QDBusMessage addMsg = QDBusMessage::createMethodCall(
+            QString::fromLatin1(kPortalBus),
+            QString::fromLatin1(kPortalPath),
+            QString::fromLatin1(kTransferIface),
+            QStringLiteral("AddFiles"));
+        addMsg << QString::fromStdString(key) << QVariant::fromValue(fds) << QVariantMap{};
+        QDBusReply<void> addReply = session.call(addMsg, QDBus::Block, 2000);
+        if (!addReply.isValid()) {
+            stopTransfer(key);
+            return {};
+        }
+    }
+
+    std::string stale;
+    {
+        std::lock_guard lock(portalMu_);
+        stale.swap(portalKey_);
+        portalKey_ = key;
+    }
+    stopTransfer(stale);
+    return key;
+}
+
+std::optional<ExportEntryResult> ClipboardManager::exportEntryFile(uint64_t id, std::string* errOut) {
+    auto e = getEntry(id);
+    if (!e.has_value()) {
+        if (errOut != nullptr) {
+            *errOut = "entry not found";
+        }
+        return std::nullopt;
+    }
+
+    const size_t semi = e->mimeType.find(';');
+    std::string baseMime = e->mimeType.substr(0, semi);
+    for (char& c : baseMime) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    if (baseMime == "text/uri-list") {
+        std::vector<std::string> uris;
+        std::vector<std::string> paths;
+        parseUriListFiles(e->data, uris, paths);
+        if (!paths.empty()) {
+            std::string joined;
+            for (const auto& u : uris) {
+                joined += u;
+                joined += "\r\n";
+            }
+            return ExportEntryResult{
+                .filePath = paths[0],
+                .fileUrl = uris[0],
+                .uriList = std::move(joined),
+                .mimeType = e->mimeType,
+                .isTemp = false,
+                .portalKey = exportPortalFiles(paths),
+            };
+        }
+    }
+
+    const std::string dir = dragTempDir();
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    if (ec) {
+        if (errOut != nullptr) {
+            *errOut = "create drag temp dir: " + ec.message();
+        }
+        return std::nullopt;
+    }
+    cleanupExpiredDragFiles(dir);
+
+    const std::string ext = extensionForMime(e->mimeType);
+    QTemporaryFile tmp(QString::fromStdString(dir + "/dms-clip-" + std::to_string(e->id) + "-XXXXXX" + ext));
+    tmp.setAutoRemove(false);
+    if (!tmp.open()) {
+        if (errOut != nullptr) {
+            *errOut = "create drag temp file failed";
+        }
+        return std::nullopt;
+    }
+    const std::string tmpPath = tmp.fileName().toStdString();
+    if (!e->data.empty() && tmp.write(e->data.data(), static_cast<qint64>(e->data.size())) != static_cast<qint64>(e->data.size())) {
+        tmp.close();
+        fs::remove(tmpPath, ec);
+        if (errOut != nullptr) {
+            *errOut = "write drag temp file failed";
+        }
+        return std::nullopt;
+    }
+    tmp.close();
+
+    const std::string fileUrl =
+        QUrl::fromLocalFile(QString::fromStdString(tmpPath)).toString(QUrl::FullyEncoded).toStdString();
+    return ExportEntryResult{
+        .filePath = tmpPath,
+        .fileUrl = fileUrl,
+        .uriList = fileUrl + "\r\n",
+        .mimeType = e->mimeType,
+        .isTemp = true,
+        .portalKey = exportPortalFiles({tmpPath}),
+    };
 }
 
 void ClipboardManager::setupWayland() {
@@ -1452,6 +1747,30 @@ void ClipboardManager::registerIpc(ipc::IpcServer& server) {
             });
             return;
         }
+        if (req.method == "clipboard.exportEntryFile") {
+            const auto id = ipc::json::getInt(req.params, "id");
+            if (!id.has_value() || *id <= 0) {
+                conn.respondError(req.id, "invalid entry id");
+                return;
+            }
+            std::string err;
+            auto res = exportEntryFile(static_cast<uint64_t>(*id), &err);
+            if (!res.has_value()) {
+                conn.respondError(req.id, err);
+                return;
+            }
+            conn.respondWith(req.id, [&res](ipc::JsonMutDoc& doc) {
+                yyjson_mut_val* obj = doc.newObj();
+                doc.addStr(obj, "filePath", res->filePath);
+                doc.addStr(obj, "fileUrl", res->fileUrl);
+                doc.addStr(obj, "uriList", res->uriList);
+                doc.addStr(obj, "mimeType", res->mimeType);
+                doc.addBool(obj, "isTemp", res->isTemp);
+                doc.addStr(obj, "portalKey", res->portalKey);
+                return obj;
+            });
+            return;
+        }
         if (req.method == "clipboard.getEntry") {
             const auto id = ipc::json::getInt(req.params, "id");
             if (!id.has_value() || *id <= 0) {
@@ -1546,8 +1865,9 @@ void ClipboardManager::registerIpc(ipc::IpcServer& server) {
                 conn.respondError(req.id, "id is required");
                 return;
             }
+            const bool textOnly = ipc::json::getBool(req.params, "textOnly").value_or(false);
             std::string err;
-            if (!copyEntryById(static_cast<uint64_t>(*id), &err)) {
+            if (!copyEntryById(static_cast<uint64_t>(*id), textOnly, &err)) {
                 conn.respondError(req.id, err);
                 return;
             }

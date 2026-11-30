@@ -7,15 +7,14 @@ import qs.Widgets
 
 DOSD {
     id: root
-
     property string iconName: ""
     property string insetIconName: ""
     property string endIconName: ""
     property string endIconLabel: ""
     property bool iconInteractive: false
     property string iconLabel: ""
-    property color iconColor: _pal.onPrimary
-    property color fillColor: _pal.primary
+    property color iconColor: Theme.onPrimary
+    property color fillColor: Theme.primary
     property int value: 0
     property int minimum: 0
     property int maximum: 100
@@ -34,8 +33,8 @@ DOSD {
         if (!tip)
             return;
         const pos = item.mapToItem(null, 0, 0);
-        const left = pos.x;
-        const top = pos.y;
+        const left = pos.x + (surface?.bandX ?? 0);
+        const top = pos.y + (surface?.bandY ?? 0);
         const gap = Theme.spacingS;
         tip.text = endIconLabel;
         switch (alignY) {
@@ -87,12 +86,12 @@ DOSD {
         iconName: root.iconName
         insetIconName: root.insetIconName
         endIconName: root.endIconName
-        endIconInteractive: root.sheet !== null
+        endIconInteractive: root.hasSheet
         endIconLabel: root.endIconLabel
         iconInteractive: root.iconInteractive
         iconLabel: root.iconLabel
         iconColor: root.iconColor
-        iconBackgroundColor: root.fillColor === _pal.error ? _pal.errorContainer : root.fillColor
+        iconBackgroundColor: root.fillColor === Theme.error ? Theme.errorContainer : root.fillColor
         fillColor: root.fillColor
         value: root.value
         minimum: root.minimum
@@ -106,7 +105,7 @@ DOSD {
             root.expand();
         }
         onEndIconHoveredChanged: {
-            if (endIconHovered && root.sheet)
+            if (endIconHovered && root.hasSheet)
                 root.showEndIconTooltip(endIconItem);
             else
                 root.hideEndIconTooltip();

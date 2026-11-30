@@ -23,6 +23,13 @@ struct DayUsage {
     std::map<std::string, int64_t> apps;
 };
 
+struct BreakCounts {
+    std::string date;
+    int64_t completed = 0;
+    int64_t skipped = 0;
+    int64_t snoozed = 0;
+};
+
 struct Limits {
     int64_t daily = 0;
     std::map<std::string, int64_t> apps;
@@ -53,16 +60,20 @@ public:
 
     [[nodiscard]] State getState();
     [[nodiscard]] std::vector<DayUsage> summary(int days);
+    [[nodiscard]] std::vector<BreakCounts> breakSummary(int days);
 
     void setState(const std::string& appId, bool active, int64_t seq = 0);
     void setLimits(const Limits& limits);
     void clear();
+    bool logBreak(const std::string& outcome, std::string* errOut = nullptr);
+    void clearBreaks();
     void flushTick();
 
     void registerIpc(ipc::IpcServer& server);
 
     static void serializeState(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const State& st);
     static void serializeDayUsage(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const DayUsage& d);
+    static void serializeBreakCounts(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const BreakCounts& b);
 
 private:
     static constexpr int64_t kMaxCreditGapSec = 120;
@@ -72,6 +83,7 @@ private:
     void creditLocked(int64_t nowSec);
     void checkLimitsLocked(const std::string& dateStr);
     DayUsage readDayLocked(const std::string& dateStr) const;
+    BreakCounts readBreaksLocked(const std::string& dateStr) const;
     void addUsageLocked(const std::string& dateStr, const std::string& appId, int64_t deltaSec);
     void pruneOldDaysLocked(const std::string& minDateStr);
     static std::string dateFromEpoch(int64_t epochSec);

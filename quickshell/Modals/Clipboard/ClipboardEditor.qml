@@ -6,11 +6,10 @@ import QtQuick.Layouts
 import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
+import "ClipboardUtils.js" as ClipboardUtils
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var modal
     property var keyController: null
 
@@ -21,7 +20,7 @@ Item {
 
     Timer {
         id: loadTimeoutTimer
-        interval: 5000
+        interval: Timing.timeoutShort
         repeat: false
         onTriggered: {
             if (!root.textLoaded) {
@@ -38,50 +37,7 @@ Item {
     }
 
     function decodeEntryData(data) {
-        if (!data) {
-            return "";
-        }
-        if (typeof data !== "string") {
-            return String(data);
-        }
-
-        const sanitized = data.replace(/\s+/g, "");
-        if (sanitized.length === 0) {
-            return "";
-        }
-
-        try {
-            const decoded = Qt.atob(sanitized);
-            if (!decoded) {
-                return data;
-            }
-
-            let binary = "";
-            if (typeof decoded === "string") {
-                // Pre-6.11 Qt.atob returns a binary string directly
-                binary = decoded;
-            } else {
-                // Qt 6.11+ Qt.atob returns an ArrayBuffer — convert to avoid O(n²) concat/stack limits
-                const bytes = new Uint8Array(decoded);
-                const chunkSize = 8192;
-                const chunks = [];
-                for (let i = 0; i < bytes.length; i += chunkSize) {
-                    chunks.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize)));
-                }
-                binary = chunks.join("");
-            }
-
-            if (!binary) {
-                return data;
-            }
-            try {
-                return decodeURIComponent(escape(binary));
-            } catch (e) {
-                return binary;
-            }
-        } catch (e) {
-            return data;
-        }
+        return ClipboardUtils.decodeEntryData(data);
     }
 
     function fetchEntry(requestedId) {
@@ -268,7 +224,7 @@ Item {
                 iconName: "arrow_back"
                 Accessible.name: I18n.tr("Back")
                 iconSize: Theme.iconSize - 4
-                iconColor: _pal.surfaceText
+                iconColor: Theme.surfaceText
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: modal.mode = "history"
@@ -277,7 +233,7 @@ Item {
             StyledText {
                 text: I18n.tr("Edit Clipboard")
                 font.pixelSize: Theme.fontSizeLarge
-                color: _pal.surfaceText
+                color: Theme.surfaceText
                 font.weight: Theme.fontWeightMedium
                 anchors.centerIn: parent
             }
@@ -286,7 +242,7 @@ Item {
                 iconName: "close"
                 Accessible.name: I18n.tr("Close")
                 iconSize: Theme.iconSize - 4
-                iconColor: _pal.surfaceText
+                iconColor: Theme.surfaceText
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: modal.mode = "history"
@@ -299,9 +255,9 @@ Item {
             height: Math.max(Theme.fontSizeMedium * 8, parent.height - editorHeader.height - editorActions.height - PopoutMetrics.contentGap * 2)
             leftIconName: "edit"
             placeholderText: I18n.tr("Edit clipboard text")
-            backgroundColor: _pal.floatingWindowFieldColor
-            normalBorderColor: _pal.outlineMedium
-            focusedBorderColor: _pal.primary
+            backgroundColor: Theme.floatingWindowFieldColor
+            normalBorderColor: Theme.outlineMedium
+            focusedBorderColor: Theme.primary
             keyForwardTargets: [editorKeyHandler]
 
             onTextEdited: root.editorText = text
@@ -339,8 +295,8 @@ Item {
             DButton {
                 id: cancelButton
                 text: I18n.tr("Cancel")
-                backgroundColor: _pal.chipSurface
-                textColor: _pal.surfaceText
+                backgroundColor: Theme.chipSurface
+                textColor: Theme.surfaceText
                 onClicked: modal.mode = "history"
             }
 
@@ -374,8 +330,8 @@ Item {
 
             background: StyledRect {
                 radius: Theme.windowRadius
-                color: _pal.floatingWindowNestedSurface
-                border.color: _pal.outlineMedium
+                color: Theme.floatingWindowNestedSurface
+                border.color: Theme.outlineMedium
                 border.width: Theme.layerOutlineWidth
             }
 
@@ -387,7 +343,7 @@ Item {
                     implicitWidth: saveMenuRow.implicitWidth + Theme.spacingS * 2
                     implicitHeight: saveMenuRow.implicitHeight + Theme.spacingS * 2
                     radius: Theme.cornerRadius
-                    color: saveMenuSaveArea.containsMouse ? _pal.surfaceVariant : _pal.withAlpha(_pal.surfaceVariant, 0)
+                    color: saveMenuSaveArea.containsMouse ? Theme.surfaceHover : Theme.withAlpha(Theme.surfaceHover, 0)
 
                     Row {
                         id: saveMenuRow
@@ -399,13 +355,13 @@ Item {
                         DIcon {
                             name: "save"
                             size: Theme.iconSizeSmall
-                            color: _pal.surfaceText
+                            color: Theme.surfaceText
                         }
 
                         StyledText {
                             text: I18n.tr("Save")
                             font.pixelSize: Theme.fontSizeMedium
-                            color: _pal.surfaceText
+                            color: Theme.surfaceText
                         }
                     }
 
@@ -425,7 +381,7 @@ Item {
                     implicitWidth: saveMenuCloseRow.implicitWidth + Theme.spacingS * 2
                     implicitHeight: saveMenuCloseRow.implicitHeight + Theme.spacingS * 2
                     radius: Theme.cornerRadius
-                    color: saveMenuCloseArea.containsMouse ? _pal.surfaceVariant : _pal.withAlpha(_pal.surfaceVariant, 0)
+                    color: saveMenuCloseArea.containsMouse ? Theme.surfaceHover : Theme.withAlpha(Theme.surfaceHover, 0)
 
                     Row {
                         id: saveMenuCloseRow
@@ -437,13 +393,13 @@ Item {
                         DIcon {
                             name: "close"
                             size: Theme.iconSizeSmall
-                            color: _pal.surfaceText
+                            color: Theme.surfaceText
                         }
 
                         StyledText {
                             text: I18n.tr("Save and close")
                             font.pixelSize: Theme.fontSizeMedium
-                            color: _pal.surfaceText
+                            color: Theme.surfaceText
                         }
                     }
 
@@ -463,7 +419,7 @@ Item {
                     implicitWidth: saveMenuPasteRow.implicitWidth + Theme.spacingS * 2
                     implicitHeight: saveMenuPasteRow.implicitHeight + Theme.spacingS * 2
                     radius: Theme.cornerRadius
-                    color: saveMenuPasteArea.containsMouse ? _pal.surfaceVariant : _pal.withAlpha(_pal.surfaceVariant, 0)
+                    color: saveMenuPasteArea.containsMouse ? Theme.surfaceHover : Theme.withAlpha(Theme.surfaceHover, 0)
                     opacity: modal.pasteAvailable ? 1 : 0.5
 
                     Row {
@@ -476,13 +432,13 @@ Item {
                         DIcon {
                             name: "content_paste"
                             size: Theme.iconSizeSmall
-                            color: _pal.surfaceText
+                            color: Theme.surfaceText
                         }
 
                         StyledText {
                             text: I18n.tr("Save and paste")
                             font.pixelSize: Theme.fontSizeMedium
-                            color: _pal.surfaceText
+                            color: Theme.surfaceText
                         }
                     }
 

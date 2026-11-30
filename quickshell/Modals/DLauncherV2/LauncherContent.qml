@@ -11,8 +11,6 @@ import "../../Common/LauncherKeybinds.js" as LauncherKeybinds
 
 FocusScope {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
@@ -110,6 +108,11 @@ FocusScope {
     }
 
     Keys.onPressed: event => {
+        if (parentModal && !parentModal.spotlightOpen) {
+            event.accepted = false;
+            return;
+        }
+
         if (editMode) {
             if (event.key === Qt.Key_Escape) {
                 closeEditMode();
@@ -125,6 +128,11 @@ FocusScope {
                 event.accepted = true;
                 return;
             }
+        }
+
+        if (controller.activeFolderId && controller.handleFolderKey(event)) {
+            event.accepted = true;
+            return;
         }
 
         var hasCtrl = event.modifiers & Qt.ControlModifier;
@@ -146,6 +154,10 @@ FocusScope {
                 actionPanel.hide();
                 return;
             }
+            if (controller.activeFolderId) {
+                controller.closeLauncherFolder();
+                return;
+            }
             if (controller.clearPluginFilter())
                 return;
             if (root.parentModal?.attemptUserCancel)
@@ -155,6 +167,10 @@ FocusScope {
             return;
         case Qt.Key_Backspace:
             if (searchField.text.length === 0) {
+                if (controller.activeFolderId) {
+                    controller.closeLauncherFolder();
+                    return;
+                }
                 if (controller.clearPluginFilter())
                     return;
                 if (controller.autoSwitchedToFiles) {
@@ -321,9 +337,9 @@ FocusScope {
                 anchors.topMargin: -Theme.windowRadius
 
                 visible: !(root.parentModal?.frameOwnsConnectedChrome ?? false) && !Theme.blurLayersActive
-                color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
+                color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
                 border.width: Theme.layerOutlineWidth
-                border.color: _pal.outlineMedium
+                border.color: Theme.outlineMedium
                 radius: Theme.windowRadius
             }
             DFilterChips {
@@ -361,14 +377,14 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "↑↓ " + I18n.tr("nav", "launcher footer hint after arrow keys, short for navigate")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.onSurfaceVariant
+                    color: Theme.onSurfaceVariant
                 }
 
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
                     text: I18n.tr("Tab", "keyboard tab key name", true) + " " + I18n.tr("Actions", "noun, launcher footer hint after the tab key, also section label")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.onSurfaceVariant
+                    color: Theme.onSurfaceVariant
                     visible: actionPanel.hasActions
                 }
             }
@@ -390,9 +406,9 @@ FocusScope {
                 pluginIcon: _isDmenu ? controller.dmenuIcon : (controller.activePluginId ? controller.getPluginMetadata(controller.activePluginId).icon : "")
                 pluginIconVisible: _isDmenu ? !!controller.dmenuIcon : true
                 width: parent.width
-                textColor: _pal.onSurface
+                textColor: Theme.onSurface
                 font.pixelSize: Theme.fontSizeLarge
-                enabled: root.parentModal ? (root.parentModal.spotlightOpen || root.parentModal.isClosing) : true
+                enabled: root.parentModal ? (root.parentModal.spotlightOpen || root.parentModal.isClosing || !!root.parentModal.searchAlwaysEnabled) : true
                 placeholderText: _isDmenu ? controller.dmenuPlaceholder : (I18n.tr("Search", "search field placeholder") + "…")
                 echoMode: (_isDmenu && controller.dmenuPassword) ? TextInput.Password : TextInput.Normal
                 ignoreUpDownKeys: true
@@ -407,6 +423,10 @@ FocusScope {
                 }
 
                 Keys.onPressed: event => {
+                    if (root.parentModal && !root.parentModal.spotlightOpen) {
+                        event.accepted = false;
+                        return;
+                    }
                     if (controller.searchMode === "dmenu") {
                         var kbN = controller.matchDmenuKeybind(event);
                         if (kbN > 0) {
@@ -416,7 +436,9 @@ FocusScope {
                         }
                     }
                     if (event.key === Qt.Key_Escape) {
-                        if (root.parentModal?.attemptUserCancel)
+                        if (controller.activeFolderId)
+                            controller.closeLauncherFolder();
+                        else if (root.parentModal?.attemptUserCancel)
                             root.parentModal.attemptUserCancel();
                         else
                             root.parentModal?.hide();
@@ -424,6 +446,8 @@ FocusScope {
                     } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
                         if (controller.searchMode === "dmenu" && controller.dmenuMultiSelect && (event.modifiers & Qt.ShiftModifier)) {
                             controller.toggleDmenuMultiSelectHighlighted();
+                        } else if (controller.activeFolderId) {
+                            controller.executeFolderSelected();
                         } else if (actionPanel.expanded && actionPanel.selectedActionIndex > 0) {
                             actionPanel.executeSelectedAction();
                         } else {
@@ -454,7 +478,7 @@ FocusScope {
                 anchors.topMargin: Theme.spacingS
                 text: controller.dmenuMesg
                 wrapMode: Text.WordWrap
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
                 font.pixelSize: Theme.fontSizeSmall
             }
         }
@@ -486,8 +510,9 @@ FocusScope {
 
                 Behavior on height {
                     NumberAnimation {
-                        duration: Theme.shortDuration
-                        easing.type: Theme.standardEasing
+                        duration: Theme.expressiveDurations.expressiveDefaultSpatial
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
                     }
                 }
 
@@ -547,8 +572,9 @@ FocusScope {
 
                 Behavior on height {
                     NumberAnimation {
-                        duration: Theme.shortDuration
-                        easing.type: Theme.standardEasing
+                        duration: Theme.expressiveDurations.expressiveDefaultSpatial
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
                     }
                 }
 
@@ -644,7 +670,7 @@ FocusScope {
                         Layout.minimumWidth: 0
                         Layout.preferredHeight: fileFilterContent.height
                         cornerRadius: Theme.fullRadius(width, height)
-                        backgroundColor: _pal.floatingWindowFieldColor
+                        backgroundColor: Theme.floatingWindowFieldColor
                         placeholderText: I18n.tr("ext", "launcher file search placeholder, short for file extension")
                         font.pixelSize: Theme.fontSizeMedium
                         showClearButton: text.length > 0
@@ -713,6 +739,11 @@ FocusScope {
         function onModeChanged() {
             extFilterField.text = "";
         }
+        function onFolderContextMenuRequested() {
+            const scenePos = resultsList.getSelectedItemPosition();
+            const localPos = root.mapFromItem(null, scenePos.x, scenePos.y);
+            showContextMenu(controller.folderMemberAt(controller.folderSelectedIndex), localPos.x, localPos.y, true);
+        }
     }
 
     Loader {
@@ -727,6 +758,7 @@ FocusScope {
             focus: true
             editingApp: root.editingApp
             editAppId: root.editAppId
+            transientSurfaceTracker: root.transientSurfaceTracker
             onCloseRequested: root.closeEditMode()
         }
 

@@ -1,5 +1,6 @@
 #include "matugen/matugen_manager.hpp"
 
+#include "iconfolders/iconfolders.hpp"
 #include "matugen/matugen_color.hpp"
 
 #include <QDBusConnection>
@@ -675,6 +676,16 @@ Options parseMatugenOptions(yyjson_val* params) {
     opts.colorsOnly = ipc::json::getBool(params, "colorsOnly").value_or(false);
     opts.syncModeWithPortal = ipc::json::getBool(params, "syncModeWithPortal").value_or(false);
     opts.terminalsAlwaysDark = ipc::json::getBool(params, "terminalsAlwaysDark").value_or(false);
+    opts.iconFolders = ipc::json::getBool(params, "iconFolders").value_or(false);
+    opts.iconAppStyle = std::string(ipc::json::getStr(params, "iconAppStyle").value_or("color"));
+    opts.iconShape = std::string(ipc::json::getStr(params, "iconShape").value_or(""));
+    opts.iconGradient = ipc::json::getBool(params, "iconGradient").value_or(false);
+    opts.iconTileColor = std::string(ipc::json::getStr(params, "iconTileColor").value_or("theme"));
+    opts.iconColorSource = std::string(ipc::json::getStr(params, "iconColorSource").value_or("score"));
+    opts.iconTileStyle = std::string(ipc::json::getStr(params, "iconTileStyle").value_or("tonal"));
+    opts.iconTileTone = static_cast<int>(ipc::json::getInt(params, "iconTileTone").value_or(-1));
+    opts.iconOwnTone = static_cast<int>(ipc::json::getInt(params, "iconOwnTone").value_or(-1));
+    opts.iconFileStyle = std::string(ipc::json::getStr(params, "iconFileStyle").value_or("standard"));
     return opts;
 }
 
@@ -920,6 +931,24 @@ void refreshDesktopIntegrations(const Options& opts, const std::string& primaryD
     if (!shouldSkipTemplate(opts.skipTemplates, "qtengine") && !shouldSkipTemplate(opts.skipTemplates, "kcolorscheme") &&
         qtengineActive()) {
         MatugenManager::syncQtengineConfig(opts.configDir, opts.iconTheme, nullptr);
+    }
+    if (opts.iconFolders && !opts.colorsOnly) {
+        iconfolders::Options ifOpts;
+        ifOpts.stateDir = opts.stateDir;
+        ifOpts.iconTheme = opts.iconTheme;
+        ifOpts.mode = opts.mode.empty() ? "dark" : opts.mode;
+        ifOpts.appStyle = opts.iconAppStyle;
+        ifOpts.shape = opts.iconShape;
+        ifOpts.gradient = opts.iconGradient;
+        ifOpts.tileColor = opts.iconTileColor;
+        ifOpts.colorSource = opts.iconColorSource;
+        ifOpts.tileStyle = opts.iconTileStyle;
+        ifOpts.tileTone = opts.iconTileTone;
+        ifOpts.ownTone = opts.iconOwnTone;
+        ifOpts.fileStyle = opts.iconFileStyle;
+        iconfolders::ApplyState st;
+        std::string ifErr;
+        iconfolders::runIconFolders(ifOpts, false, st, ifErr);
     }
     if (!shouldSkipTemplate(opts.skipTemplates, "fcitx5") && commandExists("fcitx5")) {
         QDBusMessage msg = QDBusMessage::createMethodCall(

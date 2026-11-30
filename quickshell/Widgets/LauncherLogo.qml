@@ -10,12 +10,10 @@ import qs.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string mode: "apps"
     property real size: Theme.iconSize
     property real appsIconSize: size
-    property color appsIconColor: _pal.widgetIconColor
+    property color appsIconColor: Theme.widgetIconColor
     property string colorOverride: ""
     property real brightness: 0.5
     property real contrast: 1
@@ -25,9 +23,9 @@ Item {
     readonly property string resolvedColor: {
         switch (colorOverride) {
         case "primary":
-            return _pal.primary;
+            return Theme.primary;
         case "surface":
-            return _pal.surfaceText;
+            return Theme.surfaceText;
         default:
             return colorOverride;
         }
@@ -100,7 +98,7 @@ Item {
         smooth: true
         mipmap: true
         asynchronous: true
-        source: root.resolvedMode === "dank" ? "file://" + Theme.shellDir + "/assets/danklogo.svg" : ""
+        source: root.resolvedMode === "dank" ? "file://" + Theme.shellDir + "/assets/duxlogo.svg" : ""
         layer.enabled: root.colorize
         layer.smooth: true
         layer.mipmap: true

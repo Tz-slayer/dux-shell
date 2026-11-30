@@ -4,10 +4,10 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.Common
+import qs.Services
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
     property var toplevel
     property var scale
     required property bool overviewOpen
@@ -19,11 +19,10 @@ Item {
     property real contentOriginY: 0
     property real contentScale: 0
 
-    readonly property var geometrySpringParams: Theme.springPreset("expressive", Theme.variantDuration(Theme.expressiveDurations.expressiveDefaultSpatial, overviewOpen))
+    readonly property var geometrySpringParams: Theme.springPreset("defaultSpatial")
 
     SpringMotion {
         id: xSpring
-        reducedMotion: Theme.springMotionDisabled
         positionEpsilon: 0.05
         velocityEpsilon: 0.05
         stiffness: root.geometrySpringParams.stiffness
@@ -33,7 +32,6 @@ Item {
 
     SpringMotion {
         id: ySpring
-        reducedMotion: Theme.springMotionDisabled
         positionEpsilon: 0.05
         velocityEpsilon: 0.05
         stiffness: root.geometrySpringParams.stiffness
@@ -43,7 +41,6 @@ Item {
 
     SpringMotion {
         id: widthSpring
-        reducedMotion: Theme.springMotionDisabled
         positionEpsilon: 0.05
         velocityEpsilon: 0.05
         stiffness: root.geometrySpringParams.stiffness
@@ -53,7 +50,6 @@ Item {
 
     SpringMotion {
         id: heightSpring
-        reducedMotion: Theme.springMotionDisabled
         positionEpsilon: 0.05
         velocityEpsilon: 0.05
         stiffness: root.geometrySpringParams.stiffness
@@ -90,8 +86,8 @@ Item {
 
     property var iconToWindowRatio: 0.25
     property var iconToWindowRatioCompact: 0.45
-    property var entry: DesktopEntries.heuristicLookup(Paths.moddedAppId(windowData?.class ?? ""))
-    property var iconPath: Paths.getAppIcon(windowData?.class ?? "", entry) || Quickshell.iconPath("application-x-executable", "image-missing")
+    property var entry: windowData?.class ? DesktopEntries.heuristicLookup(Paths.moddedAppId(windowData.class)) : null
+    property var iconPath: AppSearchService.windowIcon(windowData?.class, windowData) || Paths.getAppIcon(windowData?.class ?? "", entry) || Quickshell.iconPath("application-x-executable", "image-missing")
     property bool compactMode: Theme.fontSizeSmall * 4 > targetWindowHeight || Theme.fontSizeSmall * 4 > targetWindowWidth
 
     x: xSpring.value
@@ -120,8 +116,8 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.cornerRadius
-                color: pressed ? _pal.withAlpha(_pal.surfaceContainerHigh, 0.5) : hovered ? _pal.withAlpha(_pal.surfaceVariant, 0.3) : _pal.withAlpha(_pal.surfaceContainer, 0.1)
-                border.color: _pal.withAlpha(_pal.outline, 0.3)
+                color: pressed ? Theme.withAlpha(Theme.surfaceText, Theme.stateLayerDrag) : hovered ? Theme.surfaceHover : Theme.surfaceLight
+                border.color: Theme.withAlpha(Theme.outline, 0.3)
                 border.width: 1
             }
 
@@ -139,7 +135,6 @@ Item {
 
                     SpringMotion {
                         id: iconWidthSpring
-                        reducedMotion: Theme.springMotionDisabled
                         positionEpsilon: 0.05
                         velocityEpsilon: 0.05
                         stiffness: root.geometrySpringParams.stiffness
@@ -149,7 +144,6 @@ Item {
 
                     SpringMotion {
                         id: iconHeightSpring
-                        reducedMotion: Theme.springMotionDisabled
                         positionEpsilon: 0.05
                         velocityEpsilon: 0.05
                         stiffness: root.geometrySpringParams.stiffness

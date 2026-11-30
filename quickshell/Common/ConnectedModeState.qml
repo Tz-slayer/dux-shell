@@ -7,7 +7,6 @@ import "ConnectedSurfaceDescriptor.js" as SurfaceDescriptor
 
 Singleton {
     id: root
-
     property var surfaceDescriptors: ({})
     // "wanted" or "ready" per bar window that paints popouts; cleared a second after its last popout closes.
     property var barRooms: ({})
@@ -116,6 +115,23 @@ Singleton {
         });
     }
 
+    function _writeMotion(screenName, slot, descriptor) {
+        const key = _motionKey(screenName, slot);
+        const motion = surfaceMotion[key] ?? motionComponent.createObject(root);
+        motion.frame = {
+            "bodyX": descriptor.bodyRect.x,
+            "bodyY": descriptor.bodyRect.y,
+            "bodyW": descriptor.bodyRect.width,
+            "bodyH": descriptor.bodyRect.height,
+            "animX": descriptor.animationOffset.x,
+            "animY": descriptor.animationOffset.y
+        };
+        if (!surfaceMotion[key])
+            surfaceMotion = Object.assign({}, surfaceMotion, {
+                [key]: motion
+            });
+    }
+
     function _writeSurface(screenName, slot, state, ownerId) {
         const stored = _stored(screenName, slot);
         const previous = surfaceDescriptor(screenName, slot);
@@ -126,6 +142,10 @@ Singleton {
         }), previous);
         if (SurfaceDescriptor.same(previous, next))
             return true;
+        if (stored && SurfaceDescriptor.sameNonMotion(previous, next)) {
+            _writeMotion(screenName, slot, next);
+            return true;
+        }
         next = SurfaceDescriptor.withRevision(next, previous.revision + 1);
         const screen = Object.assign({}, surfaceDescriptors[screenName]);
         screen[slot] = next;
@@ -134,20 +154,7 @@ Singleton {
         });
         if (!stored || stored.ownerId !== next.ownerId || stored.visible !== next.visible || stored.blurReady !== next.blurReady)
             _bumpSurfaceRevision(screenName);
-        const key = _motionKey(screenName, slot);
-        const motion = surfaceMotion[key] ?? motionComponent.createObject(root);
-        motion.frame = {
-            "bodyX": next.bodyRect.x,
-            "bodyY": next.bodyRect.y,
-            "bodyW": next.bodyRect.width,
-            "bodyH": next.bodyRect.height,
-            "animX": next.animationOffset.x,
-            "animY": next.animationOffset.y
-        };
-        if (!surfaceMotion[key])
-            surfaceMotion = Object.assign({}, surfaceMotion, {
-                [key]: motion
-            });
+        _writeMotion(screenName, slot, next);
         return true;
     }
 

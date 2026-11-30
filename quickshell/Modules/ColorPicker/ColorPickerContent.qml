@@ -11,15 +11,13 @@ import qs.DCommon.Widgets as CommonWidgets
 
 DDialog {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     readonly property var log: Log.scoped("ColorPickerContent")
     property string pickerTitle: I18n.tr("Choose color", "color picker title")
-    property color initialColor: _pal.primary
+    property color initialColor: Theme.primary
     property bool showSaveButton: false
     property bool pickingFromScreen: false
     property int screenPickGeneration: 0
-    property color currentColor: _pal.primary
+    property color currentColor: Theme.primary
     property real hue: 0
     property real saturation: 1
     property real value: 1
@@ -163,7 +161,7 @@ DDialog {
             minimum: 0
             maximum: 360
             unit: "°"
-            fillColor: _pal.onSurface
+            fillColor: Theme.onSurface
             showValue: false
             wheelEnabled: false
             Accessible.name: I18n.tr("Hue", "Hue angle in the color picker")
@@ -277,14 +275,14 @@ DDialog {
                 StyledText {
                     Layout.fillWidth: true
                     text: I18n.tr("Opacity")
-                    color: _pal.onSurfaceVariant
+                    color: Theme.onSurfaceVariant
                     font.pixelSize: Theme.fontSizeSmall
                     horizontalAlignment: Text.AlignLeft
                 }
 
                 NumericText {
                     text: Math.round(root.alpha * 100) + "%"
-                    color: _pal.onSurface
+                    color: Theme.onSurface
                     font.pixelSize: Theme.fontSizeSmall
                 }
             }
@@ -313,7 +311,7 @@ DDialog {
     }
 
     SettingsGroup {
-        slotColor: _pal.foregroundColor(_pal.cardSurface, root.windowControls !== null)
+        slotColor: Theme.foregroundColor(Theme.cardSurface, root.windowControls !== null)
 
         SettingsRow {
             title: "RGB"
@@ -376,7 +374,7 @@ DDialog {
         StyledText {
             width: parent.width
             text: I18n.tr("Recent Colors")
-            color: _pal.primary
+            color: Theme.primary
             font.pixelSize: Theme.fontSizeSmall
             font.weight: Theme.fontWeightMedium
             horizontalAlignment: Text.AlignLeft
@@ -423,7 +421,7 @@ DDialog {
                         buttonSize: Theme.iconSizeSmall + Theme.spacingXS
                         iconSize: Theme.iconSizeSmall - Theme.spacingXS
                         iconName: "close"
-                        backgroundColor: _pal.surfaceContainerHighest
+                        backgroundColor: Theme.chipSurfaceNested
                         focusPolicy: Qt.NoFocus
                         visible: recentHover.hovered
                         tooltipText: I18n.tr("Remove from recent colors", "button on a recently picked color swatch")

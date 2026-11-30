@@ -5,7 +5,6 @@ import qs.Services
 
 Item {
     id: root
-
     readonly property bool floating: SettingsData.keybindsFloatingWindow
     readonly property bool shouldBeVisible: floating ? (windowLoader.item ? windowLoader.item.visible : false) : (overlayLoader.item ? overlayLoader.item.shouldBeVisible : false)
 

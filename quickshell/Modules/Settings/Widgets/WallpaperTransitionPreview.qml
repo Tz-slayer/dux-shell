@@ -11,8 +11,6 @@ import "../../../DCommon/Common/MaterialWallpaper.js" as Art
 // settings page shows it, so no shader runs in the background of a 24/7 shell.
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     implicitWidth: 400
     implicitHeight: 225
 
@@ -57,7 +55,7 @@ Item {
         anchors.fill: parent
         radius: Theme.cornerRadiusM
         antialiasing: true
-        color: _pal.surfaceContainerLow
+        color: Theme.surfaceContainerLow
 
         // Layered so the shader can sample the canvas; the effect covers them,
         // so they only ever reach the screen through the transition.

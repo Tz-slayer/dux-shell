@@ -25,9 +25,9 @@ Loader {
     readonly property var activeComponent: {
         switch (pluginId) {
         case "desktopClock":
-            return clockComponent;
+            return Qt.createComponent("../BuiltinDesktopPlugins/DesktopClockWidget.qml");
         case "systemMonitor":
-            return systemMonitorComponent;
+            return Qt.createComponent("../BuiltinDesktopPlugins/SystemMonitorWidget.qml");
         case "desktopLyrics":
             return desktopLyricsComponent;
         case "lockDate":
@@ -53,14 +53,6 @@ Loader {
     readonly property real contentDefaultWidth: item?.defaultWidth ?? ((item?.implicitWidth ?? 0) > 0 ? item.implicitWidth : 280)
     readonly property real contentDefaultHeight: item?.defaultHeight ?? ((item?.implicitHeight ?? 0) > 0 ? item.implicitHeight : 180)
     readonly property bool acceptsKeyboardFocus: item?.acceptsKeyboardFocus ?? false
-
-    property Component clockComponent: Component {
-        DesktopClockWidget {}
-    }
-
-    property Component systemMonitorComponent: Component {
-        SystemMonitorWidget {}
-    }
 
     property Component desktopLyricsComponent: Component {
         DesktopLyricsWidget {}
@@ -106,13 +98,13 @@ Loader {
         property: "opacity"
         from: 0
         to: 1
-        duration: Theme.mediumDuration
-        easing.type: Theme.standardEasing
+        duration: Theme.expressiveDurations.expressiveSlowEffects
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.expressiveCurves.expressiveSlowEffects
     }
 
     QtObject {
         id: instanceScopedPluginService
-
         readonly property var availablePlugins: PluginService.availablePlugins
         readonly property var loadedPlugins: PluginService.loadedPlugins
         readonly property var pluginDesktopComponents: PluginService.pluginDesktopComponents

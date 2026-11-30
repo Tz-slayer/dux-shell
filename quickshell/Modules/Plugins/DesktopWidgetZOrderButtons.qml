@@ -7,15 +7,13 @@ import qs.DCommon.Widgets
 
 Row {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property string instanceId
     property var screen: null
     property var zInfo: null
     property string tooltipSide: "bottom"
     property int buttonSize: Theme.buttonHeightXS
     property int iconSize: Theme.iconSizeSmall
-    property color iconColor: _pal.surfaceText
+    property color iconColor: Theme.surfaceText
 
     readonly property bool canMoveUp: zInfo?.canMoveUp ?? false
     readonly property bool canMoveDown: zInfo?.canMoveDown ?? false
@@ -58,7 +56,7 @@ Row {
             buttonSize: root.buttonSize
             iconSize: root.iconSize
             iconName: modelData.icon
-            iconColor: modelData.canMove ? root.iconColor : _pal.onSurface_38
+            iconColor: modelData.canMove ? root.iconColor : Theme.onSurface_38
             enabled: modelData.canMove
             tooltipText: modelData.tip
             tooltipSide: root.tooltipSide

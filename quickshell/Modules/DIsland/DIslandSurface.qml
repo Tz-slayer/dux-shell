@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.Modules.SurfaceWidgets
 import QtQuick
+import Quickshell
 import qs.Common
 import qs.Modules.DDash
 import qs.Modules.DIsland.Activities
@@ -11,7 +12,6 @@ import "../../Common/IslandActivities.js" as Activities
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
 
     required property IslandController controller
     required property var mediaModel
@@ -29,8 +29,9 @@ Item {
     property string palette: "default"
     property bool highContrast: false
     property real transparency: 1
-    property color surfaceBase: _pal.hostSurface
+    property color surfaceBase: Theme.hostSurface
     property string requestedWindow: ""
+    property string requestedScreenshotMode: ""
     property bool freeMode: false
     property bool anchorSnaps: false
     property point anchor
@@ -57,7 +58,7 @@ Item {
     // Flush with the screen edge, with concave flares where it meets it.
     property bool notch: false
     property real notchRadius: Theme.windowRadius
-    property color bandColor: _pal.hostSurface
+    property color bandColor: Theme.hostSurface
     property bool compactBackground: false
     property color compactBackgroundColor: "transparent"
     readonly property bool embedded: root.chrome !== "own"
@@ -65,12 +66,12 @@ Item {
 
     readonly property color surfaceColor: {
         if (root.highContrast)
-            return _pal.surfaceContainerHighest;
+            return Theme.highContrastSurface;
         switch (root.palette) {
         case "bright":
-            return _pal.surfaceBright;
+            return Theme.surfaceBright;
         case "dim":
-            return _pal.surfaceDim;
+            return Theme.surfaceDim;
         }
         return root.surfaceBase;
     }
@@ -91,12 +92,12 @@ Item {
     readonly property string configuredRole: Activities.surfaceRole(SettingsData.islandSetting(root.controller.barConfig, root.controller.expanded ? "islandExpandedColor" : "islandCompactColor"))
     readonly property string surfaceRole: root.highContrast ? "" : (root.activityRole || root.configuredRole)
     readonly property bool ownColor: root.surfaceRole !== ""
-    readonly property color surfaceForeground: root.ownColor ? root.controller.roleForeground(root.surfaceRole) : _pal.surfaceText
+    readonly property color surfaceForeground: root.ownColor ? root.controller.roleForeground(root.surfaceRole) : Theme.surfaceText
     readonly property color activityForeground: !root.highContrast && root.activityColors && root.liveActivity?.foreground ? root.controller.roleForeground(root.liveActivity.foreground) : root.surfaceForeground
     readonly property color effectiveSurfaceColor: {
         if (root.ownColor)
-            return _pal.withAlpha(root.controller.roleFill(root.surfaceRole), root.islandOpacity);
-        return root.embedded ? root.bandColor : root.highContrast ? _pal.surfaceContainerHighest : _pal.withAlpha(root.surfaceColor, root.islandOpacity);
+            return Theme.withAlpha(root.controller.roleFill(root.surfaceRole), root.islandOpacity);
+        return root.embedded ? root.bandColor : root.highContrast ? Theme.highContrastSurface : Theme.withAlpha(root.surfaceColor, root.islandOpacity);
     }
     readonly property real surfaceOpacity: root.effectiveSurfaceColor.a
     readonly property bool shadowEnabled: !root.chromeless && root.surfaceOpacity > 0 && Theme.elevationEnabled && SettingsData.barElevationEnabled
@@ -107,9 +108,9 @@ Item {
         if (!root.controller.notificationActive)
             return "transparent";
         if (root.notificationModel.critical)
-            return _pal.error;
+            return Theme.error;
         if (root.notificationModel.important)
-            return _pal.warning;
+            return Theme.warning;
         return "transparent";
     }
 
@@ -171,6 +172,20 @@ Item {
         readonly property real renderedX: root.currentScreenX
         readonly property real renderedY: root.currentScreenY
 
+        function controlCenterXFor(width) {
+            const target = root.resolveTarget(root.controller.controlCenterTargetFor(width));
+            if (!root.isVertical)
+                return Math.round((root.alongExtent - target.width) / 2 + target.offsetAlong) + root.hostOriginX;
+            return (root.farEdge ? root.crossExtent - Math.round(target.offsetCross) - target.width : Math.round(target.offsetCross)) + root.hostOriginX;
+        }
+
+        function controlCenterYFor(height) {
+            const target = root.resolveTarget(root.controller.controlCenterTargetFor(root.controller.controlCenterSheetWidth + root.controller.controlCenterSheetInset, height));
+            if (root.isVertical)
+                return Math.round((root.alongExtent - target.height) / 2 + target.offsetAlong) + root.hostOriginY;
+            return (root.farEdge ? root.crossExtent - Math.round(target.offsetCross) - target.height : Math.round(target.offsetCross)) + root.hostOriginY;
+        }
+
         function screenXFor(width) {
             if (!root.isVertical)
                 return Math.round((root.alongExtent - width) / 2 + (root.embedded ? root.clampAnchored(root.controller.alongOffset + root.anchorAlong, width) : motion.targetOffsetAlong)) + root.hostOriginX;
@@ -179,7 +194,8 @@ Item {
         }
     }
 
-    function openAfterCollapse(windowName) {
+    function openAfterCollapse(windowName, screenshotMode = "") {
+        requestedScreenshotMode = screenshotMode;
         requestedWindow = windowName;
         controller.requestCollapse();
         openWindow.restart();
@@ -195,13 +211,20 @@ Item {
             root.requestedWindow = "";
             switch (requested) {
             case "settings":
-                PopoutService.focusOrToggleSettings({ screen: root.effectiveScreen });
+                PopoutService.focusOrToggleSettings();
                 break;
             case "accounts":
-                PopoutService.openSettingsWithTab("user_accounts", null, null, { screen: root.effectiveScreen });
+                PopoutService.openSettingsWithTab("user_accounts");
                 break;
             case "colorPicker":
                 PopoutService.showColorPicker();
+                break;
+            case "screenshot":
+                if (root.requestedScreenshotMode) {
+                    const mode = root.requestedScreenshotMode;
+                    root.requestedScreenshotMode = "";
+                    Quickshell.execDetached([Proc.dmsBin, "screenshot", mode]);
+                }
                 break;
             }
         }
@@ -242,9 +265,14 @@ Item {
                 "height": target.height + (root.isVertical ? 0 : inset)
             });
         }
-        if (!root.freeMode)
-            return target;
-        const x = root.clampFree(root.anchor.x - target.width / 2, target.width, root.width);
+        if (!root.freeMode) {
+            if (target.centerOffsetX === undefined || root.isVertical)
+                return target;
+            return Object.assign({}, target, {
+                "offsetAlong": root.clampAnchored(target.offsetAlong, target.width)
+            });
+        }
+        const x = root.clampFree(root.anchor.x - target.width / 2 + (target.centerOffsetX ?? 0), target.width, root.width);
         const y = root.clampFree(root.anchor.y - target.height / 2, target.height, root.height);
         return Object.assign({}, target, {
             "offsetAlong": root.isVertical ? y + target.height / 2 - root.height / 2 : x + target.width / 2 - root.width / 2,
@@ -311,6 +339,8 @@ Item {
         SettingsData.recordBarInteraction(root.effectiveScreen, root.controller.barConfig?.id);
         if (button === Qt.RightButton)
             root.controller.toggleMediaFace();
+        else if (root.controller.hoverExpandBlocked)
+            root.controller.blockingPopoutDismissRequested();
         else
             root.controller.requestToggle(true);
     }
@@ -353,13 +383,14 @@ Item {
                 return;
             openWindow.cancel();
             root.requestedWindow = "";
+            root.requestedScreenshotMode = "";
         }
     }
 
     VectorSpringMotion {
         id: motion
 
-        reducedMotion: root.reducedMotion
+        reducedMotion: root.reducedMotion || root.controller.panelResizing
         stiffness: root.springStiffness
         damping: root.springDamping
         mass: root.springMass
@@ -372,6 +403,8 @@ Item {
     Item {
         id: inputEnvelope
 
+        readonly property real editPadding: root.controller.editingActivity === "controlcenter" ? PopoutMetrics.editOverflow : 0
+        readonly property real inputPadding: overshootBudget + editPadding
         readonly property real overshootBudget: {
             if (!motion.running)
                 return 0;
@@ -386,10 +419,11 @@ Item {
             return Math.ceil(span * Math.exp(-Math.PI * zeta / Math.sqrt(1 - zeta * zeta)));
         }
 
-        x: (motion.running ? Math.min(root.motionStartBounds.x, root.targetVisualX) : root.targetVisualX) - overshootBudget
-        y: (motion.running ? Math.min(root.motionStartBounds.y, root.targetVisualY) : root.targetVisualY) - overshootBudget
-        width: (motion.running ? Math.max(root.motionStartBounds.x + root.motionStartBounds.width, root.targetVisualX + motion.targetWidth) : root.targetVisualX + motion.targetWidth) + overshootBudget - x
-        height: (motion.running ? Math.max(root.motionStartBounds.y + root.motionStartBounds.height, root.targetVisualY + motion.targetHeight) : root.targetVisualY + motion.targetHeight) + overshootBudget - y
+        // Keep the grab inside the Wayland input region while it travels beyond either resize edge.
+        x: root.controller.panelResizing ? -root.hostOriginX : (motion.running ? Math.min(root.motionStartBounds.x, root.targetVisualX) : root.targetVisualX) - inputPadding
+        y: root.controller.panelResizing ? -root.hostOriginY : (motion.running ? Math.min(root.motionStartBounds.y, root.targetVisualY) : root.targetVisualY) - inputPadding
+        width: root.controller.panelResizing ? (root.effectiveScreen?.width ?? root.width) : (motion.running ? Math.max(root.motionStartBounds.x + root.motionStartBounds.width, root.targetVisualX + motion.targetWidth) : root.targetVisualX + motion.targetWidth) + inputPadding - x
+        height: root.controller.panelResizing ? (root.effectiveScreen?.height ?? root.height) : (motion.running ? Math.max(root.motionStartBounds.y + root.motionStartBounds.height, root.targetVisualY + motion.targetHeight) : root.targetVisualY + motion.targetHeight) + inputPadding - y
     }
 
     Loader {
@@ -410,19 +444,21 @@ Item {
         // Embedded, the band already paints the in-band strip; overhangFill draws the rest, so a translucent band never double-alphas.
         color: root.embedded && !root.ownColor ? "transparent" : root.effectiveSurfaceColor
         border.width: root.notificationAccentColor !== "transparent" ? 1.5 : root.embedded ? 0 : (root.highContrast ? 2 : (root.popupStyled && !root.notch ? BlurService.borderWidth : 0))
-        border.color: root.notificationAccentColor !== "transparent" ? root.notificationAccentColor : (root.highContrast ? _pal.outlineStrong : (root.popupStyled && !root.notch ? BlurService.borderColor : "transparent"))
+        border.color: root.notificationAccentColor !== "transparent" ? root.notificationAccentColor : (root.highContrast ? Theme.outlineStrong : (root.popupStyled && !root.notch ? BlurService.borderColor : "transparent"))
 
         Behavior on color {
             ColorAnimation {
-                duration: root.reducedMotion ? 0 : Theme.shortDuration
-                easing.type: Easing.OutCubic
+                duration: root.reducedMotion ? 0 : Theme.expressiveDurations.expressiveFastEffects
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
             }
         }
 
         Behavior on border.color {
             ColorAnimation {
-                duration: root.reducedMotion ? 0 : Theme.shortDuration
-                easing.type: Easing.OutCubic
+                duration: root.reducedMotion ? 0 : Theme.expressiveDurations.expressiveFastEffects
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
             }
         }
 
@@ -466,6 +502,7 @@ Item {
             islandY: root.currentVisualY
             hostWidth: root.width
             hostHeight: root.height
+            dpr: root.dpr
             springTimeConstantMs: root.springTimeConstantMs
             morphProgress: root.morphProgress
             expanded: root.controller.expanded
@@ -498,12 +535,15 @@ Item {
             clipboardExpandedComponent: expandedClipboardComponent
             powerMenuCompactComponent: compactPowerMenuComponent
             powerMenuExpandedComponent: expandedPowerMenuComponent
+            profilesCompactComponent: compactProfilesComponent
+            profilesExpandedComponent: expandedProfilesComponent
         }
 
         HoverHandler {
             id: islandHover
 
             onHoveredChanged: root.updateFittsPointerInside()
+            onPointChanged: root.updatePointer(point.scenePosition)
         }
 
         // Above the content so the face takes focus before the pressed control; a handler on the parent runs after it.
@@ -521,7 +561,12 @@ Item {
     }
 
     function updateFittsPointerInside() {
-        root.controller.updatePointerInside(islandHover.hovered || stripHover.hovered);
+        const p = (islandHover.hovered ? islandHover : stripHover).point.scenePosition;
+        root.controller.updatePointerInside(islandHover.hovered || stripHover.hovered, p.x + root.controller.sectionOriginX, p.y + root.controller.sectionOriginY);
+    }
+
+    function updatePointer(p) {
+        root.controller.pointerMoved(p.x + root.controller.sectionOriginX, p.y + root.controller.sectionOriginY);
     }
 
     // Fitts zone from the island edge to the screen edge — hover/click count as island.
@@ -546,6 +591,7 @@ Item {
             id: stripHover
 
             onHoveredChanged: root.updateFittsPointerInside()
+            onPointChanged: root.updatePointer(point.scenePosition)
         }
 
         MouseArea {
@@ -769,6 +815,7 @@ Item {
         ControlCenterExpanded {
             controller: root.controller
             onWindowRequested: windowName => root.openAfterCollapse(windowName)
+            onScreenshotRequested: mode => root.openAfterCollapse("screenshot", mode)
             effectiveScreen: root.effectiveScreen
             alignedX: root.targetScreenX
             alignedY: root.targetScreenY
@@ -882,7 +929,7 @@ Item {
 
         NotificationCompact {
             foreground: root.activityForeground
-            secondaryForeground: _pal.withAlpha(root.activityForeground, _pal.surfaceTextSecondary.a)
+            secondaryForeground: Theme.withAlpha(root.activityForeground, Theme.surfaceTextSecondary.a)
             notificationModel: root.notificationModel
             controller: root.controller
             dense: root.controller.compactDense
@@ -958,12 +1005,34 @@ Item {
     }
 
     Component {
+        id: compactProfilesComponent
+
+        DestinationCompact {
+            controller: root.controller
+            activityId: "profiles"
+            iconName: "style"
+            label: I18n.tr("Profiles", "island compact face: config profile picker label")
+        }
+    }
+
+    Component {
+        id: expandedProfilesComponent
+
+        ProfilePickerExpanded {
+            controller: root.controller
+            onWindowRequested: windowName => root.openAfterCollapse(windowName)
+            resizeGeometry: root.resizeGeometry
+            effectiveScreen: root.effectiveScreen
+        }
+    }
+
+    Component {
         id: expandedNotificationComponent
 
         NotificationExpanded {
             foreground: root.activityForeground
-            secondaryForeground: _pal.withAlpha(root.activityForeground, _pal.surfaceTextSecondary.a)
-            bodyForeground: _pal.withAlpha(root.activityForeground, _pal.surfaceTextMedium.a)
+            secondaryForeground: Theme.withAlpha(root.activityForeground, Theme.surfaceTextSecondary.a)
+            bodyForeground: Theme.withAlpha(root.activityForeground, Theme.surfaceTextMedium.a)
             notificationModel: root.notificationModel
         }
     }

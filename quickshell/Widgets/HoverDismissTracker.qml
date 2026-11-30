@@ -4,7 +4,6 @@ import QtQuick
 
 HoverHandler {
     id: root
-
     property var shouldDismiss: null
 
     signal dismissRequested

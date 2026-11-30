@@ -5,16 +5,19 @@ import qs.Services
 import qs.DCommon.Widgets
 
 DActionButton {
-    readonly property var _pal: Theme.ofWindow(Window.window)
     property string settingsTab: ""
+    property var parentPopout: null
 
     buttonSize: CcMetrics.headerActionSize
     iconSize: CcMetrics.headerActionIconSize
     iconName: "settings"
-    iconColor: _pal.surfaceText
+    iconColor: Theme.surfaceText
     Accessible.name: I18n.tr("Settings")
     onClicked: {
-        PopoutService.closeControlCenter();
+        if (parentPopout)
+            parentPopout.close();
+        else
+            PopoutService.closeControlCenter();
         PopoutService.openSettingsWithTab(settingsTab);
     }
 }

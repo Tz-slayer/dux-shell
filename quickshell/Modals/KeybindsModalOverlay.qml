@@ -7,7 +7,6 @@ import qs.Services
 
 DModal {
     id: overlay
-
     signal floatingToggleRequested
 
     layerNamespace: "dms:keybinds"

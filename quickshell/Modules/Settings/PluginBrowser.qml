@@ -12,7 +12,6 @@ import "../../Common/PluginRanking.js" as PluginRanking
 
 RegistryBrowserWindow {
     id: root
-
     readonly property var log: Log.scoped("PluginBrowser")
     property var allPlugins: []
     property var filteredPlugins: []
@@ -658,7 +657,7 @@ RegistryBrowserWindow {
     }
 
     function linkMarkup(href, label) {
-        return `<a href="${String(href).replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" style="text-decoration:none; color:${_pal.primary};">${label}</a>`;
+        return `<a href="${String(href).replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" style="text-decoration:none; color:${Theme.primary};">${label}</a>`;
     }
 
     function authorMarkup(plugin) {
@@ -936,7 +935,7 @@ RegistryBrowserWindow {
         },
         DCard {
             id: operationStatus
-            readonly property color statusColor: root.operationFailed ? _pal.onErrorContainer : contentColor
+            readonly property color statusColor: root.operationFailed ? Theme.onErrorContainer : contentColor
             anchors.left: parent.left
             anchors.right: parent.right
             height: visible ? implicitHeight : 0
@@ -944,7 +943,7 @@ RegistryBrowserWindow {
             visible: root.operationMessage !== ""
             tone: "primary"
             pad: Theme.spacingM
-            color: root.operationFailed ? _pal.errorContainer : SettingsMetrics.rowColorFor(_pal)
+            color: root.operationFailed ? Theme.errorContainer : SettingsMetrics.rowColor
             Accessible.name: root.operationMessage
 
             RowLayout {
@@ -1023,8 +1022,8 @@ RegistryBrowserWindow {
                 visible: root.authorFilter !== ""
                 text: I18n.tr("Plugins by %1", "plugin browser author filter, %1 is the author").arg(root.authorFilter)
                 iconName: "close"
-                backgroundColor: _pal.primaryContainer
-                textColor: _pal.onPrimaryContainer
+                backgroundColor: Theme.primaryContainer
+                textColor: Theme.onPrimaryContainer
                 tooltipText: I18n.tr("Show every author", "plugin browser, clears the author filter")
                 Accessible.name: tooltipText
                 onClicked: root.showAuthor("")
@@ -1046,14 +1045,14 @@ RegistryBrowserWindow {
                     id: categoryFilterLabel
                     text: I18n.tr("Filter", "plugin browser category filter label")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.onSurfaceVariant
+                    color: Theme.onSurfaceVariant
                     Layout.alignment: Qt.AlignVCenter
                 }
 
                 DDropdown {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.buttonHeightS
-                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                    backgroundColor: SettingsMetrics.controlSurface
                     compactMode: true
                     dropdownWidth: Math.max(Theme.smallBreakpoint / 2, categoryFiltersRow.width - categoryFilterLabel.implicitWidth - Theme.spacingS * 3)
                     currentValue: root.categoryFilterLabelForKey(root.categoryFilter)
@@ -1139,7 +1138,7 @@ RegistryBrowserWindow {
             visible: root.isLoading
 
             SequentialAnimation on opacity {
-                running: loadingGrid.visible && Theme.longDuration > 0
+                running: loadingGrid.visible && !Theme.motionOff
                 loops: Animation.Infinite
                 onRunningChanged: {
                     if (!running)
@@ -1149,12 +1148,14 @@ RegistryBrowserWindow {
                 NumberAnimation {
                     to: 0.45
                     duration: Theme.longDuration
-                    easing.type: Theme.standardEasing
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.expressiveCurves.expressiveSlowEffects
                 }
                 NumberAnimation {
                     to: 1
                     duration: Theme.longDuration
-                    easing.type: Theme.standardEasing
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.expressiveCurves.expressiveSlowEffects
                 }
             }
 
@@ -1169,8 +1170,8 @@ RegistryBrowserWindow {
                         anchors.fill: parent
                         anchors.margins: pluginGrid.cardSpacing / 2
                         radius: Theme.cornerRadiusM
-                        color: SettingsMetrics.rowColorFor(_pal)
-                        border.color: _pal.outlineMedium
+                        color: SettingsMetrics.rowColor
+                        border.color: Theme.outlineMedium
                         border.width: Theme.layerOutlineWidth
 
                         Rectangle {
@@ -1181,7 +1182,7 @@ RegistryBrowserWindow {
                             anchors.margins: Theme.spacingS
                             height: pluginGrid.previewHeight
                             radius: Theme.cornerRadiusS
-                            color: SettingsMetrics.controlColorFor(_pal)
+                            color: SettingsMetrics.controlColor
                         }
 
                         Column {
@@ -1201,7 +1202,7 @@ RegistryBrowserWindow {
                                     width: parent.width * modelData
                                     height: Theme.fontSizeSmall
                                     radius: height / 2
-                                    color: SettingsMetrics.controlColorFor(_pal)
+                                    color: SettingsMetrics.controlColor
                                 }
                             }
                         }
@@ -1232,8 +1233,8 @@ RegistryBrowserWindow {
                         horizontalPadding: 0
                         buttonHeight: Theme.buttonHeightXS
                         text: modelData
-                        backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
-                        textColor: _pal.onSurfaceVariant
+                        backgroundColor: SettingsMetrics.controlSurface
+                        textColor: Theme.onSurfaceVariant
                         onClicked: root.scrollToLetter(modelData)
                     }
                 }
@@ -1248,14 +1249,14 @@ RegistryBrowserWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 name: "search_off"
                 size: Theme.iconButtonSize
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
             }
 
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: I18n.tr("No plugins found", "empty plugin list")
                 font.pixelSize: Theme.fontSizeMedium
-                color: _pal.surfaceVariantText
+                color: Theme.surfaceVariantText
             }
 
             StyledText {
@@ -1263,7 +1264,7 @@ RegistryBrowserWindow {
                 visible: root.searchSuggestions.length > 0
                 text: I18n.tr("Did you mean", "plugin search, introduces plugins with a close name")
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.surfaceVariantText
+                color: Theme.surfaceVariantText
             }
 
             Row {
@@ -1294,14 +1295,14 @@ RegistryBrowserWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 name: "cloud_off"
                 size: Theme.iconButtonSize
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
             }
 
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: I18n.tr("Couldn't load plugins", "plugin registry fetch error")
                 font.pixelSize: Theme.fontSizeMedium
-                color: _pal.surfaceVariantText
+                color: Theme.surfaceVariantText
             }
 
             StyledText {
@@ -1311,15 +1312,15 @@ RegistryBrowserWindow {
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
             }
 
             DButton {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: I18n.tr("Retry", "retry failed action button")
                 iconName: "refresh"
-                backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
-                textColor: _pal.surfaceText
+                backgroundColor: SettingsMetrics.controlSurface
+                textColor: Theme.surfaceText
                 onClicked: root.refreshPlugins()
             }
         }
@@ -1364,8 +1365,8 @@ RegistryBrowserWindow {
             width: Math.min(SettingsMetrics.mediaMaxWidth + PopoutMetrics.contentPadding * 2, parent.width - Theme.spacingL * 2)
             height: Math.min(parent.height - Theme.spacingL * 2, detailHeader.height + detailColumn.height + detailActions.height + PopoutMetrics.contentGap * 2 + PopoutMetrics.contentPadding * 2)
             radius: Theme.windowRadius
-            color: _pal.foregroundColor(_pal.cardSurface, Theme.isFloatingWindow(root))
-            border.color: _pal.outlineMedium
+            color: Theme.foregroundColor(Theme.cardSurface, Theme.isFloatingWindow(root))
+            border.color: Theme.outlineMedium
             border.width: Theme.layerOutlineWidth
 
             MouseArea {
@@ -1387,7 +1388,7 @@ RegistryBrowserWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     name: detailPane.plugin.icon || "extension"
                     size: Theme.iconSizeLarge
-                    color: _pal.primary
+                    color: Theme.primary
                 }
 
                 Column {
@@ -1404,7 +1405,7 @@ RegistryBrowserWindow {
                         text: detailPane.plugin.name || ""
                         font.pixelSize: Theme.fontSizeLarge
                         font.weight: Theme.fontWeightMedium
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         elide: Text.ElideRight
                         maximumLineCount: 1
                     }
@@ -1413,8 +1414,8 @@ RegistryBrowserWindow {
                         width: parent.width
                         text: root.authorMarkup(detailPane.plugin)
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.onSurfaceVariant
-                        linkColor: _pal.primary
+                        color: Theme.onSurfaceVariant
+                        linkColor: Theme.primary
                         textFormat: Text.RichText
                         onLinkActivated: url => root.openDetailLink(detailPane.plugin, url)
 
@@ -1433,8 +1434,8 @@ RegistryBrowserWindow {
                     buttonSize: Theme.buttonHeightXS
                     iconSize: Theme.iconSizeSmall
                     iconName: "close"
-                    backgroundColor: _pal.secondaryContainer
-                    iconColor: _pal.onSecondaryContainer
+                    backgroundColor: Theme.secondaryContainer
+                    iconColor: Theme.onSecondaryContainer
                     Accessible.name: I18n.tr("Close")
                     onClicked: root.closePluginDetail()
                 }
@@ -1454,8 +1455,8 @@ RegistryBrowserWindow {
                     text: PluginService.upvoteCount(detailPane.plugin)
                     iconName: "thumb_up"
                     enabled: !PluginService.upvotingPlugins[detailPane.plugin.id]
-                    backgroundColor: upvoted ? _pal.primaryContainer : SettingsMetrics.controlSurfaceFor(_pal)
-                    textColor: upvoted ? _pal.onPrimaryContainer : _pal.surfaceText
+                    backgroundColor: upvoted ? Theme.primaryContainer : SettingsMetrics.controlSurface
+                    textColor: upvoted ? Theme.onPrimaryContainer : Theme.surfaceText
                     tooltipText: upvoted ? I18n.tr("Remove upvote", "plugin upvote button tooltip") : I18n.tr("Upvote on GitHub", "plugin upvote button tooltip")
                     Accessible.name: tooltipText
                     onClicked: PluginService.upvotePlugin(detailPane.plugin)
@@ -1494,8 +1495,8 @@ RegistryBrowserWindow {
                         width: parent.width
                         height: Math.round(width * SettingsMetrics.choiceCardPreviewRatio)
                         radius: Theme.cornerRadiusM
-                        color: SettingsMetrics.rowColorFor(_pal)
-                        border.color: _pal.outlineMedium
+                        color: SettingsMetrics.rowColor
+                        border.color: Theme.outlineMedium
                         border.width: Theme.layerOutlineWidth
 
                         ClippingRectangle {
@@ -1534,14 +1535,14 @@ RegistryBrowserWindow {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 name: "image_not_supported"
                                 size: Theme.iconSizeLarge
-                                color: _pal.onSurfaceVariant
+                                color: Theme.onSurfaceVariant
                             }
 
                             StyledText {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: heroImage.status === Image.Error ? I18n.tr("Screenshot unavailable", "plugin browser screenshot error") : I18n.tr("No screenshot provided", "plugin browser no screenshot")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: _pal.onSurfaceVariant
+                                color: Theme.onSurfaceVariant
                             }
                         }
                     }
@@ -1568,7 +1569,7 @@ RegistryBrowserWindow {
                                 required property var modelData
                                 label: modelData.label
                                 iconName: modelData.icon
-                                tone: _pal.outline
+                                tone: Theme.outline
                             }
                         }
                     }
@@ -1578,8 +1579,8 @@ RegistryBrowserWindow {
                         text: root.detailLinksMarkup(detailPane.plugin)
                         visible: text !== ""
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.onSurfaceVariant
-                        linkColor: _pal.primary
+                        color: Theme.onSurfaceVariant
+                        linkColor: Theme.primary
                         textFormat: Text.RichText
                         wrapMode: Text.WordWrap
                         onLinkActivated: url => root.openDetailLink(detailPane.plugin, url)
@@ -1595,7 +1596,7 @@ RegistryBrowserWindow {
                         width: parent.width
                         text: detailPane.plugin.description || ""
                         font.pixelSize: Theme.fontSizeMedium
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         wrapMode: Text.WordWrap
                         visible: (detailPane.plugin.description || "").length > 0
                     }
@@ -1609,7 +1610,7 @@ RegistryBrowserWindow {
                             text: I18n.tr("Capabilities", "plugin detail section")
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Theme.fontWeightMedium
-                            color: _pal.surfaceVariantText
+                            color: Theme.surfaceVariantText
                         }
 
                         Flow {
@@ -1622,7 +1623,7 @@ RegistryBrowserWindow {
                                 PluginBadge {
                                     required property string modelData
                                     label: modelData
-                                    tone: _pal.primary
+                                    tone: Theme.primary
                                 }
                             }
                         }
@@ -1639,7 +1640,7 @@ RegistryBrowserWindow {
                             wrapMode: Text.WordWrap
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Theme.fontWeightMedium
-                            color: _pal.surfaceVariantText
+                            color: Theme.surfaceVariantText
                         }
 
                         Repeater {
@@ -1656,7 +1657,7 @@ RegistryBrowserWindow {
                                     anchors.verticalCenter: parent.verticalCenter
                                     name: root.permissionIcon(permissionRow.modelData)
                                     size: Theme.iconSizeSmall
-                                    color: permissionRow.sensitive ? _pal.warning : _pal.surfaceVariantText
+                                    color: permissionRow.sensitive ? Theme.warning : Theme.surfaceVariantText
                                 }
 
                                 StyledText {
@@ -1664,7 +1665,7 @@ RegistryBrowserWindow {
                                     width: parent.width - Theme.iconSizeSmall - Theme.spacingS
                                     text: root.permissionLabel(permissionRow.modelData)
                                     font.pixelSize: Theme.fontSizeSmall
-                                    color: permissionRow.sensitive ? _pal.surfaceText : _pal.surfaceVariantText
+                                    color: permissionRow.sensitive ? Theme.surfaceText : Theme.surfaceVariantText
                                     wrapMode: Text.WordWrap
                                 }
                             }
@@ -1680,7 +1681,7 @@ RegistryBrowserWindow {
                             text: I18n.tr("Needs", "plugin detail section, introduces the programs a plugin depends on")
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Theme.fontWeightMedium
-                            color: _pal.surfaceVariantText
+                            color: Theme.surfaceVariantText
                         }
 
                         Flow {
@@ -1694,7 +1695,7 @@ RegistryBrowserWindow {
                                     required property var modelData
                                     label: modelData.state === "missing" ? I18n.tr("%1 not found", "plugin dependency missing, %1 is a program name").arg(modelData.name) : modelData.name
                                     iconName: modelData.state === "ok" ? "check_circle" : modelData.state === "missing" ? "warning" : "package_2"
-                                    tone: modelData.state === "ok" ? _pal.primary : modelData.state === "missing" ? _pal.warning : _pal.outline
+                                    tone: modelData.state === "ok" ? Theme.primary : modelData.state === "missing" ? Theme.warning : Theme.outline
                                 }
                             }
                         }
@@ -1709,7 +1710,7 @@ RegistryBrowserWindow {
                             text: I18n.tr("Related: %1", "related plugins").arg("").trim()
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Theme.fontWeightMedium
-                            color: _pal.surfaceVariantText
+                            color: Theme.surfaceVariantText
                         }
 
                         Flow {

@@ -7,13 +7,11 @@ import "../../../DCommon/Common/FocusNavigation.js" as FocusNavigation
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string iconName: ""
     property string title: ""
     property string subtitle: ""
     property string statusText: ""
-    property color statusColor: _pal.surfaceVariantText
+    property color statusColor: Theme.surfaceVariantText
     property bool shown: false
     property real panelWidth: CcMetrics.dialogWidth
     property vector4d cornerRadii: Qt.vector4d(Theme.windowRadius, Theme.windowRadius, Theme.windowRadius, Theme.windowRadius)
@@ -56,7 +54,7 @@ Item {
         bottomRightRadius: root.cornerRadii.z
         bottomLeftRadius: root.cornerRadii.w
         visible: root.dimsBackdrop
-        color: _pal.withAlpha(_pal.backdropColor, Theme.scrimAlpha)
+        color: Theme.withAlpha(Theme.backdropColor, Theme.scrimAlpha)
         opacity: root.shown ? 1 : 0
 
         Behavior on opacity {
@@ -88,9 +86,9 @@ Item {
         width: Math.min(root.panelWidth, root.width - Theme.spacingL * 2)
         height: column.implicitHeight + Theme.spacingL * 2
         radius: Theme.windowRadius
-        color: CcMetrics.dialogColorFor(_pal)
+        color: CcMetrics.dialogColor
         border.width: Theme.layerOutlineWidth
-        border.color: _pal.outlineMedium
+        border.color: Theme.outlineMedium
         opacity: root.shown ? 1 : 0
         scale: root.shown ? 1 : CcMetrics.popupEnterScale
 
@@ -154,7 +152,7 @@ Item {
                 DIcon {
                     name: root.iconName
                     size: Theme.iconSizeLarge
-                    color: _pal.primary
+                    color: Theme.primary
                     visible: name !== ""
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -169,7 +167,7 @@ Item {
                         text: root.title
                         font.pixelSize: Theme.fontSizeLarge
                         font.weight: Theme.fontWeightMedium
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         elide: Text.ElideRight
                     }
 
@@ -177,7 +175,7 @@ Item {
                         width: parent.width
                         text: root.subtitle
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceVariantText
+                        color: Theme.surfaceVariantText
                         elide: Text.ElideRight
                         visible: text !== ""
                     }

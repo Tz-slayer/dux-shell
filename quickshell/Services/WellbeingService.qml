@@ -11,7 +11,6 @@ import "../Modules/DDash/Wellbeing/Wellbeing.js" as Wellbeing
 
 Singleton {
     id: root
-
     readonly property int idleTimeoutSeconds: 300
     readonly property int summaryDays: Wellbeing.retentionDays
     readonly property var ownAppIds: ["dev.duxlabs.shell", "com.danklinux.dms", "org.quickshell", "quickshell"]

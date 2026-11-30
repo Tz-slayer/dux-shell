@@ -7,6 +7,10 @@
 #include <QDBusObjectPath>
 #include <QDBusReply>
 #include <QDBusVariant>
+#include <QImage>
+#include <QProcess>
+#include <QTemporaryFile>
+#include <QTimer>
 
 #include <algorithm>
 #include <cctype>
@@ -29,6 +33,53 @@ constexpr const char* kPortalDest = "org.freedesktop.portal.Desktop";
 constexpr const char* kPortalPath = "/org/freedesktop/portal/desktop";
 constexpr const char* kPortalSettingsIface = "org.freedesktop.portal.Settings";
 constexpr const char* kPropsIface = "org.freedesktop.DBus.Properties";
+constexpr const char* kGnomeA11yIface = "org.gnome.desktop.a11y.interface";
+constexpr const char* kGnomeA11yReducedMotion = "reduced-motion";
+constexpr const char* kGnomeIface = "org.gnome.desktop.interface";
+constexpr const char* kGnomeAnimations = "enable-animations";
+constexpr int kIconMaxSidePx = 256;
+constexpr int64_t kMotionSettleMs = 2000;
+
+int64_t steadyNowMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
+bool unwrapVariantBool(const QVariant& v, bool* okOut) {
+    if (v.canConvert<QDBusVariant>()) {
+        return unwrapVariantBool(v.value<QDBusVariant>().variant(), okOut);
+    }
+    if (v.metaType().id() == QMetaType::Bool) {
+        if (okOut != nullptr) *okOut = true;
+        return v.toBool();
+    }
+    if (okOut != nullptr) *okOut = false;
+    return false;
+}
+
+std::optional<QString> unwrapVariantString(const QVariant& v) {
+    if (v.canConvert<QDBusVariant>()) {
+        return unwrapVariantString(v.value<QDBusVariant>().variant());
+    }
+    if (v.metaType().id() == QMetaType::QString) {
+        return v.toString();
+    }
+    return std::nullopt;
+}
+
+bool runGsettingsSet(const QString& schema, const QString& key, const QString& value, std::string* errOut) {
+    QProcess proc;
+    proc.start(QStringLiteral("gsettings"), {QStringLiteral("set"), schema, key, value});
+    if (!proc.waitForFinished(3000) || proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0) {
+        if (errOut != nullptr) {
+            const QByteArray stderrBytes = proc.readAllStandardError().trimmed();
+            *errOut = stderrBytes.isEmpty() ? "gsettings command failed" : stderrBytes.toStdString();
+        }
+        return false;
+    }
+    return true;
+}
 
 bool containsCaseInsensitive(std::string_view haystack, std::string_view needle) noexcept {
     if (needle.empty() || haystack.size() < needle.size()) {
@@ -112,11 +163,41 @@ SettingsState FreedeskDbusBackend::fetchSettingsState() {
         kPortalDest, kPortalPath, kPortalSettingsIface, QStringLiteral("ReadOne"));
     msg << QStringLiteral("org.freedesktop.appearance") << QStringLiteral("color-scheme");
     QDBusReply<QDBusVariant> reply = session.call(msg);
-    if (!reply.isValid()) {
-        return st;
+    if (reply.isValid()) {
+        st.available = true;
+        st.colorScheme = unwrapVariantUint(reply.value().variant());
     }
-    st.available = true;
-    st.colorScheme = unwrapVariantUint(reply.value().variant());
+
+    auto readPortal = [&](const char* ns, const char* key) -> std::optional<QVariant> {
+        QDBusMessage rmsg = QDBusMessage::createMethodCall(
+            kPortalDest, kPortalPath, kPortalSettingsIface, QStringLiteral("ReadOne"));
+        rmsg << QString::fromLatin1(ns) << QString::fromLatin1(key);
+        QDBusReply<QDBusVariant> r = session.call(rmsg);
+        if (!r.isValid()) {
+            return std::nullopt;
+        }
+        return r.value().variant();
+    };
+
+    bool reduce = false;
+    std::lock_guard lock(motionMu_);
+    if (auto v = readPortal(kGnomeA11yIface, kGnomeA11yReducedMotion); v.has_value()) {
+        if (auto s = unwrapVariantString(*v); s.has_value()) {
+            a11yMotion_.seen = true;
+            a11yMotion_.reduce = (*s == QLatin1String("reduce"));
+            reduce = reduce || a11yMotion_.reduce;
+        }
+    }
+    if (auto v = readPortal(kGnomeIface, kGnomeAnimations); v.has_value()) {
+        bool ok = false;
+        const bool anim = unwrapVariantBool(*v, &ok);
+        if (ok) {
+            ifaceMotion_.seen = true;
+            ifaceMotion_.reduce = !anim;
+            reduce = reduce || ifaceMotion_.reduce;
+        }
+    }
+    st.reducedMotion = reduce;
     return st;
 }
 
@@ -161,6 +242,20 @@ bool FreedeskDbusBackend::callUserVoid(const char* method, const QString& arg, s
 }
 
 bool FreedeskDbusBackend::setIconFile(const std::string& path, std::string* errOut) {
+    QImage img(QString::fromStdString(path));
+    if (!img.isNull()) {
+        const int shortest = std::min(img.width(), img.height());
+        if (shortest > kIconMaxSidePx) {
+            QImage scaled = (img.width() < img.height())
+                ? img.scaledToWidth(kIconMaxSidePx, Qt::SmoothTransformation)
+                : img.scaledToHeight(kIconMaxSidePx, Qt::SmoothTransformation);
+            QTemporaryFile tmp(QStringLiteral("/tmp/dms-icon-XXXXXX.png"));
+            if (tmp.open() && scaled.save(&tmp, "PNG")) {
+                tmp.flush();
+                return callUserVoid("SetIconFile", tmp.fileName(), errOut);
+            }
+        }
+    }
     return callUserVoid("SetIconFile", QString::fromStdString(path), errOut);
 }
 
@@ -198,10 +293,129 @@ bool FreedeskDbusBackend::setIconTheme(const std::string& theme, std::string* er
     return true;
 }
 
+bool FreedeskDbusBackend::setReducedMotion(bool reduce, std::string* errOut) {
+    int failures = 0;
+    bool wrote = false;
+    std::string lastErr;
+    const int64_t settleUntil = steadyNowMs() + kMotionSettleMs;
+
+    {
+        std::lock_guard lock(motionMu_);
+        if (!a11yMotion_.seen || a11yMotion_.reduce != reduce) {
+            std::string e;
+            if (runGsettingsSet(
+                    QString::fromLatin1(kGnomeA11yIface),
+                    QString::fromLatin1(kGnomeA11yReducedMotion),
+                    reduce ? QStringLiteral("reduce") : QStringLiteral("no-preference"),
+                    &e)) {
+                a11yMotion_.seen = true;
+                a11yMotion_.reduce = reduce;
+                a11yMotion_.settlesAtMs = settleUntil;
+                a11yMotion_.settlingSignal.reset();
+                wrote = true;
+            } else {
+                ++failures;
+                lastErr = e;
+            }
+        }
+        if (!ifaceMotion_.seen || ifaceMotion_.reduce != reduce) {
+            std::string e;
+            if (runGsettingsSet(
+                    QString::fromLatin1(kGnomeIface),
+                    QString::fromLatin1(kGnomeAnimations),
+                    reduce ? QStringLiteral("false") : QStringLiteral("true"),
+                    &e)) {
+                ifaceMotion_.seen = true;
+                ifaceMotion_.reduce = reduce;
+                ifaceMotion_.settlesAtMs = settleUntil;
+                ifaceMotion_.settlingSignal.reset();
+                wrote = true;
+            } else {
+                ++failures;
+                lastErr = e;
+            }
+        }
+    }
+
+    if (wrote) {
+        QTimer::singleShot(static_cast<int>(kMotionSettleMs), this, &FreedeskDbusBackend::settleMotion);
+    }
+    if (failures == 2) {
+        if (errOut != nullptr) {
+            *errOut = lastErr;
+        }
+        return false;
+    }
+    return true;
+}
+
+void FreedeskDbusBackend::settleMotion() {
+    const int64_t now = steadyNowMs();
+    std::vector<bool> external;
+    {
+        std::lock_guard lock(motionMu_);
+        for (MotionSourceState* src : {&a11yMotion_, &ifaceMotion_}) {
+            if (!src->seen || !src->settlingSignal.has_value() || now < src->settlesAtMs) {
+                continue;
+            }
+            const bool last = *src->settlingSignal;
+            if (last != src->reduce) {
+                external.push_back(last);
+            }
+            src->reduce = last;
+            src->settlesAtMs = 0;
+            src->settlingSignal.reset();
+        }
+    }
+    for (const bool reduce : external) {
+        emit reducedMotionChanged(reduce);
+    }
+}
+
 void FreedeskDbusBackend::onPortalSettingChanged(
     const QString& ns, const QString& key, const QDBusVariant& value) {
     if (ns == QLatin1String("org.freedesktop.appearance") && key == QLatin1String("color-scheme")) {
         emit colorSchemeChanged(unwrapVariantUint(value.variant()));
+        return;
+    }
+
+    MotionSourceState* target = nullptr;
+    bool reduce = false;
+    if (ns == QLatin1String(kGnomeA11yIface) && key == QLatin1String(kGnomeA11yReducedMotion)) {
+        auto s = unwrapVariantString(value.variant());
+        if (!s.has_value()) {
+            return;
+        }
+        target = &a11yMotion_;
+        reduce = (*s == QLatin1String("reduce"));
+    } else if (ns == QLatin1String(kGnomeIface) && key == QLatin1String(kGnomeAnimations)) {
+        bool ok = false;
+        const bool anim = unwrapVariantBool(value.variant(), &ok);
+        if (!ok) {
+            return;
+        }
+        target = &ifaceMotion_;
+        reduce = !anim;
+    } else {
+        return;
+    }
+
+    bool emitChange = false;
+    {
+        std::lock_guard lock(motionMu_);
+        const int64_t now = steadyNowMs();
+        if (target->settlesAtMs > 0 && now < target->settlesAtMs) {
+            target->settlingSignal = reduce;
+        } else {
+            target->seen = true;
+            target->reduce = reduce;
+            target->settlesAtMs = 0;
+            target->settlingSignal.reset();
+            emitChange = true;
+        }
+    }
+    if (emitChange) {
+        emit reducedMotionChanged(reduce);
     }
 }
 
@@ -223,6 +437,17 @@ FreedeskManager::FreedeskManager(
                 }
                 state_.settings.available = true;
                 state_.settings.colorScheme = value;
+            }
+            publishStates(true, false);
+        });
+        connect(backend_.get(), &IFreedeskBackend::reducedMotionChanged, this, [this](bool reduce) {
+            {
+                std::unique_lock lock(stateMu_);
+                if (state_.settings.reducedMotion == reduce) {
+                    return;
+                }
+                state_.settings.reducedMotion = reduce;
+                ++state_.settings.reducedMotionRevision;
             }
             publishStates(true, false);
         });
@@ -440,11 +665,27 @@ void FreedeskManager::serializeState(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, 
     yyjson_mut_val* set = doc.newObj();
     doc.addBool(set, "available", st.settings.available);
     doc.addUInt(set, "colorScheme", st.settings.colorScheme);
+    doc.addBool(set, "reducedMotion", st.settings.reducedMotion);
+    doc.addUInt(set, "reducedMotionRevision", st.settings.reducedMotionRevision);
     doc.addVal(obj, "settings", set);
 
     yyjson_mut_val* ss = doc.newObj();
     serializeScreensaverState(doc, ss, st.screensaver);
     doc.addVal(obj, "screensaver", ss);
+}
+
+bool FreedeskManager::setReducedMotion(bool reduce, uint64_t* revisionOut, std::string* errOut) {
+    bool ok = true;
+    if (backend_ != nullptr) {
+        ok = backend_->setReducedMotion(reduce, errOut);
+    }
+    std::unique_lock lock(stateMu_);
+    state_.settings.reducedMotion = reduce;
+    ++state_.settings.reducedMotionRevision;
+    if (revisionOut != nullptr) {
+        *revisionOut = state_.settings.reducedMotionRevision;
+    }
+    return ok;
 }
 
 void FreedeskManager::registerIpc(ipc::IpcServer& server) {
@@ -555,6 +796,24 @@ void FreedeskManager::registerIpc(ipc::IpcServer& server) {
             }
             ok = backend_->setLocation(std::string(*v), &err);
             msg = "location set";
+        } else if (req.method == "freedesktop.settings.setReducedMotion") {
+            const auto reduce = ipc::json::getBool(req.params, "reduce");
+            if (!reduce.has_value()) {
+                conn.respondError(req.id, "reduce is required");
+                return;
+            }
+            uint64_t rev = 0;
+            std::string errStr;
+            if (!setReducedMotion(*reduce, &rev, &errStr)) {
+                conn.respondError(req.id, errStr);
+                return;
+            }
+            conn.respondWith(req.id, [rev](ipc::JsonMutDoc& doc) {
+                yyjson_mut_val* obj = doc.newObj();
+                doc.addUInt(obj, "revision", rev);
+                return obj;
+            });
+            return;
         } else if (req.method == "freedesktop.settings.setIconTheme") {
             auto v = ipc::json::getStr(req.params, "iconTheme");
             if (!v.has_value()) {

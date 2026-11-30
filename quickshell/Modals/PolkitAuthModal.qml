@@ -6,7 +6,6 @@ import qs.Widgets
 
 DFloatingWindow {
     id: root
-
     property var currentFlow: null
 
     function show() {

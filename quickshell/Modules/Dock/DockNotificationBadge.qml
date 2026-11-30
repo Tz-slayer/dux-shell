@@ -7,8 +7,6 @@ import qs.DCommon.Widgets
 
 Item {
     id: badge
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property int count: 0
     property bool dot: false
     property string colorMode: "primary"
@@ -18,8 +16,8 @@ Item {
     readonly property real badgeHeight: dot ? dotSize : Math.max(14, Math.min(18, Math.round(iconSize * 0.34)))
     readonly property real insetOffset: Math.min(3, Math.round(iconSize * 0.06))
     readonly property string targetText: displayCount > 99 ? "99+" : String(displayCount)
-    readonly property color badgeFillColor: colorMode === "error" ? _pal.error : colorMode === "primaryContainer" ? _pal.primaryContainer : _pal.primary
-    readonly property color badgeTextColor: colorMode === "error" ? _pal.onError : colorMode === "primaryContainer" ? _pal.onPrimaryContainer : _pal.onPrimary
+    readonly property color badgeFillColor: colorMode === "error" ? Theme.error : colorMode === "primaryContainer" ? Theme.primaryContainer : Theme.primary
+    readonly property color badgeTextColor: colorMode === "error" ? Theme.onError : colorMode === "primaryContainer" ? Theme.onPrimaryContainer : Theme.onPrimary
 
     property int displayCount: 0
     property int _prevCount: 0
@@ -176,7 +174,7 @@ Item {
         radius: Math.min(height / 2, Theme.cornerRadiusFull)
         color: badge.badgeFillColor
         border.width: 1
-        border.color: badge.colorMode === "primaryContainer" ? _pal.withAlpha(_pal.outlineStrong, 0.28) : _pal.withAlpha(_pal.surfaceContainerLowest, 0.35)
+        border.color: badge.colorMode === "primaryContainer" ? Theme.withAlpha(Theme.outlineStrong, 0.28) : Theme.withAlpha(Theme.surfaceContainerLowest, 0.35)
         antialiasing: true
         scale: badge.badgeScale
         opacity: badge.badgeOpacity
@@ -266,7 +264,7 @@ Item {
         target: badge
         property: "badgeOpacity"
         to: 0
-        duration: Theme.notificationExitDuration
+        duration: Theme.mediumDuration
         easing.type: Easing.OutCubic
     }
 }

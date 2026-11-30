@@ -4,7 +4,6 @@ import QtQuick
 
 QtObject {
     id: root
-
     property var _entries: []
     readonly property bool active: _entries.length > 0
     readonly property var focusWindows: _entries.map(entry => entry.focusWindow).filter(window => window)

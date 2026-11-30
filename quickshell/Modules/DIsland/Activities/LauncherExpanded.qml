@@ -48,7 +48,6 @@ FocusScope {
 
     QtObject {
         id: hostContract
-
         readonly property bool spotlightOpen: root.controller.launcherSessionActive
         readonly property bool isClosing: false
         readonly property bool contentVisible: true
@@ -70,6 +69,7 @@ FocusScope {
         anchors.margins: Theme.spacingM
         parentModal: hostContract
         resultsInset: 0
+        resultsBottomInset: 0
         controllerOverride: root.launcherController
         transientSurfaceTracker: root.transientSurfaceTracker
         showResultsWithoutQuery: true

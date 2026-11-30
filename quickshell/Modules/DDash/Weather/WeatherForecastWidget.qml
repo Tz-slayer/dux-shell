@@ -8,8 +8,6 @@ import qs.Modules.DDash
 
 Rectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property bool daily: false
     property bool chartMode: true
     property var widgetOptions: ({})
@@ -21,9 +19,9 @@ Rectangle {
     readonly property int start: Math.max(0, Math.min(maxStart, startIndex))
 
     radius: Theme.cornerRadiusXL
-    color: DashMetrics.cardColorFor(_pal)
+    color: DashMetrics.cardColor
     border.width: Theme.layerOutlineWidth
-    border.color: _pal.outlineMedium
+    border.color: Theme.outlineMedium
 
     function step(delta) {
         const next = Math.max(0, Math.min(maxStart, start + delta));
@@ -55,7 +53,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 name: root.daily ? "calendar_month" : "schedule"
                 size: Theme.iconSize
-                color: _pal.onSurface
+                color: Theme.onSurface
             }
 
             StyledText {
@@ -64,7 +62,7 @@ Rectangle {
                 text: root.daily ? I18n.tr("Daily") : I18n.tr("Hourly")
                 font.pixelSize: Theme.fontSizeLarge
                 font.weight: Theme.fontWeightMedium
-                color: _pal.onSurface
+                color: Theme.onSurface
                 elide: Text.ElideRight
             }
         }
@@ -150,7 +148,7 @@ Rectangle {
                 anchors.centerIn: parent
                 visible: root.forecasts.length === 0
                 text: I18n.tr("Forecast Not Available")
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
             }
         }
     }

@@ -3,12 +3,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Common
 import qs.Services
+import qs.Widgets
 import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property bool gridEnabled
     required property int gridSize
     property string instanceId: ""
@@ -49,7 +48,7 @@ Item {
             key: "G",
             active: root.gridEnabled,
             enabled: true,
-            accentColor: _pal.primary
+            accentColor: Theme.primary
         },
         {
             id: "gridStep",
@@ -75,7 +74,7 @@ Item {
             key: "C",
             active: root.canMoveDown,
             enabled: root.canMoveDown,
-            accentColor: _pal.warning,
+            accentColor: Theme.warning,
             tip: root.belowName ? I18n.tr("Move down (%1)", "z-order action: move widget one step backward below %1").arg(root.belowName) : I18n.tr("Move down", "z-order action: move widget one step backward")
         },
         {
@@ -85,7 +84,7 @@ Item {
             key: "V",
             active: root.canMoveUp,
             enabled: root.canMoveUp,
-            accentColor: _pal.info,
+            accentColor: Theme.info,
             tip: root.aboveName ? I18n.tr("Move up (%1)", "z-order action: move widget one step forward above %1").arg(root.aboveName) : I18n.tr("Move up", "z-order action: move widget one step forward")
         }
     ]
@@ -115,14 +114,13 @@ Item {
 
     component ToolKeyButton: Rectangle {
         id: btn
-
         property string toolId: ""
         property string iconName: ""
         property string labelText: ""
         property string keyText: ""
         property bool active: false
         property bool canTrigger: true
-        property color accentColor: _pal.primary
+        property color accentColor: Theme.primary
         property var tooltip: null
 
         readonly property real padX: (iconName !== "" || labelText !== "") ? Theme.spacingXS : 0
@@ -143,7 +141,7 @@ Item {
                 visible: btn.iconName !== ""
                 name: btn.iconName
                 size: Theme.iconSizeSmall
-                color: btn.active ? btn.accentColor : _pal.surfaceText
+                color: btn.active ? btn.accentColor : Theme.surfaceText
             }
 
             StyledText {
@@ -151,13 +149,13 @@ Item {
                 visible: btn.labelText !== ""
                 text: btn.labelText
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.surfaceText
+                color: Theme.surfaceText
             }
 
             DKeycap {
                 anchors.verticalCenter: parent.verticalCenter
                 text: btn.keyText
-                textColor: btn.active ? btn.accentColor : _pal.secondary
+                textColor: btn.active ? btn.accentColor : Theme.secondary
             }
         }
 
@@ -165,7 +163,7 @@ Item {
             disabled: !btn.canTrigger
             tooltipText: btn.tooltip
             tooltipSide: "top"
-            stateColor: btn.active ? btn.accentColor : _pal.surfaceText
+            stateColor: btn.active ? btn.accentColor : Theme.surfaceText
             onClicked: root.triggerTool(btn.toolId)
         }
     }
@@ -184,8 +182,6 @@ Item {
 
             delegate: Row {
                 id: entryRow
-                readonly property var _pal: Theme.ofWindow(Window.window)
-
                 required property var modelData
                 required property int index
 
@@ -197,7 +193,7 @@ Item {
                     visible: entryRow.index > 0 && (entryRow.modelData.dividerBefore ?? false)
                     width: Theme.dividerWidth
                     height: Theme.iconSizeSmall
-                    color: _pal.outline
+                    color: Theme.outline
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -210,7 +206,7 @@ Item {
                     keyText: entryRow.modelData.key ?? ""
                     active: entryRow.modelData.active ?? false
                     canTrigger: entryRow.modelData.enabled ?? true
-                    accentColor: entryRow.modelData.accentColor ?? _pal.primary
+                    accentColor: entryRow.modelData.accentColor ?? Theme.primary
                     tooltip: entryRow.modelData.tip ?? null
                 }
 
@@ -232,7 +228,7 @@ Item {
                         text: entryRow.modelData.valueText ?? ""
                         reserveText: entryRow.modelData.reserveText ?? ""
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                     }
 
                     ToolKeyButton {
@@ -254,9 +250,9 @@ Item {
         width: canvasRow.implicitWidth + Theme.spacingM * 2
         height: root.height
         radius: Theme.cornerRadius
-        color: _pal.hostSurface
+        color: Theme.hostSurface
         border.width: Theme.layerOutlineWidth
-        border.color: _pal.outlineMedium
+        border.color: Theme.outlineMedium
 
         ToolSection {
             id: canvasRow
@@ -276,9 +272,9 @@ Item {
         width: contextRow.implicitWidth + Theme.spacingS * 2
         height: root.height
         radius: Theme.cornerRadius
-        color: _pal.cardSurface
+        color: Theme.cardSurface
         border.width: Theme.outlineWidth
-        border.color: _pal.withAlpha(_pal.primary, 0.45)
+        border.color: Theme.withAlpha(Theme.primary, 0.45)
 
         Row {
             id: contextRow
@@ -292,13 +288,13 @@ Item {
                 width: Theme.iconSizeSmall + Theme.spacingS
                 height: Theme.iconSizeSmall + Theme.spacingS
                 radius: Math.max(Theme.cornerRadiusXS, contextPill.radius - Theme.spacingXXS)
-                color: _pal.withAlpha(_pal.primary, 0.14)
+                color: Theme.withAlpha(Theme.primary, 0.14)
 
                 DIcon {
                     anchors.centerIn: parent
                     name: root.selectedWidgetIcon
                     size: Theme.iconSizeSmall
-                    color: _pal.primary
+                    color: Theme.primary
                 }
 
                 StateLayer {
@@ -311,7 +307,7 @@ Item {
             Rectangle {
                 width: Theme.dividerWidth
                 height: Theme.iconSizeSmall
-                color: _pal.withAlpha(_pal.primary, 0.28)
+                color: Theme.withAlpha(Theme.primary, 0.28)
                 anchors.verticalCenter: parent.verticalCenter
             }
 

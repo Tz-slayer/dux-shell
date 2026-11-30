@@ -6,10 +6,8 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
-    property color foreground: _pal.surfaceText
-    property color secondaryForeground: _pal.surfaceTextSecondary
+    property color foreground: Theme.surfaceText
+    property color secondaryForeground: Theme.surfaceTextSecondary
     required property var notificationModel
     required property var controller
     property bool dense: false

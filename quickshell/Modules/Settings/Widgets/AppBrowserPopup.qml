@@ -5,8 +5,6 @@ import qs.Widgets
 
 DFloatingWindow {
     id: root
-    readonly property var _pal: dmsPalette
-
     property string searchQuery: ""
     property var filteredApps: []
     property int selectedIndex: -1
@@ -81,7 +79,7 @@ DFloatingWindow {
                     DSearchField {
                         id: searchField
                         width: parent.width
-                        textColor: _pal.surfaceText
+                        textColor: Theme.surfaceText
                         font.pixelSize: Theme.fontSizeMedium
                         placeholderText: I18n.tr("Search applications...")
                         text: root.searchQuery
@@ -106,7 +104,6 @@ DFloatingWindow {
                         clip: true
 
                         delegate: Rectangle {
-                            readonly property var _pal: Theme.ofWindow(Window.window)
                             width: appList.width
                             height: SettingsMetrics.rowMinHeight + Theme.spacingXS
                             radius: Theme.cornerRadius
@@ -115,8 +112,8 @@ DFloatingWindow {
 
                             readonly property bool isSelected: root.keyboardNavigationActive && index === root.selectedIndex
 
-                            color: isSelected ? _pal.selectedContainer : appArea.containsMouse ? _pal.withAlpha(_pal.primary, 0.08) : _pal.floatingWindowNestedSurface
-                            border.color: isSelected ? _pal.primary : _pal.outlineMedium
+                            color: isSelected ? Theme.selectedContainer : appArea.containsMouse ? Theme.withAlpha(Theme.primary, 0.08) : Theme.floatingWindowNestedSurface
+                            border.color: isSelected ? Theme.primary : Theme.outlineMedium
                             border.width: isSelected ? Theme.outlineWidthFocused : Theme.layerOutlineWidth
 
                             Row {
@@ -147,7 +144,7 @@ DFloatingWindow {
                                         text: modelData.name || modelData.id || ""
                                         font.pixelSize: Theme.fontSizeMedium
                                         font.weight: Theme.fontWeightMedium
-                                        color: _pal.surfaceText
+                                        color: Theme.surfaceText
                                         elide: Text.ElideRight
                                         width: parent.width
                                     }
@@ -155,7 +152,7 @@ DFloatingWindow {
                                     StyledText {
                                         text: modelData.comment || modelData.genericName || ""
                                         font.pixelSize: Theme.fontSizeSmall
-                                        color: _pal.outline
+                                        color: Theme.outline
                                         elide: Text.ElideRight
                                         width: parent.width
                                     }
@@ -164,7 +161,7 @@ DFloatingWindow {
                                 DIcon {
                                     name: "add"
                                     size: Theme.iconSizeMedium
-                                    color: _pal.primary
+                                    color: Theme.primary
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
@@ -185,7 +182,7 @@ DFloatingWindow {
                                 ColorAnimation {
                                     duration: Theme.expressiveDurations.expressiveFastEffects
                                     easing.type: Easing.BezierSpline
-                                    easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
+                                    easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
                                 }
                             }
                         }

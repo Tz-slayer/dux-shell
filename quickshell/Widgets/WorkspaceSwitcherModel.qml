@@ -9,7 +9,6 @@ import "../DCommon/Common/WheelInput.js" as WheelInput
 // Workspace list, focus and switching for one screen, shared by every host that draws workspace indicators.
 QtObject {
     id: root
-
     property string screenName: ""
     property var screen: null
     property bool followFocus: false
@@ -74,7 +73,7 @@ QtObject {
         _slotPool = {};
     }
 
-    // Hyprland creates/destroys workspaces on empty enter/leave; slots keyed by id keep delegate identity so pills animate instead of popping
+    // Hyprland creates/destroys workspaces on empty enter/leave; keyed slots keep delegate identity so pills animate instead of popping
     property var _slotPool: ({})
     readonly property Component _slotComponent: Component {
         QtObject {
@@ -91,7 +90,7 @@ QtObject {
     function slotList(raw) {
         const live = {};
         const slots = raw.map(ws => {
-            const key = ws.id !== null && ws.id !== undefined && !ws.special ? ws.id : (ws.special ? "special:" : "name:") + (ws.name ?? "");
+            const key = WorkspaceModel.slotKey(ws);
             let entry = _slotPool[key];
             if (!entry) {
                 entry = {
@@ -210,7 +209,7 @@ QtObject {
     property real _mouseAccumulator: 0
     property bool _scrollInProgress: false
     readonly property Timer _scrollCooldown: Timer {
-        interval: 100
+        interval: Timing.settleShort
         onTriggered: root._scrollInProgress = false
     }
 
@@ -218,6 +217,8 @@ QtObject {
         if (_scrollInProgress)
             return;
         const delta = wheel.angleDelta.y;
+        if (delta === 0)
+            return;
         const isTouchpad = WheelInput.isTouchpad(wheel);
         const reverse = reverseScrolling ? -1 : 1;
 

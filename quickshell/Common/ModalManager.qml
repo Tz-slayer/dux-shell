@@ -6,7 +6,6 @@ import QtQuick
 
 Singleton {
     id: modalManager
-
     signal closeAllModalsExcept(var excludedModal)
     signal modalChanged
 

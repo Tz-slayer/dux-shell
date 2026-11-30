@@ -6,12 +6,10 @@ import qs.Common
 import qs.Widgets
 import qs.DCommon.Widgets
 import "../../Common/Format.js" as Format
-import "Drives.js" as Drives
+import "../../Services/Drives.js" as Drives
 
 Item {
     id: stripRow
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var drive: null
     property var mounts: []
     readonly property var strip: Drives.partitionStrip(drive, mounts)
@@ -47,13 +45,13 @@ Item {
                 width: Math.max(0, stripRow.width - Theme.spacingXS * (stripRow.strip.length - 1)) * modelData.weight
                 height: stripRow.height
                 radius: Theme.cornerRadiusS
-                color: _pal.surfaceContainerHighest
+                color: Theme.chipSurfaceNested
 
                 Rectangle {
                     visible: seg.modelData.usedRatio !== null
                     width: parent.width * (seg.modelData.usedRatio ?? 0)
                     height: parent.height
-                    color: _pal.withAlpha(_pal.primary, 0.28)
+                    color: Theme.withAlpha(Theme.primary, 0.28)
                 }
 
                 StyledText {
@@ -68,7 +66,7 @@ Item {
                         return "<b>" + Format.escapeHtml(name) + "</b>" + (detail ? " " + Format.escapeHtml(detail) : "");
                     }
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.surfaceText
+                    color: Theme.surfaceText
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }

@@ -4,7 +4,6 @@ import qs.Services
 
 QtObject {
     id: root
-
     property string instanceId: ""
     property var instanceData: null
     property var screen: null

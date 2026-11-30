@@ -6,7 +6,6 @@ import qs.Services
 
 DModal {
     id: root
-
     property var parentPopout: null
     property var currentFlow: null
 

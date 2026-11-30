@@ -6,7 +6,6 @@ import qs.DCommon.Common as DCommon
 
 SettingsDropdownRow {
     id: root
-
     property string currentFont: ""
     property string defaultFamily: Theme.defaultFontFamily
     signal fontSelected(string family)

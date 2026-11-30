@@ -8,8 +8,6 @@ import qs.Modules.DDash
 
 Rectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var widgetOptions: ({})
     readonly property var weather: WeatherService.weather
     readonly property var readings: {
@@ -55,14 +53,13 @@ Rectangle {
     radius: Theme.cornerRadiusXL
     color: toneColors.surfaceColor
     border.width: Theme.layerOutlineWidth
-    border.color: _pal.outlineMedium
+    border.color: Theme.outlineMedium
     Accessible.role: Accessible.StaticText
     Accessible.name: readings.map(reading => reading.label + " " + (reading.value ?? I18n.tr("Not available"))).join(", ")
 
     DTone {
         id: toneColors
         tone: root.widgetOptions.tone ?? ""
-        palette: root._pal
     }
 
     Grid {

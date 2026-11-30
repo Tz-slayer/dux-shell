@@ -7,7 +7,6 @@ import qs.Modals.DLauncherV2.Components
 
 Item {
     id: root
-
     property var section: null
     property var controller: null
     property string viewMode: "list"

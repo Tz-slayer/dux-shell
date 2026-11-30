@@ -9,8 +9,6 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     implicitHeight: column.height
 
     LayoutMirroring.enabled: I18n.isRtl
@@ -46,7 +44,7 @@ Item {
             CcEmptyState {
                 visible: !DgopService.dgopAvailable || root.mounts.length === 0
                 iconName: DgopService.dgopAvailable ? "storage" : "error"
-                iconColor: DgopService.dgopAvailable ? _pal.primary : _pal.error
+                iconColor: DgopService.dgopAvailable ? Theme.primary : Theme.error
                 title: DgopService.dgopAvailable ? I18n.tr("No disk data available") : I18n.tr("%1 not available", "%1 is a tool or environment variable name").arg("dgop")
             }
 
@@ -64,9 +62,9 @@ Item {
                         iconName: "storage"
                         iconColor: {
                             if (usage > CcMetrics.diskCriticalPercent)
-                                return _pal.error;
+                                return Theme.error;
                             if (usage > CcMetrics.diskWarnPercent)
-                                return _pal.warning;
+                                return Theme.warning;
                             return contentColor;
                         }
                         active: modelData.mount === root.currentMountPath

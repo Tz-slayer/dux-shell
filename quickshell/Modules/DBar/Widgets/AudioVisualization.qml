@@ -6,8 +6,6 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     readonly property MprisPlayer activePlayer: MprisController.activePlayer
     readonly property bool isPlaying: activePlayer !== null && activePlayer.playbackState === MprisPlaybackState.Playing
     readonly property bool live: visible && enabled && (Window.window?.visible ?? false) && isPlaying
@@ -16,7 +14,7 @@ Item {
 
     property real maxBarHeight: Theme.iconSize - 2
     readonly property real minBarHeight: 3
-    property color barColor: _pal.primary
+    property color barColor: Theme.primary
     property string idleIconName: ""
 
     width: 20

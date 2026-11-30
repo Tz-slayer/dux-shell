@@ -6,8 +6,6 @@ import qs.DCommon.Widgets
 
 Column {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string description: I18n.tr("Uses sunrise/sunset times based on your location.")
 
     width: parent.width
@@ -39,7 +37,7 @@ Column {
         StyledText {
             text: I18n.tr("Manual Coordinates")
             font.pixelSize: Theme.fontSizeMedium
-            color: _pal.surfaceText
+            color: Theme.surfaceText
             font.weight: Theme.fontWeightMedium
         }
 
@@ -60,8 +58,8 @@ Column {
                     height: Theme.iconButtonSize + Theme.spacingS
                     text: ""
                     placeholderText: "40.7128"
-                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
-                    normalBorderColor: _pal.primarySelected
+                    backgroundColor: SettingsMetrics.controlSurface
+                    normalBorderColor: Theme.primarySelected
                     keyNavigationTab: longitudeField
 
                     Component.onCompleted: {
@@ -98,8 +96,8 @@ Column {
                     height: Theme.iconButtonSize + Theme.spacingS
                     text: ""
                     placeholderText: "-74.0060"
-                    backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
-                    normalBorderColor: _pal.primarySelected
+                    backgroundColor: SettingsMetrics.controlSurface
+                    normalBorderColor: Theme.primarySelected
                     keyNavigationBacktab: latitudeField
 
                     Component.onCompleted: {
@@ -127,7 +125,7 @@ Column {
         StyledText {
             text: I18n.tr("Location search")
             font.pixelSize: Theme.fontSizeSmall
-            color: _pal.surfaceVariantText
+            color: Theme.surfaceVariantText
             font.weight: Theme.fontWeightMedium
         }
 
@@ -155,7 +153,7 @@ Column {
         StyledText {
             text: root.description
             font.pixelSize: Theme.fontSizeSmall
-            color: _pal.surfaceVariantText
+            color: Theme.surfaceVariantText
             width: parent.width
             wrapMode: Text.WordWrap
         }

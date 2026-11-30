@@ -12,8 +12,6 @@ import "../../DCommon/Common/FocusNavigation.js" as FocusNavigation
 
 FocusScope {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property WidgetEditLayer editLayer
     readonly property bool lockScreen: editLayer.lockScreen
     readonly property bool greeter: editLayer.greeter
@@ -159,9 +157,9 @@ FocusScope {
         width: surfaceRow.implicitWidth + Theme.spacingL * 2
         height: Theme.buttonHeightM
         radius: Theme.fullRadius(width, height)
-        color: _pal.readableSurface
+        color: Theme.readableSurface
         border.width: Theme.layerOutlineWidth
-        border.color: _pal.outlineMedium
+        border.color: Theme.outlineMedium
 
         Row {
             id: surfaceRow
@@ -172,7 +170,7 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 name: root.greeter ? "login" : "lock"
                 size: Theme.iconSizeMedium
-                color: _pal.primary
+                color: Theme.primary
             }
 
             StyledText {
@@ -180,7 +178,7 @@ FocusScope {
                 text: root.surfaceLabel
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Theme.fontWeightMedium
-                color: _pal.surfaceText
+                color: Theme.surfaceText
             }
         }
     }
@@ -210,6 +208,7 @@ FocusScope {
             hasLayers: !root.lockScreen
             layersActive: root.layersOpen
             onLayersRequested: root.layersOpen = !root.layersOpen
+            canDiscard: false
             onAddRequested: {
                 root.optionsInstanceId = "";
                 root.libraryOpen = true;
@@ -225,8 +224,6 @@ FocusScope {
 
         sourceComponent: FocusScope {
             id: drawer
-            readonly property var _pal: Theme.ofWindow(Window.window)
-
             readonly property real margin: Theme.spacingL
             readonly property real padding: PopoutMetrics.contentPadding
             readonly property real bottomLimit: root.height - root.fabReserved - margin
@@ -242,9 +239,9 @@ FocusScope {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.windowRadius
-                color: _pal.cardSurface
+                color: Theme.cardSurface
                 border.width: Theme.layerOutlineWidth
-                border.color: _pal.outlineMedium
+                border.color: Theme.outlineMedium
 
                 ElevationShadow {
                     anchors.fill: parent
@@ -309,9 +306,7 @@ FocusScope {
 
         sourceComponent: FocusScope {
             id: panel
-            readonly property var _pal: Theme.ofWindow(Window.window)
-
-            readonly property Item target: root.optionsTarget
+            readonly property WidgetEditItem target: root.optionsTarget as WidgetEditItem
             readonly property var instanceData: SettingsData.getDesktopWidgetInstance(root.optionsInstanceId)
             readonly property var widgetDef: DesktopWidgetRegistry.getWidget(instanceData?.widgetType ?? "")
             readonly property real margin: Theme.spacingL
@@ -352,9 +347,9 @@ FocusScope {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.windowRadius
-                color: _pal.cardSurface
+                color: Theme.cardSurface
                 border.width: Theme.layerOutlineWidth
-                border.color: _pal.outlineMedium
+                border.color: Theme.outlineMedium
 
                 ElevationShadow {
                     anchors.fill: parent

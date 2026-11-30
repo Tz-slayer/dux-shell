@@ -7,7 +7,6 @@ import qs.Common
 
 Singleton {
     id: root
-
     property string username: ""
     property string fullName: ""
     property string profilePicture: ""

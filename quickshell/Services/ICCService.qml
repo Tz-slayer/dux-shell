@@ -8,7 +8,6 @@ import qs.Services
 
 Singleton {
     id: root
-
     property var status: ({})     // outputName -> ICCStatus {path, description, version, colorSpace, hasVCGT, active}
     property var outputNames: []  // list of all available output names
     property var outputTemps: ({}) // outputName -> color temperature (K)

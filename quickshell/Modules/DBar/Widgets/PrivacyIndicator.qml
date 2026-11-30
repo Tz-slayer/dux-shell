@@ -50,22 +50,23 @@ BasePill {
         Transition {
             NumberAnimation {
                 properties: "width,height"
-                duration: Theme.shortDuration
-                easing.type: Theme.standardEasing
+                duration: Theme.expressiveDurations.expressiveDefaultSpatial
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
             }
         }
     ]
 
     Behavior on opacity {
         NumberAnimation {
-            duration: Theme.shortDuration
-            easing.type: Theme.standardEasing
+            duration: Theme.expressiveDurations.expressiveFastEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
         }
     }
 
     content: Component {
         Item {
-            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: root.hasActivePrivacy ? root.contentWidth : 0
             implicitHeight: root.hasActivePrivacy ? root.contentHeight : 0
 
@@ -89,7 +90,7 @@ BasePill {
                             return "mic";
                         }
                         size: Theme.iconSizeSmall
-                        color: PrivacyService.microphoneActive ? _pal.error : _pal.surfaceText
+                        color: PrivacyService.microphoneActive ? Theme.error : Theme.surfaceText
                         filled: PrivacyService.microphoneActive
                         anchors.centerIn: parent
                     }
@@ -104,7 +105,7 @@ BasePill {
                     DIcon {
                         name: "camera_video"
                         size: Theme.iconSizeSmall
-                        color: PrivacyService.cameraActive ? _pal.error : _pal.surfaceText
+                        color: PrivacyService.cameraActive ? Theme.error : Theme.surfaceText
                         filled: PrivacyService.cameraActive
                         anchors.centerIn: parent
                     }
@@ -113,7 +114,7 @@ BasePill {
                         width: BarMetrics.indicatorDot
                         height: BarMetrics.indicatorDot
                         radius: Theme.cornerRadiusFull
-                        color: _pal.error
+                        color: Theme.error
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.rightMargin: -Theme.spacingXXS
@@ -131,7 +132,7 @@ BasePill {
                     DIcon {
                         name: "screen_share"
                         size: Theme.iconSizeSmall
-                        color: PrivacyService.screensharingActive ? _pal.warning : _pal.surfaceText
+                        color: PrivacyService.screensharingActive ? Theme.warning : Theme.surfaceText
                         filled: PrivacyService.screensharingActive
                         anchors.centerIn: parent
                     }
@@ -158,7 +159,7 @@ BasePill {
                             return "mic";
                         }
                         size: Theme.iconSizeSmall
-                        color: PrivacyService.microphoneActive ? _pal.error : _pal.surfaceText
+                        color: PrivacyService.microphoneActive ? Theme.error : Theme.surfaceText
                         filled: PrivacyService.microphoneActive
                         anchors.centerIn: parent
                     }
@@ -173,7 +174,7 @@ BasePill {
                     DIcon {
                         name: "camera_video"
                         size: Theme.iconSizeSmall
-                        color: PrivacyService.cameraActive ? _pal.error : _pal.surfaceText
+                        color: PrivacyService.cameraActive ? Theme.error : Theme.surfaceText
                         filled: PrivacyService.cameraActive
                         anchors.centerIn: parent
                     }
@@ -182,7 +183,7 @@ BasePill {
                         width: BarMetrics.indicatorDot
                         height: BarMetrics.indicatorDot
                         radius: Theme.cornerRadiusFull
-                        color: _pal.error
+                        color: Theme.error
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.rightMargin: -Theme.spacingXXS
@@ -200,7 +201,7 @@ BasePill {
                     DIcon {
                         name: "screen_share"
                         size: Theme.iconSizeSmall
-                        color: PrivacyService.screensharingActive ? _pal.warning : _pal.surfaceText
+                        color: PrivacyService.screensharingActive ? Theme.warning : Theme.surfaceText
                         filled: PrivacyService.screensharingActive
                         anchors.centerIn: parent
                     }
@@ -214,8 +215,8 @@ BasePill {
         width: tooltipText.contentWidth + Theme.spacingM * 2
         height: tooltipText.contentHeight + Theme.spacingS * 2
         radius: Theme.cornerRadius
-        color: _pal.readableSurface
-        border.color: _pal.outlineMedium
+        color: Theme.readableSurface
+        border.color: Theme.outlineMedium
         border.width: 1
         visible: false
         opacity: root.isMouseHovered && hasActivePrivacy ? 1 : 0
@@ -247,8 +248,9 @@ BasePill {
             enabled: hasActivePrivacy && root.visible
 
             NumberAnimation {
-                duration: Theme.shortDuration
-                easing.type: Theme.standardEasing
+                duration: Theme.expressiveDurations.expressiveFastEffects
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
             }
         }
     }

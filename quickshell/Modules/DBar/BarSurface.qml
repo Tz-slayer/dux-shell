@@ -7,8 +7,6 @@ import "BarOutline.js" as BarOutline
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var barWindow
     required property var axis
     required property var barConfig
@@ -44,7 +42,7 @@ Item {
     readonly property real crossWing: alongWings ? 0 : wing
     readonly property real rt: {
         if (frameShapesBar)
-            return SettingsData.frameRounding;
+            return Theme.frameRadius;
         if (barConfig?.squareCorners ?? false)
             return 0;
         if (barWindow.flattenForMaximizedWindow && barWindow.hasMaximizedToplevel)
@@ -58,7 +56,7 @@ Item {
     readonly property alias leadingWing: leadingWing
     readonly property alias trailingWing: trailingWing
     readonly property real borderWidth: border.active ? border.thickness : 0
-    readonly property color borderColor: _pal.withAlpha(border.baseColor, barConfig?.borderOpacity ?? 1.0)
+    readonly property color borderColor: Theme.withAlpha(border.baseColor, barConfig?.borderOpacity ?? 1.0)
 
     readonly property bool hasPerBarOverride: (barConfig?.shadowIntensity ?? 0) > 0
     readonly property var elevLevel: BarMetrics.elevationLevel
@@ -97,19 +95,19 @@ Item {
     readonly property color overrideBaseColor: {
         switch (barConfig?.shadowColorMode ?? "default") {
         case "surface":
-            return _pal.surface;
+            return Theme.surface;
         case "primary":
-            return _pal.primary;
+            return Theme.primary;
         case "secondary":
-            return _pal.secondary;
+            return Theme.secondary;
         case "custom":
-            return barConfig?.shadowCustomColor ?? _pal.scrimColor;
+            return barConfig?.shadowCustomColor ?? Theme.scrimColor;
         default:
-            return _pal.scrimColor;
+            return Theme.scrimColor;
         }
     }
     readonly property real shadowBlurPx: hasPerBarOverride ? overrideBlurPx : (elevLevel.blurPx ?? 0)
-    readonly property color shadowColor: hasPerBarOverride ? _pal.withAlpha(overrideBaseColor, overrideOpacity) : _pal.elevationShadowColor(elevLevel)
+    readonly property color shadowColor: hasPerBarOverride ? Theme.withAlpha(overrideBaseColor, overrideOpacity) : Theme.elevationShadowColor(elevLevel)
     readonly property real shadowOffsetMagnitude: hasPerBarOverride ? (overrideBlurPx * overrideOffsetRatio) : Theme.elevationOffsetMagnitude(elevLevel, Theme.spacingXS, effectiveShadowDirection)
     readonly property real shadowOffsetX: Theme.elevationOffsetXFor(hasPerBarOverride ? null : elevLevel, effectiveShadowDirection, shadowOffsetMagnitude)
     readonly property real shadowOffsetY: Theme.elevationOffsetYFor(hasPerBarOverride ? null : elevLevel, effectiveShadowDirection, shadowOffsetMagnitude)
@@ -168,9 +166,8 @@ Item {
 
     VectorSpringMotion {
         id: motion
-
-        readonly property var preset: Theme.springPreset("default", Theme.shortDuration)
-        reducedMotion: Theme.springMotionDisabled || SettingsData.reduceMotion
+        readonly property var preset: Theme.springPreset("fastSpatial")
+        reducedMotion: Theme.reduceMotion
         stiffness: preset.stiffness
         damping: preset.damping
         mass: preset.mass
@@ -263,7 +260,7 @@ Item {
         id: border
         readonly property real thickness: Theme.snap(Math.max(Theme.outlineWidth, barConfig?.borderThickness ?? Theme.outlineWidth), CompositorService.getScreenScale(root.barWindow.screen))
         readonly property string colorKey: barConfig?.borderColor || "surfaceText"
-        readonly property color baseColor: colorKey === "surfaceText" ? _pal.surfaceText : colorKey === "primary" ? _pal.primary : _pal.secondary
+        readonly property color baseColor: colorKey === "surfaceText" ? Theme.surfaceText : colorKey === "primary" ? Theme.primary : Theme.secondary
         readonly property bool showFullBorder: (barConfig?.spacing ?? 4) > 0
         readonly property string path: BarOutline.borderPath({
             position: root.axis.edge,

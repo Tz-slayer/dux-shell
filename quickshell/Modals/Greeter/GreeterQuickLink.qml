@@ -4,8 +4,6 @@ import qs.DCommon.Widgets
 
 Rectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string iconName: ""
     property string title: ""
     property bool isExternal: false
@@ -14,14 +12,14 @@ Rectangle {
 
     height: Math.round(Theme.fontSizeMedium * 3.1)
     radius: Theme.cornerRadius
-    color: _pal.floatingWindowNestedSurface
+    color: Theme.floatingWindowNestedSurface
     border.width: Theme.layerOutlineWidth
-    border.color: _pal.outlineMedium
+    border.color: Theme.outlineMedium
 
     Rectangle {
         anchors.fill: parent
         radius: parent.radius
-        color: _pal.primary
+        color: Theme.primary
         opacity: mouseArea.containsMouse ? 0.12 : 0
     }
 
@@ -32,7 +30,7 @@ Rectangle {
         DIcon {
             name: root.iconName
             size: Theme.iconSizeSmall + 2
-            color: _pal.primary
+            color: Theme.primary
             anchors.verticalCenter: parent.verticalCenter
         }
 
@@ -40,7 +38,7 @@ Rectangle {
             text: root.title
             font.pixelSize: Theme.fontSizeSmall
             font.weight: Theme.fontWeightMedium
-            color: _pal.surfaceText
+            color: Theme.surfaceText
             anchors.verticalCenter: parent.verticalCenter
         }
 
@@ -48,7 +46,7 @@ Rectangle {
             visible: root.isExternal
             name: "open_in_new"
             size: Theme.iconSizeSmall - 2
-            color: _pal.surfaceVariantText
+            color: Theme.surfaceVariantText
             anchors.verticalCenter: parent.verticalCenter
         }
     }

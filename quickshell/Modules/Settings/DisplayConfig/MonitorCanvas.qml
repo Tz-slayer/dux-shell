@@ -6,8 +6,6 @@ import qs.Modules.Settings.Widgets
 
 Rectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string draggingOutput: ""
     readonly property bool identifyActive: draggingOutput !== "" || identifyButton.pressed
 
@@ -23,7 +21,7 @@ Rectangle {
                 return SettingsData.displayShowDisconnected;
             if (CompositorService.isHyprland && DisplayConfigState.getHyprlandSetting(od, k, "disabled", false))
                 return false;
-            if (CompositorService.isNiri && DisplayConfigState.getNiriSetting(od, k, "disabled", false))
+            if (CompositorService.isNiri && (DisplayConfigState.getNiriSetting(od, k, "disabled", false) || DisplayConfigState.isNiriOutputLeased(od, k)))
                 return false;
             return true;
         });
@@ -64,8 +62,8 @@ Rectangle {
     width: parent.width
     height: 280
     radius: Theme.cornerRadius
-    color: SettingsMetrics.rowColorFor(_pal)
-    border.color: _pal.outlineMedium
+    color: SettingsMetrics.rowColor
+    border.color: Theme.outlineMedium
     border.width: Theme.layerOutlineWidth
 
     Item {
@@ -111,7 +109,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.margins: Theme.spacingS
         iconName: "badge"
-        iconColor: pressed ? _pal.primary : _pal.surfaceVariantText
+        iconColor: pressed ? Theme.primary : Theme.surfaceVariantText
         tooltipText: I18n.tr("Identify", "button for identifying monitor positions")
         z: 200
     }

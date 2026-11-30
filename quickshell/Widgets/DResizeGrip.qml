@@ -4,8 +4,6 @@ import qs.Common
 
 Shape {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property real gripRadius: 0
     property bool mirrored: false
     readonly property real edgeInset: Theme.spacingS / 2 + Theme.outlineWidthFocused / 2
@@ -19,7 +17,7 @@ Shape {
     }
 
     ShapePath {
-        strokeColor: _pal.primary
+        strokeColor: Theme.primary
         strokeWidth: Theme.spacingS
         capStyle: ShapePath.RoundCap
         fillColor: "transparent"

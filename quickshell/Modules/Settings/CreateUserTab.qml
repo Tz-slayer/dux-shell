@@ -8,8 +8,6 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string statusText: ""
     property bool statusIsError: false
     property bool operationPending: false
@@ -59,7 +57,7 @@ Item {
         SettingsRow {
             visible: !PolkitService.polkitAvailable
             subtitle: I18n.tr("Polkit integration is disabled. User management requires Polkit to elevate privileges.")
-            subtitleColor: _pal.error
+            subtitleColor: Theme.error
         }
 
         SettingsCard {
@@ -94,7 +92,7 @@ Item {
                         visible: usernameField.text.length > 0 && !UsersService.isValidUsername(usernameField.text)
                         text: I18n.tr("Username must start with a lowercase letter or underscore and contain only lowercase letters, digits, hyphens, or underscores.")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.error
+                        color: Theme.error
                         wrapMode: Text.WordWrap
                     }
 
@@ -103,7 +101,7 @@ Item {
                         visible: usernameField.text.length > 0 && UsersService.isValidUsername(usernameField.text) && UsersService.userExists(usernameField.text)
                         text: I18n.tr("A user with that name already exists.")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.error
+                        color: Theme.error
                         wrapMode: Text.WordWrap
                     }
                 }
@@ -152,7 +150,7 @@ Item {
                         visible: confirmField.text.length > 0 && confirmField.text !== passwordField.text
                         text: I18n.tr("Passwords do not match.")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.error
+                        color: Theme.error
                     }
                 }
             }
@@ -196,7 +194,7 @@ Item {
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.statusText
-                        color: root.statusIsError ? _pal.error : _pal.primary
+                        color: root.statusIsError ? Theme.error : Theme.primary
                         font.pixelSize: Theme.fontSizeSmall
                         wrapMode: Text.WordWrap
                         width: parent.width - parent.children[0].width - Theme.spacingM

@@ -8,7 +8,6 @@ import qs.Common
 
 Singleton {
     id: root
-
     readonly property var log: Log.scoped("DSearchService")
 
     property bool dsearchAvailable: false

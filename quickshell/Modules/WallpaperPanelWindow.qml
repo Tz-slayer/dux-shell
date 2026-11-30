@@ -5,9 +5,7 @@ import qs.Common
 
 PanelWindow {
     id: wallpaperWindow
-
     property var screenData: null
-    readonly property var dmsPalette: Theme.forScreen(screenData?.name ?? screen?.name ?? "")
     property var seenScreens: ({})
     property bool desktopMenuOnWallpaper: false
     property var depthController: null

@@ -4,13 +4,11 @@ import qs.Services
 import qs.Widgets
 import qs.Modules.Settings.Widgets
 import qs.DCommon.Widgets
-import "Drives.js" as Drives
+import "../../Services/Drives.js" as Drives
 
 // A drive's full SMART report. It is read through the unlocked root helper, so one password prompt covers every drive.
 Column {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var drive: null
     property bool collapsed: true
     property bool wanted: false
@@ -109,6 +107,7 @@ Column {
         SettingsGroup {
             id: group
             required property var modelData
+            slotColor: ProcessListMetrics.cardInsetColor
             width: parent.width
             customPaddingV: 0
             customPaddingH: 0
@@ -127,7 +126,7 @@ Column {
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Theme.fontWeightMedium
                     font.family: group.modelData.id === "attributes" || group.modelData.id === "selftest" ? Theme.monoFontFamily : Theme.fontFamily
-                    color: _pal.surfaceVariantText
+                    color: Theme.surfaceVariantText
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }
@@ -151,7 +150,7 @@ Column {
                         text: line.modelData.key
                         font.family: Theme.monoFontFamily
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         wrapMode: Text.NoWrap
                         elide: Text.ElideRight
                     }
@@ -167,7 +166,7 @@ Column {
                         font.features: {
                             "tnum": 1
                         }
-                        color: _pal.surfaceVariantText
+                        color: Theme.surfaceVariantText
                         horizontalAlignment: Text.AlignRight
                         wrapMode: Text.WordWrap
                     }

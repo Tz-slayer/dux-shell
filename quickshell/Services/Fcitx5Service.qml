@@ -7,7 +7,6 @@ import qs.Common
 
 Singleton {
     id: root
-
     property int consumers: 0
     readonly property bool active: consumers > 0
 
@@ -37,7 +36,7 @@ Singleton {
     Timer {
         id: resolveTimer
 
-        interval: 100
+        interval: Timing.debounceShort
         repeat: false
         onTriggered: root.resolve()
     }

@@ -206,7 +206,7 @@ DModal {
 
     Timer {
         id: targetCopyConfirmationTimer
-        interval: 1200
+        interval: Timing.holdShort
         repeat: false
         onTriggered: root.targetCopied = false
     }
@@ -218,8 +218,6 @@ DModal {
     content: Component {
         FocusScope {
             id: appContent
-            readonly property var _pal: Theme.ofWindow(Window.window)
-
             property alias searchField: searchField
 
             anchors.fill: parent
@@ -305,7 +303,7 @@ DModal {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.title
                         font.pixelSize: Theme.fontSizeLarge + 4
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                     }
 
                     Row {
@@ -320,8 +318,8 @@ DModal {
                             iconName: "view_list"
                             Accessible.name: I18n.tr("List")
                             iconSize: 20
-                            iconColor: root.viewMode === "list" ? _pal.primary : _pal.surfaceText
-                            backgroundColor: root.viewMode === "list" ? _pal.primaryHover : _pal.withAlpha(_pal.primaryHover, 0)
+                            iconColor: root.viewMode === "list" ? Theme.primary : Theme.surfaceText
+                            backgroundColor: root.viewMode === "list" ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
                             onClicked: {
                                 root.viewMode = "list";
                             }
@@ -333,8 +331,8 @@ DModal {
                             iconName: "grid_view"
                             Accessible.name: I18n.tr("Grid")
                             iconSize: 20
-                            iconColor: root.viewMode === "grid" ? _pal.primary : _pal.surfaceText
-                            backgroundColor: root.viewMode === "grid" ? _pal.primaryHover : _pal.withAlpha(_pal.primaryHover, 0)
+                            iconColor: root.viewMode === "grid" ? Theme.primary : Theme.surfaceText
+                            backgroundColor: root.viewMode === "grid" ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
                             onClicked: {
                                 root.viewMode = "grid";
                             }
@@ -415,7 +413,6 @@ DModal {
 
                     DListView {
                         id: appList
-
                         property int itemHeight: 60
                         property int itemSpacing: Theme.spacingS
 
@@ -530,8 +527,8 @@ DModal {
                     width: parent.width
                     height: 52
                     radius: Theme.cornerRadius
-                    color: _pal.floatingWindowNestedSurface
-                    border.color: _pal.outlineMedium
+                    color: Theme.floatingWindowNestedSurface
+                    border.color: Theme.outlineMedium
                     border.width: Theme.layerOutlineWidth
                     visible: root.showTargetData && root.targetData.length > 0
 
@@ -542,7 +539,7 @@ DModal {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.targetDataLabel.length > 0 ? root.targetDataLabel + ":" : ""
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceTextMedium
+                        color: Theme.surfaceTextMedium
                         visible: text.length > 0
                     }
 
@@ -556,7 +553,7 @@ DModal {
                         height: 44
                         text: root.editableTargetData
                         keyForwardTargets: [appContent]
-                        backgroundColor: _pal.floatingWindowFieldColor
+                        backgroundColor: Theme.floatingWindowFieldColor
                         onTextEdited: root.editableTargetData = text
                         Keys.onLeftPressed: event => {
                             if (cursorPosition === 0)
@@ -576,7 +573,7 @@ DModal {
                         buttonSize: 36
                         iconName: root.targetCopied ? "check" : "content_copy"
                         iconSize: Theme.iconSize - 6
-                        iconColor: root.targetCopied ? _pal.primary : _pal.surfaceText
+                        iconColor: root.targetCopied ? Theme.primary : Theme.surfaceText
                         tooltipText: I18n.tr("Copy target (%1)", "app picker copy target button tooltip").arg("Ctrl+Shift+C")
                         onClicked: root.copyEditableTarget()
                     }

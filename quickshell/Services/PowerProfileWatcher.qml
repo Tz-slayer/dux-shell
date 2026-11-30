@@ -8,7 +8,6 @@ import qs.Services
 
 Singleton {
     id: root
-
     property int currentProfile: -1
     property int previousProfile: -1
     property bool daemonRunning: true

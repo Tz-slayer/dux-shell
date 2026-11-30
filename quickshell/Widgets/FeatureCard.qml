@@ -4,8 +4,6 @@ import qs.DCommon.Widgets
 
 DCard {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string iconName: ""
     property string shape: "circle"
     property string hoverShape: "circle"
@@ -13,9 +11,9 @@ DCard {
     property string heading: ""
     property string description: ""
 
-    readonly property var accentPair: _pal.accent(accent)
+    readonly property var accentPair: Theme.accent(accent)
     readonly property bool engaged: hover.hovered || focusTarget.visualFocus
-    readonly property var morphSpring: Theme.springPreset("default", Theme.expressiveDurations.expressiveDefaultSpatial)
+    readonly property var morphSpring: Theme.springPreset("defaultSpatial")
 
     onEngagedChanged: morphMotion.retarget(engaged ? 1 : 0)
 
@@ -33,7 +31,6 @@ DCard {
 
     SpringMotion {
         id: morphMotion
-        enabled: !Theme.springMotionDisabled
         stiffness: root.morphSpring.stiffness
         damping: root.morphSpring.damping
     }
@@ -54,14 +51,14 @@ DCard {
                 fromShape: root.shape
                 toShape: root.hoverShape
                 progress: morphMotion.value
-                color: root.accentPair?.container ?? _pal.primaryContainer
+                color: root.accentPair?.container ?? Theme.primaryContainer
             }
 
             DIcon {
                 anchors.centerIn: badge
                 name: root.iconName
                 size: Theme.iconSize
-                color: root.accentPair?.onContainer ?? _pal.onPrimaryContainer
+                color: root.accentPair?.onContainer ?? Theme.onPrimaryContainer
             }
 
             DIcon {
@@ -69,7 +66,7 @@ DCard {
                 anchors.top: parent.top
                 name: "arrow_outward"
                 size: Theme.iconSizeMedium
-                color: root.engaged ? _pal.primary : _pal.surfaceVariantText
+                color: root.engaged ? Theme.primary : Theme.surfaceVariantText
                 rotation: I18n.isRtl ? -90 : 0
             }
         }
@@ -79,7 +76,7 @@ DCard {
             text: root.heading
             font.pixelSize: Theme.fontSizeLarge
             font.weight: Theme.fontWeightBold
-            color: _pal.surfaceText
+            color: Theme.surfaceText
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignLeft
         }
@@ -88,7 +85,7 @@ DCard {
             width: parent.width
             text: root.description
             font.pixelSize: Theme.fontSizeMedium
-            color: _pal.surfaceVariantText
+            color: Theme.surfaceVariantText
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignLeft
         }

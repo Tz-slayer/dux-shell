@@ -7,8 +7,6 @@ import "../../Common/fcitx5Schema.js" as Fcitx5Schema
 
 Row {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var value
     property string title
     readonly property var parts: Fcitx5Schema.parseFont(value)
@@ -18,10 +16,10 @@ Row {
     readonly property string regularKey: "Regular"
     readonly property string styleKey: parts.style === "" ? regularKey : parts.style
     readonly property var styleLabels: ({
-            "Regular": I18n.tr("Regular", "font style"),
-            "Light": I18n.tr("Light", "font style"),
-            "Medium": I18n.tr("Medium", "font style"),
-            "Bold": I18n.tr("Bold", "font style"),
+            "Regular": I18n.tr("Regular", "font weight"),
+            "Light": I18n.tr("Light", "font weight, thinner than regular", true),
+            "Medium": I18n.tr("Medium", "font weight"),
+            "Bold": I18n.tr("Bold", "font weight"),
             "Italic": I18n.tr("Italic", "font style"),
             "Bold Italic": I18n.tr("Bold Italic", "font style")
         })
@@ -52,7 +50,7 @@ Row {
 
         onSyncedValueChanged: currentValue = syncedValue
         anchors.verticalCenter: parent.verticalCenter
-        backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+        backgroundColor: SettingsMetrics.controlSurface
         enableFuzzySearch: true
         popupWidthOffset: SettingsMetrics.fontMenuExtraWidth
         options: root.families
@@ -65,7 +63,7 @@ Row {
 
         onSyncedValueChanged: currentValue = syncedValue
         anchors.verticalCenter: parent.verticalCenter
-        backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+        backgroundColor: SettingsMetrics.controlSurface
         options: root.styleValues.map(v => root.styleLabels[v] ?? v)
         optionValues: root.styleValues
         Accessible.name: I18n.tr("Style", "font style")

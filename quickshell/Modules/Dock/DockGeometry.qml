@@ -6,7 +6,6 @@ import qs.Services
 
 QtObject {
     id: root
-
     property var screen: null
     property string edge: "bottom"
     property bool dockVisible: false

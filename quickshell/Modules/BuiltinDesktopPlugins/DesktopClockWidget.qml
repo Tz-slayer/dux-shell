@@ -6,7 +6,6 @@ import qs.DCommon.Widgets
 
 DClockWidget {
     id: root
-
     property real widgetWidth: 280
     property real widgetHeight: 200
     property string instanceId: ""

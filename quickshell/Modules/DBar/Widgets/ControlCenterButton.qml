@@ -5,10 +5,11 @@ import qs.Common
 import qs.Modules.Plugins
 import qs.Services
 import qs.DCommon.Widgets
+import "../../../DCommon/Common/WheelInput.js" as WheelInput
+import "../BarScroll.js" as BarScroll
 
 BasePill {
     id: root
-
     property bool isActive: false
     property var popoutTarget: null
     property var widgetData: null
@@ -28,6 +29,7 @@ BasePill {
     property bool showScreenSharingIcon: SettingsData.widgetOption("controlCenterButton", widgetData, "showScreenSharingIcon")
     property bool showIdleInhibitorIcon: SettingsData.widgetOption("controlCenterButton", widgetData, "showIdleInhibitorIcon")
     property bool showDoNotDisturbIcon: SettingsData.widgetOption("controlCenterButton", widgetData, "showDoNotDisturbIcon")
+    property bool scrollEnabled: SettingsData.widgetOption("controlCenterButton", widgetData, "scrollEnabled")
     property real touchpadThreshold: 100
     property real micAccumulator: 0
     property real volumeAccumulator: 0
@@ -45,41 +47,51 @@ BasePill {
     readonly property var defaultControlCenterGroupOrder: ["network", "vpn", "bluetooth", "audio", "microphone", "brightness", "battery", "printer", "screenSharing", "idleInhibitor", "doNotDisturb"]
     readonly property var effectiveControlCenterGroupOrder: getEffectiveControlCenterGroupOrder()
     readonly property var controlCenterRenderModel: getControlCenterRenderModel()
+    readonly property var visibleControlGroups: controlCenterRenderModel.filter(entry => entry.visible)
 
     onIsVerticalOrientationChanged: root.clearInteractionRefs()
 
     onWheel: function (wheelEvent) {
-        const delta = wheelEvent.angleDelta.y;
-        if (delta === 0)
+        if (!root.scrollEnabled || WheelInput.isHorizontal(wheelEvent))
             return;
+        const delta = wheelEvent.angleDelta.y;
+        if (delta === 0) {
+            if (wheelEvent.phase === Qt.ScrollEnd) {
+                micAccumulator = 0;
+                volumeAccumulator = 0;
+                brightnessAccumulator = 0;
+            }
+            return;
+        }
 
         root.refreshInteractionRefs();
 
         const rootX = wheelEvent.x - root.leftMargin;
         const rootY = wheelEvent.y - root.topMargin;
+        let handled = false;
 
         if (root.isVerticalOrientation && _vCol) {
             const pos = root.mapToItem(_vCol, rootX, rootY);
             if (_vBrightness?.visible && pos.y >= _vBrightness.y && pos.y < _vBrightness.y + _vBrightness.height) {
-                root.handleBrightnessWheel(delta);
+                handled = root.handleBrightnessWheel(wheelEvent, delta);
             } else if (_vMic?.visible && pos.y >= _vMic.y && pos.y < _vMic.y + _vMic.height) {
-                root.handleMicWheel(delta);
+                handled = root.handleMicWheel(wheelEvent, delta);
             } else {
-                root.handleVolumeWheel(delta);
+                handled = root.handleVolumeWheel(wheelEvent, delta);
             }
         } else if (_hRow) {
             const pos = root.mapToItem(_hRow, rootX, rootY);
             if (_hBrightness?.visible && pos.x >= _hBrightness.x && pos.x < _hBrightness.x + _hBrightness.width) {
-                root.handleBrightnessWheel(delta);
+                handled = root.handleBrightnessWheel(wheelEvent, delta);
             } else if (_hMic?.visible && pos.x >= _hMic.x && pos.x < _hMic.x + _hMic.width) {
-                root.handleMicWheel(delta);
+                handled = root.handleMicWheel(wheelEvent, delta);
             } else {
-                root.handleVolumeWheel(delta);
+                handled = root.handleVolumeWheel(wheelEvent, delta);
             }
         } else {
-            root.handleVolumeWheel(delta);
+            handled = root.handleVolumeWheel(wheelEvent, delta);
         }
-        wheelEvent.accepted = true;
+        wheelEvent.accepted = handled;
     }
 
     onRightClicked: function (rootX, rootY) {
@@ -134,10 +146,10 @@ BasePill {
 
     function getNetworkIconColor() {
         if (NetworkService.wifiToggling)
-            return _pal.primary;
+            return Theme.primary;
         if (NetworkService.isConnecting && !NetworkService.ethernetConnected)
-            return _pal.primary;
-        return NetworkService.networkStatus !== "disconnected" ? _pal.primary : _pal.surfaceText;
+            return Theme.primary;
+        return NetworkService.networkStatus !== "disconnected" ? Theme.primary : Theme.surfaceText;
     }
 
     function getIconBlinking(id) {
@@ -158,16 +170,16 @@ BasePill {
 
     function getMicIconColor() {
         if (!AudioService.source?.audio)
-            return _pal.surfaceText;
+            return Theme.surfaceText;
         if (AudioService.source.audio.muted || AudioService.source.audio.volume === 0)
-            return _pal.surfaceText;
-        return _pal.widgetIconColor;
+            return Theme.surfaceText;
+        return Theme.widgetIconColor;
     }
 
     function getAudioIconColor() {
         if (AudioService.sinkSilent)
-            return _pal.widgetInactiveIconColor;
-        return _pal.widgetIconColor;
+            return Theme.widgetInactiveIconColor;
+        return Theme.widgetIconColor;
     }
 
     function getBrightnessIconName() {
@@ -190,81 +202,66 @@ BasePill {
 
     function getBrightnessTargets() {
         const pinned = BrightnessService.pinnedDevices(getScreenPinKey());
-        return pinned.length > 0 ? pinned : [BrightnessService.getDefaultDevice()];
+        if (pinned.length > 0)
+            return pinned;
+        const targets = BrightnessService.screenBrightnessTargets(root.parentScreen ?? root.screenName);
+        return targets.length > 0 ? targets : [BrightnessService.getDefaultDevice()];
     }
 
     function getEffectiveBrightnessDevice() {
         return getBrightnessTargets()[0];
     }
 
-    function handleVolumeWheel(delta) {
-        if (!AudioService.sink?.audio)
-            return;
-
-        var step = 5;
-        const isMouseWheel = Math.abs(delta) >= 120 && (Math.abs(delta) % 120) === 0;
-        if (!isMouseWheel) {
-            step = 1;
-            volumeAccumulator += delta;
-            if (Math.abs(volumeAccumulator) < touchpadThreshold)
-                return;
-
-            delta = volumeAccumulator;
-            volumeAccumulator = 0;
-        }
-
-        const maxVol = AudioService.sinkMaxVolume;
-        const currentVolume = AudioService.sink.audio.volume * 100;
-        const newVolume = delta > 0 ? Math.min(maxVol, currentVolume + step) : Math.max(0, currentVolume - step);
-        AudioService.sink.audio.muted = false;
-        AudioService.sink.audio.volume = newVolume / 100;
-        AudioService.playVolumeChangeSoundIfEnabled();
+    function stepWheelAccumulator(accumulatorKey, wheelEvent, delta) {
+        const isTouchpad = WheelInput.isTouchpad(wheelEvent);
+        if (isTouchpad && wheelEvent.phase === Qt.ScrollBegin)
+            root[accumulatorKey] = 0;
+        const res = BarScroll.stepAccumulator(root[accumulatorKey], delta, isTouchpad ? touchpadThreshold : 120);
+        root[accumulatorKey] = res.remainder;
+        return {
+            units: res.units,
+            sign: res.sign,
+            isTouchpad: isTouchpad
+        };
     }
 
-    function handleMicWheel(delta) {
+    function handleVolumeWheel(wheelEvent, delta) {
+        if (!AudioService.sink?.audio)
+            return false;
+
+        const res = stepWheelAccumulator("volumeAccumulator", wheelEvent, delta);
+        if (res.units <= 0)
+            return true;
+        const step = res.isTouchpad ? res.units : Math.max(1, AudioService.wheelVolumeStep) * res.units;
+        AudioService.adjustDefaultSinkVolume(step, res.sign);
+        return true;
+    }
+
+    function handleMicWheel(wheelEvent, delta) {
         if (!AudioService.source?.audio)
-            return;
+            return false;
 
-        var step = 5;
-        const isMouseWheel = Math.abs(delta) >= 120 && (Math.abs(delta) % 120) === 0;
-        if (!isMouseWheel) {
-            step = 1;
-            micAccumulator += delta;
-            if (Math.abs(micAccumulator) < touchpadThreshold)
-                return;
-
-            delta = micAccumulator;
-            micAccumulator = 0;
-        }
-
+        const res = stepWheelAccumulator("micAccumulator", wheelEvent, delta);
+        if (res.units <= 0)
+            return true;
+        const step = res.isTouchpad ? res.units : 5 * res.units;
         const currentVolume = AudioService.source.audio.volume * 100;
-        const newVolume = delta > 0 ? Math.min(100, currentVolume + step) : Math.max(0, currentVolume - step);
+        const newVolume = res.sign > 0 ? Math.min(100, currentVolume + step) : Math.max(0, currentVolume - step);
         AudioService.source.audio.muted = false;
         AudioService.source.audio.volume = newVolume / 100;
         AudioService.micVolumeChanged();
+        return true;
     }
 
-    function handleBrightnessWheel(delta) {
-        const deviceName = getEffectiveBrightnessDevice();
-        if (!deviceName) {
-            return;
-        }
+    function handleBrightnessWheel(wheelEvent, delta) {
+        if (!BrightnessService.brightnessAvailable)
+            return false;
 
-        var step = 5;
-        const isMouseWheel = Math.abs(delta) >= 120 && (Math.abs(delta) % 120) === 0;
-        if (!isMouseWheel) {
-            step = 1;
-            brightnessAccumulator += delta;
-            if (Math.abs(brightnessAccumulator) < touchpadThreshold)
-                return;
-
-            delta = brightnessAccumulator;
-            brightnessAccumulator = 0;
-        }
-
-        const currentBrightness = BrightnessService.getDeviceBrightness(deviceName);
-        const newBrightness = delta > 0 ? Math.min(100, currentBrightness + step) : Math.max(1, currentBrightness - step);
-        BrightnessService.setGroupBrightness(newBrightness, getBrightnessTargets());
+        const res = stepWheelAccumulator("brightnessAccumulator", wheelEvent, delta);
+        if (res.units <= 0)
+            return true;
+        const step = res.isTouchpad ? res.units : Math.max(1, root.barConfig?.scrollBrightnessStep ?? 5) * res.units;
+        return BrightnessService.adjustScreenBrightness(root.parentScreen ?? root.screenName, step, res.sign);
     }
 
     function getBrightness() {
@@ -277,12 +274,12 @@ BasePill {
 
     function getBatteryIconColor() {
         if (!BatteryService.batteryAvailable)
-            return _pal.widgetIconColor;
+            return Theme.widgetIconColor;
         if (BatteryService.isLowBattery && !BatteryService.isCharging)
-            return _pal.error;
+            return Theme.error;
         if (BatteryService.isCharging || BatteryService.isPluggedIn)
-            return _pal.primary;
-        return _pal.widgetIconColor;
+            return Theme.primary;
+        return Theme.widgetIconColor;
     }
 
     function hasPrintJobs() {
@@ -433,8 +430,7 @@ BasePill {
 
     content: Component {
         Item {
-            readonly property var _pal: Theme.ofWindow(Window.window)
-            implicitWidth: root.isVerticalOrientation ? root.contentThickness : controlIndicators.implicitWidth
+            implicitWidth: root.isVerticalOrientation ? Math.max(root.contentThickness, root.vIconSize) : controlIndicators.implicitWidth
             implicitHeight: root.isVerticalOrientation ? controlColumn.implicitHeight : root.contentThickness
 
             Component.onCompleted: {
@@ -451,7 +447,7 @@ BasePill {
                 spacing: Theme.spacingXS
 
                 Repeater {
-                    model: root.controlCenterRenderModel
+                    model: root.isVerticalOrientation ? root.visibleControlGroups : []
                     Item {
                         id: verticalGroupItem
                         required property var modelData
@@ -518,23 +514,23 @@ BasePill {
                             color: {
                                 switch (verticalGroupItem.modelData.id) {
                                 case "screenSharing":
-                                    return NiriService.hasActiveCast ? _pal.primary : _pal.surfaceText;
+                                    return NiriService.hasActiveCast ? Theme.primary : Theme.surfaceText;
                                 case "network":
                                     return root.getNetworkIconColor();
                                 case "vpn":
-                                    return NetworkService.vpnConnected ? _pal.primary : _pal.surfaceText;
+                                    return NetworkService.vpnConnected ? Theme.primary : Theme.surfaceText;
                                 case "bluetooth":
-                                    return (BluetoothService.connected || BluetoothService.connecting) ? _pal.primary : _pal.surfaceText;
+                                    return (BluetoothService.connected || BluetoothService.connecting) ? Theme.primary : Theme.surfaceText;
                                 case "battery":
                                     return root.getBatteryIconColor();
                                 case "printer":
-                                    return _pal.primary;
+                                    return Theme.primary;
                                 case "idleInhibitor":
-                                    return _pal.primary;
+                                    return Theme.primary;
                                 case "doNotDisturb":
-                                    return _pal.primary;
+                                    return Theme.primary;
                                 default:
-                                    return _pal.widgetIconColor;
+                                    return Theme.widgetIconColor;
                                 }
                             }
 
@@ -557,10 +553,10 @@ BasePill {
                         NumericText {
                             id: audioPercentV
                             visible: verticalGroupItem.modelData.id === "audio" && root.showAudioPercent && isFinite(AudioService.sink?.audio?.volume)
-                            text: Math.round((AudioService.sink?.audio?.volume ?? 0) * 100) + "%"
+                            text: AudioService.sinkVolumePercent + "%"
                             reserveText: "100%"
                             font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
-                            color: _pal.widgetTextColor
+                            color: Theme.widgetTextColor
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.top: audioIconV.bottom
                             anchors.topMargin: 2
@@ -582,7 +578,7 @@ BasePill {
                             text: Math.round((AudioService.source?.audio?.volume ?? 0) * 100) + "%"
                             reserveText: "100%"
                             font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
-                            color: _pal.widgetTextColor
+                            color: Theme.widgetTextColor
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.top: micIconV.bottom
                             anchors.topMargin: 2
@@ -593,7 +589,7 @@ BasePill {
                             visible: verticalGroupItem.modelData.id === "brightness"
                             name: root.getBrightnessIconName()
                             size: root.vIconSize
-                            color: _pal.widgetIconColor
+                            color: Theme.widgetIconColor
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.top: parent.top
                         }
@@ -604,7 +600,7 @@ BasePill {
                             text: Math.round(getBrightness() * 100) + "%"
                             reserveText: "100%"
                             font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
-                            color: _pal.widgetTextColor
+                            color: Theme.widgetTextColor
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.top: brightnessIconV.bottom
                             anchors.topMargin: 2
@@ -620,7 +616,7 @@ BasePill {
                     DIcon {
                         name: "settings"
                         size: root.vIconSize
-                        color: root.isActive ? _pal.primary : _pal.widgetIconColor
+                        color: root.isActive ? Theme.primary : Theme.widgetIconColor
                         anchors.centerIn: parent
                     }
                 }
@@ -633,7 +629,7 @@ BasePill {
                 spacing: Theme.spacingXS
 
                 Repeater {
-                    model: root.controlCenterRenderModel
+                    model: root.isVerticalOrientation ? [] : root.visibleControlGroups
 
                     Item {
                         id: horizontalGroupItem
@@ -654,7 +650,7 @@ BasePill {
                             }
                         }
                         implicitWidth: width
-                        height: root.contentThickness
+                        height: Math.max(root.contentThickness, root.getControlCenterIconSize())
                         visible: modelData.visible
 
                         Component.onCompleted: {
@@ -703,23 +699,23 @@ BasePill {
                             color: {
                                 switch (horizontalGroupItem.modelData.id) {
                                 case "screenSharing":
-                                    return NiriService.hasActiveCast ? _pal.primary : _pal.surfaceText;
+                                    return NiriService.hasActiveCast ? Theme.primary : Theme.surfaceText;
                                 case "network":
                                     return root.getNetworkIconColor();
                                 case "vpn":
-                                    return NetworkService.vpnConnected ? _pal.primary : _pal.surfaceText;
+                                    return NetworkService.vpnConnected ? Theme.primary : Theme.surfaceText;
                                 case "bluetooth":
-                                    return (BluetoothService.connected || BluetoothService.connecting) ? _pal.primary : _pal.surfaceText;
+                                    return (BluetoothService.connected || BluetoothService.connecting) ? Theme.primary : Theme.surfaceText;
                                 case "battery":
                                     return root.getBatteryIconColor();
                                 case "printer":
-                                    return _pal.primary;
+                                    return Theme.primary;
                                 case "idleInhibitor":
-                                    return _pal.primary;
+                                    return Theme.primary;
                                 case "doNotDisturb":
-                                    return _pal.primary;
+                                    return Theme.primary;
                                 default:
-                                    return _pal.widgetIconColor;
+                                    return Theme.widgetIconColor;
                                 }
                             }
 
@@ -756,10 +752,10 @@ BasePill {
                                 NumericText {
                                     id: audioPercent
                                     visible: root.showAudioPercent && isFinite(AudioService.sink?.audio?.volume)
-                                    text: Math.round((AudioService.sink?.audio?.volume ?? 0) * 100) + "%"
+                                    text: AudioService.sinkVolumePercent + "%"
                                     reserveText: "100%"
                                     font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
-                                    color: _pal.widgetTextColor
+                                    color: Theme.widgetTextColor
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: visible ? reservedWidth : 0
                                 }
@@ -796,7 +792,7 @@ BasePill {
                                     text: Math.round((AudioService.source?.audio?.volume ?? 0) * 100) + "%"
                                     reserveText: "100%"
                                     font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
-                                    color: _pal.widgetTextColor
+                                    color: Theme.widgetTextColor
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: visible ? reservedWidth : 0
                                 }
@@ -823,7 +819,7 @@ BasePill {
                                     id: brightnessIcon
                                     name: root.getBrightnessIconName()
                                     size: root.getControlCenterIconSize()
-                                    color: _pal.widgetIconColor
+                                    color: Theme.widgetIconColor
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
 
@@ -833,7 +829,7 @@ BasePill {
                                     text: Math.round(getBrightness() * 100) + "%"
                                     reserveText: "100%"
                                     font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
-                                    color: _pal.widgetTextColor
+                                    color: Theme.widgetTextColor
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: visible ? reservedWidth : 0
                                 }
@@ -845,7 +841,7 @@ BasePill {
                 DIcon {
                     name: "settings"
                     size: root.getControlCenterIconSize()
-                    color: root.isActive ? _pal.primary : _pal.widgetIconColor
+                    color: root.isActive ? Theme.primary : Theme.widgetIconColor
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.hasNoVisibleIcons()
                 }

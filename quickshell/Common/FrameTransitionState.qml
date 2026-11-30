@@ -6,7 +6,6 @@ import Quickshell
 
 Singleton {
     id: root
-
     property int revision: 0
     property int appliedRevision: 0
     readonly property bool ready: appliedRevision >= revision

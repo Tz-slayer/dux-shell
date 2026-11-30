@@ -5,7 +5,6 @@ import qs.Modules.Settings.Widgets
 
 WidgetPickerWindow {
     id: root
-
     property string targetSection: ""
     readonly property bool blurActive: Theme.blurLayersActive
     readonly property bool floatingForegroundLayers: Theme.floatingWindowForegroundLayers

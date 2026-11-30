@@ -7,7 +7,6 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
 
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
@@ -29,10 +28,14 @@ Column {
             return DisplayConfigState.getNiriSetting(root.outputData, root.outputName, "disabled", false);
         return false;
     }
-    readonly property bool isActive: isConnected && !isDisabled
+    readonly property bool isLeased: {
+        void (DisplayConfigState.pendingNiriChanges);
+        return root.isConnected && DisplayConfigState.isNiriOutputLeased(root.outputData, root.outputName);
+    }
+    readonly property bool isActive: isConnected && !isDisabled && !isLeased
     readonly property bool vrrSupported: DisplayConfigState.outputs[outputName]?.vrr_supported ?? false
     readonly property bool hasColorControls: isActive && ICCService.outputNames.indexOf(outputName) !== -1
-    readonly property int neutralTemperature: 7000
+    readonly property int neutralTemperature: 6500
 
     width: parent?.width ?? 0
     spacing: Theme.spacingS
@@ -40,33 +43,10 @@ Column {
     SettingsCard {
         width: parent.width
         title: DisplayConfigState.getOutputDisplayName(root.outputData, root.outputName)
-        headerActions: Row {
-            spacing: Theme.spacingXS
-
-            DDetailChip {
-                visible: root.isActive && root.outputName === Theme.mainDisplayScreen
-                label: I18n.tr("Display")
-                value: I18n.tr("Main")
-            }
-
-            DButton {
-                visible: root.isActive && ShellLayout.realScreens.length > 1 && root.outputName !== Theme.mainDisplayScreen
-                text: I18n.tr("Set as main")
-                buttonHeight: Theme.buttonHeightXS
-                horizontalPadding: Theme.spacingM
-                onClicked: SettingsData.setMainDisplay(root.outputName)
-            }
-
-            DDetailChip {
-                visible: ShellLayout.realScreens.length > 1 && root.outputName === SettingsUiState.activeScreenName
-                label: I18n.tr("Display")
-                value: I18n.tr("Active")
-            }
-        }
 
         SettingsRow {
             iconName: root.isActive ? "desktop_windows" : "desktop_access_disabled"
-            iconColor: root.isActive ? _pal.primary : _pal.surfaceVariantText
+            iconColor: root.isActive ? Theme.primary : Theme.surfaceVariantText
             title: [root.outputData?.model, root.outputData?.make].filter(part => !!part).join(" - ") || root.outputName
             subtitle: {
                 if (!root.isConnected)
@@ -88,7 +68,7 @@ Column {
                 buttonSize: Theme.iconButtonSize
                 iconName: "delete"
                 iconSize: Theme.iconSizeMedium
-                iconColor: _pal.error
+                iconColor: Theme.error
                 Accessible.name: I18n.tr("Delete")
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: DisplayConfigState.deleteDisconnectedOutput(root.outputName)
@@ -182,7 +162,7 @@ Column {
             DDropdown {
                 id: scaleDropdown
                 downKeyOpens: false
-                backgroundColor: SettingsMetrics.controlSurfaceFor(_pal)
+                backgroundColor: SettingsMetrics.controlSurface
                 visible: !scaleRow.customMode
                 width: Math.min(dropdownWidth, scaleRow.width - SettingsMetrics.rowPaddingH * 2)
                 Accessible.name: scaleRow.title
@@ -293,7 +273,7 @@ Column {
                     return I18n.tr("No profile", "Display Config output card ICC row when the output has no profile applied");
                 return iccInfo.description || iccInfo.path || I18n.tr("Active", "Active");
             }
-            subtitleColor: hasProfile ? _pal.success : _pal.surfaceVariantText
+            subtitleColor: hasProfile ? Theme.success : Theme.surfaceVariantText
 
             DActionButton {
                 visible: colorProfileRow.hasProfile
@@ -310,7 +290,7 @@ Column {
                 buttonSize: Theme.iconButtonSize
                 iconName: "close"
                 iconSize: Theme.iconSizeMedium
-                iconColor: _pal.error
+                iconColor: Theme.error
                 Accessible.name: I18n.tr("Remove")
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: ICCService.removeICC(root.outputName)
@@ -329,7 +309,7 @@ Column {
 
             visible: root.hasColorControls
             text: I18n.tr("Color Temperature", "Color Temperature")
-            description: outputTemperature === 0 ? I18n.tr("Default", "Default") : outputTemperature + "K"
+            valueLabel: outputTemperature === 0 && !dragging ? I18n.tr("Default", "Default") : ""
             minimum: 3000
             maximum: 10000
             step: 100

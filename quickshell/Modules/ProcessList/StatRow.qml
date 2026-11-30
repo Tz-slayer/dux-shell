@@ -4,8 +4,6 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string label: ""
     property string value: ""
     property string tooltip: ""
@@ -20,7 +18,7 @@ Item {
         width: Math.min(implicitWidth, root.width / 2)
         text: root.label
         font.pixelSize: Theme.fontSizeMedium
-        color: _pal.surfaceVariantText
+        color: Theme.surfaceVariantText
         wrapMode: Text.NoWrap
         elide: Text.ElideRight
     }
@@ -42,7 +40,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         text: root.value || "—"
         font.pixelSize: Theme.fontSizeMedium
-        color: _pal.surfaceText
+        color: Theme.surfaceText
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideRight
     }

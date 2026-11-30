@@ -3,7 +3,6 @@ import qs.Services
 
 Item {
     id: root
-
     readonly property var log: Log.scoped("PluginInstanceHost")
 
     property string pluginId: ""

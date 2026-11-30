@@ -7,8 +7,6 @@ import qs.Modules.DDash
 
 Rectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property bool live: Window.window?.visible ?? false
     property bool moon: false
     property var widgetOptions: ({})
@@ -43,12 +41,11 @@ Rectangle {
     radius: Theme.cornerRadiusXL
     color: toneColors.surfaceColor
     border.width: Theme.layerOutlineWidth
-    border.color: _pal.outlineMedium
+    border.color: Theme.outlineMedium
 
     DTone {
         id: toneColors
         tone: root.widgetOptions.tone ?? ""
-        palette: root._pal
     }
 
     Row {
@@ -91,7 +88,7 @@ Rectangle {
             preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
-                fillColor: _pal.withAlpha(toneColors.accentColor, Theme.stateLayerDrag)
+                fillColor: Theme.withAlpha(toneColors.accentColor, Theme.stateLayerDrag)
                 strokeColor: "transparent"
                 strokeWidth: 0
                 startX: 0
@@ -113,7 +110,7 @@ Rectangle {
             y: root.moon ? parent.height / 2 : parent.height - height
             width: parent.width
             height: Theme.dividerWidth
-            color: _pal.outlineVariant
+            color: Theme.outlineVariant
         }
 
         DMaterialShape {

@@ -8,10 +8,8 @@ import qs.DCommon.Common as DCommon
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     readonly property real textSize: Theme.fontSizeXXLarge
-    readonly property color inkColor: _pal.onSurfaceVariant
+    readonly property color inkColor: Theme.onSurfaceVariant
 
     Column {
         anchors.centerIn: parent
@@ -21,7 +19,6 @@ Item {
         // Drawn instead of typed: the kaomoji glyphs live in CJK and syllabics fallback fonts.
         Shape {
             id: sleepingCat
-
             readonly property real unit: root.textSize / 100
 
             anchors.horizontalCenter: parent.horizontalCenter

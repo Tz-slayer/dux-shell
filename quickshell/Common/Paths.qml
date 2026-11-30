@@ -8,7 +8,6 @@ import qs.Services
 
 Singleton {
     id: root
-
     readonly property var log: Log.scoped("Paths")
 
     readonly property url home: StandardPaths.standardLocations(StandardPaths.HomeLocation)[0]
@@ -141,7 +140,7 @@ Singleton {
 
     function getAppIcon(appId: string, desktopEntry: var): string {
         if (appId === "org.quickshell") {
-            return Qt.resolvedUrl("../assets/danklogo.svg");
+            return Qt.resolvedUrl("../assets/duxlogo.svg");
         }
 
         const moddedId = moddedAppId(appId);

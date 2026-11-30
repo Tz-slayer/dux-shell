@@ -8,7 +8,6 @@ import Quickshell.Io
 
 Singleton {
     id: root
-
     property var appUsageRanking: {}
     property bool _saving: false
     property bool _hasLoaded: false

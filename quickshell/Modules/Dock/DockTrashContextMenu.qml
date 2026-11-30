@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Common
 import qs.Services
+import qs.Widgets
 
 DockContextMenuBase {
     id: root
@@ -37,10 +38,8 @@ DockContextMenuBase {
         }
     }
 
-    Rectangle {
-        width: parent.width
-        height: 1
-        color: _pal.outlineHeavy
+    DDivider {
+        color: Theme.outlineHeavy
     }
 
     DockTrashMenuItem {
@@ -49,7 +48,7 @@ DockContextMenuBase {
         text: I18n.tr("Settings")
         onTriggered: {
             SettingsSearchService.navigateToSection("dockTrash");
-            PopoutService.openSettingsWithTab("dock_widgets", null, null, { screen: root.screen });
+            PopoutService.openSettingsWithTab("dock_widgets");
             root.close();
         }
     }

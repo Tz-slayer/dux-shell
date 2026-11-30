@@ -3,7 +3,6 @@ import QtQuick.Shapes
 
 Item {
     id: root
-
     property real radius: 0
     property real radiusX: radius
     property real radiusY: radius

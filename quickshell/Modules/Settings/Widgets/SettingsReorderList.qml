@@ -5,7 +5,6 @@ import "../../../Common/QmlUtils.js" as QmlUtils
 
 DReorderList {
     id: root
-
     readonly property bool isSettingsRow: true
     readonly property bool transparentSlot: true
     readonly property bool firstInGroup: parent?.isSettingsGroupHost ? parent.isEdge(root, true) : true

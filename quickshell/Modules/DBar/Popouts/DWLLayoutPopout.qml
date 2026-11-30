@@ -7,8 +7,6 @@ import qs.Widgets
 
 DPopout {
     id: root
-    readonly property var _pal: dmsPalette
-
     layerNamespace: "dms:layout"
 
     property var triggerScreen: null
@@ -114,8 +112,6 @@ DPopout {
     content: Component {
         Rectangle {
             id: layoutContent
-            readonly property var _pal: Theme.ofWindow(Window.window)
-
             implicitHeight: contentColumn.implicitHeight + PopoutMetrics.contentPadding * 2
             color: "transparent"
             focus: true
@@ -155,7 +151,7 @@ DPopout {
                 StyledText {
                     text: I18n.tr("Available Layouts")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.surfaceTextMedium
+                    color: Theme.surfaceTextMedium
                     font.weight: Theme.fontWeightMedium
                 }
 
@@ -226,7 +222,7 @@ DPopout {
                 StyledText {
                     text: I18n.tr("Right-click bar widget to cycle")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.outline
+                    color: Theme.outline
                     width: parent.width
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignHCenter

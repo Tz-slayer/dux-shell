@@ -6,11 +6,10 @@ import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
 import qs.Modules.DDash
+import "../../DCommon/Common/WheelInput.js" as WheelInput
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var paths: []
     property int currentIndex: 0
     property string currentWallpaper: ""
@@ -23,8 +22,10 @@ Item {
     readonly property real pitch: itemWidth + list.spacing
 
     function syncList() {
-        if (list.currentIndex !== root.currentIndex)
-            list.currentIndex = root.currentIndex;
+        if (list.currentIndex === root.currentIndex)
+            return;
+        list.instantMove = Math.abs(list.currentIndex - root.currentIndex) > 1;
+        list.currentIndex = root.currentIndex;
     }
 
     function requestStep(step) {
@@ -41,7 +42,6 @@ Item {
         anchors.fill: parent
         active: root.paths.length > 0
         sourceComponent: ClippingRectangle {
-            readonly property var _pal: Theme.ofWindow(Window.window)
             radius: DashMetrics.surfaceRadius
             color: "transparent"
 
@@ -58,7 +58,7 @@ Item {
                 gradient: Gradient {
                     GradientStop {
                         position: 0
-                        color: _pal.hostSurface
+                        color: Theme.hostSurface
                     }
                     GradientStop {
                         position: 0.5
@@ -66,7 +66,7 @@ Item {
                     }
                     GradientStop {
                         position: 1
-                        color: _pal.hostSurface
+                        color: Theme.hostSurface
                     }
                 }
             }
@@ -77,6 +77,7 @@ Item {
     // Flickable snapping with the negative spacing drifts to the neighbour and desyncs from the host.
     ListView {
         id: list
+        property bool instantMove: false
 
         anchors.fill: parent
         orientation: ListView.Horizontal
@@ -85,7 +86,7 @@ Item {
         highlightRangeMode: ListView.StrictlyEnforceRange
         preferredHighlightBegin: (width - root.itemWidth) / 2
         preferredHighlightEnd: preferredHighlightBegin + root.itemWidth
-        highlightMoveDuration: root.animate && DashMetrics.animationsEnabled ? DashMetrics.transitionDuration : 0
+        highlightMoveDuration: root.animate && !instantMove && DashMetrics.animationsEnabled ? DashMetrics.transitionDuration : 0
         interactive: false
         clip: true
         keyNavigationEnabled: false
@@ -96,8 +97,6 @@ Item {
 
         delegate: Item {
             id: slide
-            readonly property var _pal: Theme.ofWindow(Window.window)
-
             required property int index
             required property string modelData
 
@@ -128,7 +127,7 @@ Item {
                 width: parent.width
                 height: Math.min(parent.height - Theme.spacingS * 2, parent.width * DashMetrics.carouselAspect)
                 radius: DashMetrics.surfaceRadius
-                color: DashMetrics.chipColorFor(_pal)
+                color: DashMetrics.chipColor
 
                 ClippingRectangle {
                     anchors.fill: parent
@@ -158,7 +157,7 @@ Item {
                     radius: parent.radius
                     color: "transparent"
                     border.width: slide.selected ? Theme.outlineWidthFocused : 0
-                    border.color: _pal.primary
+                    border.color: Theme.primary
                 }
 
                 Rectangle {
@@ -168,20 +167,20 @@ Item {
                     width: Theme.iconSize
                     height: Theme.iconSize
                     radius: Theme.fullRadius(width, height)
-                    color: _pal.primary
+                    color: Theme.primary
                     visible: slide.selected
 
                     DIcon {
                         anchors.centerIn: parent
                         name: "check"
                         size: Theme.iconSizeSmall
-                        color: _pal.onPrimary
+                        color: Theme.onPrimary
                     }
                 }
 
                 StateLayer {
                     cornerRadius: frame.radius
-                    stateColor: _pal.primary
+                    stateColor: Theme.primary
                     onClicked: {
                         root.indexRequested(slide.index);
                         root.activated(slide.modelData);
@@ -206,15 +205,26 @@ Item {
         }
     }
 
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.NoButton
-        onWheel: wheel => {
-            const delta = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.angleDelta.x;
+    // High-res wheels and touchpads send many small events per notch; step once per notch or slide width.
+    WheelHandler {
+        property real distance: 0
+
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => {
+            const touchpad = WheelInput.isTouchpad(event);
+            const delta = WheelInput.dominantDelta(touchpad ? event.pixelDelta : event.angleDelta);
             if (delta === 0)
                 return;
-            root.requestStep(-Math.sign(delta));
-            wheel.accepted = true;
+            event.accepted = true;
+            if (Math.sign(delta) !== Math.sign(distance))
+                distance = 0;
+            distance += delta;
+            const notch = touchpad ? Math.max(1, root.pitch) : DashMetrics.wheelNotch;
+            const steps = Math.trunc(distance / notch);
+            if (steps === 0)
+                return;
+            distance -= steps * notch;
+            root.requestStep(-steps);
         }
     }
 }

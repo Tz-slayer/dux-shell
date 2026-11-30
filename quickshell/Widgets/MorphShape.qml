@@ -6,11 +6,9 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string fromShape: "circle"
     property string toShape: "circle"
-    property color color: _pal.primary
+    property color color: Theme.primary
     property real progress: 0
 
     readonly property int samples: 128

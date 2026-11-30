@@ -4,10 +4,9 @@ import qs.DCommon.Widgets
 
 SettingsRow {
     id: root
-
     property string text: ""
     property string description: ""
-    property color descriptionColor: _pal.surfaceVariantText
+    property color descriptionColor: Theme.surfaceVariantText
     property bool checked: false
     property bool toggling: false
     property alias accessory: accessorySlot.data
@@ -18,7 +17,6 @@ SettingsRow {
     subtitle: description
     subtitleColor: descriptionColor
     clickable: true
-    resetKeys: []
     Accessible.role: Accessible.CheckBox
     Accessible.checkable: true
     Accessible.checked: checked

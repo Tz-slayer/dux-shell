@@ -7,7 +7,6 @@ import qs.Modules.DDash
 
 Card {
     id: root
-
     property bool live: Window.window?.visible ?? false
     property bool batteryRefHeld: false
 

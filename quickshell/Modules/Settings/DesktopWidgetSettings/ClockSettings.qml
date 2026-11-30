@@ -4,7 +4,6 @@ import qs.Modules.Settings.Widgets
 
 DesktopWidgetInstanceSettings {
     id: root
-
     readonly property var styles: ["digital", "analog", "stacked", "expressive", "overlap"]
     readonly property var styleLabels: [I18n.tr("Digital"), I18n.tr("Analog"), I18n.tr("Stacked", "desktop clock style option"), I18n.tr("Expressive"), I18n.tr("Overlapping", "clock style with overlapping digit rows")]
     readonly property string style: cfg.style ?? "analog"

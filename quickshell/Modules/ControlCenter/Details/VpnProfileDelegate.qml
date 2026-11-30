@@ -10,12 +10,16 @@ CcListRow {
 
     required property var profile
     property bool isExpanded: false
+    property bool showsEditButton: false
     readonly property bool isTransient: !!profile?.transient
     readonly property bool canExpand: profile?.canExpand !== false
     readonly property bool canDelete: profile?.canDelete !== false
+    // Plugin VPNs keep the credentials panel: the editor only covers their General and IP settings.
+    readonly property bool editorReplacesPanel: showsEditButton && !isTransient && profile?.type === "wireguard"
 
     signal toggleExpand
     signal deleteRequested
+    signal editRequested
 
     readonly property bool isActive: DMSNetworkService.vpnStateForUuid(profile?.uuid) === "activated"
     readonly property bool isConnecting: DMSNetworkService.isVpnConnectingUuid(profile?.uuid)
@@ -67,11 +71,11 @@ CcListRow {
     }
 
     iconName: isConnecting ? "" : (isActive ? "vpn_lock" : (hasError ? "error" : "vpn_key_off"))
-    iconColor: hasError ? _pal.error : contentColor
+    iconColor: hasError ? Theme.error : contentColor
     active: isActive
     title: profile?.name ?? ""
     subtitle: isConnecting ? I18n.tr("Connecting...") : (hasError ? DMSNetworkService.vpnError : VPNService.getVpnTypeFromProfile(profile))
-    subtitleColor: isConnecting ? _pal.warning : (hasError ? _pal.error : _pal.surfaceVariantText)
+    subtitleColor: isConnecting ? Theme.warning : (hasError ? Theme.error : Theme.surfaceVariantText)
     enabled: !(DMSNetworkService.isBusy && !isConnecting)
     clickable: true
     onClicked: DMSNetworkService.toggle(profile.uuid)
@@ -79,18 +83,19 @@ CcListRow {
     leading: DSpinner {
         size: Theme.iconSizeMedium
         strokeWidth: CcMetrics.spinnerStroke
-        color: _pal.warning
+        color: Theme.warning
         visible: root.isConnecting
         running: visible
     }
 
     DActionButton {
         anchors.verticalCenter: parent.verticalCenter
-        visible: root.isActive
+        visible: root.isActive || root.isConnecting
         buttonSize: Theme.buttonHeightXS
         iconSize: Theme.iconSizeMedium
         iconName: "link_off"
         Accessible.name: I18n.tr("Disconnect")
+        tooltipText: I18n.tr("Disconnect")
         iconColor: root.contentColor
         enabled: !DMSNetworkService.isBusy
         onClicked: DMSNetworkService.toggle(root.profile.uuid)
@@ -98,12 +103,24 @@ CcListRow {
 
     DActionButton {
         anchors.verticalCenter: parent.verticalCenter
-        visible: root.canExpand
+        visible: root.showsEditButton && !root.isTransient
+        buttonSize: Theme.buttonHeightXS
+        iconSize: Theme.iconSizeMedium
+        iconName: "edit"
+        tooltipText: I18n.tr("Edit")
+        Accessible.name: I18n.tr("Edit")
+        iconColor: root.contentColor
+        onClicked: root.editRequested()
+    }
+
+    DActionButton {
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.canExpand && !root.editorReplacesPanel
         buttonSize: Theme.buttonHeightXS
         iconSize: Theme.iconSizeMedium
         iconName: root.isExpanded ? "expand_less" : "expand_more"
         Accessible.name: root.isExpanded ? I18n.tr("Collapse") : I18n.tr("Expand")
-        iconColor: _pal.surfaceText
+        iconColor: Theme.surfaceText
         onClicked: root.toggleExpand()
     }
 
@@ -113,7 +130,7 @@ CcListRow {
         buttonSize: Theme.buttonHeightXS
         iconSize: Theme.iconSizeMedium
         iconName: "delete"
-        iconColor: _pal.error
+        iconColor: Theme.error
         Accessible.name: I18n.tr("Delete")
         onClicked: root.deleteRequested()
     }
@@ -144,7 +161,7 @@ CcListRow {
 
                     label: modelData.label
                     value: modelData.value
-                    color: _pal.chipSurface
+                    color: Theme.chipSurface
                     border.width: 0
                 }
             }
@@ -163,16 +180,17 @@ CcListRow {
         Column {
             width: parent.width
             spacing: Theme.spacingXS
-            visible: !root.isTransient && !VPNService.configLoading && root.profile?.type !== "wireguard"
+            visible: !root.isTransient && !VPNService.configLoading && root.profile?.type !== "wireguard" && (root.hasError || !root.profile?.pluginLogin)
 
             StyledText {
                 text: root.hasError ? DMSNetworkService.vpnError : I18n.tr("Credentials", "noun, label above vpn username and password fields")
                 font.pixelSize: Theme.fontSizeSmall
-                color: root.hasError ? _pal.error : _pal.surfaceVariantText
+                color: root.hasError ? Theme.error : Theme.surfaceVariantText
             }
 
             DTextField {
                 id: usernameField
+                visible: !root.profile?.pluginLogin
                 width: parent.width
                 placeholderText: I18n.tr("Username")
                 text: (root.configData && (root.configData.username || (root.configData.data && root.configData.data.username))) || ""
@@ -180,15 +198,17 @@ CcListRow {
 
             DTextField {
                 id: passwordField
+                visible: !root.profile?.pluginLogin
                 width: parent.width
                 placeholderText: I18n.tr("Password")
                 echoMode: TextInput.Password
                 showPasswordToggle: true
-                normalBorderColor: root.hasError ? _pal.error : _pal.outlineMedium
+                normalBorderColor: root.hasError ? Theme.error : Theme.outlineMedium
             }
 
             DButton {
                 text: I18n.tr("Save credentials")
+                visible: !root.profile?.pluginLogin
                 buttonHeight: Theme.buttonHeightXS
                 enabled: passwordField.text.length > 0
                 onClicked: {

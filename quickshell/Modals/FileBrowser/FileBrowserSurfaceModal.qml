@@ -6,7 +6,6 @@ import qs.Modals.Common
 
 DModal {
     id: fileBrowserSurfaceModal
-
     property string mode: folderMode ? "openFolder" : saveMode ? "save" : "open"
     property var filters: fileExtensions
     property bool multiple: false
@@ -33,9 +32,9 @@ DModal {
     signal fileSelected(string path)
 
     layerNamespace: "dms:filebrowser"
-    modalWidth: 860
-    modalHeight: 620
-    backgroundColor: _pal.floatingWindowSurface
+    modalWidth: FileBrowserMetrics.pickerWidth
+    modalHeight: FileBrowserMetrics.pickerHeight
+    backgroundColor: Theme.floatingWindowSurface
     closeOnEscapeKey: false
     closeOnBackgroundClick: true
     allowStacking: true

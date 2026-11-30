@@ -7,8 +7,6 @@ import qs.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property int selected: SettingsData.Position.BottomCenter
     readonly property var positions: [SettingsData.Position.Left, SettingsData.Position.TopCenter, SettingsData.Position.Top, SettingsData.Position.LeftCenter, SettingsData.Position.RightCenter, SettingsData.Position.Bottom, SettingsData.Position.BottomCenter, SettingsData.Position.Right]
     readonly property real edgeSlotLength: 0.26
@@ -27,27 +25,6 @@ Item {
 
     onSelectedAreaChanged: placeIndicator()
     Component.onCompleted: placeIndicator()
-
-    function labelFor(position) {
-        switch (position) {
-        case SettingsData.Position.Top:
-            return I18n.tr("Top Right", "screen position option");
-        case SettingsData.Position.Left:
-            return I18n.tr("Top Left", "screen position option");
-        case SettingsData.Position.TopCenter:
-            return I18n.tr("Top Center", "screen position option");
-        case SettingsData.Position.Right:
-            return I18n.tr("Bottom Right", "screen position option");
-        case SettingsData.Position.Bottom:
-            return I18n.tr("Bottom Left", "screen position option");
-        case SettingsData.Position.LeftCenter:
-            return I18n.tr("Left Center", "screen position option");
-        case SettingsData.Position.RightCenter:
-            return I18n.tr("Right Center", "screen position option");
-        default:
-            return I18n.tr("Bottom Center", "screen position option");
-        }
-    }
 
     function cellFor(position) {
         switch (position) {
@@ -118,24 +95,22 @@ Item {
 
     RectSpringMotion {
         id: indicatorSpring
-        enabled: !Theme.springMotionDisabled
-        reducedMotion: SettingsData.reduceMotion
-        stiffness: Theme.springPreset("fast", Theme.expressiveDurations.expressiveFastSpatial).stiffness
-        damping: Theme.springPreset("fast", Theme.expressiveDurations.expressiveFastSpatial).damping
+        reducedMotion: Theme.reduceMotion
+        stiffness: Theme.springPreset("fastSpatial").stiffness
+        damping: Theme.springPreset("fastSpatial").damping
     }
 
     Rectangle {
         id: screenMock
-
         readonly property real inset: Theme.spacingS
 
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(root.width, SettingsMetrics.positionPickerMaxWidth)
         height: Math.round(width * SettingsMetrics.choiceCardPreviewRatio)
         radius: Theme.cornerRadiusM
-        color: SettingsMetrics.controlColorFor(_pal)
+        color: SettingsMetrics.controlColor
         border.width: Theme.outlineWidth
-        border.color: _pal.outlineVariant
+        border.color: Theme.outlineVariant
 
         Repeater {
             model: root.positions
@@ -149,7 +124,7 @@ Item {
                 width: area.width
                 height: area.height
                 radius: Theme.fullRadius(width, height)
-                color: root.enabled ? _pal.outlineVariant : _pal.onSurface_12
+                color: root.enabled ? Theme.outlineVariant : Theme.onSurface_12
             }
         }
 
@@ -161,7 +136,7 @@ Item {
             x: Math.max(inset, Math.min(indicatorSpring.value.x, screenMock.width - width - inset))
             y: Math.max(inset, Math.min(indicatorSpring.value.y, screenMock.height - height - inset))
             radius: Theme.fullRadius(width, height)
-            color: root.enabled ? _pal.primary : _pal.onSurface_38
+            color: root.enabled ? Theme.primary : Theme.onSurface_38
         }
 
         Repeater {
@@ -182,7 +157,7 @@ Item {
                 height: area.height + touchPad * 2
                 focusPolicy: isSelected || activeFocus ? Qt.StrongFocus : Qt.ClickFocus
                 Accessible.role: Accessible.RadioButton
-                Accessible.name: root.labelFor(modelData)
+                Accessible.name: ScreenPositions.label(modelData)
                 Accessible.checked: isSelected
                 onClicked: root.picked(modelData)
                 Keys.onLeftPressed: root.step(modelData, -1, 0)
@@ -200,7 +175,7 @@ Item {
                     StateLayer {
                         control: slot
                         disabled: !slot.enabled
-                        stateColor: slot.isSelected ? _pal.onPrimary : _pal.onSurface
+                        stateColor: slot.isSelected ? Theme.onPrimary : Theme.onSurface
                     }
 
                     FocusRing {

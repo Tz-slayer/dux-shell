@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import Quickshell.Wayland
 import qs.Common
 import qs.Services
@@ -10,8 +11,6 @@ import qs.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     visible: false
     width: 0
     height: 0
@@ -32,6 +31,9 @@ Item {
     property bool keyboardNavigable: false
     property var transientSurfaceTracker: null
     property var targetScreen: null
+    property var targetWindow: null
+    property Item inlineHost: null
+    readonly property bool isPopupMode: targetWindow !== null && !inlineHost
     property real anchorX: 0
     property real anchorY: 0
     property real originX: 0
@@ -41,9 +43,14 @@ Item {
     property bool renderActive: false
     property int selectedMenuIndex: -1
     property bool keyboardNavigation: false
-    readonly property var surface: IdleSurfaces.surfaceFor("context-menu", targetScreen?.name ?? "")
-    readonly property bool attached: renderActive && !!surface
-    readonly property var contextWindow: attached ? surface : null
+    readonly property var surface: isPopupMode || inlineHost ? null : IdleSurfaces.surfaceFor("context-menu", targetScreen?.name ?? "")
+    readonly property Item hostItem: {
+        if (!renderActive)
+            return null;
+        return inlineHost ?? (isPopupMode ? popupLoader.item?.contentItem : surface?.hostItem) ?? null;
+    }
+    readonly property bool attached: hostItem !== null
+    readonly property var contextWindow: attached ? (inlineHost ? targetWindow : isPopupMode ? popupLoader.item : surface) : null
     readonly property var blurRegion: menuBlur.effectiveRegion
     readonly property int surfaceKeyboardFocus: {
         if (!keyboardNavigable || !renderActive)
@@ -53,10 +60,10 @@ Item {
         return WlrKeyboardFocus.Exclusive;
     }
     readonly property alias customContentItem: customContentLoader.item
-    readonly property bool blurActive: renderActive && openState && BlurService.enabled
+    readonly property bool blurActive: !inlineHost && renderActive && openState && BlurService.enabled
 
-    readonly property real maxMenuWidth: Math.max(0, (targetScreen?.width ?? Theme.launcherWidthMicro) - menuMargin * 2)
-    readonly property real maxMenuHeight: Math.max(0, (targetScreen?.height ?? Theme.launcherHeightDefault) - menuMargin * 2)
+    readonly property real maxMenuWidth: Math.max(0, (targetWindow ? targetWindow.width : (targetScreen?.width ?? Theme.launcherWidthMicro)) - menuMargin * 2)
+    readonly property real maxMenuHeight: Math.max(0, (targetWindow ? targetWindow.height : (targetScreen?.height ?? Theme.launcherHeightDefault)) - menuMargin * 2)
     readonly property string longestMenuText: {
         let longest = "";
         for (const menuItem of menuItems) {
@@ -118,8 +125,7 @@ Item {
         }
     }
 
-    function open(screen, x, y, fromKeyboard) {
-        targetScreen = screen;
+    function _finishOpen(x, y, fromKeyboard) {
         anchorX = x;
         anchorY = y;
         originX = x;
@@ -134,6 +140,30 @@ Item {
                 keyboardHandler.forceActiveFocus();
             ensureSelectedVisible();
         });
+    }
+
+    function open(screen, x, y, fromKeyboard) {
+        targetWindow = null;
+        targetScreen = screen;
+        _finishOpen(x, y, fromKeyboard);
+    }
+
+    function openInWindow(win, x, y, fromKeyboard) {
+        if (!win)
+            return;
+        targetScreen = null;
+        targetWindow = win;
+        _finishOpen(x, y, fromKeyboard);
+    }
+
+    function openAtItem(item, x, y, fromKeyboard) {
+        if (!item)
+            return;
+        const win = item.QsWindow?.window ?? null;
+        if (!win)
+            return;
+        const pos = item.mapToItem(null, x, y);
+        openInWindow(win, pos.x, pos.y, fromKeyboard);
     }
 
     function openFromBar(anchor) {
@@ -229,19 +259,57 @@ Item {
             activate(menuItems[index]);
     }
 
+    function handleKeyEvent(event) {
+        return false;
+    }
+
     onRenderActiveChanged: transientSurfaceTracker?.setActive(root, renderActive, contextWindow)
+    // contextWindow can update after renderActive's handler has run.
+    onContextWindowChanged: transientSurfaceTracker?.setActive(root, renderActive, contextWindow)
+    // A host maps its window from childrenChanged, which Qt emits before the item leaves its old window.
+    onHostItemChanged: {
+        menuWindow.parent = null;
+        menuWindow.parent = hostItem ?? root;
+    }
     Component.onDestruction: transientSurfaceTracker?.unregister(root)
+
+    Loader {
+        id: popupLoader
+        active: root.isPopupMode && root.renderActive
+        sourceComponent: PopupWindow {
+            anchor.window: root.targetWindow
+            anchor.rect: Qt.rect(0, 0, 1, 1)
+            anchor.edges: Edges.Top | Edges.Left
+            anchor.gravity: Edges.Bottom | Edges.Right
+            anchor.adjustment: PopupAdjustment.None
+            implicitWidth: root.targetWindow ? root.targetWindow.width : 0
+            implicitHeight: root.targetWindow ? root.targetWindow.height : 0
+            color: "transparent"
+            visible: root.renderActive
+            grabFocus: true
+            BackgroundEffect.blurRegion: root.blurActive ? root.blurRegion : null
+            onVisibleChanged: {
+                if (!visible && root.renderActive) {
+                    root.openState = false;
+                    root.renderActive = false;
+                }
+            }
+            Component.onDestruction: {
+                if (menuWindow.parent === contentItem)
+                    menuWindow.parent = root;
+            }
+        }
+    }
 
     Item {
         id: menuWindow
-
         readonly property var host: root
-        parent: root.attached ? root.surface.hostItem : root
         anchors.fill: parent
+        z: root.inlineHost ? 1 : 0
 
         WindowBlur {
             id: menuBlur
-            targetWindow: root.surface
+            targetWindow: root.isPopupMode ? popupLoader.item : root.surface
             applyToWindow: false
             surfaceColor: menuContainer.color
             blurX: root.blurActive ? menuContainer.x + openScaleTransform.origin.x * (1 - menuContainer.openScale) : 0
@@ -255,9 +323,10 @@ Item {
             anchors.fill: parent
             z: -1
             enabled: root.renderActive
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onPressed: mouse => mouse.accepted = true
             onClicked: mouse => {
-                if (mouse.button === Qt.RightButton) {
+                if (mouse.button === Qt.RightButton && !root.isPopupMode && !root.inlineHost) {
                     root.backdropRightClicked(mouse.x, mouse.y);
                     return;
                 }
@@ -271,6 +340,8 @@ Item {
             focus: root.keyboardNavigable && root.openState
 
             Keys.onPressed: event => {
+                if (root.handleKeyEvent(event))
+                    return;
                 switch (event.key) {
                 case Qt.Key_Down:
                     root.selectNext();
@@ -309,7 +380,7 @@ Item {
                 }
                 width: root.effectiveMenuWidth
                 height: root.effectiveMenuHeight
-                color: _pal.readableSurface
+                color: Theme.readableSurface
                 radius: Theme.windowRadius
                 border.color: BlurService.borderColor
                 border.width: BlurService.borderWidth
@@ -326,7 +397,7 @@ Item {
 
                 Behavior on openScale {
                     NumberAnimation {
-                        duration: SettingsData.reduceMotion ? 0 : Theme.expressiveDurations.expressiveFastSpatial
+                        duration: Theme.reduceMotion ? 0 : Theme.expressiveDurations.expressiveDefaultSpatial
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
                     }
@@ -335,9 +406,9 @@ Item {
                 Behavior on height {
                     enabled: root.openState
                     NumberAnimation {
-                        duration: SettingsData.reduceMotion ? 0 : Theme.expressiveDurations.expressiveFastSpatial
+                        duration: Theme.reduceMotion ? 0 : Theme.expressiveDurations.expressiveDefaultSpatial
                         easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Theme.expressiveCurves.emphasizedDecel
+                        easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
                     }
                 }
 
@@ -346,8 +417,9 @@ Item {
                     enabled: menuContainer.opacity > 0
                     NumberAnimation {
                         id: closeFade
-                        duration: SettingsData.reduceMotion ? 0 : Theme.shortDuration
-                        easing.type: Theme.emphasizedEasing
+                        duration: Theme.reduceMotion ? 0 : Theme.expressiveDurations.expressiveFastEffects
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
                         onRunningChanged: {
                             if (!running && !root.openState)
                                 root.renderActive = false;
@@ -410,12 +482,11 @@ Item {
                                     sourceComponent: menuItemDelegate.modelData.component ?? null
                                 }
 
-                                Rectangle {
+                                DDivider {
                                     visible: menuItemDelegate.isSeparator
-                                    width: parent.width - Theme.spacingS * 2
-                                    height: Theme.outlineWidth
                                     anchors.centerIn: parent
-                                    color: _pal.outlineHeavy
+                                    inset: Theme.spacingS
+                                    color: Theme.outlineHeavy
                                 }
 
                                 Rectangle {
@@ -425,12 +496,12 @@ Item {
                                     readonly property bool itemEnabled: menuItemDelegate.modelData?.enabled !== false
                                     readonly property color contentColor: {
                                         if (!itemEnabled)
-                                            return _pal.onSurface_38;
+                                            return Theme.onSurface_38;
                                         if (destructive)
-                                            return _pal.error;
-                                        return selected ? _pal.onTertiaryContainer : _pal.onSurface;
+                                            return Theme.error;
+                                        return selected ? Theme.onTertiaryContainer : Theme.onSurface;
                                     }
-                                    readonly property color iconColor: itemEnabled && !destructive && !selected ? _pal.onSurfaceVariant : contentColor
+                                    readonly property color iconColor: itemEnabled && !destructive && !selected ? Theme.onSurfaceVariant : contentColor
                                     visible: !menuItemDelegate.isSeparator && !menuItemDelegate.isComponent
                                     anchors.fill: parent
                                     anchors.leftMargin: menuItemDelegate.modelData?.indent ?? 0
@@ -439,8 +510,8 @@ Item {
                                         if (!itemEnabled)
                                             return "transparent";
                                         if (destructive)
-                                            return selected ? _pal.errorSelected : itemMouseArea.containsMouse ? _pal.errorHover : "transparent";
-                                        return selected ? _pal.tertiaryContainer : itemMouseArea.pressed ? _pal.withAlpha(_pal.onSurface, Theme.stateLayerPressed) : itemMouseArea.containsMouse ? _pal.withAlpha(_pal.onSurface, Theme.stateLayerHover) : "transparent";
+                                            return selected ? Theme.errorSelected : itemMouseArea.containsMouse ? Theme.errorHover : "transparent";
+                                        return selected ? Theme.tertiaryContainer : itemMouseArea.pressed ? Theme.withAlpha(Theme.onSurface, Theme.stateLayerPressed) : itemMouseArea.containsMouse ? Theme.withAlpha(Theme.onSurface, Theme.stateLayerHover) : "transparent";
                                     }
 
                                     Row {

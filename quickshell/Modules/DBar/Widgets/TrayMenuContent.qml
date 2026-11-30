@@ -10,8 +10,6 @@ import qs.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var trayItem: null
     property var menuHandle: trayItem?.menu ?? null
     property var anchorWindow: null
@@ -97,7 +95,7 @@ Item {
             width: parent.width
             height: BarMetrics.menuRowHeight
             radius: Theme.cornerRadiusS
-            color: _pal.withAlpha(_pal.onSurface, visibilityToggleArea.pressed ? Theme.stateLayerPressed : visibilityToggleArea.containsMouse ? Theme.stateLayerHover : 0)
+            color: Theme.withAlpha(Theme.onSurface, visibilityToggleArea.pressed ? Theme.stateLayerPressed : visibilityToggleArea.containsMouse ? Theme.stateLayerHover : 0)
 
             StyledText {
                 anchors.left: parent.left
@@ -110,7 +108,7 @@ Item {
                     return itemTitle;
                 }
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.surfaceTextMedium
+                color: Theme.surfaceTextMedium
                 elide: Text.ElideMiddle
                 wrapMode: Text.NoWrap
                 maximumLineCount: 1
@@ -129,7 +127,7 @@ Item {
                     return isHidden ? "visibility" : "visibility_off";
                 }
                 size: Theme.iconSizeSmall
-                color: _pal.widgetTextColor
+                color: Theme.widgetTextColor
             }
 
             MouseArea {
@@ -155,11 +153,9 @@ Item {
             }
         }
 
-        Rectangle {
+        DDivider {
             visible: entryStack.count === 0
-            width: parent.width
-            height: Theme.dividerWidth
-            color: _pal.outlineHeavy
+            color: Theme.outlineHeavy
         }
 
         Rectangle {
@@ -167,7 +163,7 @@ Item {
             width: parent.width
             height: BarMetrics.menuRowHeight
             radius: Theme.cornerRadiusS
-            color: _pal.withAlpha(_pal.onSurface, backArea.pressed ? Theme.stateLayerPressed : backArea.containsMouse ? Theme.stateLayerHover : 0)
+            color: Theme.withAlpha(Theme.onSurface, backArea.pressed ? Theme.stateLayerPressed : backArea.containsMouse ? Theme.stateLayerHover : 0)
 
             Row {
                 anchors.left: parent.left
@@ -178,14 +174,14 @@ Item {
                 DIcon {
                     name: "arrow_back"
                     size: Theme.iconSizeSmall
-                    color: _pal.widgetTextColor
+                    color: Theme.widgetTextColor
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
                 StyledText {
                     text: I18n.tr("Back")
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.widgetTextColor
+                    color: Theme.widgetTextColor
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -199,11 +195,9 @@ Item {
             }
         }
 
-        Rectangle {
+        DDivider {
             visible: entryStack.count > 0
-            width: parent.width
-            height: Theme.dividerWidth
-            color: _pal.outlineHeavy
+            color: Theme.outlineHeavy
         }
 
         Repeater {
@@ -219,8 +213,8 @@ Item {
                 radius: menuEntry?.isSeparator ? 0 : Theme.cornerRadiusS
                 color: {
                     if (menuEntry?.isSeparator)
-                        return _pal.outlineHeavy;
-                    return _pal.withAlpha(_pal.onSurface, entryItemArea.pressed ? Theme.stateLayerPressed : entryItemArea.containsMouse ? Theme.stateLayerHover : 0);
+                        return Theme.outlineHeavy;
+                    return Theme.withAlpha(Theme.onSurface, entryItemArea.pressed ? Theme.stateLayerPressed : entryItemArea.containsMouse ? Theme.stateLayerHover : 0);
                 }
 
                 MouseArea {
@@ -262,7 +256,7 @@ Item {
                         visible: menuEntry?.buttonType !== undefined && menuEntry.buttonType !== 0
                         radius: menuEntry?.buttonType === 2 ? Theme.cornerRadiusFull : Theme.cornerRadiusXXS
                         border.width: Theme.outlineWidth
-                        border.color: _pal.outline
+                        border.color: Theme.outline
                         color: "transparent"
 
                         Rectangle {
@@ -270,7 +264,7 @@ Item {
                             width: parent.width - Theme.spacingXS - Theme.spacingXXS
                             height: parent.height - Theme.spacingXS - Theme.spacingXXS
                             radius: menuEntry?.buttonType === 2 ? Theme.cornerRadiusFull : Theme.cornerRadiusXXS
-                            color: _pal.primary
+                            color: Theme.primary
                             visible: menuEntry?.checkState === 2
                         }
 
@@ -278,7 +272,7 @@ Item {
                             anchors.centerIn: parent
                             name: "check"
                             size: Theme.iconSizeSmall - Theme.spacingXS - Theme.spacingXXS
-                            color: _pal.primaryText
+                            color: Theme.primaryText
                             visible: menuEntry?.buttonType === 1 && menuEntry?.checkState === 2
                         }
                     }
@@ -302,7 +296,7 @@ Item {
                     StyledText {
                         text: menuEntry?.text || ""
                         font.pixelSize: Theme.fontSizeSmall
-                        color: (menuEntry?.enabled !== false) ? _pal.surfaceText : _pal.surfaceTextMedium
+                        color: (menuEntry?.enabled !== false) ? Theme.surfaceText : Theme.surfaceTextMedium
                         elide: Text.ElideRight
                         Layout.alignment: Qt.AlignVCenter
                         Layout.fillWidth: true
@@ -320,7 +314,7 @@ Item {
                             anchors.centerIn: parent
                             name: "chevron_right"
                             size: Theme.iconSizeSmall - 2
-                            color: _pal.widgetTextColor
+                            color: Theme.widgetTextColor
                         }
                     }
                 }

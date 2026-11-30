@@ -34,6 +34,36 @@ struct Peer {
     int64_t txBytes = 0;
 };
 
+struct TailscalePrefs {
+    bool acceptRoutes = false;
+    bool acceptDns = false;
+    bool shieldsUp = false;
+    bool runSsh = false;
+    std::string hostname;
+    std::string operatorUser;
+    std::string controlUrl;
+    bool advertiseExitNode = false;
+    std::vector<std::string> advertiseRoutes;
+};
+
+struct TailscaleProfile {
+    std::string id;
+    std::string name;
+    std::string tailnet;
+};
+
+struct ProfilesResult {
+    bool canOperate = false;
+    bool grantAvailable = false;
+    std::string current;
+    std::vector<TailscaleProfile> profiles;
+};
+
+struct ExitNodeSuggestion {
+    std::string id;
+    std::string name;
+};
+
 struct TailscaleState {
     bool connected = false;
     std::string version;
@@ -43,6 +73,8 @@ struct TailscaleState {
     bool exitNodeAllowLanAccess = false;
     Peer self;
     std::vector<Peer> peers;
+    TailscalePrefs prefs;
+    std::string authUrl;
 };
 
 class ITailscaleClient {
@@ -54,6 +86,17 @@ public:
     virtual bool fetchStatusJson(std::string& jsonOut, std::string* errOut = nullptr) = 0;
     virtual bool fetchPrefsJson(std::string& jsonOut, std::string* errOut = nullptr) = 0;
     virtual bool patchPrefs(const std::string& patchJson, std::string* errOut = nullptr) = 0;
+    virtual bool requestLocalApi(
+        const char* /*method*/,
+        const char* /*path*/,
+        const std::string& /*body*/,
+        std::string& /*bodyOut*/,
+        int* httpStatusOut = nullptr,
+        std::string* errOut = nullptr) {
+        if (httpStatusOut != nullptr) *httpStatusOut = 0;
+        if (errOut != nullptr) *errOut = "not supported";
+        return false;
+    }
 };
 
 /// Plain HTTP/1.1 LocalAPI client over /var/run/tailscale/tailscaled.sock.
@@ -66,8 +109,16 @@ public:
     bool fetchStatusJson(std::string& jsonOut, std::string* errOut = nullptr) override;
     bool fetchPrefsJson(std::string& jsonOut, std::string* errOut = nullptr) override;
     bool patchPrefs(const std::string& patchJson, std::string* errOut = nullptr) override;
+    bool requestLocalApi(
+        const char* method,
+        const char* path,
+        const std::string& body,
+        std::string& bodyOut,
+        int* httpStatusOut = nullptr,
+        std::string* errOut = nullptr) override;
 
-    static bool decodeHttpResponse(const QByteArray& raw, std::string& bodyOut, std::string* errOut);
+    static bool decodeHttpResponse(
+        const QByteArray& raw, std::string& bodyOut, std::string* errOut, int* httpStatusOut = nullptr);
 
 private:
     bool requestHttp(
@@ -75,7 +126,8 @@ private:
         const char* path,
         const std::string& body,
         std::string& bodyOut,
-        std::string* errOut);
+        std::string* errOut,
+        int* httpStatusOut = nullptr);
 
     std::string socketPath_;
 };
@@ -96,6 +148,12 @@ public:
     bool disconnectTailscale(std::string* errOut = nullptr);
     bool setExitNode(const std::string& id, std::string* errOut = nullptr);
     bool setAllowLanAccess(bool enabled, std::string* errOut = nullptr);
+    bool login(std::string* errOut = nullptr);
+    bool logout(std::string* errOut = nullptr);
+    bool profiles(ProfilesResult& out, std::string* errOut = nullptr);
+    bool switchProfile(const std::string& id, std::string* errOut = nullptr);
+    bool removeProfile(const std::string& id, std::string* errOut = nullptr);
+    bool suggestExitNode(ExitNodeSuggestion& out, std::string* errOut = nullptr);
 
     void registerIpc(ipc::IpcServer& server);
 

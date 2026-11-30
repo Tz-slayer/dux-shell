@@ -7,11 +7,47 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <fstream>
 #include <limits>
 #include <string>
 #include <utility>
 
 namespace dms::ipc {
+
+namespace {
+
+std::vector<std::string> parseCompatibleBytes(const std::string& raw) {
+    std::vector<std::string> out;
+    size_t start = 0;
+    while (start < raw.size()) {
+        const size_t end = raw.find('\0', start);
+        const std::string_view part = (end == std::string::npos)
+            ? std::string_view(raw).substr(start)
+            : std::string_view(raw).substr(start, end - start);
+        if (!part.empty()) {
+            out.emplace_back(part);
+        }
+        if (end == std::string::npos) {
+            break;
+        }
+        start = end + 1;
+    }
+    return out;
+}
+
+const std::vector<std::string>& deviceCompatible() {
+    static const std::vector<std::string> cached = []() {
+        std::ifstream f("/proc/device-tree/compatible", std::ios::binary);
+        if (!f) {
+            return std::vector<std::string>{};
+        }
+        std::string buf((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        return parseCompatibleBytes(buf);
+    }();
+    return cached;
+}
+
+}  // namespace
 
 class IpcServer::SocketConnWriter final : public ConnWriter {
 public:
@@ -149,6 +185,7 @@ ServerInfo IpcServer::serverInfo() const {
         .apiVersion = kApiVersion,
         .cliVersion = config_.cliVersion,
         .capabilities = capabilities_,
+        .compatible = deviceCompatible(),
     };
 }
 
@@ -475,6 +512,13 @@ void IpcServer::appendServerInfo(JsonMutDoc& doc, yyjson_mut_val* obj, const Ser
         doc.arrAddStr(caps, cap);
     }
     doc.addVal(obj, "capabilities", caps);
+    if (!info.compatible.empty()) {
+        yyjson_mut_val* compat = doc.newArr();
+        for (const auto& entry : info.compatible) {
+            doc.arrAddStr(compat, entry);
+        }
+        doc.addVal(obj, "compatible", compat);
+    }
 }
 
 }  // namespace dms::ipc

@@ -3,7 +3,6 @@ import qs.Modules.Settings.LockWidgetSettings as LWS
 
 Loader {
     id: root
-
     property string instanceId: ""
     property var instanceData: null
     property var widgetDef: null

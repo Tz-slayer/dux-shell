@@ -10,12 +10,12 @@ import "../Modules/ProcessList/ProcessColumns.js" as ProcessColumns
 
 DFloatingWindow {
     id: processListModal
-    readonly property var _pal: dmsPalette
     readonly property var log: Log.scoped("ProcessListModal")
 
     property int currentTab: 0
     property string searchText: ""
     property string expandedPid: ""
+    property string performanceKey: "cpu"
     property var processColumns: ProcessColumns.DEFAULT_COLUMNS
     property bool shouldHaveFocus: visible
     readonly property alias modalFocusScope: contentFocusScope
@@ -29,6 +29,23 @@ DFloatingWindow {
             return;
         }
         visible = true;
+    }
+
+    // target: "processes", "disk" (Disks tab) or a device key, which opens the Performance tab on it.
+    function showPage(target) {
+        const t = typeof target === "string" ? target : "";
+        const key = t === "net" ? (SysmonService.devices().find(e => e.type === "net")?.key ?? "cpu") : t;
+        if (t === "disk") {
+            currentTab = 2;
+        } else if (!SysmonService.device(key)) {
+            currentTab = 0;
+        } else {
+            performanceKey = key;
+            if (performanceTabLoader.item)
+                performanceTabLoader.item.currentKey = key;
+            currentTab = 1;
+        }
+        show();
     }
 
     function hide() {
@@ -111,6 +128,7 @@ DFloatingWindow {
             closingModal();
             searchText = "";
             expandedPid = "";
+            performanceKey = "cpu";
             if (processesTabLoader.item)
                 processesTabLoader.item.reset();
         } else {
@@ -130,7 +148,6 @@ DFloatingWindow {
 
     FocusScope {
         id: contentFocusScope
-
         LayoutMirroring.enabled: I18n.isRtl
         LayoutMirroring.childrenInherit: true
 
@@ -138,7 +155,7 @@ DFloatingWindow {
         focus: true
 
         Keys.onPressed: event => {
-            if (processContextMenu.visible || processContextMenu.confirmationOpen || columnPicker.shown)
+            if (processContextMenu.menuOpen || processContextMenu.confirmationOpen || columnPicker.shown)
                 return;
 
             switch (event.key) {
@@ -173,8 +190,8 @@ DFloatingWindow {
             width: 400
             height: 200
             radius: Theme.cornerRadius
-            color: _pal.errorHover
-            border.color: _pal.error
+            color: Theme.errorHover
+            border.color: Theme.error
             border.width: Theme.outlineWidthFocused
             visible: !DgopService.dgopAvailable
 
@@ -185,7 +202,7 @@ DFloatingWindow {
                 DIcon {
                     name: "error"
                     size: 48
-                    color: _pal.error
+                    color: Theme.error
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
 
@@ -193,14 +210,14 @@ DFloatingWindow {
                     text: I18n.tr("System Monitor Unavailable")
                     font.pixelSize: Theme.fontSizeLarge
                     font.weight: Theme.fontWeightMedium
-                    color: _pal.error
+                    color: Theme.error
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
 
                 StyledText {
                     text: I18n.tr("%1 not available", "%1 is a tool or environment variable name").arg("DMS_SOCKET")
                     font.pixelSize: Theme.fontSizeMedium
-                    color: _pal.surfaceText
+                    color: Theme.surfaceText
                     anchors.horizontalCenter: parent.horizontalCenter
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
@@ -296,7 +313,7 @@ DFloatingWindow {
                             horizontalAlignment: Text.AlignRight
                             text: processesTabLoader.item?.processCountText ?? ""
                             font.pixelSize: Theme.fontSizeSmall
-                            color: _pal.surfaceVariantText
+                            color: Theme.surfaceVariantText
                         }
 
                         DIconButton {
@@ -348,7 +365,9 @@ DFloatingWindow {
                             anchors.fill: parent
                             active: processListModal.visible
                             visible: currentTab === 1
-                            sourceComponent: PerformanceView {}
+                            sourceComponent: PerformanceView {
+                                currentKey: processListModal.performanceKey
+                            }
                         }
 
                         Loader {

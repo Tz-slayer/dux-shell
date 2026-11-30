@@ -435,6 +435,73 @@ bool decodePngFile(const std::string& path, ImageBuffer& out, std::string& errOu
     return out.valid();
 }
 
+bool decodePpmFile(const std::string& path, ImageBuffer& out, std::string& errOut) {
+    FILE* fp = std::fopen(path.c_str(), "rb");
+    if (fp == nullptr) {
+        errOut = "failed to open PPM file: " + path;
+        return false;
+    }
+    auto readToken = [&](std::string& tok) -> bool {
+        tok.clear();
+        int ch = 0;
+        while ((ch = std::fgetc(fp)) != EOF) {
+            if (ch == '#') {
+                while ((ch = std::fgetc(fp)) != EOF && ch != '\n') {}
+                continue;
+            }
+            if (!std::isspace(static_cast<unsigned char>(ch))) {
+                tok.push_back(static_cast<char>(ch));
+                break;
+            }
+        }
+        if (tok.empty()) {
+            return false;
+        }
+        while ((ch = std::fgetc(fp)) != EOF && !std::isspace(static_cast<unsigned char>(ch))) {
+            tok.push_back(static_cast<char>(ch));
+            if (tok.size() > 64) {
+                return false;
+            }
+        }
+        return ch != EOF;
+    };
+
+    std::string magic, wStr, hStr, maxStr;
+    if (!readToken(magic) || !readToken(wStr) || !readToken(hStr) || !readToken(maxStr) || magic != "P6") {
+        std::fclose(fp);
+        errOut = "not an 8-bit binary PPM: " + path;
+        return false;
+    }
+    const int w = std::atoi(wStr.c_str());
+    const int h = std::atoi(hStr.c_str());
+    const int maxVal = std::atoi(maxStr.c_str());
+    if (maxVal != 255 || w <= 0 || h <= 0 || w > 32768 || h > 32768) {
+        std::fclose(fp);
+        errOut = "invalid PPM dimensions or maxval: " + path;
+        return false;
+    }
+
+    const size_t pixelCount = static_cast<size_t>(w) * static_cast<size_t>(h);
+    std::vector<uint8_t> rgb(pixelCount * 3U);
+    if (std::fread(rgb.data(), 1, rgb.size(), fp) != rgb.size()) {
+        std::fclose(fp);
+        errOut = "truncated PPM pixel data: " + path;
+        return false;
+    }
+    std::fclose(fp);
+
+    out.width = w;
+    out.height = h;
+    out.rgba.resize(pixelCount * 4U);
+    for (size_t i = 0; i < pixelCount; ++i) {
+        out.rgba[i * 4U + 0U] = rgb[i * 3U + 0U];
+        out.rgba[i * 4U + 1U] = rgb[i * 3U + 1U];
+        out.rgba[i * 4U + 2U] = rgb[i * 3U + 2U];
+        out.rgba[i * 4U + 3U] = 0xFF;
+    }
+    return out.valid();
+}
+
 bool encodeImageBytes(
     const ImageBuffer& img, Format fmt, int quality, std::vector<uint8_t>& outBytes, std::string& errOut) {
     outBytes.clear();

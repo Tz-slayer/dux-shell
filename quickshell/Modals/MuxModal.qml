@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Io
 import Quickshell
 import qs.Common
 import qs.Modals.Common
@@ -129,56 +128,18 @@ DModal {
     visible: false
     modalWidth: 600
     modalHeight: 600
-    backgroundColor: _pal.floatingWindowSurface
+    backgroundColor: Theme.floatingWindowSurface
     enableShadow: true
     keepContentLoaded: true
 
     onBackgroundClicked: hide()
+    onOpened: Qt.callLater(() => muxPanel.searchField?.forceActiveFocus())
 
     Timer {
-        interval: 3000
+        interval: Timing.pollFast
         running: muxModal.shouldBeVisible
         repeat: true
         onTriggered: MuxService.refreshSessions()
-    }
-
-    IpcHandler {
-        function open(): string {
-            muxModal.show();
-            return "MUX_OPEN_SUCCESS";
-        }
-
-        function close(): string {
-            muxModal.hide();
-            return "MUX_CLOSE_SUCCESS";
-        }
-
-        function toggle(): string {
-            muxModal.toggle();
-            return "MUX_TOGGLE_SUCCESS";
-        }
-
-        target: "mux"
-    }
-
-    // Backwards compatibility
-    IpcHandler {
-        function open(): string {
-            muxModal.show();
-            return "TMUX_OPEN_SUCCESS";
-        }
-
-        function close(): string {
-            muxModal.hide();
-            return "TMUX_CLOSE_SUCCESS";
-        }
-
-        function toggle(): string {
-            muxModal.toggle();
-            return "TMUX_TOGGLE_SUCCESS";
-        }
-
-        target: "tmux"
     }
 
     InputModal {
@@ -283,7 +244,7 @@ DModal {
                     anchors.verticalCenter: parent.verticalCenter
                     text: I18n.tr("%1 Sessions", "session manager title, %1 is the terminal multiplexer name").arg(MuxService.displayName)
                     font.pixelSize: Theme.fontSizeLarge + 4
-                    color: _pal.surfaceText
+                    color: Theme.surfaceText
                 }
 
                 StyledText {
@@ -298,7 +259,7 @@ DModal {
                         return activePart + ", " + filteredPart;
                     }
                     font.pixelSize: Theme.fontSizeMedium
-                    color: _pal.surfaceVariantText
+                    color: Theme.surfaceVariantText
                 }
             }
 
@@ -322,9 +283,9 @@ DModal {
                 width: parent.width
                 height: 56
                 radius: Theme.cornerRadius
-                color: muxModal.selectedIndex === -1 ? _pal.selectedContainer : (newMouse.containsMouse ? _pal.foregroundColor(_pal.chipSurface, true) : _pal.floatingWindowNestedSurface)
+                color: muxModal.selectedIndex === -1 ? Theme.selectedContainer : (newMouse.containsMouse ? Theme.foregroundColor(Theme.chipSurface, true) : Theme.floatingWindowNestedSurface)
                 border.width: Theme.layerOutlineWidth
-                border.color: _pal.outlineMedium
+                border.color: Theme.outlineMedium
 
                 RowLayout {
                     anchors.fill: parent
@@ -336,13 +297,13 @@ DModal {
                         Layout.preferredWidth: 40
                         Layout.preferredHeight: 40
                         radius: Theme.fullRadius(width, height)
-                        color: _pal.primaryContainer
+                        color: Theme.primaryContainer
 
                         DIcon {
                             anchors.centerIn: parent
                             name: "add"
                             size: Theme.iconSize
-                            color: _pal.accentOnPrimaryContainer
+                            color: Theme.accentOnPrimaryContainer
                         }
                     }
 
@@ -354,13 +315,13 @@ DModal {
                             text: I18n.tr("New Session")
                             font.pixelSize: Theme.fontSizeMedium
                             font.weight: Theme.fontWeightMedium
-                            color: _pal.surfaceText
+                            color: Theme.surfaceText
                         }
 
                         StyledText {
                             text: I18n.tr("Create a new %1 session (^N)", "button label, %1 is the terminal multiplexer name").arg(MuxService.displayName)
                             font.pixelSize: Theme.fontSizeSmall
-                            color: _pal.surfaceVariantText
+                            color: Theme.surfaceVariantText
                         }
                     }
                 }
@@ -397,16 +358,15 @@ DModal {
                             }
 
                             delegate: Rectangle {
-                                readonly property var _pal: Theme.ofWindow(Window.window)
                                 required property var modelData
                                 required property int index
 
                                 width: parent.width
                                 height: 64
                                 radius: Theme.cornerRadius
-                                color: muxModal.selectedIndex === index ? _pal.selectedContainer : (sessionMouse.containsMouse ? _pal.cardSurface : _pal.withAlpha(_pal.cardSurface, 0))
+                                color: muxModal.selectedIndex === index ? Theme.selectedContainer : (sessionMouse.containsMouse ? Theme.cardSurface : Theme.withAlpha(Theme.cardSurface, 0))
                                 border.width: muxModal.selectedIndex === index || sessionMouse.containsMouse ? Theme.layerOutlineWidth : 0
-                                border.color: _pal.outlineMedium
+                                border.color: Theme.outlineMedium
 
                                 MouseArea {
                                     id: sessionMouse
@@ -427,14 +387,14 @@ DModal {
                                         Layout.preferredWidth: 40
                                         Layout.preferredHeight: 40
                                         radius: Theme.fullRadius(width, height)
-                                        color: modelData.attached ? _pal.primaryContainer : _pal.chipSurface
+                                        color: modelData.attached ? Theme.primaryContainer : Theme.chipSurface
 
                                         StyledText {
                                             anchors.centerIn: parent
                                             text: modelData.name.charAt(0).toUpperCase()
                                             font.pixelSize: Theme.fontSizeLarge
                                             font.weight: Theme.fontWeightMedium
-                                            color: modelData.attached ? _pal.accentOnPrimaryContainer : _pal.surfaceText
+                                            color: modelData.attached ? Theme.accentOnPrimaryContainer : Theme.surfaceText
                                         }
                                     }
 
@@ -447,7 +407,7 @@ DModal {
                                             text: modelData.name
                                             font.pixelSize: Theme.fontSizeMedium
                                             font.weight: Theme.fontWeightMedium
-                                            color: _pal.surfaceText
+                                            color: Theme.surfaceText
                                             elide: Text.ElideRight
                                         }
 
@@ -460,7 +420,7 @@ DModal {
                                                 return parts.join(" \u2022 ");
                                             }
                                             font.pixelSize: Theme.fontSizeSmall
-                                            color: _pal.surfaceVariantText
+                                            color: Theme.surfaceVariantText
                                         }
                                     }
 
@@ -472,13 +432,13 @@ DModal {
                                         Layout.preferredHeight: 36
                                         radius: Theme.fullRadius(width, height)
                                         visible: MuxService.supportsRename
-                                        color: renameMouse.containsMouse ? _pal.chipSurface : _pal.withAlpha(_pal.chipSurface, 0)
+                                        color: renameMouse.containsMouse ? Theme.chipSurface : Theme.withAlpha(Theme.chipSurface, 0)
 
                                         DIcon {
                                             anchors.centerIn: parent
                                             name: "edit"
                                             size: Theme.iconSizeSmall
-                                            color: renameMouse.containsMouse ? _pal.primary : _pal.surfaceVariantText
+                                            color: renameMouse.containsMouse ? Theme.primary : Theme.surfaceVariantText
                                         }
 
                                         MouseArea {
@@ -497,13 +457,13 @@ DModal {
                                         Layout.preferredWidth: 36
                                         Layout.preferredHeight: 36
                                         radius: Theme.fullRadius(width, height)
-                                        color: deleteMouse.containsMouse ? _pal.errorContainer : _pal.withAlpha(_pal.errorContainer, 0)
+                                        color: deleteMouse.containsMouse ? Theme.errorContainer : Theme.withAlpha(Theme.errorContainer, 0)
 
                                         DIcon {
                                             anchors.centerIn: parent
                                             name: "delete"
                                             size: Theme.iconSizeSmall
-                                            color: deleteMouse.containsMouse ? _pal.error : _pal.surfaceVariantText
+                                            color: deleteMouse.containsMouse ? Theme.error : Theme.surfaceVariantText
                                         }
 
                                         MouseArea {
@@ -533,21 +493,21 @@ DModal {
                                 DIcon {
                                     name: muxModal.searchText.length > 0 ? "search_off" : "terminal"
                                     size: 48
-                                    color: _pal.surfaceVariantText
+                                    color: Theme.surfaceVariantText
                                     anchors.horizontalCenter: parent.horizontalCenter
                                 }
 
                                 StyledText {
                                     text: muxModal.searchText.length > 0 ? I18n.tr("No sessions found") : I18n.tr("No active %1 sessions", "empty state, %1 is the terminal multiplexer name").arg(MuxService.displayName)
                                     font.pixelSize: Theme.fontSizeMedium
-                                    color: _pal.surfaceVariantText
+                                    color: Theme.surfaceVariantText
                                     anchors.horizontalCenter: parent.horizontalCenter
                                 }
 
                                 StyledText {
                                     text: muxModal.searchText.length > 0 ? I18n.tr("Try a different search") : I18n.tr("Press Ctrl+N or click 'New Session' to create one")
                                     font.pixelSize: Theme.fontSizeSmall
-                                    color: _pal.surfaceVariantText
+                                    color: Theme.surfaceVariantText
                                     anchors.horizontalCenter: parent.horizontalCenter
                                 }
                             }

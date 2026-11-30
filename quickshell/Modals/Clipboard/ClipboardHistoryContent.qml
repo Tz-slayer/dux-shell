@@ -6,7 +6,6 @@ import qs.Services
 
 FocusScope {
     id: root
-
     property var clearConfirmDialog: null
     property var surfaceHost: null
     property var transientSurfaceTracker: null
@@ -273,6 +272,12 @@ FocusScope {
         activeFilter = SettingsData.clipboardRememberTypeFilter ? SettingsData.clipboardTypeFilter : "all";
         ClipboardService.activeTab = activeTab;
         ClipboardService.reset();
+        // reset() only refetches while refCount > 0, but the popout's Ref bumps
+        // the count via Qt.callLater — on a widget click it can still be 0 here,
+        // silently leaving the list empty until the next clipboard change. The
+        // caller knows the popout is open, so refetch unconditionally; on close
+        // the extra fetch just lands in an unreferenced service and idles.
+        ClipboardService.refresh();
         keyboardController.reset();
     }
 
@@ -367,13 +372,15 @@ FocusScope {
             ParallelAnimation {
                 NumberAnimation {
                     property: "opacity"
-                    duration: Theme.shortDuration
-                    easing.type: Theme.standardEasing
+                    duration: Theme.expressiveDurations.expressiveFastEffects
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
                 }
                 NumberAnimation {
                     property: "scale"
-                    duration: Theme.shortDuration
-                    easing.type: Theme.emphasizedEasing
+                    duration: Theme.expressiveDurations.expressiveFastSpatial
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.expressiveCurves.expressiveFastSpatial
                 }
             }
         },
@@ -383,13 +390,15 @@ FocusScope {
             ParallelAnimation {
                 NumberAnimation {
                     property: "opacity"
-                    duration: Theme.shortDuration
-                    easing.type: Theme.standardEasing
+                    duration: Theme.expressiveDurations.expressiveFastEffects
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
                 }
                 NumberAnimation {
                     property: "scale"
-                    duration: Theme.shortDuration
-                    easing.type: Theme.emphasizedEasing
+                    duration: Theme.expressiveDurations.expressiveFastSpatial
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.expressiveCurves.expressiveFastSpatial
                 }
             }
         }

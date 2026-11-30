@@ -4,12 +4,11 @@ import QtQuick
 import QtQuick.Templates as T
 import qs.Common
 import qs.Services
+import qs.Widgets
 import qs.DCommon.Widgets
 
 T.Control {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
@@ -29,19 +28,20 @@ T.Control {
     property bool clickable: false
     property bool showChevron: false
     property string trailingBadge: ""
+    property bool trailingOnTitleLine: false
     property color trailingBadgeColor: supportingContentColor
     property bool paintBackground: !(parent?.isSettingsGroupHost ?? false)
     property real paddingH: SettingsMetrics.rowPaddingH
     property real paddingV: SettingsMetrics.rowPaddingV
     readonly property Item groupHost: groupItem.parent?.isSettingsGroupHost ? groupItem.parent : groupItem.parent?.parent?.isSettingsGroupHost ? groupItem.parent.parent : null
-    readonly property color slotColor: groupHost?.slotColor ?? SettingsMetrics.rowColorFor(_pal)
+    readonly property color slotColor: groupHost?.slotColor ?? SettingsMetrics.rowColor
     property color rowColor: slotColor
     property bool active: false
-    property color selectedRowColor: _pal.selectedContainer
-    property color selectedContentColor: _pal.onSelectedContainer
-    readonly property color contentColor: active ? selectedContentColor : _pal.surfaceText
-    readonly property color supportingContentColor: active ? selectedContentColor : _pal.surfaceVariantText
-    property color iconColor: active ? _pal.accentOnSelectedContainer : _pal.primary
+    property color selectedRowColor: Theme.selectedContainer
+    property color selectedContentColor: Theme.onSelectedContainer
+    readonly property color contentColor: active ? selectedContentColor : Theme.surfaceText
+    readonly property color supportingContentColor: active ? selectedContentColor : Theme.surfaceVariantText
+    property color iconColor: active ? Theme.accentOnSelectedContainer : Theme.primary
     property color titleColor: contentColor
 
     property var resetStore: SettingsData
@@ -53,6 +53,7 @@ T.Control {
     default property alias trailing: trailingSlot.data
     property alias leading: leadingSlot.data
     property alias body: bodySlot.data
+    property alias supporting: supportingSlot.data
 
     readonly property bool hasBody: bodySlot.height > 0
     readonly property bool hasText: title !== "" || subtitle !== ""
@@ -73,7 +74,9 @@ T.Control {
     readonly property Item activeItem: Window.activeFocusItem
     readonly property bool focusWithin: (activeItem?.visualFocus ?? false) && _contains(activeItem)
     readonly property real headerBand: paddingV * 2 + headerLine.height
+    readonly property real bodyGap: clickable ? paddingV : Theme.spacingM
     readonly property bool headerHovered: rowHover.hovered && (!hasBody || rowHover.point.position.y < headerBand)
+    readonly property bool resetChipHovered: resetChipLoader.item?.hovered ?? false
 
     function _contains(item) {
         for (let p = item; p; p = p.parent) {
@@ -140,7 +143,7 @@ T.Control {
 
     width: parent?.width ?? 0
     height: implicitHeight
-    implicitHeight: paddingV * 2 + headerLine.height + (hasBody ? bodySlot.height + (headerLine.height > 0 ? Theme.spacingM : 0) : 0)
+    implicitHeight: paddingV * 2 + headerLine.height + (hasBody ? bodySlot.height + (headerLine.height > 0 ? bodyGap : 0) : 0)
 
     SettingsSearchRegistration {
         target: root
@@ -149,104 +152,117 @@ T.Control {
 
     Rectangle {
         anchors.fill: parent
-        visible: root.paintBackground
-        color: root.active ? root.selectedRowColor : root.highlighted ? _pal.blend(root.rowColor, _pal.primary, SettingsMetrics.highlightBlend) : root.rowColor
-        border.width: root.inGroup ? SettingsMetrics.groupEdgeWidth : Theme.layerOutlineWidth
-        border.color: _pal.outlineMedium
+        visible: root.paintBackground || root.active || root.highlighted
+        color: {
+            if (root.active)
+                return root.selectedRowColor;
+            if (!root.paintBackground)
+                return SettingsMetrics.rowHighlightColor;
+            return root.highlighted ? Theme.blend(root.rowColor, Theme.primary, SettingsMetrics.highlightBlend) : root.rowColor;
+        }
+        border.width: {
+            if (!root.paintBackground)
+                return 0;
+            return root.inGroup ? SettingsMetrics.groupEdgeWidth : Theme.layerOutlineWidth;
+        }
+        border.color: Theme.outlineMedium
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        bottomRightRadius: root.bottomRightRadius
 
-        Rectangle {
+        Loader {
             x: root.paddingH
             width: parent.width - root.paddingH * 2
-            height: Theme.dividerWidth
-            visible: SettingsMetrics.continuousGroups && root.dividerBefore
-            color: SettingsMetrics.groupDividerColorFor(_pal)
-        }
-        topLeftRadius: root.topLeftRadius
-        topRightRadius: root.topRightRadius
-        bottomLeftRadius: root.bottomLeftRadius
-        bottomRightRadius: root.bottomRightRadius
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        visible: !root.paintBackground && (root.active || root.highlighted)
-        color: root.active ? root.selectedRowColor : SettingsMetrics.rowHighlightColorFor(_pal)
-        topLeftRadius: root.topLeftRadius
-        topRightRadius: root.topRightRadius
-        bottomLeftRadius: root.bottomLeftRadius
-        bottomRightRadius: root.bottomRightRadius
-    }
-
-    Rectangle {
-        id: stateLayer
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        height: root.hasBody && !root.focusWithin ? root.headerBand : root.height
-        visible: root.clickable || root.focusWithin
-        color: root.contentColor
-        opacity: !root.enabled ? 0 : (clickControl.down ? Theme.stateLayerPressed : root.focusWithin ? Theme.stateLayerFocus : (root.headerHovered ? Theme.stateLayerHover : 0))
-        topLeftRadius: root.topLeftRadius
-        topRightRadius: root.topRightRadius
-        bottomLeftRadius: height < root.height ? 0 : root.bottomLeftRadius
-        bottomRightRadius: height < root.height ? 0 : root.bottomRightRadius
-
-        Behavior on opacity {
-            enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
-            NumberAnimation {
-                duration: SettingsMetrics.fadeDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
+            active: root.paintBackground && SettingsMetrics.continuousGroups && root.dividerBefore
+            sourceComponent: DDivider {
+                color: SettingsMetrics.groupDividerColor
             }
         }
     }
 
-    Item {
-        id: pressSurface
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        height: root.hasBody ? root.headerBand : root.height
+    // Most rows are never pressed or focused, so the state layer, ripple, click target and focus ring wait for one that is
+    Loader {
+        anchors.fill: parent
+        active: root.clickable || root.focusWithin
 
-        DRipple {
-            id: ripple
-            visible: root.clickable
-            rippleColor: root.contentColor
-            topLeftRadius: root.topLeftRadius
-            topRightRadius: root.topRightRadius
-            bottomLeftRadius: root.hasBody ? 0 : root.bottomLeftRadius
-            bottomRightRadius: root.hasBody ? 0 : root.bottomRightRadius
-        }
+        sourceComponent: Item {
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: root.hasBody && !root.focusWithin ? root.headerBand : root.height
+                color: root.contentColor
+                opacity: {
+                    if (!root.enabled)
+                        return 0;
+                    if (clickControl.down)
+                        return Theme.stateLayerPressed;
+                    if (root.focusWithin)
+                        return Theme.stateLayerFocus;
+                    return root.headerHovered && !root.resetChipHovered ? Theme.stateLayerHover : 0;
+                }
+                topLeftRadius: root.topLeftRadius
+                topRightRadius: root.topRightRadius
+                bottomLeftRadius: height < root.height ? 0 : root.bottomLeftRadius
+                bottomRightRadius: height < root.height ? 0 : root.bottomRightRadius
 
-        StyledButton {
-            id: clickControl
-            anchors.fill: parent
-            enabled: root.clickable && root.enabled
-            hoverEnabled: false
-            focusPolicy: Qt.NoFocus
-            background: null
-            Accessible.ignored: true
-            onPressedChanged: {
-                if (pressed) {
-                    root.forceActiveFocus(Qt.MouseFocusReason);
-                    ripple.trigger(pressX, pressY);
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: SettingsMetrics.fadeDuration
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
+                    }
                 }
             }
-            onClicked: root.clicked(false)
-        }
-    }
 
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: Theme.focusRingWidth / 2
-        topLeftRadius: Math.max(0, root.topLeftRadius - Theme.focusRingWidth / 2)
-        topRightRadius: Math.max(0, root.topRightRadius - Theme.focusRingWidth / 2)
-        bottomLeftRadius: Math.max(0, root.bottomLeftRadius - Theme.focusRingWidth / 2)
-        bottomRightRadius: Math.max(0, root.bottomRightRadius - Theme.focusRingWidth / 2)
-        color: "transparent"
-        border.width: Theme.focusRingWidth
-        border.color: _pal.focusRingColor
-        visible: root.visualFocus && root.clickable
+            Item {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: root.hasBody ? root.headerBand : root.height
+
+                DRipple {
+                    id: ripple
+                    visible: root.clickable
+                    rippleColor: root.contentColor
+                    topLeftRadius: root.topLeftRadius
+                    topRightRadius: root.topRightRadius
+                    bottomLeftRadius: root.hasBody ? 0 : root.bottomLeftRadius
+                    bottomRightRadius: root.hasBody ? 0 : root.bottomRightRadius
+                }
+
+                StyledButton {
+                    id: clickControl
+                    anchors.fill: parent
+                    enabled: root.clickable && root.enabled
+                    hoverEnabled: false
+                    focusPolicy: Qt.NoFocus
+                    background: null
+                    Accessible.ignored: true
+                    onPressedChanged: {
+                        if (pressed) {
+                            root.forceActiveFocus(Qt.MouseFocusReason);
+                            ripple.trigger(pressX, pressY);
+                        }
+                    }
+                    onClicked: root.clicked(false)
+                }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: Theme.focusRingWidth / 2
+                topLeftRadius: Math.max(0, root.topLeftRadius - Theme.focusRingWidth / 2)
+                topRightRadius: Math.max(0, root.topRightRadius - Theme.focusRingWidth / 2)
+                bottomLeftRadius: Math.max(0, root.bottomLeftRadius - Theme.focusRingWidth / 2)
+                bottomRightRadius: Math.max(0, root.bottomRightRadius - Theme.focusRingWidth / 2)
+                color: "transparent"
+                border.width: Theme.focusRingWidth
+                border.color: Theme.focusRingColor
+                visible: root.visualFocus && root.clickable
+            }
+        }
     }
 
     // Hover must live on the row itself: Qt skips siblings once a hover-enabled child is hovered
@@ -263,7 +279,7 @@ T.Control {
         anchors.verticalCenter: parent.verticalCenter
         anchors.leftMargin: root.paddingH
         anchors.rightMargin: root.paddingH
-        spacing: Theme.spacingM
+        spacing: root.bodyGap
 
         Item {
             id: headerLine
@@ -287,20 +303,22 @@ T.Control {
                     visible: children.length > 0
                 }
 
-                Rectangle {
-                    id: leadingIcon
+                Loader {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: root.iconBox ? SettingsMetrics.heroLeadingSize : Theme.iconSize
-                    height: width
-                    radius: Theme.fullRadius(width, height)
-                    color: root.iconBox ? _pal.withAlpha(root.iconColor, Theme.tonalTintAlpha) : "transparent"
-                    visible: root.iconName !== ""
+                    active: root.iconName !== ""
 
-                    DIcon {
-                        anchors.centerIn: parent
-                        name: root.iconName
-                        size: root.iconBox ? Theme.iconSizeMedium : Theme.iconSize
-                        color: root.iconColor
+                    sourceComponent: Rectangle {
+                        width: root.iconBox ? SettingsMetrics.heroLeadingSize : Theme.iconSize
+                        height: width
+                        radius: Theme.fullRadius(width, height)
+                        color: root.iconBox ? Theme.withAlpha(root.iconColor, Theme.tonalTintAlpha) : "transparent"
+
+                        DIcon {
+                            anchors.centerIn: parent
+                            name: root.iconName
+                            size: root.iconBox ? Theme.iconSizeMedium : Theme.iconSize
+                            color: root.iconColor
+                        }
                     }
                 }
             }
@@ -309,15 +327,20 @@ T.Control {
                 id: textColumn
                 anchors.left: leadingArea.visible ? leadingArea.right : parent.left
                 anchors.leftMargin: leadingArea.visible ? Theme.spacingL : 0
-                anchors.right: resetButton.active ? resetButton.left : (trailingArea.visible ? trailingArea.left : parent.right)
-                anchors.rightMargin: resetButton.active || trailingArea.visible ? SettingsMetrics.rowContentSpacing : 0
+                anchors.right: trailingArea.visible ? trailingArea.left : parent.right
+                anchors.rightMargin: trailingArea.visible ? SettingsMetrics.rowContentSpacing : 0
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.spacingXXS
                 opacity: root.enabled ? 1 : SettingsMetrics.disabledOpacity
                 visible: root.hasText
 
                 StyledText {
-                    width: parent.width
+                    id: titleText
+                    readonly property bool resettable: root.resetInHeader && (root.modified || root.resetKeys.length > 0)
+                    readonly property real chipTrailing: Theme.spacingXS + Theme.iconSizeSmall + SettingsMetrics.resetChipPaddingH
+                    readonly property real firstLineHeight: lineCount > 0 ? contentHeight / lineCount : height
+
+                    width: parent.width - (resettable ? chipTrailing : 0)
                     text: root.title
                     font.pixelSize: Theme.fontSizeMedium
                     font.weight: Theme.fontWeightMedium
@@ -326,6 +349,55 @@ T.Control {
                     elide: root.singleLineTitle ? Text.ElideRight : Text.ElideNone
                     visible: root.title !== ""
                     horizontalAlignment: Text.AlignLeft
+
+                    // The chip bleeds past the title box on every side, so the title never moves when a row turns modified
+                    Loader {
+                        id: resetChipLoader
+                        anchors.left: parent.left
+                        anchors.leftMargin: -SettingsMetrics.resetChipPaddingH
+                        y: -SettingsMetrics.resetChipPaddingV
+                        z: -1
+                        width: SettingsMetrics.resetChipPaddingH + titleText.contentWidth + titleText.chipTrailing
+                        height: titleText.height + SettingsMetrics.resetChipPaddingV * 2
+                        active: root.modified && root.resetInHeader && root.title !== ""
+
+                        sourceComponent: StyledButton {
+                            id: chip
+                            radius: Theme.fullRadius(width, height)
+                            color: hovered || visualFocus || down ? SettingsMetrics.controlColor : Theme.withAlpha(SettingsMetrics.controlColor, 0)
+                            enabled: root.enabled
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: SettingsMetrics.fadeDuration
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
+                                }
+                            }
+                            Accessible.name: I18n.tr("Reset to default")
+                            Accessible.description: root.title
+                            onClicked: root.resetRequested()
+
+                            FocusRing {
+                                visible: chip.visualFocus
+                            }
+
+                            DIcon {
+                                anchors.right: parent.right
+                                anchors.rightMargin: SettingsMetrics.resetChipPaddingH - Theme.spacingXXS
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: "restart_alt"
+                                size: Theme.iconSizeSmall
+                                color: root.supportingContentColor
+                            }
+
+                            StateLayer {
+                                control: chip
+                                stateColor: root.contentColor
+                                tooltipText: I18n.tr("Reset to default")
+                            }
+                        }
+                    }
                 }
 
                 StyledText {
@@ -337,25 +409,12 @@ T.Control {
                     visible: root.subtitle !== ""
                     horizontalAlignment: Text.AlignLeft
                 }
-            }
 
-            Loader {
-                id: resetButton
-                anchors.right: trailingArea.visible ? trailingArea.left : parent.right
-                anchors.rightMargin: trailingArea.visible ? Theme.spacingS : 0
-                anchors.verticalCenter: parent.verticalCenter
-                active: root.modified && root.resetInHeader
-                visible: active
-
-                sourceComponent: DActionButton {
-                    buttonSize: Theme.iconButtonSize
-                    iconName: "restart_alt"
-                    iconSize: Theme.iconSizeMedium
-                    iconColor: _pal.surfaceVariantText
-                    tooltipText: I18n.tr("Reset to default")
-                    Accessible.name: I18n.tr("Reset to default")
-                    enabled: root.enabled
-                    onClicked: root.resetRequested()
+                Row {
+                    id: supportingSlot
+                    topPadding: Theme.spacingXS
+                    spacing: Theme.spacingXS
+                    visible: children.length > 0
                 }
             }
 
@@ -363,6 +422,7 @@ T.Control {
                 id: trailingArea
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: root.trailingOnTitleLine && titleText.visible ? textColumn.y + titleText.firstLineHeight / 2 - parent.height / 2 : 0
                 spacing: Theme.spacingS
                 visible: trailingSlot.children.length > 0 || root.showChevron || root.trailingBadge !== ""
 
@@ -372,21 +432,25 @@ T.Control {
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
-                StyledText {
-                    text: root.trailingBadge
-                    font.pixelSize: Theme.fontSizeSmall
-                    color: root.trailingBadgeColor
-                    visible: root.trailingBadge !== ""
+                Loader {
                     anchors.verticalCenter: parent.verticalCenter
+                    active: root.trailingBadge !== ""
+                    sourceComponent: StyledText {
+                        text: root.trailingBadge
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: root.trailingBadgeColor
+                    }
                 }
 
-                DIcon {
-                    name: "chevron_right"
-                    size: Theme.iconSize
-                    color: root.supportingContentColor
-                    rotation: I18n.isRtl ? 180 : 0
-                    visible: root.showChevron
+                Loader {
                     anchors.verticalCenter: parent.verticalCenter
+                    active: root.showChevron
+                    sourceComponent: DIcon {
+                        name: "chevron_right"
+                        size: Theme.iconSize
+                        color: root.supportingContentColor
+                        rotation: I18n.isRtl ? 180 : 0
+                    }
                 }
             }
         }

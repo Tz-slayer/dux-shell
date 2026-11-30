@@ -10,8 +10,6 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
@@ -62,74 +60,78 @@ Item {
     SettingsPage {
         id: mainColumn
 
-        SettingsCard {
-            settingKey: "desktopGeneral"
-            tags: ["desktop", "context", "menu", "right click", "wallpaper", "overview", "animation", "aperture", "apparition", "doom", "glitch", "glide", "hexagon", "morph", "tv", "wormhole", "pixel"]
-            width: parent.width
-            iconName: "mouse"
-            title: I18n.tr("General")
+        SettingsDeferred {
+            SettingsCard {
+                settingKey: "desktopGeneral"
+                tags: ["desktop", "context", "menu", "right click", "wallpaper", "overview", "animation", "aperture", "apparition", "doom", "glitch", "glide", "hexagon", "morph", "tv", "wormhole", "pixel"]
+                width: parent.width
+                iconName: "mouse"
+                title: I18n.tr("General")
 
-            SettingsDropdownRow {
-                settingKey: "desktopContextMenu"
-                text: I18n.tr("Right-click menu")
-                description: I18n.tr("Auto turns it off on compositors that use clicks on the empty desktop themselves", "desktop context menu dropdown description")
-                options: [I18n.tr("Auto"), I18n.tr("On"), I18n.tr("Off")]
-                readonly property var values: ["auto", "on", "off"]
-                currentValue: options[Math.max(0, values.indexOf(SettingsData.desktopContextMenu))]
-                onValueChanged: value => SettingsData.set("desktopContextMenu", values[options.indexOf(value)])
-            }
+                SettingsDropdownRow {
+                    settingKey: "desktopContextMenu"
+                    text: I18n.tr("Right-click menu")
+                    description: I18n.tr("Auto turns it off on compositors that use clicks on the empty desktop themselves", "desktop context menu dropdown description")
+                    options: [I18n.tr("Auto"), I18n.tr("On"), I18n.tr("Off")]
+                    readonly property var values: ["auto", "on", "off"]
+                    currentValue: options[Math.max(0, values.indexOf(SettingsData.desktopContextMenu))]
+                    onValueChanged: value => SettingsData.set("desktopContextMenu", values[options.indexOf(value)])
+                }
 
-            SettingsDropdownRow {
-                settingKey: "desktopWidgetOverviewAnimation"
-                text: I18n.tr("Overview animation")
-                description: I18n.tr("Transition used when desktop widgets hide or reappear in overview", "desktop widget overview animation dropdown description")
-                options: [
-                    I18n.tr("Minimal"),
-                    I18n.tr("Aperture Panels"),
-                    I18n.tr("Apparition"),
-                    I18n.tr("Doom"),
-                    I18n.tr("Glitch"),
-                    I18n.tr("Glide"),
-                    I18n.tr("Hexagon"),
-                    I18n.tr("Morph"),
-                    I18n.tr("TV Glitch"),
-                    I18n.tr("Wormhole"),
-                    I18n.tr("TV Effect"),
-                    I18n.tr("Pixel Wipe")
-                ]
-                readonly property var values: [
-                    "minimal",
-                    "aperture-panels",
-                    "apparition",
-                    "doom",
-                    "glitch",
-                    "glide",
-                    "hexagon",
-                    "morph",
-                    "tv-glitch",
-                    "wormhole",
-                    "tv-effect",
-                    "pixel-wipe"
-                ]
-                currentValue: options[Math.max(0, values.indexOf(SettingsData.desktopWidgetOverviewAnimation))]
-                onValueChanged: value => SettingsData.set("desktopWidgetOverviewAnimation", values[options.indexOf(value)])
+                SettingsDropdownRow {
+                    settingKey: "desktopWidgetOverviewAnimation"
+                    text: I18n.tr("Overview animation")
+                    description: I18n.tr("Transition used when desktop widgets hide or reappear in overview", "desktop widget overview animation dropdown description")
+                    options: [
+                        I18n.tr("Minimal"),
+                        I18n.tr("Aperture Panels"),
+                        I18n.tr("Apparition"),
+                        I18n.tr("Doom"),
+                        I18n.tr("Glitch"),
+                        I18n.tr("Glide"),
+                        I18n.tr("Hexagon"),
+                        I18n.tr("Morph"),
+                        I18n.tr("TV Glitch"),
+                        I18n.tr("Wormhole"),
+                        I18n.tr("TV Effect"),
+                        I18n.tr("Pixel Wipe")
+                    ]
+                    readonly property var values: [
+                        "minimal",
+                        "aperture-panels",
+                        "apparition",
+                        "doom",
+                        "glitch",
+                        "glide",
+                        "hexagon",
+                        "morph",
+                        "tv-glitch",
+                        "wormhole",
+                        "tv-effect",
+                        "pixel-wipe"
+                    ]
+                    currentValue: options[Math.max(0, values.indexOf(SettingsData.desktopWidgetOverviewAnimation))]
+                    onValueChanged: value => SettingsData.set("desktopWidgetOverviewAnimation", values[options.indexOf(value)])
+                }
             }
         }
 
-        SettingsCard {
-            settingKey: "desktopLayersManager"
-            tags: ["layer", "layers", "z-index", "background", "bottom", "overlay", "preview"]
-            width: parent.width
-            iconName: "layers"
-            title: I18n.tr("Layers")
-            collapsible: true
-            expanded: true
-
-            DesktopLayerManager {
+        SettingsDeferred {
+            SettingsCard {
+                settingKey: "desktopLayersManager"
+                tags: ["layer", "layers", "z-index", "background", "bottom", "overlay", "preview"]
                 width: parent.width
-                showMinimap: true
-                allowConfigure: true
-                onConfigureRequested: (instanceId, title) => root.configureWidget(instanceId, title)
+                iconName: "layers"
+                title: I18n.tr("Layers")
+                collapsible: true
+                expanded: true
+
+                DesktopLayerManager {
+                    width: parent.width
+                    showMinimap: true
+                    allowConfigure: true
+                    onConfigureRequested: (instanceId, title) => root.configureWidget(instanceId, title)
+                }
             }
         }
 
@@ -137,22 +139,24 @@ Item {
             visible: root.allInstances.length === 0
             text: I18n.tr("No widgets added. Click \"Add widget\" to get started.")
             font.pixelSize: Theme.fontSizeMedium
-            color: _pal.surfaceVariantText
+            color: Theme.surfaceVariantText
             width: parent.width
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignLeft
         }
 
-        SettingsCard {
-            width: parent.width
-            iconName: "info"
-            title: I18n.tr("Help", "noun, card title for desktop widget usage tips")
+        SettingsDeferred {
+            SettingsCard {
+                width: parent.width
+                iconName: "info"
+                title: I18n.tr("Help", "noun, card title for desktop widget usage tips")
 
-            SettingsRow {
-                iconName: "drag_indicator"
-                iconBox: true
-                title: I18n.tr("Drag to reorder")
-                subtitle: I18n.tr("Drag the handle to reorder stacking or move a widget to another layer")
+                SettingsRow {
+                    iconName: "drag_indicator"
+                    iconBox: true
+                    title: I18n.tr("Drag to reorder")
+                    subtitle: I18n.tr("Drag the handle to reorder stacking or move a widget to another layer")
+                }
             }
         }
 

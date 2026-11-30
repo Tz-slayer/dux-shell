@@ -3,7 +3,6 @@ import qs.Services
 
 FocusScope {
     id: root
-
     property string settingsPath: ""
     property bool active: true
     property var pluginService: PluginService

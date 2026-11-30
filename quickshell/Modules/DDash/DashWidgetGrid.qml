@@ -12,8 +12,6 @@ import "../../DCommon/Common/FocusNavigation.js" as FocusNavigation
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string entryId: ""
     property var definitions: []
     property bool editMode: false
@@ -24,7 +22,8 @@ Item {
     readonly property var widgets: WidgetUtils.resolve(definitions, DashRegistry.widgetLayout(entryId))
     readonly property var addable: definitions.filter(d => !widgets.some(w => w.id === d.id))
     readonly property Item focusTarget: grid
-    readonly property bool blocksTabNavigation: editMode || addMenu.open || optionsSheet.shown
+    readonly property bool sheetShown: optionsSheet.shown
+    readonly property bool blocksTabNavigation: editMode || addMenu.open || sheetShown
     readonly property bool cardResizing: grid.sizePreview !== null
     readonly property bool cardInteracting: grid.interacting
 
@@ -224,7 +223,6 @@ Item {
 
     CcSheetDialog {
         id: optionsSheet
-
         property string widgetId: ""
         readonly property int widgetIndex: root.widgets.findIndex(w => w.id === widgetId)
         readonly property var widget: root.widgets[widgetIndex] ?? {}
@@ -244,7 +242,7 @@ Item {
 
         SettingsGroup {
             width: parent.width
-            slotColor: _pal.chipSurface
+            slotColor: Theme.chipSurface
 
             Repeater {
                 model: WidgetUtils.optionSpecs(optionsSheet.spec)

@@ -73,7 +73,7 @@ DModal {
 
     Timer {
         id: genTimer
-        interval: 200
+        interval: Timing.debounceLong
         repeat: false
         onTriggered: root.generateQR(root._pendingPayload)
     }
@@ -140,8 +140,6 @@ DModal {
     content: Component {
         Item {
             id: contentItem
-            readonly property var _pal: Theme.ofWindow(Window.window)
-
             property alias textInput: textInput
             property var saveBrowserLoader: null
 
@@ -159,7 +157,7 @@ DModal {
                     StyledText {
                         text: I18n.tr("QR Generator")
                         font.pixelSize: Theme.fontSizeLarge
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         font.weight: Theme.fontWeightMedium
                         Layout.alignment: Qt.AlignLeft
                         Layout.fillWidth: true
@@ -169,7 +167,7 @@ DModal {
                         iconName: "close"
                         Accessible.name: I18n.tr("Close")
                         iconSize: Theme.iconSize - 4
-                        iconColor: _pal.surfaceText
+                        iconColor: Theme.surfaceText
                         onClicked: root.hide()
                         Layout.alignment: Qt.AlignRight
                     }
@@ -197,8 +195,9 @@ DModal {
 
                     Behavior on opacity {
                         NumberAnimation {
-                            duration: 80
-                            easing.type: Easing.OutCubic
+                            duration: Theme.expressiveDurations.expressiveFastEffects
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
                         }
                     }
 
@@ -222,7 +221,7 @@ DModal {
                         source: qrCodeImg
                         anchors.fill: qrCodeImg
                         colorization: 1.0
-                        colorizationColor: _pal.primary
+                        colorizationColor: Theme.primary
                     }
                 }
 
@@ -238,8 +237,8 @@ DModal {
                     DButton {
                         text: I18n.tr("Save")
                         iconName: "save"
-                        backgroundColor: _pal.chipSurface
-                        textColor: _pal.surfaceText
+                        backgroundColor: Theme.chipSurface
+                        textColor: Theme.surfaceText
                         onClicked: {
                             contentItem.saveBrowserLoader.active = true;
                             if (contentItem.saveBrowserLoader.item) {

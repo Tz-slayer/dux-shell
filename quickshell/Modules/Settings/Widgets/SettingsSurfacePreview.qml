@@ -4,11 +4,8 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     component Layer: Rectangle {
         id: layer
-
         property string label: ""
         default property alias content: body.data
 
@@ -22,7 +19,7 @@ Item {
             text: layer.label
             font.pixelSize: Theme.fontSizeSmall
             font.weight: Theme.fontWeightMedium
-            color: _pal.surfaceText
+            color: Theme.surfaceText
         }
 
         Column {
@@ -39,21 +36,21 @@ Item {
     Layer {
         id: host
         label: I18n.tr("Host")
-        color: _pal.hostSurface
+        color: Theme.hostSurface
         radius: Theme.cornerRadiusL
         border.width: Theme.layerOutlineWidth
-        border.color: _pal.withAlpha(_pal.outline, Theme.layerOutlineOpacity)
+        border.color: Theme.withAlpha(Theme.outline, Theme.layerOutlineOpacity)
 
         Layer {
             label: I18n.tr("Cards")
-            color: _pal.cardSurface
+            color: Theme.cardSurface
             border.width: Theme.layerOutlineWidth
-            border.color: _pal.outlineMedium
+            border.color: Theme.outlineMedium
             radius: Theme.cornerRadiusM
 
             Layer {
                 label: I18n.tr("Chip", "surface role")
-                color: _pal.chipSurface
+                color: Theme.chipSurface
                 radius: Theme.cornerRadiusS
 
                 Column {
@@ -63,7 +60,7 @@ Item {
                     Rectangle {
                         width: parent.width
                         height: nestedLabel.height + Theme.spacingM * 2
-                        color: _pal.chipSurfaceNested
+                        color: Theme.chipSurfaceNested
                         radius: Theme.cornerRadiusXS
 
                         StyledText {
@@ -72,7 +69,7 @@ Item {
                             text: I18n.tr("Nested chip", "surface role")
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Theme.fontWeightMedium
-                            color: _pal.surfaceText
+                            color: Theme.surfaceText
                         }
                     }
 
@@ -80,7 +77,7 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: tooltipLabel.implicitWidth + Theme.spacingM * 2
                         height: tooltipLabel.implicitHeight + Theme.spacingS * 2
-                        color: _pal.tooltipSurface
+                        color: Theme.tooltipSurface
                         radius: Theme.cornerRadiusXS
 
                         StyledText {
@@ -88,7 +85,7 @@ Item {
                             anchors.centerIn: parent
                             text: I18n.tr("Tooltip", "surface role")
                             font.pixelSize: Theme.fontSizeSmall
-                            color: _pal.tooltipText
+                            color: Theme.tooltipText
                         }
                     }
                 }

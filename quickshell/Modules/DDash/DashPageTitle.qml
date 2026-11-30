@@ -4,8 +4,6 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property string entryId
     property bool editable: entryId !== ""
     readonly property Item focusTarget: titleIcon
@@ -23,22 +21,22 @@ Item {
         width: Theme.buttonHeightS
         height: Theme.buttonHeightS
         radius: Theme.fullRadius(width, height)
-        color: _pal.secondaryContainer
+        color: Theme.secondaryContainer
         Accessible.name: root.editable ? I18n.tr("Edit") : I18n.tr("Dashboard")
         enabled: root.editable
         onClicked: root.editRequested()
 
         DIcon {
             anchors.centerIn: parent
-            name: root.editable && titleIcon.hovered ? "edit" : DashRegistry.entry(root.entryId)?.icon ?? "dashboard"
+            name: root.editable && titleIcon.hovered ? "dashboard_2_edit" : DashRegistry.entry(root.entryId)?.icon ?? "dashboard"
             size: Theme.iconSize
-            color: _pal.onSecondaryContainer
+            color: Theme.onSecondaryContainer
         }
 
         StateLayer {
             control: titleIcon
             disabled: !root.editable
-            stateColor: _pal.onSecondaryContainer
+            stateColor: Theme.onSecondaryContainer
         }
     }
 
@@ -50,7 +48,7 @@ Item {
         text: DashRegistry.entry(root.entryId)?.text ?? I18n.tr("Dashboard")
         font.pixelSize: Theme.fontSizeLarge
         font.weight: Theme.fontWeightMedium
-        color: _pal.surfaceText
+        color: Theme.surfaceText
         horizontalAlignment: Text.AlignLeft
         elide: Text.ElideRight
     }

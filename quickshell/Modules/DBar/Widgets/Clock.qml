@@ -7,7 +7,6 @@ import qs.Widgets
 
 BasePill {
     id: root
-
     property var widgetData: null
     property var surfaceContext: null
     property bool compactMode: false
@@ -19,7 +18,6 @@ BasePill {
 
     content: Component {
         Item {
-            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitWidth: root.isVerticalOrientation ? root.contentThickness : layout.implicitWidth
             implicitHeight: root.isVerticalOrientation ? layout.implicitHeight : root.contentThickness
 
@@ -43,10 +41,11 @@ BasePill {
                     segmented: root.surfaceContext?.kind !== "dock" && BarMetrics.widgetStyle(root.barConfig) === "segments" && !root.noBackground
                     displayMode: SettingsData.widgetOption("clock", root.widgetData, "clockCompactMode") ? "time" : "both"
                     dateFirst: root.widgetData?.clockDateOrder === "dateFirst"
+                    showTimezone: SettingsData.widgetOption("clock", root.widgetData, "clockShowTimezone")
                     fontSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
                     availableWidth: root.widgetThickness
                     textColor: root.contentColor
-                    dateColor: vertical ? _pal.primary : root.contentColor
+                    dateColor: vertical ? Theme.primary : root.contentColor
                 }
 
                 Rectangle {
@@ -54,7 +53,7 @@ BasePill {
                     width: Math.max(height, badgeText.implicitWidth + Theme.spacingXS * 2)
                     height: badgeText.implicitHeight + Theme.spacingXXS * 2
                     radius: Theme.fullRadius(width, height)
-                    color: _pal.error
+                    color: Theme.error
 
                     StyledText {
                         id: badgeText
@@ -62,7 +61,7 @@ BasePill {
                         text: root.notificationCount
                         font.pixelSize: Math.round(clock.fontSize * 0.75)
                         font.weight: Theme.fontWeightMedium
-                        color: _pal.onError
+                        color: Theme.onError
                     }
                 }
             }

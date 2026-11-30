@@ -5,8 +5,6 @@ import qs.DCommon.Widgets
 
 Rectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
@@ -21,7 +19,7 @@ Rectangle {
     implicitWidth: content.implicitWidth + Theme.spacingL * 2
     implicitHeight: content.implicitHeight + Theme.spacingM * 2
     radius: Theme.cornerRadiusXL
-    color: _pal.readableSurface
+    color: Theme.readableSurface
     border.color: BlurService.borderColor
     border.width: BlurService.borderWidth
 
@@ -41,7 +39,7 @@ Rectangle {
             text: root.title
             font.pixelSize: Theme.fontSizeLarge
             font.weight: Theme.fontWeightMedium
-            color: _pal.surfaceText
+            color: Theme.surfaceText
             elide: Text.ElideRight
         }
 

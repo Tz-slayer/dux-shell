@@ -9,7 +9,6 @@ import "../DBar/OverflowLayout.js" as OverflowLayout
 
 Column {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
     readonly property var log: Log.scoped("WidgetsTabSection")
 
     Component.onCompleted: DgopService.ensureMeta()
@@ -47,17 +46,17 @@ Column {
         });
     }
 
-    signal itemEnabledChanged(string sectionId, string itemId, bool enabled)
+    signal itemEnabledChanged(string sectionId, int index, bool enabled)
     signal itemOrderChanged(string sectionId, var indices)
     signal addWidget(string sectionId)
     signal removeWidget(string sectionId, int widgetIndex)
     signal spacerSizeChanged(string sectionId, int widgetIndex, int newSize)
     signal configureWidget(string sectionId, int widgetIndex)
 
-    signal dragStarted(string sectionId, string itemId)
+    signal dragStarted()
 
     property var reorderGroup: null
-    property string highlightedId: ""
+    property int highlightedIndex: -1
     property string highlightedSection: ""
 
     width: parent.width
@@ -74,7 +73,7 @@ Column {
                 tooltipText: I18n.tr("Overflow")
                 Accessible.name: root.title + ": " + I18n.tr("Overflow")
                 iconSize: Theme.iconSizeSmall
-                iconColor: root.overflowSettingsExpanded ? _pal.primary : _pal.outline
+                iconColor: root.overflowSettingsExpanded ? Theme.primary : Theme.outline
                 visible: root.barId !== "" && root.overflowAvailable
                 onClicked: root.overflowSettingsExpanded = !root.overflowSettingsExpanded
             },
@@ -83,7 +82,7 @@ Column {
                 iconName: "format_list_numbered"
                 tooltipText: I18n.tr("Index centering")
                 iconSize: Theme.iconSizeSmall
-                iconColor: SettingsData.centeringMode === "index" ? _pal.primary : _pal.outline
+                iconColor: SettingsData.centeringMode === "index" ? Theme.primary : Theme.outline
                 visible: root.sectionId === "center"
                 onClicked: SettingsData.set("centeringMode", "index")
             },
@@ -92,7 +91,7 @@ Column {
                 iconName: "center_focus_weak"
                 tooltipText: I18n.tr("Geometric centering")
                 iconSize: Theme.iconSizeSmall
-                iconColor: SettingsData.centeringMode === "geometric" ? _pal.primary : _pal.outline
+                iconColor: SettingsData.centeringMode === "geometric" ? Theme.primary : Theme.outline
                 visible: root.sectionId === "center"
                 onClicked: SettingsData.set("centeringMode", "geometric")
             }
@@ -114,7 +113,8 @@ Column {
             readonly property var positionLabels: {
                 const labels = [I18n.tr("Start", "noun, overflow button position before the first widget", true)];
                 const seen = {};
-                for (const item of root.items) {
+                for (const entry of root.items) {
+                    const item = BarWidgetCatalog.displayInfo(entry);
                     seen[item.text] = (seen[item.text] ?? 0) + 1;
                     labels.push(I18n.tr("After %1", "overflow button position option, %1 is a widget name").arg(seen[item.text] > 1 ? item.text + " " + seen[item.text] : item.text));
                 }
@@ -138,7 +138,7 @@ Column {
         groupKey: root.sectionId
         dropArea: root
         onReordered: indices => root.itemOrderChanged(root.sectionId, indices)
-        onDragStarted: (index, position) => root.dragStarted(root.sectionId, root.items[index].id)
+        onDragStarted: (index, position) => root.dragStarted()
 
         delegate: SettingsReorderRow {
             id: widgetRow
@@ -148,20 +148,15 @@ Column {
             readonly property bool configurable: BarWidgetCatalog.configurable(modelData)
 
             reorderList: reorderArea
-            highlighted: !dragging && root.highlightedId === modelData.id && root.highlightedSection === root.sectionId
+            highlighted: !dragging && root.highlightedIndex === index && root.highlightedSection === root.sectionId
             opacity: dragging && reorderArea.crossSectionActive ? 0 : 1
-            title: modelData.text
+            readonly property var info: BarWidgetCatalog.displayInfo(modelData)
+
+            title: info.text
             iconName: modelData.icon
-            iconColor: modelData.enabled ? _pal.primary : _pal.onSurfaceVariant
-            titleColor: modelData.enabled ? _pal.onSurface : _pal.onSurfaceVariant
-            subtitle: {
-                if (modelData.id !== "gpuTemp")
-                    return modelData.description ?? "";
-                const gpu = DgopService.widgetGpu(modelData.selectedGpuIndex ?? 0, modelData.pciId);
-                if (!gpu)
-                    return I18n.tr("No GPU detected", "empty state when no graphics card is found");
-                return gpu.driver?.toUpperCase() ?? "";
-            }
+            iconColor: modelData.enabled ? Theme.primary : Theme.onSurfaceVariant
+            titleColor: modelData.enabled ? Theme.onSurface : Theme.onSurfaceVariant
+            subtitle: info.description ?? ""
             clickable: configurable
             onClicked: root.configureWidget(root.sectionId, index)
 
@@ -174,7 +169,7 @@ Column {
                 DIcon {
                     name: "warning"
                     size: Theme.iconSizeMedium
-                    color: _pal.error
+                    color: Theme.error
                     anchors.centerIn: parent
                 }
 
@@ -194,7 +189,7 @@ Column {
             DIcon {
                 name: "chevron_right"
                 size: Theme.iconSize
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
                 rotation: I18n.isRtl ? 180 : 0
                 visible: widgetRow.configurable
                 anchors.verticalCenter: parent.verticalCenter
@@ -219,7 +214,7 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "lock"
                 size: Theme.iconSizeMedium
-                color: _pal.onSurfaceVariant
+                color: Theme.onSurfaceVariant
                 visible: widgetRow.modelData.locked === true
             }
 
@@ -228,12 +223,12 @@ Column {
                 visible: widgetRow.modelData.id !== "spacer" && widgetRow.modelData.locked !== true
                 checked: widgetRow.modelData.enabled
                 anchors.verticalCenter: parent.verticalCenter
-                onToggled: value => root.itemEnabledChanged(root.sectionId, widgetRow.modelData.id, value)
+                onToggled: value => root.itemEnabledChanged(root.sectionId, widgetRow.index, value)
             }
 
             DActionButton {
                 iconName: "close"
-                iconColor: _pal.error
+                iconColor: Theme.error
                 visible: widgetRow.modelData.locked !== true
                 Accessible.name: I18n.tr("Remove")
                 anchors.verticalCenter: parent.verticalCenter

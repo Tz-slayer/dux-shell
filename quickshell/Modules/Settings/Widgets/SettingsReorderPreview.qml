@@ -15,7 +15,7 @@ SettingsRow {
     title: group.sourceItem?.title ?? ""
     subtitle: group.sourceItem?.subtitle ?? ""
     iconName: group.sourceItem?.iconName ?? ""
-    rowColor: _pal.blend(SettingsMetrics.rowColorFor(_pal), _pal.onSurface, Theme.stateLayerDrag)
+    rowColor: Theme.blend(SettingsMetrics.rowColor, Theme.onSurface, Theme.stateLayerDrag)
     topRadius: Theme.groupedListOuterRadius
     bottomRadius: Theme.groupedListOuterRadius
     z: 100
@@ -28,7 +28,7 @@ SettingsRow {
             anchors.centerIn: parent
             name: "drag_indicator"
             size: Theme.iconSizeMedium
-            color: _pal.onSurfaceVariant
+            color: Theme.onSurfaceVariant
         }
     }
 }

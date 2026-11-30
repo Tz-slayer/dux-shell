@@ -87,7 +87,6 @@ Item {
 
         Item {
             id: islandHole
-
             readonly property var mask: dismissWindow.active ? root.body?.inputMaskItem ?? null : null
             x: mask ? mask.x + root.hostOriginX : 0
             y: mask ? mask.y + root.hostOriginY : 0

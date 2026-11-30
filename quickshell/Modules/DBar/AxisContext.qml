@@ -2,7 +2,6 @@ import QtQuick
 
 QtObject {
     id: root
-
     property string edge: "top"
 
     readonly property string orientation: isVertical ? "vertical" : "horizontal"

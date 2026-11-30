@@ -2,7 +2,6 @@ import QtQuick
 
 QtObject {
     id: root
-
     property bool enabled: true
     property int interval: 0
     property bool pending: false

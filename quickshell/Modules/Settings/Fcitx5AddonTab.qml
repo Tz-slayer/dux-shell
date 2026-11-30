@@ -7,8 +7,6 @@ import "../../Common/fcitx5Schema.js" as Fcitx5Schema
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var parentModal: null
     // Snapshot, not a binding: the page beneath a sub page stays alive and must keep its own addon.
     property string addon: ""
@@ -67,7 +65,6 @@ Item {
 
             delegate: Column {
                 id: section
-                readonly property var _pal: Theme.ofWindow(Window.window)
 
                 required property var modelData
 
@@ -127,7 +124,7 @@ Item {
                             DActionButton {
                                 anchors.verticalCenter: parent.verticalCenter
                                 iconName: "close"
-                                iconColor: _pal.error
+                                iconColor: Theme.error
                                 tooltipText: I18n.tr("Remove")
                                 onClicked: root.removeItem(section.modelData.list, enumRow.index)
                             }
@@ -154,8 +151,8 @@ Item {
                         anchors.right: parent.right
                         text: I18n.tr("Add")
                         iconName: "add"
-                        backgroundColor: _pal.secondaryContainer
-                        textColor: _pal.onSecondaryContainer
+                        backgroundColor: Theme.secondaryContainer
+                        textColor: Theme.onSecondaryContainer
                         enabled: section.modelData.list?.kind !== "enums" || Fcitx5Schema.toArray(section.modelData.list.choices.values).some(v => !root.listOf(section.modelData.list).includes(v))
                         onClicked: root.addItem(section.modelData.list)
                     }
@@ -163,16 +160,19 @@ Item {
             }
         }
 
-        SettingsCard {
-            width: parent.width
-            visible: root.built.hidden.length > 0
-            iconName: "tune"
+        SettingsDeferred {
+            when: root.built.hidden.length > 0
 
-            SettingsNoteRow {
-                noteIconName: "info"
-                tint: _pal.primary
-                tintBackground: _pal.primaryHover
-                text: I18n.tr("Some options are only available in fcitx5-configtool: %1", "Displayed when not all config options are displayed in a fcitx5 addon config page, followed by the option names").arg(root.built.hidden.join(", "))
+            SettingsCard {
+                width: parent.width
+                iconName: "tune"
+
+                SettingsNoteRow {
+                    noteIconName: "info"
+                    tint: Theme.primary
+                    tintBackground: Theme.primaryHover
+                    text: I18n.tr("Some options are only available in fcitx5-configtool: %1", "Displayed when not all config options are displayed in a fcitx5 addon config page, followed by the option names").arg(root.built.hidden.join(", "))
+                }
             }
         }
     }

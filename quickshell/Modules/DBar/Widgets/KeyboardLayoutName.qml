@@ -7,7 +7,6 @@ import "KeyboardLayoutLabels.js" as KeyboardLayoutLabels
 
 BasePill {
     id: root
-
     property var widgetData: null
     property bool compactMode: SettingsData.widgetOption("keyboard_layout_name", widgetData, "keyboardLayoutNameCompactMode")
     property bool showIcon: SettingsData.widgetOption("keyboard_layout_name", widgetData, "keyboardLayoutNameShowIcon")

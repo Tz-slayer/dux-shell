@@ -126,6 +126,12 @@ BackendRuntime::BackendRuntime(std::string cliVersion, QObject* parent)
                 trayRecovery_->notifyPrepareForSleep(st.preparingForSleep);
             });
     }
+
+    rfkill_ = std::make_unique<rfkill::RfkillManager>();
+    rfkill_->registerIpc(server_);
+
+    globalShortcuts_ = std::make_unique<globalshortcuts::GlobalShortcutsManager>();
+    globalShortcuts_->registerIpc(server_);
 }
 
 BackendRuntime::~BackendRuntime() {

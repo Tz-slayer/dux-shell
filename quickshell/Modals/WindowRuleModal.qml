@@ -8,7 +8,6 @@ import qs.Widgets
 
 DFloatingWindow {
     id: root
-
     signal ruleSubmitted
 
     objectName: "windowRuleModal"

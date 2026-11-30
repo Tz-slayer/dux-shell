@@ -5,8 +5,6 @@ import qs.Modules.DDash
 
 SettingsCard {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var store
     property string keyPrefix: "island"
     property bool hosted: false
@@ -17,7 +15,7 @@ SettingsCard {
     readonly property var routingValues: ["normal", "always", "last-used"]
     readonly property var interactionModeValues: ["click", "hybrid"]
     // Dash tabs that have an island face; see IslandController.dashActivityFor.
-    readonly property var dashTabValues: ["overview", "media", "weather", "wellbeing", "wallpaper", "notifications"]
+    readonly property var dashTabValues: ["overview", "media", "weather", "wellbeing", "wallpaper", "notifications", "profiles"]
     readonly property var dashTabLabels: dashTabValues.map(id => DashRegistry.entry(id)?.text ?? id)
     readonly property var routeActivities: ["launcher", "controlcenter", "notificationcenter", "clipboard", "powermenu", "home", "media", "weather", "wallpaper"]
     readonly property var routeKeys: routeActivities.map(activity => SettingsData.islandRouteKey(activity))
@@ -143,7 +141,7 @@ SettingsCard {
         body: StyledText {
             width: parent.width
             text: I18n.tr("Hybrid peeks the current compact face on hover. Click pins a destination so it stays open", "island settings: hybrid mode hint")
-            color: _pal.surfaceVariantText
+            color: Theme.surfaceVariantText
             font.pixelSize: Theme.fontSizeSmall
             wrapMode: Text.WordWrap
         }
@@ -211,6 +209,15 @@ SettingsCard {
     }
 
     SettingsToggleRow {
+        settingKey: root.keyPrefix + "MediaControls"
+        tags: ["island", "media", "controls", "playback", "play", "pause", "skip", "compact"]
+        visible: !root.isDot
+        text: I18n.tr("Playback controls", "island settings: transport buttons in the media face toggle")
+        checked: root.store.setting("islandMediaControls")
+        onToggled: checked => root.store.apply("islandMediaControls", checked)
+    }
+
+    SettingsToggleRow {
         settingKey: root.keyPrefix + "MediaLyrics"
         tags: ["island", "media", "lyrics", "compact"]
         visible: !root.isDot
@@ -218,6 +225,15 @@ SettingsCard {
         description: I18n.tr("Shows the line being sung instead of the title and artist while synced lyrics are available", "media widget lyrics toggle description")
         checked: root.store.setting("islandMediaLyrics")
         onToggled: checked => root.store.apply("islandMediaLyrics", checked)
+    }
+
+    SettingsToggleRow {
+        settingKey: root.keyPrefix + "MediaScrollLyrics"
+        tags: ["island", "media", "lyrics", "scroll", "compact"]
+        visible: !root.isDot && root.store.setting("islandMediaLyrics")
+        text: I18n.tr("Scroll lyrics", "Media player option that moves a lyric line too wide for the pill instead of clipping it")
+        checked: root.store.setting("islandMediaScrollLyrics")
+        onToggled: checked => root.store.apply("islandMediaScrollLyrics", checked)
     }
 
     SettingsToggleRow {

@@ -4,8 +4,6 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string text: ""
     property real targetX: 0
     property real targetY: 0
@@ -20,9 +18,10 @@ Item {
 
     readonly property var surface: IdleSurfaces.surfaceFor("tooltip", targetScreen?.name ?? "")
     readonly property bool attached: shown && !!surface
+    readonly property Item hostItem: (root.animated ? (!!root.surface && (root.shown || root.animProgress > 0.01)) : root.attached) ? surface.hostItem : null
     readonly property real tooltipWidth: Math.min(Theme.tooltipMaxWidth, textContent.implicitWidth) + Theme.spacingM * 2
     readonly property real tooltipHeight: textContent.implicitHeight + Theme.spacingS * 2
-    readonly property bool animEnabled: animated && !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+    readonly property bool animEnabled: animated && !Theme.reduceMotion
 
     SpringMotion {
         id: revealSpring
@@ -56,12 +55,16 @@ Item {
         shown = false;
     }
 
+    // A host maps its window from childrenChanged, which Qt emits before the item leaves its old window.
+    onHostItemChanged: {
+        body.parent = null;
+        body.parent = hostItem ?? root;
+    }
+
     Rectangle {
         id: body
-
         readonly property var host: root
         readonly property bool glideEnabled: root.animEnabled && root.shown && root.animProgress > 0.2
-        parent: (root.animated ? (!!root.surface && (root.shown || root.animProgress > 0.01)) : root.attached) ? root.surface.hostItem : root
         visible: root.animated ? (!!root.surface && (root.shown || root.animProgress > 0.01)) : root.attached
         opacity: root.animProgress
         scale: root.animated ? (0.93 + 0.07 * root.animProgress) : 1
@@ -100,7 +103,7 @@ Item {
                 easing.type: Easing.OutCubic
             }
         }
-        color: _pal.tooltipSurface
+        color: Theme.tooltipSurface
         radius: Theme.cornerRadiusXS
 
         StyledText {
@@ -109,7 +112,7 @@ Item {
             anchors.centerIn: parent
             text: root.text
             font.pixelSize: Theme.fontSizeSmall
-            color: _pal.tooltipText
+            color: Theme.tooltipText
             wrapMode: Text.NoWrap
             maximumLineCount: 1
             elide: Text.ElideRight

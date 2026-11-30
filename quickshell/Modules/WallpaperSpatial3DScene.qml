@@ -7,7 +7,6 @@ import Depthscape.Spatial3D 1.0 as Spatial3D
 // real camera orbits around the focus plane.
 Item {
     id: root
-
     property string sourcePath: ""
     property string backgroundPath: ""
     property string mattePath: ""

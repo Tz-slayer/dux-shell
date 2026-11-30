@@ -6,8 +6,6 @@ import "../../../Common/IslandActivities.js" as IslandActivities
 
 SettingsCard {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var store
     property string keyPrefix: "island"
 
@@ -25,13 +23,13 @@ SettingsCard {
             "tertiaryContainer": I18n.tr("Tertiary Container", "workspace color option")
         })
     readonly property var surfaceRoleColors: ({
-            "hostSurface": _pal.hostSurface,
-            "cardSurface": _pal.cardSurface,
-            "chipSurface": _pal.chipSurface,
-            "chipSurfaceNested": _pal.chipSurfaceNested,
-            "primaryContainer": _pal.primaryContainer,
-            "secondaryContainer": _pal.secondaryContainer,
-            "tertiaryContainer": _pal.tertiaryContainer
+            "hostSurface": Theme.hostSurface,
+            "cardSurface": Theme.cardSurface,
+            "chipSurface": Theme.chipSurface,
+            "chipSurfaceNested": Theme.chipSurfaceNested,
+            "primaryContainer": Theme.primaryContainer,
+            "secondaryContainer": Theme.secondaryContainer,
+            "tertiaryContainer": Theme.tertiaryContainer
         })
 
     iconName: "palette"
@@ -57,7 +55,7 @@ SettingsCard {
         resetStore: root.store
         resetKeys: ["islandCompactColor"]
         text: I18n.tr("Collapsed background", "island activity settings")
-        description: I18n.tr("Theme colour behind the collapsed island", "island activity settings")
+        description: I18n.tr("Theme color behind the collapsed island", "island activity settings")
         optionValues: root.surfaceRoleValues
         options: root.surfaceRoleValues.map(role => root.surfaceRoleLabels[role])
         optionColorMap: root.surfaceRoleColors
@@ -71,7 +69,7 @@ SettingsCard {
         resetStore: root.store
         resetKeys: ["islandExpandedColor"]
         text: I18n.tr("Expanded background", "island activity settings")
-        description: I18n.tr("Theme colour behind the expanded island", "island activity settings")
+        description: I18n.tr("Theme color behind the expanded island", "island activity settings")
         optionValues: root.surfaceRoleValues
         options: root.surfaceRoleValues.map(role => root.surfaceRoleLabels[role])
         optionColorMap: root.surfaceRoleColors
@@ -86,6 +84,7 @@ SettingsCard {
         accessoryKeys: ["islandExpandedOpacity"]
         valueKeys: ["islandExpandedOpacity"]
         text: I18n.tr("Expanded opacity", "island activity settings: custom opacity for the expanded island")
+        sliderText: I18n.tr("Opacity")
         description: I18n.tr("Off matches the bar's opacity", "island activity settings: expanded opacity toggle description")
         checked: root.store.setting("islandExpandedOpacity") >= 0
         minimum: 0

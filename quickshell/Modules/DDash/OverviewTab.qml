@@ -9,8 +9,6 @@ import "utils/cards.js" as CardUtils
 
 FocusScope {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
@@ -28,6 +26,7 @@ FocusScope {
     readonly property int usedColumns: grid.usedColumns
     readonly property bool cardResizing: grid.sizePreview !== null
     readonly property bool cardInteracting: grid.interacting
+    readonly property bool loading: grid.loading
     readonly property bool sheetShown: (detailSheet.item?.shown ?? false) || (editorSheet.item?.shown ?? false) || (optionsSheet.item?.shown ?? false)
     readonly property bool addMenuOpen: addMenu.item?.open ?? false
     readonly property bool blocksTabNavigation: grid.blocksTabNavigation || sheetShown || addMenuOpen
@@ -72,9 +71,9 @@ FocusScope {
         });
     }
 
-    function presentOptions(cardId) {
+    function presentOptions(cardId, instanceId) {
         optionsSheet.active = true;
-        optionsSheet.item.presentFor(cardId);
+        optionsSheet.item.presentFor(cardId, instanceId);
     }
 
     function presentDetail(eventData) {
@@ -127,7 +126,7 @@ FocusScope {
                 root.tabRequested(cardId);
         }
         onNavFocusRequested: backwards => root.navFocusRequested(backwards)
-        onOptionsRequested: cardId => root.presentOptions(cardId)
+        onOptionsRequested: (cardId, instanceId) => root.presentOptions(cardId, instanceId)
         onDetailRequested: eventData => root.presentDetail(eventData)
         onEditorRequested: (eventData, initialDate) => root.presentEditor(eventData, initialDate)
     }
@@ -231,7 +230,7 @@ FocusScope {
             iconName: "edit_calendar"
             title: eventData ? I18n.tr("Edit event") : I18n.tr("New event")
             statusText: editorLoader.item?.errorText ?? ""
-            statusColor: _pal.error
+            statusColor: Theme.error
 
             onDismissed: {
                 eventData = null;

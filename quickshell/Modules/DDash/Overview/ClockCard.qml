@@ -7,7 +7,6 @@ import qs.Modules.DDash
 
 Card {
     id: root
-
     property bool live: Window.window?.visible ?? false
 
     readonly property bool showSeconds: options.seconds === true

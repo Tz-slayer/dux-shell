@@ -69,7 +69,8 @@ std::vector<BackendInfo> LinuxSysupdateRunner::detectBackends() const {
         out.push_back({"pacman", "Pacman", "system", true, true});
     } else if (commandExists("dnf")) {
         out.push_back({"dnf", "DNF", "system", true, true});
-    } else if (commandExists("apt-get")) {
+    } else if (commandExists("apt") && commandExists("apt-get")) {
+        // Gentoo can carry an unrelated JDK tool named apt next to emerge; only Debian's apt ships apt-get.
         out.push_back({"apt", "APT", "system", true, true});
     } else if (commandExists("zypper")) {
         out.push_back({"zypper", "Zypper", "system", true, true});
@@ -83,6 +84,13 @@ std::vector<BackendInfo> LinuxSysupdateRunner::detectBackends() const {
     }
     if (commandExists("flatpak")) {
         out.push_back({"flatpak", "Flatpak", "flatpak", false, false});
+    }
+    // Homebrew: also check the standard Linux prefix when brew is not on PATH.
+    for (const char* p : {"brew", "/home/linuxbrew/.linuxbrew/bin/brew"}) {
+        if (!QStandardPaths::findExecutable(QString::fromLatin1(p)).isEmpty()) {
+            out.push_back({"homebrew", "Homebrew", "homebrew", false, false});
+            break;
+        }
     }
     return out;
 }
@@ -344,6 +352,18 @@ void SysupdateManager::setInterval(int seconds) {
     publishState();
 }
 
+void SysupdateManager::setExcluded(const std::vector<std::string>& repos) {
+    excluded_.clear();
+    for (const auto& b : state_.backends) {
+        if (b.repo == "system") {
+            continue;
+        }
+        if (std::find(repos.begin(), repos.end(), b.repo) != repos.end()) {
+            excluded_.insert(b.repo);
+        }
+    }
+}
+
 void SysupdateManager::appendLog(const std::string& line) {
     if (line.empty()) {
         return;
@@ -491,6 +511,9 @@ void SysupdateManager::serializeState(ipc::JsonMutDoc& doc, yyjson_mut_val* obj,
         if (p.sizeBytes > 0) {
             doc.addInt(po, "sizeBytes", p.sizeBytes);
         }
+        if (p.needsReboot) {
+            doc.addBool(po, "needsReboot", true);
+        }
         doc.arrAddVal(pkgs, po);
     }
     doc.addVal(obj, "packages", pkgs);
@@ -565,7 +588,39 @@ void SysupdateManager::registerIpc(ipc::IpcServer& server) {
         if (req.method == "sysupdate.refresh") {
             const bool force = ipc::json::getBool(req.params, "force").value_or(false);
             const bool bg = ipc::json::getBool(req.params, "background").value_or(false);
+            if (yyjson_val* excl = yyjson_obj_get(req.params, "excluded"); excl != nullptr && yyjson_is_arr(excl)) {
+                std::vector<std::string> repos;
+                size_t idx = 0;
+                size_t max = 0;
+                yyjson_val* item = nullptr;
+                yyjson_arr_foreach(excl, idx, max, item) {
+                    if (yyjson_is_str(item)) {
+                        repos.emplace_back(yyjson_get_str(item), yyjson_get_len(item));
+                    }
+                }
+                setExcluded(repos);
+            }
             refresh(force, bg);
+            conn.respondWith(req.id, [this](ipc::JsonMutDoc& doc) {
+                yyjson_mut_val* obj = doc.newObj();
+                serializeState(doc, obj, state_);
+                return obj;
+            });
+            return;
+        }
+        if (req.method == "sysupdate.setExcluded") {
+            std::vector<std::string> repos;
+            if (yyjson_val* excl = yyjson_obj_get(req.params, "excluded"); excl != nullptr && yyjson_is_arr(excl)) {
+                size_t idx = 0;
+                size_t max = 0;
+                yyjson_val* item = nullptr;
+                yyjson_arr_foreach(excl, idx, max, item) {
+                    if (yyjson_is_str(item)) {
+                        repos.emplace_back(yyjson_get_str(item), yyjson_get_len(item));
+                    }
+                }
+            }
+            setExcluded(repos);
             conn.respondWith(req.id, [this](ipc::JsonMutDoc& doc) {
                 yyjson_mut_val* obj = doc.newObj();
                 serializeState(doc, obj, state_);
@@ -576,6 +631,7 @@ void SysupdateManager::registerIpc(ipc::IpcServer& server) {
         if (req.method == "sysupdate.upgrade") {
             UpgradeOptions opts;
             opts.includeFlatpak = ipc::json::getBool(req.params, "includeFlatpak").value_or(true);
+            opts.includeHomebrew = ipc::json::getBool(req.params, "includeHomebrew").value_or(true);
             opts.includeAur = ipc::json::getBool(req.params, "includeAUR").value_or(true);
             opts.dryRun = ipc::json::getBool(req.params, "dry").value_or(false);
             opts.interactive = ipc::json::getBool(req.params, "interactive").value_or(false);

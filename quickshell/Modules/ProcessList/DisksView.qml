@@ -6,12 +6,10 @@ import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
 import qs.Modules.Settings.Widgets
-import "Drives.js" as Drives
+import "../../Services/Drives.js" as Drives
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     readonly property var drives: DriveService.drives ?? []
     readonly property bool hasDrives: drives.length > 0
     readonly property var mounts: DgopService.diskMounts ?? []
@@ -96,14 +94,14 @@ Item {
                             DIcon {
                                 name: "folder"
                                 size: Theme.iconSizeSmall
-                                color: _pal.surfaceVariantText
+                                color: Theme.surfaceVariantText
                             }
 
                             StyledText {
                                 Layout.fillWidth: true
                                 text: mountRow.mount.mount ?? ""
                                 font.pixelSize: Theme.fontSizeMedium
-                                color: _pal.surfaceText
+                                color: Theme.surfaceText
                                 wrapMode: Text.NoWrap
                                 elide: Text.ElideMiddle
                             }
@@ -112,7 +110,7 @@ Item {
                                 Layout.preferredWidth: Theme.fontSizeMedium * 10
                                 text: mountRow.mount.device ?? ""
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: _pal.surfaceVariantText
+                                color: Theme.surfaceVariantText
                                 wrapMode: Text.NoWrap
                                 elide: Text.ElideMiddle
                             }
@@ -121,7 +119,7 @@ Item {
                                 Layout.preferredWidth: Theme.fontSizeMedium * 7
                                 text: mountRow.mount.fstype ?? ""
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: _pal.surfaceVariantText
+                                color: Theme.surfaceVariantText
                                 wrapMode: Text.NoWrap
                                 elide: Text.ElideRight
                             }
@@ -130,13 +128,13 @@ Item {
                                 Layout.preferredWidth: Theme.fontSizeMedium * 10
                                 Layout.preferredHeight: Theme.spacingS
                                 radius: height / 2
-                                color: _pal.surfaceContainerHighest
+                                color: Theme.chipSurfaceNested
 
                                 Rectangle {
                                     width: parent.width * Math.min(1, mountRow.usedRatio)
                                     height: parent.height
                                     radius: height / 2
-                                    color: mountRow.usedRatio > 0.95 ? _pal.error : mountRow.usedRatio > 0.85 ? _pal.warning : _pal.primary
+                                    color: mountRow.usedRatio > 0.95 ? Theme.error : mountRow.usedRatio > 0.85 ? Theme.warning : Theme.primary
                                 }
                             }
 
@@ -145,7 +143,7 @@ Item {
                                 horizontalAlignment: Text.AlignRight
                                 text: (mountRow.mount.used ?? "") + " / " + (mountRow.mount.size ?? "")
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: _pal.surfaceText
+                                color: Theme.surfaceText
                             }
                         }
                     }
@@ -158,7 +156,7 @@ Item {
                 visible: !root.hasDrives && root.mounts.length === 0
                 text: I18n.tr("No mount points found", "empty state in disk mounts list")
                 font.pixelSize: Theme.fontSizeMedium
-                color: _pal.surfaceVariantText
+                color: Theme.surfaceVariantText
             }
         }
     }

@@ -9,7 +9,6 @@ import "../../Common/ThemePalette.js" as ThemePalette
 
 RegistryBrowserWindow {
     id: root
-
     property var allThemes: []
     property var filteredThemes: []
     property string pendingApplyThemeId: ""
@@ -191,6 +190,7 @@ RegistryBrowserWindow {
         });
         operationFailed = false;
         operationMessage = I18n.tr("Uninstalling: %1", "uninstallation progress").arg(themeName);
+        Theme.releaseRegistryTheme(themeId);
         DMSService.uninstallTheme(themeId, response => {
             if (!root)
                 return;
@@ -237,7 +237,7 @@ RegistryBrowserWindow {
         var themeId = PopoutService.pendingThemeInstall;
         PopoutService.pendingThemeInstall = "";
         installConfirm.showWithOptions({
-            "title": I18n.tr("Install Theme", "theme installation dialog title"),
+            "title": I18n.tr("Install theme", "theme installation dialog title"),
             "message": I18n.tr("Install theme '%1' from the DMS registry?", "theme installation confirmation").arg(themeId),
             "confirmText": I18n.tr("Install", "install action button"),
             "cancelText": I18n.tr("Cancel"),
@@ -303,7 +303,7 @@ RegistryBrowserWindow {
             anchors.right: parent.right
             text: I18n.tr("Install color themes from the DMS theme registry", "theme browser description")
             font.pixelSize: Theme.fontSizeSmall
-            color: _pal.onSurfaceVariant
+            color: Theme.onSurfaceVariant
             wrapMode: Text.WordWrap
         }
     ]
@@ -328,14 +328,14 @@ RegistryBrowserWindow {
                 width: parent.width
                 visible: root.operationMessage !== ""
                 text: root.operationMessage
-                color: root.operationFailed ? _pal.error : _pal.onSurfaceVariant
+                color: root.operationFailed ? Theme.error : Theme.onSurfaceVariant
                 wrapMode: Text.Wrap
             }
             StyledText {
                 width: parent.width
                 visible: root.loadError !== ""
                 text: root.loadError
-                color: _pal.error
+                color: Theme.error
                 wrapMode: Text.Wrap
             }
             DButton {
@@ -402,7 +402,7 @@ RegistryBrowserWindow {
             anchors.centerIn: parent
             text: I18n.tr("No themes found", "empty theme list")
             font.pixelSize: Theme.fontSizeMedium
-            color: _pal.surfaceVariantText
+            color: Theme.surfaceVariantText
             visible: !root.isLoading && root.loadError === "" && root.filteredThemes.length === 0
         }
     ]

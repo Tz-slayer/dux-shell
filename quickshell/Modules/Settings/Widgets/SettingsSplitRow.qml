@@ -4,7 +4,6 @@ import qs.DCommon.Widgets
 
 SettingsRow {
     id: root
-
     property bool checked: false
     property bool navigable: true
 
@@ -17,7 +16,7 @@ SettingsRow {
     DIcon {
         name: "chevron_right"
         size: Theme.iconSize
-        color: _pal.surfaceVariantText
+        color: Theme.surfaceVariantText
         rotation: I18n.isRtl ? 180 : 0
         visible: root.navigable
         anchors.verticalCenter: parent.verticalCenter

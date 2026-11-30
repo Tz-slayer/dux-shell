@@ -8,19 +8,18 @@ import "../../../DCommon/Common/WheelInput.js" as WheelInput
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property bool vertical: false
     property bool canAdd: true
     property bool hasWidgets: true
     property bool canClear: true
+    property bool canDiscard: true
     property bool hasOptions: false
     property bool hasLayers: false
     property bool layersActive: false
     property bool hasCustomActions: false
     property string pendingAction: ""
     property real availableWidth: Infinity
-    readonly property var actionButtons: [addButton, layersButton, optionsButton, customButton, resetButton, clearButton, finishButton]
+    readonly property var actionButtons: [addButton, layersButton, optionsButton, customButton, resetButton, clearButton, discardButton, finishButton]
     readonly property var focusTargets: actionButtons.filter(item => item.visible && item.enabled)
     readonly property real focusPadding: Theme.focusRingOffset + Theme.focusRingWidth
     readonly property var shownButtons: actionButtons.filter(item => item.visible)
@@ -33,6 +32,7 @@ Item {
     signal layersRequested
     signal resetRequested
     signal clearRequested
+    signal discardRequested
     signal finished
 
     implicitWidth: actions.implicitWidth
@@ -91,8 +91,8 @@ Item {
     component ConfirmButton: EditButton {
         id: confirmation
         required property string actionId
-        property color armedColor: _pal.primary
-        property color armedTextColor: _pal.onPrimary
+        property color armedColor: Theme.primary
+        property color armedTextColor: Theme.onPrimary
         readonly property bool armed: root.pendingAction === actionId
         readonly property string confirmLabel: I18n.tr("Confirm")
         signal confirmed
@@ -100,8 +100,8 @@ Item {
         text: root.iconOnly ? "" : armed ? confirmLabel : label
         reserveText: root.iconOnly ? "" : armed ? label : confirmLabel
         tooltipText: armed ? confirmLabel : root.iconOnly ? label : null
-        backgroundColor: armed ? armedColor : _pal.buttonBg
-        textColor: armed ? armedTextColor : _pal.buttonText
+        backgroundColor: armed ? armedColor : Theme.buttonBg
+        textColor: armed ? armedTextColor : Theme.buttonText
 
         LabelMeasure {
             id: confirmMeasure
@@ -167,8 +167,8 @@ Item {
                 id: addButton
                 label: I18n.tr("Add widget")
                 iconName: "add"
-                backgroundColor: _pal.secondaryContainer
-                textColor: _pal.onSecondaryContainer
+                backgroundColor: Theme.secondaryContainer
+                textColor: Theme.onSecondaryContainer
                 visible: root.hasWidgets
                 enabled: root.canAdd
                 onClicked: root.addRequested(addButton)
@@ -178,8 +178,8 @@ Item {
                 id: layersButton
                 label: I18n.tr("Layers")
                 iconName: "layers"
-                backgroundColor: root.layersActive ? _pal.secondaryContainer : _pal.buttonBg
-                textColor: root.layersActive ? _pal.onSecondaryContainer : _pal.buttonText
+                backgroundColor: root.layersActive ? Theme.secondaryContainer : Theme.buttonBg
+                textColor: root.layersActive ? Theme.onSecondaryContainer : Theme.buttonText
                 visible: root.hasLayers
                 onClicked: root.layersRequested()
             }
@@ -213,18 +213,26 @@ Item {
                 actionId: "clear"
                 label: I18n.tr("Clear All")
                 iconName: "clear_all"
-                armedColor: _pal.error
-                armedTextColor: _pal.onError
+                armedColor: Theme.error
+                armedTextColor: Theme.onError
                 visible: root.hasWidgets && root.canClear
                 onConfirmed: root.clearRequested()
+            }
+
+            EditButton {
+                id: discardButton
+                visible: root.canDiscard
+                label: I18n.tr("Discard")
+                iconName: "close"
+                onClicked: root.discardRequested()
             }
 
             EditButton {
                 id: finishButton
                 label: I18n.tr("Finish")
                 iconName: "check"
-                backgroundColor: _pal.primary
-                textColor: _pal.onPrimary
+                backgroundColor: Theme.primary
+                textColor: Theme.onPrimary
                 onClicked: root.finished()
             }
         }

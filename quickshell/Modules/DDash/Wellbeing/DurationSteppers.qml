@@ -4,7 +4,6 @@ import qs.DCommon.Widgets
 
 Row {
     id: root
-
     property int minutes: 0
     readonly property int hours: Math.floor(minutes / 60)
     readonly property int remainder: minutes % 60

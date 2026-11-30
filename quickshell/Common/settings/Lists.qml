@@ -6,7 +6,6 @@ import QtQuick
 
 Singleton {
     id: root
-
     function init(leftModel, centerModel, rightModel, left, center, right) {
         const dummy = {
             widgetId: "dummy",

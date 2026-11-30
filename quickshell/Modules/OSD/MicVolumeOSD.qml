@@ -1,6 +1,5 @@
 import QtQuick
 import qs.Common
-import qs.Modules.ControlCenter.Details
 import qs.Services
 
 LevelOSD {
@@ -17,17 +16,13 @@ LevelOSD {
     endIconLabel: I18n.tr("Audio Input")
     iconInteractive: true
     iconLabel: muted ? I18n.tr("Unmute") : I18n.tr("Mute")
-    iconColor: muted ? _pal.onErrorContainer : _pal.onPrimary
-    fillColor: muted ? _pal.error : _pal.primary
+    iconColor: muted ? Theme.onErrorContainer : Theme.onPrimary
+    fillColor: muted ? Theme.error : Theme.primary
     value: AudioService.sourceVolumePercent
     available: !!audio
     displayText: muted ? I18n.tr("Muted") : ""
 
-    sheet: OsdDetailSheet {
-        AudioInputDetail {
-            anchors.fill: parent
-        }
-    }
+    sheetSource: Qt.resolvedUrl("MicVolumeOsdSheet.qml")
 
     onIconClicked: AudioService.toggleMicMute()
     onLevelRequested: level => {

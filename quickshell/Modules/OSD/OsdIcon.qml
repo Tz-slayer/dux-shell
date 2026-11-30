@@ -4,12 +4,10 @@ import qs.DCommon.Widgets
 
 Loader {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string iconName: ""
     property string label: ""
-    property color iconColor: _pal.onSecondaryContainer
-    property color backgroundColor: _pal.secondaryContainer
+    property color iconColor: Theme.onSecondaryContainer
+    property color backgroundColor: Theme.secondaryContainer
     property bool filled: false
     property bool tonal: true
     property bool interactive: false
@@ -31,7 +29,7 @@ Loader {
             iconName: root.iconName
             iconSize: root.glyphSize
             iconColor: root.iconColor
-            backgroundColor: !root.tonal ? "transparent" : enabled ? root.backgroundColor : _pal.onSurface_12
+            backgroundColor: !root.tonal ? "transparent" : enabled ? root.backgroundColor : Theme.onSurface_12
             Accessible.name: root.label
             enabled: root.available
             onClicked: root.clicked()
@@ -43,13 +41,13 @@ Loader {
 
         Rectangle {
             radius: Theme.fullRadius(width, height)
-            color: !root.tonal ? "transparent" : root.available ? root.backgroundColor : _pal.onSurface_12
+            color: !root.tonal ? "transparent" : root.available ? root.backgroundColor : Theme.onSurface_12
 
             DIcon {
                 anchors.centerIn: parent
                 name: root.iconName
                 size: root.glyphSize
-                color: root.available ? root.iconColor : _pal.onSurface_38
+                color: root.available ? root.iconColor : Theme.onSurface_38
                 filled: root.filled
             }
         }

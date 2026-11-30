@@ -5,7 +5,6 @@ import qs.Services
 
 SubsurfaceWindow {
     id: fgWindow
-
     property var screenData: null
     property var depthController: null
     property string wallpaperPath: ""

@@ -73,6 +73,15 @@ struct State {
     std::optional<Entry> current;
 };
 
+struct ExportEntryResult {
+    std::string filePath;
+    std::string fileUrl;
+    std::string uriList;
+    std::string mimeType;
+    bool isTemp = false;
+    std::string portalKey;
+};
+
 /// SQLite-WAL backed clipboard history store + ext_data_control_v1 Wayland integration.
 class ClipboardManager : public QObject {
     Q_OBJECT
@@ -102,7 +111,8 @@ public:
     bool copyTextOrBytes(std::string data, std::string mimeType, std::string* errOut = nullptr);
     bool copyFile(const std::string& filePath, std::string* errOut = nullptr);
     bool copyFileContents(const std::string& filePath, const std::string& mimeType, std::string* errOut = nullptr);
-    bool copyEntryById(uint64_t id, std::string* errOut = nullptr);
+    bool copyEntryById(uint64_t id, bool textOnly = false, std::string* errOut = nullptr);
+    [[nodiscard]] std::optional<ExportEntryResult> exportEntryFile(uint64_t id, std::string* errOut = nullptr);
 
     [[nodiscard]] std::optional<Entry> getEntry(uint64_t id) const;
     [[nodiscard]] std::vector<Entry> getHistory(int limit = 100, int offset = 0, bool includeData = false) const;
@@ -140,6 +150,10 @@ private:
     void setWaylandSelection(std::string data, std::string mimeType);
     void setWaylandSelection(std::vector<SelectionOffer> offers);
     void receiveOffer(void* offerPtr, std::string mimeType);
+    std::string exportPortalFiles(const std::vector<std::string>& paths);
+
+    std::mutex portalMu_;
+    std::string portalKey_;
 
     wayland::WlSharedContext* wlCtx_ = nullptr;
     std::string configPath_;

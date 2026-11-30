@@ -6,8 +6,6 @@ import qs.Services
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property alias content: contentLoader.sourceComponent
     property alias contentLoader: contentLoader
     property var modelData
@@ -20,11 +18,12 @@ Item {
     property bool enableMouseInteraction: false
     property real osdWidth: Theme.osdHeight
     property real osdHeight: Theme.osdHeight
-    property color surfaceColor: _pal.hostSurface
+    property color surfaceColor: Theme.standaloneSurface
     property real surfaceRadius: Theme.fullRadius(alignedWidth, alignedHeight)
-    property int animationDuration: Theme.mediumDuration
-    property var animationEasing: Theme.emphasizedEasing
+    property int animationDuration: Theme.expressiveDurations.expressiveEffects
     property Component sheet: null
+    property url sheetSource
+    readonly property bool hasSheet: sheet !== null || sheetSource.toString() !== ""
     property real sheetWidth: 0
     property bool expanded: false
 
@@ -65,7 +64,7 @@ Item {
     }
 
     function expand() {
-        if (!sheet || !shouldBeVisible || expanded)
+        if (!hasSheet || !shouldBeVisible || expanded)
             return;
         hideTimer.stop();
         expanded = true;
@@ -157,17 +156,17 @@ Item {
         id: blur
         targetWindow: root.surface
         applyToWindow: false
-        surfaceColor: _pal.withAlpha(root.surfaceColor, osdContainer.popupSurfaceAlpha)
-        blurX: root.frameX + root.shadowBuffer
-        blurY: root.frameY + root.shadowBuffer
+        surfaceColor: Theme.withAlpha(root.surfaceColor, osdContainer.popupSurfaceAlpha)
+        blurX: root.frameX + root.shadowBuffer - (root.surface?.bandX ?? 0)
+        blurY: root.frameY + root.shadowBuffer - (root.surface?.bandY ?? 0)
         blurWidth: root.presented ? root.alignedWidth : 0
         blurHeight: root.presented ? root.alignedHeight : 0
         blurRadius: root.surfaceRadius
     }
 
     readonly property real dpr: CompositorService.getScreenScale(screen)
-    readonly property real screenWidth: screen.width
-    readonly property real screenHeight: screen.height
+    readonly property real screenWidth: screen?.width ?? 0
+    readonly property real screenHeight: screen?.height ?? 0
     readonly property real shadowBuffer: Theme.elevationRenderPadding(Theme.elevationLevel2, Theme.elevationLightDirection, Theme.spacingXS, Theme.spacingS, Theme.spacingL)
     readonly property real alignedWidth: Theme.px(osdWidth, dpr)
     readonly property real alignedHeight: Theme.px(osdHeight, dpr)
@@ -274,8 +273,9 @@ Item {
 
     readonly property real frameX: Math.max(0, Theme.snap(alignedX - shadowBuffer, dpr))
     readonly property real frameY: Math.max(0, Theme.snap(alignedY - shadowBuffer, dpr))
+    readonly property rect renderBounds: Qt.rect(frameX, frameY, alignedWidth + shadowBuffer * 2, alignedHeight + shadowBuffer * 2)
 
-    readonly property var scaleSpringParams: Theme.springPreset("default", animationDuration)
+    readonly property var scaleSpringParams: Theme.springPreset("fastSpatial")
 
     SpringMotion {
         id: osdScaleSpring
@@ -320,7 +320,6 @@ Item {
 
     Item {
         id: surfaceRoot
-
         readonly property var host: root
         anchors.fill: parent
 
@@ -349,8 +348,8 @@ Item {
                 level: Theme.elevationLevel2
                 fallbackOffset: Theme.spacingXS
                 targetRadius: root.surfaceRadius
-                targetColor: _pal.withAlpha(root.surfaceColor, osdContainer.popupSurfaceAlpha)
-                borderColor: _pal.outlineVariant
+                targetColor: Theme.withAlpha(root.surfaceColor, osdContainer.popupSurfaceAlpha)
+                borderColor: Theme.outlineVariant
                 borderWidth: 0
                 shadowEnabled: Theme.elevationEnabled && SettingsData.popoutElevationEnabled && Quickshell.env("DMS_DISABLE_LAYER") !== "true" && Quickshell.env("DMS_DISABLE_LAYER") !== "1"
             }
@@ -377,7 +376,8 @@ Item {
             Behavior on opacity {
                 NumberAnimation {
                     duration: root.animationDuration
-                    easing.type: root.animationEasing
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
                 }
             }
         }

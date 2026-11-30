@@ -9,7 +9,6 @@ import "../Common/IslandActivities.js" as Activities
 
 Singleton {
     id: root
-
     property int publicationRevision: 0
     property var entries: []
     property var renderers: ({})

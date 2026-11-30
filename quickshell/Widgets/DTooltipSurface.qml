@@ -4,7 +4,6 @@ import qs.Common
 
 DIdleSurface {
     id: root
-
     readonly property alias hostItem: hostItem
 
     kind: "tooltip"

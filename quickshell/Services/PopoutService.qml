@@ -5,11 +5,9 @@ import Quickshell
 import Quickshell.Wayland
 import qs.Common
 import qs.Services
-import "../Common/SettingsContext.js" as SettingsContext
 
 Singleton {
     id: root
-
     property var controlCenterPopout: null
     property var controlCenterLoader: null
     property var notificationCenterPopout: null
@@ -34,9 +32,11 @@ Singleton {
     property var clipboardHistoryPopoutLoader: null
 
     property var desktopContextMenu: null
+    property var desktopContextMenuLoader: null
     property var settingsModal: null
     property var settingsModalLoader: null
     property var clipboardHistoryModal: null
+    property var clipboardHistoryModalLoader: null
     property var dankLauncherV2Modal: null
     property var dankLauncherV2ModalLoader: null
     property var dankIslandRouter: null
@@ -46,6 +46,8 @@ Singleton {
     property var powerMenuModalLoader: null
     property var powerMenuPopout: null
     property var powerMenuPopoutLoader: null
+    property var profilePickerModal: null
+    property var profilePickerModalLoader: null
     property var switchUserModalLoader: null
     property var durationPopout: null
     property var durationPopoutLoader: null
@@ -83,7 +85,7 @@ Singleton {
 
     Timer {
         id: unloadTimer
-        interval: 3000
+        interval: Timing.holdMedium
         onTriggered: root._flushPendingUnloads()
     }
 
@@ -136,7 +138,10 @@ Singleton {
             notificationCenterLoader,
             processListPopoutLoader,
             clipboardHistoryPopoutLoader,
-            appDrawerLoader
+            appDrawerLoader,
+            vpnPopoutLoader,
+            systemUpdateLoader,
+            colorPickerPopoutLoader
         ];
         if (BatteryService.batteryAvailable)
             loaders.push(batteryPopoutLoader);
@@ -186,6 +191,22 @@ Singleton {
         }
     }
 
+    property var _prewarmed: ({})
+
+    // A hover lands a few hundred ms before the click, so the surface's types load off the open path.
+    function prewarm(loader) {
+        const source = loader?.source?.toString() ?? "";
+        if (!source || loader.item || _prewarmed[source])
+            return;
+        const url = source.includes("://") ? source : Qt.resolvedUrl("../" + source);
+        _prewarmed[source] = Qt.createComponent(url, Component.Asynchronous);
+    }
+
+    function desktopMenu() {
+        if (desktopContextMenuLoader)
+            desktopContextMenuLoader.active = true;
+        return desktopContextMenu;
+    }
     function setPosition(popout, x, y, width, section, screen) {
         if (popout && popout.setTriggerPosition && arguments.length >= 6) {
             popout.setTriggerPosition(x, y, width, section, screen);
@@ -201,6 +222,25 @@ Singleton {
             screen: target,
             barId: config.id
         };
+    }
+
+    function dashIslandActivity(tabId) {
+        switch (tabId) {
+        case "overview":
+            return "home";
+        case "media":
+        case "wallpaper":
+        case "weather":
+        case "profiles":
+            return tabId;
+        default:
+            return "";
+        }
+    }
+
+    function dashRoutesToIsland(tabId, screen) {
+        const activity = dashIslandActivity(tabId);
+        return activity !== "" && _sharedTriggerIsland(screen, activity) !== null;
     }
 
     readonly property bool islandControlCenterOpen: dankIslandRouter?.controlCenterOpen ?? false
@@ -298,9 +338,18 @@ Singleton {
         }
     }
 
+    // An open popout keeps its style, so a toggle closes what is shown.
+    function _prepareProcessList(x, y, width, section, screen) {
+        if (!processListPopout.shouldBeVisible)
+            processListPopout.configure({
+                style: "processes"
+            });
+        setPosition(processListPopout, x, y, width, section, screen);
+    }
+
     function openProcessList(x, y, width, section, screen) {
         if (processListPopout) {
-            setPosition(processListPopout, x, y, width, section, screen);
+            _prepareProcessList(x, y, width, section, screen);
             processListPopout.open();
         }
     }
@@ -315,7 +364,7 @@ Singleton {
 
     function toggleProcessList(x, y, width, section, screen) {
         if (processListPopout) {
-            setPosition(processListPopout, x, y, width, section, screen);
+            _prepareProcessList(x, y, width, section, screen);
             processListPopout.toggle();
         }
     }
@@ -546,15 +595,8 @@ Singleton {
         });
     }
 
-    function _applySettingsContext(context) {
-        const isShown = settingsModal ? (settingsModal.visible ? settingsModal.backingWindowVisible : settingsModal.shouldBeVisible) : false;
-        if (!isShown || SettingsContext.hasExplicitScreenContext(context))
-            SettingsUiState.syncForScreen(context ?? null);
-    }
-
-    function openSettings(context) {
+    function openSettings() {
         cancelSettingsUnload();
-        _applySettingsContext(context);
         if (settingsModal) {
             if (_settingsWindowDead()) {
                 _rebuildDeadSettings();
@@ -592,9 +634,8 @@ Singleton {
         reopen();
     }
 
-    function openSettingsWithTab(tabName: string, returnOrigin, reopen, context) {
+    function openSettingsWithTab(tabName: string, returnOrigin, reopen) {
         cancelSettingsUnload();
-        _applySettingsContext(context);
         _settingsReturnOrigin = returnOrigin ?? null;
         _settingsReturnReopen = reopen ?? null;
         if (settingsModal) {
@@ -614,9 +655,13 @@ Singleton {
         }
     }
 
-    function openSettingsWithTabIndex(tabIndex: int, context) {
+    function openConnectionEditor(uuid: string, title: string) {
+        SettingsUiState.selectConnection(uuid, title, "");
+        openSettingsWithTab("network_connection");
+    }
+
+    function openSettingsWithTabIndex(tabIndex: int) {
         cancelSettingsUnload();
-        _applySettingsContext(context);
         if (settingsModal) {
             if (_settingsWindowDead()) {
                 _settingsPendingTabIndex = tabIndex;
@@ -638,9 +683,8 @@ Singleton {
         settingsModal?.hide();
     }
 
-    function toggleSettings(context) {
+    function toggleSettings() {
         cancelSettingsUnload();
-        _applySettingsContext(context);
         if (settingsModal) {
             settingsModal.toggle();
         } else if (settingsModalLoader) {
@@ -650,9 +694,8 @@ Singleton {
         }
     }
 
-    function toggleSettingsWithTab(tabName: string, context) {
+    function toggleSettingsWithTab(tabName: string) {
         cancelSettingsUnload();
-        _applySettingsContext(context);
         if (settingsModal) {
             settingsModal.setPageName(tabName);
             settingsModal.toggle();
@@ -666,7 +709,7 @@ Singleton {
         }
     }
 
-    function focusOrToggleSettings(context) {
+    function focusOrToggleSettings() {
         if (settingsModal?.visible) {
             const settingsTitle = I18n.tr("Settings", "settings window title");
             for (const toplevel of ToplevelManager.toplevels.values) {
@@ -676,15 +719,14 @@ Singleton {
                     settingsModal.hide();
                     return;
                 }
-                _applySettingsContext(context);
                 CompositorService.activateToplevel(toplevel);
                 return;
             }
         }
-        openSettings(context);
+        openSettings();
     }
 
-    function focusOrToggleSettingsWithTab(tabName: string, context) {
+    function focusOrToggleSettingsWithTab(tabName: string) {
         if (settingsModal?.visible) {
             const settingsTitle = I18n.tr("Settings", "settings window title");
             for (const toplevel of ToplevelManager.toplevels.values) {
@@ -694,13 +736,12 @@ Singleton {
                     settingsModal.hide();
                     return;
                 }
-                _applySettingsContext(context);
                 settingsModal.setPageName(tabName);
                 CompositorService.activateToplevel(toplevel);
                 return;
             }
         }
-        openSettingsWithTab(tabName, null, null, context);
+        openSettingsWithTab(tabName);
     }
 
     // Keep Settings warm for 2 minutes after hide so rapid reopens avoid cold QML instantiation.
@@ -758,10 +799,16 @@ Singleton {
         }
     }
 
+    function clipboardModal() {
+        if (clipboardHistoryModalLoader)
+            clipboardHistoryModalLoader.active = true;
+        return clipboardHistoryModal;
+    }
+
     function openClipboardHistory() {
         if (routeToIsland("clipboard", null, false))
             return;
-        clipboardHistoryModal?.show();
+        clipboardModal()?.show();
     }
 
     function closeClipboardHistory() {
@@ -776,7 +823,7 @@ Singleton {
         }
         if (routeToIsland("clipboard", null, true))
             return;
-        clipboardHistoryModal?.toggle();
+        clipboardModal()?.toggle();
     }
 
     function unloadClipboardHistoryPopout() {
@@ -1069,6 +1116,17 @@ Singleton {
         _powerMenuModalItem()?.openCentered();
     }
 
+    function toggleProfilePicker() {
+        const modal = profilePickerModalLoader?.item ?? profilePickerModal;
+        if (modal?.shouldBeVisible) {
+            modal.close();
+            return;
+        }
+        if (profilePickerModalLoader)
+            profilePickerModalLoader.active = true;
+        (profilePickerModalLoader?.item ?? profilePickerModal)?.openOn(CompositorService.getFocusedScreen(), SettingsData.configProfilePickerView);
+    }
+
     function openSwitchUser() {
         if (!switchUserModalLoader)
             return;
@@ -1113,13 +1171,14 @@ Singleton {
         }
     }
 
-    function showProcessListModal() {
-        if (processListModal) {
-            processListModal.show();
-        } else if (processListModalLoader) {
+    function showProcessListModal(target) {
+        const open = () => target ? processListModal?.showPage(target) : processListModal?.show();
+        if (!processListModal && processListModalLoader)
             processListModalLoader.active = true;
-            Qt.callLater(() => processListModal?.show());
-        }
+        if (processListModal)
+            open();
+        else
+            Qt.callLater(open);
     }
 
     function hideProcessListModal() {

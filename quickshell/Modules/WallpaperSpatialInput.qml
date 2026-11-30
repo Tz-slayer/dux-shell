@@ -49,6 +49,6 @@ PanelWindow {
         anchors.fill: parent
         enabled: CompositorService.desktopContextMenuEnabled
         acceptedButtons: Qt.RightButton
-        onClicked: mouse => PopoutService.desktopContextMenu?.open(root.targetScreen, mouse.x, mouse.y, false)
+        onClicked: mouse => PopoutService.desktopMenu()?.open(root.targetScreen, mouse.x, mouse.y, false)
     }
 }

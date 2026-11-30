@@ -9,7 +9,6 @@ SubsurfaceWindow {
     desync: true
 
     property bool clickThrough: false
-    property var dmsPalette: null
 
     Region {
         id: emptyMask

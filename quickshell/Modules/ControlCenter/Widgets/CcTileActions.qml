@@ -6,7 +6,6 @@ import qs.Modules.ControlCenter
 
 CcTileContent {
     id: root
-
     property var actions: []
     readonly property int capacity: Math.max(0, Math.floor((height + Theme.groupedListGap) / (CcMetrics.rowHeight + Theme.groupedListGap)))
 
@@ -21,7 +20,7 @@ CcTileContent {
 
                 title: modelData.text
                 singleLineTitle: true
-                rowColor: _pal.foregroundColor(_pal.chipSurface)
+                rowColor: Theme.foregroundColor(Theme.chipSurface)
                 Accessible.role: modelData.active === undefined ? Accessible.Button : modelData.toggle ? Accessible.CheckBox : Accessible.RadioButton
                 Accessible.checkable: modelData.active !== undefined
                 Accessible.checked: active

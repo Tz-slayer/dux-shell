@@ -5,8 +5,6 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property string text: ""
     property bool collapsed: true
 
@@ -33,7 +31,7 @@ Item {
         text: root.text
         font.pixelSize: Theme.fontSizeMedium
         font.weight: Theme.fontWeightMedium
-        color: _pal.surfaceText
+        color: Theme.surfaceText
     }
 
     DActionButton {

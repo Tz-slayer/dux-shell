@@ -5,8 +5,6 @@ import qs.Modules.DDash
 
 Card {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property bool live: Window.window?.visible ?? false
     readonly property bool narrow: width < DashMetrics.gridRowUnit * 2
     readonly property bool tall: height >= DashMetrics.gridRowUnit * 2
@@ -22,8 +20,8 @@ Card {
         avatarSize: root.tall ? DashMetrics.avatarSizeHero : DashMetrics.avatarSize
         contentColor: root.contentColor
         mutedColor: root.mutedColor
-        badgeColor: root.tinted ? root.contentColor : _pal.primaryContainer
-        badgeContentColor: root.tinted ? root.containerColor : _pal.onPrimaryContainer
-        ringColor: root.tinted ? root.containerColor : _pal.avatarRingColor
+        badgeColor: root.tinted ? root.contentColor : Theme.primaryContainer
+        badgeContentColor: root.tinted ? root.containerColor : Theme.onPrimaryContainer
+        ringColor: root.tinted ? root.containerColor : Theme.avatarRingColor
     }
 }

@@ -8,18 +8,16 @@ import qs.Services
 // Page-control style workspace strip: a dot per workspace, the focused one stretched into a pill.
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var model
     property bool vertical: false
     property real dotSize: Theme.spacingS
     property real activeLength: dotSize * 2.5
     property real gap: Theme.spacingXS
-    property color activeColor: _pal.primary
-    property color occupiedColor: _pal.surfaceTextMedium
-    property color emptyColor: _pal.surfaceTextAlpha
-    property color urgentColor: _pal.error
-    property bool animated: !SettingsData.reduceMotion
+    property color activeColor: Theme.primary
+    property color occupiedColor: Theme.surfaceTextMedium
+    property color emptyColor: Theme.surfaceTextAlpha
+    property color urgentColor: Theme.error
+    property bool animated: !Theme.reduceMotion
 
     implicitWidth: strip.implicitWidth
     implicitHeight: strip.implicitHeight
@@ -82,23 +80,27 @@ Item {
                 Behavior on width {
                     enabled: root.animated && !root.vertical
                     NumberAnimation {
-                        duration: Theme.mediumDuration
-                        easing.type: Theme.standardEasing
+                        duration: Theme.expressiveDurations.expressiveDefaultSpatial
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
                     }
                 }
 
                 Behavior on height {
                     enabled: root.animated && root.vertical
                     NumberAnimation {
-                        duration: Theme.mediumDuration
-                        easing.type: Theme.standardEasing
+                        duration: Theme.expressiveDurations.expressiveDefaultSpatial
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
                     }
                 }
 
                 Behavior on color {
                     enabled: root.animated
                     ColorAnimation {
-                        duration: Theme.shortDuration
+                        duration: Theme.expressiveDurations.expressiveFastEffects
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
                     }
                 }
             }

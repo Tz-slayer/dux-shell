@@ -4,7 +4,6 @@ import qs.DCommon.Widgets
 
 ListSetting {
     id: root
-
     property var fields: []
 
     delegate: rowDelegate
@@ -21,7 +20,7 @@ ListSetting {
                     text: modelData.label
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Theme.fontWeightMedium
-                    color: _pal.surfaceText
+                    color: Theme.surfaceText
                     width: modelData.width || 200
                 }
             }
@@ -77,10 +76,10 @@ ListSetting {
             }
         },
         StyledText {
-            text: I18n.tr("Current Items")
+            text: I18n.tr("Current Items", "plugin list setting: header above the entries already added")
             font.pixelSize: Theme.fontSizeMedium
             font.weight: Theme.fontWeightMedium
-            color: _pal.surfaceText
+            color: Theme.surfaceText
             visible: root.items.length > 0
         }
     ]
@@ -92,7 +91,7 @@ ListSetting {
             width: parent.width
             height: 40
             radius: Theme.cornerRadius
-            color: _pal.chipSurface
+            color: Theme.chipSurface
             border.width: 0
 
             required property int index
@@ -121,7 +120,7 @@ ListSetting {
                                 return "";
                             return item[field.id] || "";
                         }
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         font.pixelSize: Theme.fontSizeMedium
                         width: modelData ? (modelData.width || 200) : 200
                         elide: Text.ElideRight

@@ -13,7 +13,6 @@ import "../Common/PopoutBounds.js" as PopoutBounds
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
     readonly property var log: Log.scoped("DPopoutHost")
 
     required property var popoutHandle
@@ -29,18 +28,33 @@ Item {
     readonly property var surface: IdleSurfaces.surfaceFor("popout", _attachedScreenName)
     readonly property bool attached: _attachedScreenName !== ""
     readonly property var contentWindow: attached ? surface : null
-    readonly property Item maskItem: (shouldBeVisible && backgroundInteractive) ? backgroundDismissalMask : contentMaskRect
-    readonly property int surfaceKeyboardFocus: KeyboardFocus.keyboardFocus(shouldBeVisible && (_keyboardReady || !connected), customKeyboardFocus)
-    readonly property var blurRegion: chromeLoader.item?.blur?.effectiveRegion ?? null
+    readonly property bool dragPassthrough: popoutHandle?.dragPassthrough ?? false
+    onDragPassthroughChanged: {
+        if (frameOwnsConnectedChrome)
+            _publishConnectedChromeState(false);
+    }
+    readonly property Item maskItem: dragPassthrough ? null : ((shouldBeVisible && backgroundInteractive) ? backgroundDismissalMask : contentMaskRect)
+    readonly property int surfaceKeyboardFocus: dragPassthrough ? WlrKeyboardFocus.None : KeyboardFocus.keyboardFocus(shouldBeVisible && (_keyboardReady || !connected), customKeyboardFocus)
+    readonly property var blurRegion: dragPassthrough ? null : (chromeLoader.item?.blur?.effectiveRegion ?? null)
+    // The frame blurs what it owns from below; this window's own blur does not show above the frame.
+    readonly property bool frameBlursSide: frameOwnsConnectedChrome && !joinsBar
+    readonly property Item sideBlurShown: shouldBeVisible && !frameBlursSide ? sideBlurItem : null
+    readonly property rect sideBodyRect: sideBlurItem ? Qt.rect(sideBlurItem.x, sideBlurItem.y, sideBlurItem.width, sideBlurItem.height) : Qt.rect(0, 0, 0, 0)
     property real popupWidth: popoutHandle.popupWidth
     property real popupHeight: popoutHandle.popupHeight
-    property list<real> resizeCurve: popoutHandle.resizeCurve
-    property int resizeDuration: popoutHandle.resizeDuration
     property bool resizeMotion: popoutHandle.resizeMotion
     property bool resizing: popoutHandle.resizing
     property real bottomOverflow: popoutHandle.bottomOverflow
     property real topOverflow: popoutHandle.topOverflow
+    property real leftOverflow: popoutHandle.leftOverflow
+    property real rightOverflow: popoutHandle.rightOverflow
+    property real sideTopOverflow: popoutHandle.sideTopOverflow
+    property real sideBottomOverflow: popoutHandle.sideBottomOverflow
+    property Item sideBlurItem: popoutHandle.sideBlurItem
+    property real sideBlurRadius: popoutHandle.sideBlurRadius
     property real inputMargin: popoutHandle.inputMargin
+    property real minimumSurfaceWidth: popoutHandle.minimumSurfaceWidth
+    property bool _surfaceFitOwed: false
     property real triggerX: popoutHandle.triggerX
     property real triggerY: popoutHandle.triggerY
     property real triggerWidth: popoutHandle.triggerWidth
@@ -49,8 +63,6 @@ Item {
     property int animationDuration: popoutHandle.animationDuration
     property real animationScaleCollapsed: popoutHandle.animationScaleCollapsed
     property real animationOffset: popoutHandle.animationOffset
-    property list<real> animationEnterCurve: popoutHandle.animationEnterCurve
-    property list<real> animationExitCurve: popoutHandle.animationExitCurve
     property bool suspendShadowWhileResizing: popoutHandle.suspendShadowWhileResizing
     property bool shouldBeVisible: false
     property bool _presentPending: false
@@ -63,11 +75,13 @@ Item {
         if (_travelFromHandoff)
             return Qt.rect(0, 0, screenWidth, screenHeight);
         const padding = Theme.elevationRenderPadding(shadowLevel, effectiveShadowDirection, shadowFallbackOffset, Theme.connectedCornerRadius + inputMargin, Theme.spacingL) + Theme.fluidOvershootLimit;
+        const reservedWidth = Theme.px(Math.min(minimumSurfaceWidth, screenWidth), dpr);
+        const reserved = reservedWidth > alignedWidth;
         const body = {
-            x: alignedX,
-            y: alignedY - topOverflow,
-            width: alignedWidth,
-            height: alignedHeight + topOverflow + bottomOverflow
+            x: (reserved ? alignedXFor(reservedWidth) : alignedX) - leftOverflow,
+            y: alignedY - topOverflow - sideTopOverflow,
+            width: (reserved ? reservedWidth : alignedWidth) + leftOverflow + rightOverflow,
+            height: alignedHeight + topOverflow + bottomOverflow + sideTopOverflow + sideBottomOverflow
         };
         const area = PopoutBounds.motion(screenWidth, screenHeight, body, _surfaceMotionOrigin, _fluidMotionActive ? 0 : contentContainer.offsetX, _fluidMotionActive ? 0 : contentContainer.offsetY, _fluidMotionActive ? 1 : animationScaleCollapsed, padding, _geometrySpringParams);
         return Qt.rect(area.x, area.y, area.width, area.height);
@@ -76,6 +90,7 @@ Item {
     property bool _primeContent: false
     property bool _contentRenderActive: root.directionalRevealActive || shouldBeVisible
     readonly property bool _motionSettled: !morph.running && !travelSpring.running && !bodySpring.running
+    readonly property bool _elevationShadowActive: Theme.elevationEnabled && SettingsData.popoutElevationEnabled && Quickshell.env("DMS_DISABLE_LAYER") !== "true" && Quickshell.env("DMS_DISABLE_LAYER") !== "1" && !(suspendShadowWhileResizing && bodySpring.running) && shouldBeVisible && !isClosing && ((!_fluidMotionActive && !directionalRevealActive) || _motionSettled)
     on_MotionSettledChanged: {
         if (connected)
             _queueFullSync();
@@ -83,7 +98,6 @@ Item {
     // Keyboard focus grabbed one tick after emerge starts, to avoid stalling first frames.
     property bool _keyboardReady: false
     readonly property bool contentActive: focusHelper.Window.active
-    property bool _resizeActive: false
     property real _chromeAnimTravelX: 1
     property real _chromeAnimTravelY: 1
     property bool _fullSyncQueued: false
@@ -149,6 +163,7 @@ Item {
     signal popoutClosed
     signal closeAnimationFinished
     signal backgroundClicked
+    signal surfaceUnmapping
 
     Timer {
         id: _syncTimer
@@ -251,8 +266,8 @@ Item {
 
     function _connectedChromeState(visibleOverride) {
         // Track intent rather than the transient wl_surface state during remap.
-        const visible = visibleOverride !== undefined ? !!visibleOverride : (root.attached || root.shouldBeVisible);
-        const presented = root.attached || root.shouldBeVisible;
+        const visible = visibleOverride !== undefined ? !!visibleOverride : ((root.attached || root.shouldBeVisible) && !root.dragPassthrough);
+        const presented = (root.attached || root.shouldBeVisible) && !root.dragPassthrough;
         const phase = root.isClosing ? "closing" : (!presented ? "hidden" : (!root.attached && root.shouldBeVisible ? "opening" : "open"));
         const bodyX = Theme.snap(root.pubBodyX, root.dpr);
         const bodyY = Theme.snap(root.pubBodyY, root.dpr);
@@ -292,6 +307,12 @@ Item {
             "overflowTop": Theme.snap(root.topOverflow, root.dpr),
             "overflowBottom": Theme.snap(root.bottomOverflow, root.dpr),
             "blurReady": root.shouldBeVisible && !root.isClosing && root._motionSettled,
+            "sideRect": {
+                "x": root.sideBodyRect.x,
+                "y": root.sideBodyRect.y,
+                "width": root.sideBodyRect.width,
+                "height": root.sideBodyRect.height
+            },
             "barId": root.storedBarConfig?.id ?? ""
         };
     }
@@ -415,6 +436,10 @@ Item {
             return;
         _queueFullSync();
     }
+    onSideBodyRectChanged: {
+        if (frameOwnsConnectedChrome)
+            _syncPopoutChromeState();
+    }
     onFrameOwnsConnectedChromeChanged: {
         if (!connected)
             return;
@@ -515,7 +540,7 @@ Item {
     // A bar that can't answer must not cost the popout its open.
     Timer {
         id: barRoomWait
-        interval: 200
+        interval: Timing.settle
         onTriggered: root._open(true)
     }
 
@@ -574,8 +599,11 @@ Item {
         _surfaceMotionOrigin = morphTravelEnabled ? travelSpring.value : Qt.rect(alignedX, alignedY, alignedWidth, alignedHeight);
         _claimConnectedChrome();
 
-        if (!root.attached || surface?.activeHost !== root)
-            showSurfaceAction.schedule();
+        if (!root.attached || surface?.activeHost !== root) {
+            root._attach(root.screen);
+            if (!root.attached || surface?.activeHost !== root)
+                showSurfaceAction.schedule();
+        }
 
         animationsEnabled = true;
         if (!connected && !frameGate.ready && !(surface?.idleSupported ?? false)) {
@@ -613,7 +641,7 @@ Item {
             instantClose();
             return;
         }
-        if (!connected && _fluidMotionActive && (SettingsData.reduceMotion || animationDuration <= 0)) {
+        if (!connected && _fluidMotionActive && (Theme.reduceMotion || animationDuration <= 0)) {
             instantClose();
             return;
         }
@@ -671,7 +699,7 @@ Item {
 
     Timer {
         id: contentRetention
-        interval: 3000
+        interval: Timing.holdMedium
         onTriggered: {
             if (!root.shouldBeVisible && !root.attached)
                 root._retainedContent = false;
@@ -721,7 +749,7 @@ Item {
         if (!root.frameOwnsConnectedChrome || root.joinsBar)
             return 0;
         const ft = SettingsData.frameThickness;
-        const fr = SettingsData.frameRounding;
+        const fr = Theme.frameRadius;
         const ccr = Theme.connectedCornerRadius;
         return Math.max(ft * 4, ft + ccr * 2, fr);
     }
@@ -834,7 +862,7 @@ Item {
     OpacityMotion {
         id: contentFade
         enabled: root.animationsEnabled && root._fadeWithOpacity
-        duration: root._supersededClose && !root.shouldBeVisible ? Theme.shorterDuration : root.animationDuration
+        duration: root._supersededClose && !root.shouldBeVisible ? Theme.expressiveDurations.expressiveFastEffects : root.animationDuration
         target: root.shouldBeVisible ? 1 : 0
         onRunningChanged: root._finishContentFade()
         onValueChanged: root._finishContentFade()
@@ -848,7 +876,7 @@ Item {
     }
 
     readonly property bool _standardMotion: !connected && !root.directionalRevealActive && !Theme.isDepthEffect && !_fluidMotionActive
-    readonly property var _geometrySpringParams: Theme.springPreset(_standardMotion ? "fastSpatial" : "defaultSpatial", _standardMotion ? root.animationDuration * 2 : root.animationDuration)
+    readonly property var _geometrySpringParams: Theme.springPreset(_standardMotion ? "fastSpatial" : "defaultSpatial")
 
     readonly property real renderedAlignedX: alignedXFor(renderedAlignedWidth)
     property real renderedAlignedY: alignedY
@@ -856,21 +884,36 @@ Item {
     property real renderedAlignedHeight: alignedHeight
     // Snap rendered geometry while the entrance morph runs so it doesn't ride a second animation.
     readonly property bool _settlingToOpen: shouldBeVisible && (morph.running || travelSpring.running)
-    readonly property bool _geometryMotion: animationsEnabled && !SettingsData.reduceMotion && resizeDuration > 0 && root.attached && shouldBeVisible && !_settlingToOpen && !resizing
+    readonly property bool _geometryMotion: animationsEnabled && !Theme.reduceMotion && root.attached && shouldBeVisible && !_settlingToOpen && !resizing
     property bool _bodyBatch: false
-    readonly property var _resizeSpringParams: Theme.springPreset("defaultSpatial", root.resizeDuration)
+    readonly property var _resizeSpringParams: Theme.springPreset("standardDefaultSpatial")
 
     RectSpringMotion {
         id: bodySpring
-        reducedMotion: SettingsData.reduceMotion || root.resizeDuration <= 0
+        reducedMotion: Theme.reduceMotion
         stiffness: root._resizeSpringParams.stiffness
         damping: root._resizeSpringParams.damping
         positionEpsilon: 0.25 / root.dpr
         velocityEpsilon: positionEpsilon * damping / (2 * mass)
+        onRunningChanged: root._fitSurface()
         onValueChanged: {
             if (root._geometryMotion)
                 root._setBody(value.y, root.resizeMotion ? value.width : root.alignedWidth, value.height);
         }
+    }
+
+    onMinimumSurfaceWidthChanged: {
+        if (minimumSurfaceWidth > 0)
+            return;
+        _surfaceFitOwed = true;
+        Qt.callLater(_fitSurface);
+    }
+
+    function _fitSurface() {
+        if (!_surfaceFitOwed || minimumSurfaceWidth > 0 || bodySpring.running)
+            return;
+        _surfaceFitOwed = false;
+        surface?.fitBounds();
     }
 
     // One notification per body change: travelTarget would otherwise fire once per component write.
@@ -934,11 +977,11 @@ Item {
     RectSpringMotion {
         id: travelSpring
         enabled: root.morphTravelEnabled && root.animationsEnabled
-        reducedMotion: root.animationDuration <= 0 || SettingsData.reduceMotion
+        reducedMotion: root.animationDuration <= 0 || Theme.reduceMotion
         positionEpsilon: 0.25 / root.dpr
         velocityEpsilon: positionEpsilon * damping / Math.max(0.001, 2 * mass)
-        stiffness: Theme.springPreset(root._travelSpringPreset, root.animationDuration).stiffness
-        damping: Theme.springPreset(root._travelSpringPreset, root.animationDuration).damping
+        stiffness: Theme.springPreset(root._travelSpringPreset).stiffness
+        damping: Theme.springPreset(root._travelSpringPreset).damping
         onValueChanged: root._syncPopoutBody()
         onRunningChanged: root._finishMorphTravel()
     }
@@ -956,7 +999,11 @@ Item {
     onTravelTargetChanged: _bodyChanged()
 
     function _retargetMorphTravel() {
-        travelSpring.retarget(_fluidMotionActive && !shouldBeVisible ? fluidCollapsedRect : travelTarget);
+        const target = _fluidMotionActive && !shouldBeVisible ? fluidCollapsedRect : travelTarget;
+        if (resizing && shouldBeVisible)
+            travelSpring.snapTo(target);
+        else
+            travelSpring.retarget(target);
         _finishMorphTravel();
     }
 
@@ -1073,30 +1120,15 @@ Item {
 
     onAlignedHeightChanged: {
         _retargetBody();
-        if (suspendShadowWhileResizing && shouldBeVisible) {
-            _resizeActive = true;
-            resizeSettleTimer.restart();
-        }
         _queueFullSync();
     }
     onShouldBeVisibleChanged: {
-        if (shouldBeVisible) {
+        if (shouldBeVisible)
             _contentRenderActive = true;
-            return;
-        }
-        _resizeActive = false;
-        resizeSettleTimer.stop();
     }
     on_ContentRenderActiveChanged: {
         if (!_contentRenderActive && isClosing && !shouldBeVisible)
             closeAnimationFinished();
-    }
-
-    Timer {
-        id: resizeSettleTimer
-        interval: 80
-        repeat: false
-        onTriggered: root._resizeActive = false
     }
 
     function _connectedAlignedXFor(width) {
@@ -1122,7 +1154,7 @@ Item {
         }
     }
 
-    function _connectedAlignedY(overTop, overBottom) {
+    function _connectedAlignedY(overTop, overBottom, height) {
         const popupGap = _popupGapValue();
         const edgeGapTop = _edgeGapFor("top", popupGap);
         const edgeGapBottom = _edgeGapFor("bottom", popupGap);
@@ -1130,15 +1162,15 @@ Item {
 
         switch (effectiveBarPosition) {
         case SettingsData.Position.Bottom:
-            return Math.max(edgeGapTop + overTop, Math.min(screenHeight - popupHeight - overBottom - popupGap, anchorY - popupHeight - overBottom));
+            return Math.max(edgeGapTop + overTop, Math.min(screenHeight - height - overBottom - popupGap, anchorY - height - overBottom));
         case SettingsData.Position.Top:
-            return Math.max(popupGap + overTop, Math.min(screenHeight - popupHeight - overBottom - edgeGapBottom, anchorY + overTop));
+            return Math.max(popupGap + overTop, Math.min(screenHeight - height - overBottom - edgeGapBottom, anchorY + overTop));
         default:
-            const rawY = triggerY - (popupHeight / 2);
+            const rawY = triggerY - (height / 2);
             const clearTop = adjacentBarClearance(adjacentBarInfo.topBar);
             const clearBottom = adjacentBarClearance(adjacentBarInfo.bottomBar);
             const minY = Math.max(edgeGapTop, clearTop) + overTop;
-            const maxY = screenHeight - popupHeight - overBottom - Math.max(edgeGapBottom, clearBottom);
+            const maxY = screenHeight - height - overBottom - Math.max(edgeGapBottom, clearBottom);
             return _snapNearFrameBound(Math.max(minY, Math.min(maxY, rawY)), minY, maxY, edgeGapTop >= clearTop, edgeGapBottom >= clearBottom);
         }
     }
@@ -1167,20 +1199,20 @@ Item {
         }
     }
 
-    function _standaloneAlignedY(overTop, overBottom) {
+    function _standaloneAlignedY(overTop, overBottom, height) {
         const popupGap = _standalonePopupGap();
         const topGap = _edgeClearance("top", popupGap, adjacentBarInfo.topBar > 0 ? adjacentBarInfo.topBar : 0);
         const bottomGap = _edgeClearance("bottom", popupGap, adjacentBarInfo.bottomBar > 0 ? adjacentBarInfo.bottomBar : 0);
 
         switch (effectiveBarPosition) {
         case SettingsData.Position.Bottom:
-            return Math.max(topGap + overTop, Math.min(screenHeight - popupHeight - overBottom - bottomGap, triggerY - popupHeight - overBottom));
+            return Math.max(topGap + overTop, Math.min(screenHeight - height - overBottom - bottomGap, triggerY - height - overBottom));
         case SettingsData.Position.Top:
-            return Math.max(topGap + overTop, Math.min(screenHeight - popupHeight - overBottom - bottomGap, triggerY + overTop));
+            return Math.max(topGap + overTop, Math.min(screenHeight - height - overBottom - bottomGap, triggerY + overTop));
         default:
-            const rawY = triggerY - (popupHeight / 2);
+            const rawY = triggerY - (height / 2);
             const minY = topGap + overTop;
-            const maxY = screenHeight - popupHeight - overBottom - bottomGap;
+            const maxY = screenHeight - height - overBottom - bottomGap;
             return Math.max(minY, Math.min(maxY, rawY));
         }
     }
@@ -1191,11 +1223,11 @@ Item {
 
     readonly property real alignedX: alignedXFor(popupWidth)
 
-    function alignedYFor(overTop, overBottom) {
-        return Theme.snap(connected ? _connectedAlignedY(overTop, overBottom) : _standaloneAlignedY(overTop, overBottom), dpr);
+    function alignedYFor(overTop, overBottom, height = popupHeight) {
+        return Theme.snap(connected ? _connectedAlignedY(overTop, overBottom, height) : _standaloneAlignedY(overTop, overBottom, height), dpr);
     }
 
-    readonly property real alignedY: alignedYFor(topOverflow, bottomOverflow)
+    readonly property real alignedY: alignedYFor(topOverflow + sideTopOverflow, bottomOverflow + sideBottomOverflow)
 
     function _maxBodyWidthFor(startGap, endGap, anchorX) {
         switch (effectiveBarPosition) {
@@ -1219,17 +1251,26 @@ Item {
         }
     }
 
-    readonly property real maxBodyWidth: {
-        if (connected) {
-            const popupGap = _popupGapValue();
-            const startGap = Math.max(_edgeGapFor("left", popupGap), adjacentBarClearance(adjacentBarInfo.leftBar));
-            const endGap = Math.max(_edgeGapFor("right", popupGap), adjacentBarClearance(adjacentBarInfo.rightBar));
-            return Math.max(0, _maxBodyWidthFor(startGap, endGap, usesConnectedSurfaceChrome ? connectedAnchorX : triggerX));
-        }
-        const popupGap = _standalonePopupGap();
-        const startGap = _edgeClearance("left", popupGap, Math.max(0, adjacentBarInfo.leftBar));
-        const endGap = _edgeClearance("right", popupGap, Math.max(0, adjacentBarInfo.rightBar));
-        return Math.max(0, _maxBodyWidthFor(startGap, endGap, triggerX));
+    readonly property real _startGapX: {
+        if (!connected)
+            return _edgeClearance("left", _standalonePopupGap(), Math.max(0, adjacentBarInfo.leftBar));
+        return Math.max(_edgeGapFor("left", _popupGapValue()), adjacentBarClearance(adjacentBarInfo.leftBar));
+    }
+
+    readonly property real _endGapX: {
+        if (!connected)
+            return _edgeClearance("right", _standalonePopupGap(), Math.max(0, adjacentBarInfo.rightBar));
+        return Math.max(_edgeGapFor("right", _popupGapValue()), adjacentBarClearance(adjacentBarInfo.rightBar));
+    }
+
+    readonly property real maxBodyWidth: Math.max(0, _maxBodyWidthFor(_startGapX, _endGapX, connected && usesConnectedSurfaceChrome ? connectedAnchorX : triggerX))
+
+    function roomLeftFor(width) {
+        return Math.max(0, alignedXFor(width) - _startGapX);
+    }
+
+    function roomRightFor(width) {
+        return Math.max(0, screenWidth - alignedXFor(width) - width - _endGapX);
     }
 
     readonly property real maxBodyHeight: {
@@ -1281,6 +1322,7 @@ Item {
     }
 
     function _detach() {
+        surfaceUnmapping();
         surfaceRoot.parent = root;
         _attachedScreenName = "";
         surfaceScreen = null;
@@ -1324,8 +1366,9 @@ Item {
             globalOffsetY: root.surface?.bandY ?? 0
             anchors.fill: parent
             dismissEnabled: root.hoverDismissEnabled
-            dismissSuspended: root.hoverDismissSuspended
+            dismissSuspended: root.hoverDismissSuspended || root.dragPassthrough
             surfaceVisible: root.shouldBeVisible
+            hoverSafeContains: root.popoutHandle.hoverSafeContains
             onDismissRequested: root.closeFromHoverDismiss()
         }
 
@@ -1342,10 +1385,10 @@ Item {
         Item {
             id: contentMaskRect
             visible: false
-            x: root.alignedX - contentContainer.horizontalConnectorExtent - root.inputMargin
-            y: root.alignedY - contentContainer.verticalConnectorExtent - root.inputMargin
-            width: root.shouldBeVisible ? root.alignedWidth + contentContainer.horizontalConnectorExtent * 2 + root.inputMargin * 2 : 0
-            height: root.shouldBeVisible ? root.alignedHeight + contentContainer.verticalConnectorExtent * 2 + root.inputMargin * 2 : 0
+            x: root.alignedX - contentContainer.horizontalConnectorExtent - root.inputMargin - root.leftOverflow
+            y: root.alignedY - contentContainer.verticalConnectorExtent - root.inputMargin - root.sideTopOverflow
+            width: root.shouldBeVisible ? root.alignedWidth + contentContainer.horizontalConnectorExtent * 2 + root.inputMargin * 2 + root.leftOverflow + root.rightOverflow : 0
+            height: root.shouldBeVisible ? root.alignedHeight + contentContainer.verticalConnectorExtent * 2 + root.inputMargin * 2 + root.sideTopOverflow + root.sideBottomOverflow : 0
         }
 
         Loader {
@@ -1362,14 +1405,14 @@ Item {
                     x: 0
                     y: 0
                     width: parent.width
-                    height: Math.max(0, root.renderedAlignedY - root.topOverflow)
+                    height: Math.max(0, root.renderedAlignedY - root.topOverflow - root.sideTopOverflow)
                     enabled: parent.enabled
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     onClicked: root.backgroundClicked()
                 }
                 MouseArea {
                     x: 0
-                    y: root.renderedAlignedY + root.renderedAlignedHeight + root.bottomOverflow
+                    y: root.renderedAlignedY + root.renderedAlignedHeight + root.bottomOverflow + root.sideBottomOverflow
                     width: parent.width
                     height: Math.max(0, parent.height - y)
                     enabled: parent.enabled
@@ -1378,19 +1421,38 @@ Item {
                 }
                 MouseArea {
                     x: 0
-                    y: root.renderedAlignedY - root.topOverflow
-                    width: root.renderedAlignedX
-                    height: root.renderedAlignedHeight + root.topOverflow + root.bottomOverflow
+                    y: root.renderedAlignedY - root.topOverflow - root.sideTopOverflow
+                    width: Math.max(0, root.renderedAlignedX - root.leftOverflow)
+                    height: root.renderedAlignedHeight + root.topOverflow + root.bottomOverflow + root.sideTopOverflow + root.sideBottomOverflow
                     enabled: parent.enabled
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     onClicked: root.backgroundClicked()
                 }
                 MouseArea {
-                    x: root.renderedAlignedX + root.renderedAlignedWidth
-                    y: root.renderedAlignedY - root.topOverflow
-                    width: Math.max(0, parent.width - root.renderedAlignedX - root.renderedAlignedWidth)
-                    height: root.renderedAlignedHeight + root.topOverflow + root.bottomOverflow
+                    x: root.renderedAlignedX + root.renderedAlignedWidth + root.rightOverflow
+                    y: root.renderedAlignedY - root.topOverflow - root.sideTopOverflow
+                    width: Math.max(0, parent.width - x)
+                    height: root.renderedAlignedHeight + root.topOverflow + root.bottomOverflow + root.sideTopOverflow + root.sideBottomOverflow
                     enabled: parent.enabled
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                    onClicked: root.backgroundClicked()
+                }
+                // Beside a side column that outreaches the body, the room off the body's end still dismisses.
+                MouseArea {
+                    x: root.renderedAlignedX
+                    y: root.renderedAlignedY - root.topOverflow - root.sideTopOverflow
+                    width: root.renderedAlignedWidth
+                    height: root.sideTopOverflow
+                    enabled: parent.enabled && root.sideTopOverflow > 0
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                    onClicked: root.backgroundClicked()
+                }
+                MouseArea {
+                    x: root.renderedAlignedX
+                    y: root.renderedAlignedY + root.renderedAlignedHeight + root.bottomOverflow
+                    width: root.renderedAlignedWidth
+                    height: root.sideBottomOverflow
+                    enabled: parent.enabled && root.sideBottomOverflow > 0
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     onClicked: root.backgroundClicked()
                 }
@@ -1399,6 +1461,7 @@ Item {
 
         Item {
             id: contentContainer
+            opacity: root.dragPassthrough ? 0 : 1
             readonly property real surfaceOriginX: root.surface?.bandX ?? 0
             readonly property real surfaceOriginY: root.surface?.bandY ?? 0
             clip: root.morphTravelEnabled
@@ -1481,9 +1544,15 @@ Item {
                     if (!root.morphTravelEnabled)
                         root._finishClose();
                 }
+                // Past 0 the reveal clip and the chrome are fully retracted; settling the overshoot only redraws a hidden popout.
+                onValueChanged: {
+                    if (value >= 0 || !running || !root.isClosing || root.shouldBeVisible || !root.directionalRevealActive)
+                        return;
+                    snapTo(0);
+                }
                 enabled: root.animationsEnabled && !(root.connected && root._fluidMotionActive)
                 reducedMotion: root.animationDuration <= 0
-                positionEpsilon: root._standardMotion ? 0.001 : Math.max(0.001, 0.25 / root.dpr / contentContainer.morphTravelPx)
+                positionEpsilon: Math.max(root._standardMotion ? 0.003 : 0.001, 0.25 / root.dpr / contentContainer.morphTravelPx)
                 velocityEpsilon: positionEpsilon * damping / Math.max(0.001, 2 * mass)
                 stiffness: root._geometrySpringParams.stiffness
                 damping: root._geometrySpringParams.damping
@@ -1572,12 +1641,11 @@ Item {
 
         Item {
             id: chrome
-
             readonly property alias contentWrapper: contentWrapper
             readonly property alias blur: popoutBlur
             readonly property real surfaceRadius: root.usesConnectedSurfaceChrome ? Theme.connectedSurfaceRadius : Theme.windowRadius
-            readonly property color surfaceColor: root.usesConnectedSurfaceChrome ? Theme.connectedSurfaceColor : _pal.readableSurface
-            readonly property color surfaceBorderColor: root.usesConnectedSurfaceChrome ? _pal.withAlpha(BlurService.borderColor, 0) : BlurService.borderColor
+            readonly property color surfaceColor: root.usesConnectedSurfaceChrome ? Theme.connectedSurfaceColor : Theme.readableSurface
+            readonly property color surfaceBorderColor: root.usesConnectedSurfaceChrome ? Theme.withAlpha(BlurService.borderColor, 0) : BlurService.borderColor
             readonly property real surfaceBorderWidth: root.usesConnectedSurfaceChrome ? 0 : BlurService.borderWidth
             readonly property real surfaceTopLeftRadius: root.usesConnectedSurfaceChrome && (contentContainer.barTop || contentContainer.barLeft) ? 0 : surfaceRadius
             readonly property real surfaceTopRightRadius: root.usesConnectedSurfaceChrome && (contentContainer.barTop || contentContainer.barRight) ? 0 : surfaceRadius
@@ -1589,14 +1657,19 @@ Item {
                 id: popoutBlur
                 targetWindow: root.surface
                 applyToWindow: false
-                blurEnabled: !root.frameOwnsConnectedChrome && (!root.usesConnectedSurfaceChrome || Theme.connectedSurfaceBlurEnabled) && root.shouldBeVisible && !root.isClosing && root._motionSettled
+                // The frame or bar blurs a connected body it owns; a side surface lives in this window and still needs its own.
+                readonly property bool bodyBlurred: !root.frameOwnsConnectedChrome
+                blurEnabled: (bodyBlurred || root.sideBlurShown !== null) && (!root.usesConnectedSurfaceChrome || Theme.connectedSurfaceBlurEnabled) && root.shouldBeVisible && !root.isClosing && root._motionSettled
                 surfaceColor: chrome.surfaceColor
 
                 blurX: (root.alignedX - contentContainer.horizontalConnectorExtent) - (root.surface?.bandX ?? 0)
                 blurY: (root.alignedY - contentContainer.verticalConnectorExtent - root.topOverflow) - (root.surface?.bandY ?? 0)
-                blurWidth: blurEnabled ? root.alignedWidth + contentContainer.horizontalConnectorExtent * 2 : 0
-                blurHeight: blurEnabled ? root.alignedHeight + contentContainer.verticalConnectorExtent * 2 + root.topOverflow + root.bottomOverflow : 0
+                blurWidth: blurEnabled && bodyBlurred ? root.alignedWidth + contentContainer.horizontalConnectorExtent * 2 : 0
+                blurHeight: blurEnabled && bodyBlurred ? root.alignedHeight + contentContainer.verticalConnectorExtent * 2 + root.topOverflow + root.bottomOverflow : 0
                 blurRadius: root.usesConnectedSurfaceChrome ? Theme.connectedCornerRadius : Theme.windowRadius
+                sideItem: root.sideBlurShown
+                sideRadius: root.sideBlurRadius
+                sideOrigin: Qt.point(contentContainer.x + contentWrapper.x - (root.surface?.bandX ?? 0), contentContainer.y + contentWrapper.y - (root.surface?.bandY ?? 0))
             }
 
             Item {
@@ -1667,7 +1740,7 @@ Item {
                         bottomRightRadius: chrome.surfaceBottomRightRadius
                         // Shadow only; contentWrapper paints the fill.
                         targetColor: "transparent"
-                        shadowEnabled: Theme.elevationEnabled && SettingsData.popoutElevationEnabled && Quickshell.env("DMS_DISABLE_LAYER") !== "true" && Quickshell.env("DMS_DISABLE_LAYER") !== "1" && !(root.suspendShadowWhileResizing && root._resizeActive) && !root.frameOwnsConnectedChrome && root.shouldBeVisible && !root.isClosing && root._motionSettled
+                        shadowEnabled: root._elevationShadowActive && !root.frameOwnsConnectedChrome
                     }
 
                     Item {
@@ -1677,12 +1750,12 @@ Item {
                         readonly property real extraLeft: (contentContainer.barTop || contentContainer.barBottom) ? Theme.connectedCornerRadius : 0
                         readonly property real extraTop: (contentContainer.barLeft || contentContainer.barRight) ? Theme.connectedCornerRadius : 0
 
-                        readonly property bool shadowsOn: Theme.elevationEnabled && SettingsData.popoutElevationEnabled && Quickshell.env("DMS_DISABLE_LAYER") !== "true" && Quickshell.env("DMS_DISABLE_LAYER") !== "1" && !(root.suspendShadowWhileResizing && root._resizeActive) && root.shouldBeVisible && !root.isClosing && root._motionSettled
+                        readonly property bool shadowsOn: root._elevationShadowActive
                         readonly property real shadowBlurPx: root.shadowLevel && root.shadowLevel.blurPx !== undefined ? root.shadowLevel.blurPx : 0
                         readonly property real shadowSpreadPx: root.shadowLevel && root.shadowLevel.spreadPx !== undefined ? root.shadowLevel.spreadPx : 0
                         readonly property real shadowOffsetX: Theme.elevationOffsetXFor(root.shadowLevel, root.effectiveShadowDirection, root.shadowFallbackOffset)
                         readonly property real shadowOffsetY: Theme.elevationOffsetYFor(root.shadowLevel, root.effectiveShadowDirection, root.shadowFallbackOffset)
-                        readonly property color shadowTint: _pal.elevationShadowColor(root.shadowLevel)
+                        readonly property color shadowTint: Theme.elevationShadowColor(root.shadowLevel)
                         readonly property var ambient: Theme.elevationAmbient(root.shadowLevel)
                         readonly property real pad: shadowsOn ? Math.ceil(Math.max(shadowBlurPx + shadowSpreadPx + Math.max(Math.abs(shadowOffsetX), Math.abs(shadowOffsetY)), ambient.blurPx + ambient.spreadPx) + 2) : 0
 
@@ -1789,7 +1862,7 @@ Item {
                 id: popoutBlur
                 targetWindow: root.surface
                 applyToWindow: false
-                surfaceColor: _pal.readableSurface
+                surfaceColor: Theme.readableSurface
                 readonly property bool revealClipActive: root.directionalRevealActive || root._fluidMotionActive
                 readonly property bool _blurReady: root.shouldBeVisible && !root.isClosing && !bodySpring.running && (root._motionSettled || (!revealClipActive && contentWrapper.publishedOpacity >= 0.5))
 
@@ -1799,6 +1872,8 @@ Item {
                 blurWidth: _blurReady ? root.alignedWidth : 0
                 blurHeight: _blurReady ? root.alignedHeight + root.topOverflow + root.bottomOverflow : 0
                 blurRadius: Theme.windowRadius
+                sideItem: root.sideBlurShown
+                sideRadius: root.sideBlurRadius
                 clipEnabled: false
             }
 
@@ -1813,8 +1888,10 @@ Item {
                 revealY: chrome.revealY
                 revealWidth: chrome.revealWidth
                 revealHeight: chrome.revealHeight
-                topOverflow: root.topOverflow
-                bottomOverflow: root.bottomOverflow
+                topOverflow: root.topOverflow + root.sideTopOverflow
+                bottomOverflow: root.bottomOverflow + root.sideBottomOverflow
+                leftOverflow: root.leftOverflow
+                rightOverflow: root.rightOverflow
 
                 // Covers overflow chrome so the shadow and border don't cross the seam.
                 ElevationShadow {
@@ -1830,8 +1907,8 @@ Item {
                     direction: root.effectiveShadowDirection
                     fallbackOffset: root.shadowFallbackOffset
                     targetRadius: Theme.windowRadius
-                    targetColor: root._fluidMotionActive ? _pal.readableSurface : "transparent"
-                    shadowEnabled: Theme.elevationEnabled && SettingsData.popoutElevationEnabled && Quickshell.env("DMS_DISABLE_LAYER") !== "true" && Quickshell.env("DMS_DISABLE_LAYER") !== "1" && !(root.suspendShadowWhileResizing && root._resizeActive) && root.shouldBeVisible && !root.isClosing && root._motionSettled
+                    targetColor: root._fluidMotionActive ? Theme.readableSurface : "transparent"
+                    shadowEnabled: root._elevationShadowActive
                 }
 
                 Item {
@@ -1857,7 +1934,7 @@ Item {
                         height: parent.height + root.topOverflow + root.bottomOverflow
                         visible: !root._fluidMotionActive
                         radius: Theme.windowRadius
-                        color: _pal.readableSurface
+                        color: Theme.readableSurface
                     }
                 }
 

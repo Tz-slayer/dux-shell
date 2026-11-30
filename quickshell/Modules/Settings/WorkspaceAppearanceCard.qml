@@ -3,11 +3,10 @@ import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
 import qs.Modules.Settings.Widgets
+import "../../Common/WorkspaceModel.js" as WorkspaceModel
 
 SettingsCard {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     iconName: "palette"
     title: I18n.tr("Appearance")
     settingKey: "workspaceAppearance"
@@ -137,7 +136,7 @@ SettingsCard {
             width: parent.width
             text: I18n.tr("Separate appearance for unfocused displays is not supported on this compositor.")
             wrapMode: Text.WordWrap
-            color: _pal.surfaceVariantText
+            color: Theme.surfaceVariantText
             font.pixelSize: Theme.fontSizeMedium
         }
     }
@@ -193,7 +192,7 @@ SettingsCard {
         borderThicknessKey: "workspaceUnfocusedMonitorBorderThickness"
     }
 
-    readonly property var namedWorkspaces: NiriService.getNamedWorkspaces().concat(CompositorService.specialWorkspaceNames)
+    readonly property var namedWorkspaces: NiriService.getNamedWorkspaces().filter(name => !WorkspaceModel.niriScratchpadName(name)).concat(CompositorService.isHyprland ? CompositorService.specialWorkspaceNames : [])
 
     SettingsRow {
         visible: root.namedWorkspaces.length > 0
@@ -247,7 +246,7 @@ SettingsCard {
                 iconName: "close"
                 Accessible.name: I18n.tr("Remove")
                 iconSize: Theme.iconSizeMedium
-                iconColor: _pal.error
+                iconColor: Theme.error
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: SettingsData.removeWorkspaceNameIcon(modelData)
             }

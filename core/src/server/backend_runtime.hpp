@@ -14,6 +14,7 @@
 #include "fcitx5/fcitx5_manager.hpp"
 #include "files/files_manager.hpp"
 #include "freedesktop/freedesktop_manager.hpp"
+#include "globalshortcuts/globalshortcuts_manager.hpp"
 #include "ipc/ipc_server.hpp"
 #include "location/location_manager.hpp"
 #include "loginctl/loginctl_manager.hpp"
@@ -23,6 +24,7 @@
 #include "network/network_manager.hpp"
 #include "notifyactions/notifyactions_manager.hpp"
 #include "plugins/registry_manager.hpp"
+#include "rfkill/rfkill_manager.hpp"
 #include "sysupdate/sysupdate_manager.hpp"
 #include "tailscale/tailscale_manager.hpp"
 #include "thememode/thememode_manager.hpp"
@@ -92,6 +94,8 @@ private:
     std::unique_ptr<lyrics::LyricsManager> lyrics_;
     std::unique_ptr<sysupdate::SysupdateManager> sysupdate_;
     std::unique_ptr<trayrecovery::TrayRecoveryManager> trayRecovery_;
+    std::unique_ptr<rfkill::RfkillManager> rfkill_;
+    std::unique_ptr<globalshortcuts::GlobalShortcutsManager> globalShortcuts_;
 };
 
 }  // namespace dms::server

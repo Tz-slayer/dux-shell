@@ -8,10 +8,9 @@ import "../../../Common/IslandActivities.js" as Activities
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
     required property var controller
     required property string position
-    property color foreground: _pal.surfaceText
+    property color foreground: Theme.surfaceText
     readonly property var entries: controller.stableActivities.filter(entry => entry.position === position)
     readonly property bool vertical: controller.isVertical
     readonly property bool occupied: slotModel.count > 0
@@ -39,7 +38,10 @@ Item {
             const index = indexOf(key);
             const payload = JSON.stringify(entry);
             if (index < 0) {
-                slotModel.append({entryKey: key, payload: payload});
+                slotModel.append({
+                    entryKey: key,
+                    payload: payload
+                });
                 if (slotModel.count - 1 !== i)
                     slotModel.move(slotModel.count - 1, i, 1);
             } else {
@@ -101,14 +103,16 @@ Item {
                 height: root.controller.compactFaceThickness
                 Behavior on x {
                     NumberAnimation {
-                        duration: SettingsData.reduceMotion ? 0 : Theme.shortDuration
-                        easing.type: Easing.OutCubic
+                        duration: Theme.reduceMotion ? 0 : Theme.expressiveDurations.expressiveFastSpatial
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.expressiveCurves.expressiveFastSpatial
                     }
                 }
                 Behavior on y {
                     NumberAnimation {
-                        duration: SettingsData.reduceMotion ? 0 : Theme.shortDuration
-                        easing.type: Easing.OutCubic
+                        duration: Theme.reduceMotion ? 0 : Theme.expressiveDurations.expressiveFastSpatial
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.expressiveCurves.expressiveFastSpatial
                     }
                 }
 
@@ -117,7 +121,7 @@ Item {
                     anchors.fill: parent
                     padding: 0
                     radius: Theme.cornerRadius
-                    color: hovered || pressed ? _pal.surfaceTextHover : "transparent"
+                    color: hovered || pressed ? Theme.surfaceTextHover : "transparent"
                     Accessible.name: face.activity?.title ?? ""
                     Accessible.description: face.activity?.subtitle ?? ""
                     onPressed: root.controller.hoverOpenTimer.stop()
@@ -132,7 +136,7 @@ Item {
                         id: face
                         controller: root.controller
                         activity: root.entries.find(entry => Activities.identity(entry) === slot.entryKey) ?? JSON.parse(slot.payload)
-                        foreground: root.activityColors && activity?.foreground ? root.controller.roleForeground(activity.foreground) : root.foreground
+                        foreground: root.activityColors && activity?.foreground ? root.controller.roleForeground(activity.foreground, Theme) : root.foreground
                         stable: true
                         trackSize: false
                     }

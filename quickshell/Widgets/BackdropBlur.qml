@@ -6,7 +6,6 @@ import qs.Services
 // Frosted-glass backdrop: blurs the region of sourceItem directly behind the item
 Item {
     id: root
-
     property Item sourceItem: null
     property real radius: Theme.cornerRadius
     property real blurAmount: 1.0

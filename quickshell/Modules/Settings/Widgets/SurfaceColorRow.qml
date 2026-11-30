@@ -4,7 +4,6 @@ import qs.Modules.Settings
 
 ColorDropdownRow {
     id: root
-
     readonly property var surfaceColorOptions: [({
                 "value": "default",
                 "label": I18n.tr("Default", "surface color option")

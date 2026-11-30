@@ -15,6 +15,8 @@ enum class Mode {
     Last,
     Scroll,
     List,
+    Draw,
+    Finish,
 };
 
 enum class Format {
@@ -83,6 +85,7 @@ struct ScreenshotOptions {
     bool saveFile = true;
     bool notify = true;
     bool noConfirm = false;
+    bool annotate = false;
     bool reset = false;
     bool toStdout = false;
     bool json = false;
@@ -91,6 +94,24 @@ struct ScreenshotOptions {
     std::string hud = "auto";
     int intervalMs = 45;
     bool showHelp = false;
+
+    std::string finishMode;
+    std::string finishPath;
+
+    struct ExplicitFlags {
+        bool dir = false;
+        bool format = false;
+        bool quality = false;
+        bool cursor = false;
+        bool hud = false;
+        bool interval = false;
+        bool noClipboard = false;
+        bool noFile = false;
+        bool clipboardFile = false;
+        bool noNotify = false;
+        bool noConfirm = false;
+        bool annotate = false;
+    } explicitFlags;
 };
 
 /// Parses `dms screenshot ...` CLI arguments (args[0] == "screenshot").

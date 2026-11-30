@@ -10,7 +10,6 @@ import "./DesktopLyricsModel.js" as DesktopLyricsModel
 
 Item {
     id: root
-
     property real widgetWidth: 480
     property real widgetHeight: 112
     property real defaultWidth: 480
@@ -40,7 +39,7 @@ Item {
     readonly property real contentPadSide: Theme.spacingS
     readonly property real focusSlotY: contentPadTop + mainZoneHeight
     readonly property bool hasLyrics: !controller.stopped && controller.state === "ready" && controller.synced && controller.lines.length > 0 && activeIndex >= 0
-    readonly property bool animationsEnabled: !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+    readonly property bool animationsEnabled: !Theme.reduceMotion
     property int lastSeenIndex: -1
     property int windowStartIndex: 0
     property bool rebasingWindow: false

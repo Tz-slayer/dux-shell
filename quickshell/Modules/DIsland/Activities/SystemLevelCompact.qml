@@ -7,8 +7,6 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var systemModel
     property bool isVertical: false
     property real iconSize: 36
@@ -66,7 +64,7 @@ Item {
             anchors.top: parent.top
             name: root.systemModel.iconName
             size: Math.min(Theme.iconSize, root.iconSize)
-            color: root.systemModel.mutable ? _pal.surfaceText : _pal.primary
+            color: root.systemModel.mutable ? Theme.surfaceText : Theme.primary
 
             MouseArea {
                 anchors.fill: parent
@@ -82,14 +80,13 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             text: root.systemModel.displayValue.length > 0 ? root.systemModel.displayValue : (Math.round(root.systemModel.value) + root.systemModel.unit)
-            color: _pal.surfaceText
+            color: Theme.surfaceText
             font.pixelSize: Theme.fontSizeSmall
             font.weight: Theme.fontWeightMedium
         }
 
         Item {
             id: track
-
             readonly property real travel: Math.max(0, height - root.handleThickness)
             readonly property real handleOffset: track.travel * root.fillRatio
 
@@ -108,7 +105,7 @@ Item {
                 anchors.bottom: parent.bottom
                 width: root.trackThickness
                 radius: Theme.cornerRadius
-                color: _pal.withAlpha(_pal.outline, Theme.foregroundAlpha)
+                color: Theme.withAlpha(Theme.outline, Theme.foregroundAlpha)
 
                 Rectangle {
                     anchors.left: parent.left
@@ -118,7 +115,7 @@ Item {
                     radius: Theme.cornerRadius
                     topLeftRadius: 0
                     topRightRadius: 0
-                    color: root.systemModel.available ? _pal.primary : _pal.withAlpha(_pal.surfaceText, 0.12)
+                    color: root.systemModel.available ? Theme.primary : Theme.withAlpha(Theme.surfaceText, 0.12)
                 }
             }
 
@@ -128,7 +125,7 @@ Item {
                 width: root.handleBreadth
                 height: root.handleThickness
                 radius: Theme.cornerRadius
-                color: root.systemModel.available ? _pal.primary : _pal.withAlpha(_pal.surfaceText, 0.12)
+                color: root.systemModel.available ? Theme.primary : Theme.withAlpha(Theme.surfaceText, 0.12)
             }
 
             MouseArea {

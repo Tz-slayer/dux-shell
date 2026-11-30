@@ -7,8 +7,6 @@ import qs.Modals.Common
 
 FocusScope {
     id: updaterPanel
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property bool hostVisible: false
     property bool modalOpen: false
 
@@ -68,6 +66,7 @@ FocusScope {
         }
         const opts = {
             includeFlatpak: SettingsData.updaterIncludeFlatpak,
+            includeHomebrew: SettingsData.updaterIncludeHomebrew,
             includeAUR: SettingsData.updaterAllowAUR,
             terminal: SessionData.terminalOverride
         };
@@ -122,7 +121,7 @@ FocusScope {
                     }
                     font.pixelSize: Theme.fontSizeLarge
                     font.weight: Theme.fontWeightMedium
-                    color: SystemUpdateService.hasError ? _pal.error : _pal.primary
+                    color: SystemUpdateService.hasError ? Theme.error : Theme.primary
                     horizontalAlignment: Text.AlignLeft
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 }
@@ -133,7 +132,7 @@ FocusScope {
                     text: {
                         const kinds = [];
                         for (const backend of SystemUpdateService.backends || []) {
-                            const label = backend.repo === "flatpak" ? "Flatpak" : I18n.tr("System");
+                            const label = backend.repo === "flatpak" ? "Flatpak" : backend.repo === "homebrew" ? "Homebrew" : I18n.tr("System");
                             if (!kinds.includes(label))
                                 kinds.push(label);
                         }
@@ -143,7 +142,7 @@ FocusScope {
                         return checked ? base + " · " + checked : base;
                     }
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.onSurfaceVariant
+                    color: Theme.onSurfaceVariant
                     horizontalAlignment: Text.AlignLeft
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 }
@@ -153,8 +152,8 @@ FocusScope {
                 Layout.alignment: Qt.AlignTop
                 buttonSize: Theme.buttonHeightXS
                 iconSize: Theme.iconSizeSmall
-                iconColor: _pal.surfaceText
-                backgroundColor: _pal.foregroundColor(_pal.chipSurface)
+                iconColor: Theme.surfaceText
+                backgroundColor: Theme.foregroundColor(Theme.hostChipSurface)
                 busy: SystemUpdateService.isChecking
                 enabled: !busy && !SystemUpdateService.isUpgrading
                 onClicked: SystemUpdateService.checkForUpdates()
@@ -275,7 +274,7 @@ FocusScope {
                             }
                         }
                         size: Theme.iconSizeLarge
-                        color: SystemUpdateService.hasError ? _pal.error : _pal.primary
+                        color: SystemUpdateService.hasError ? Theme.error : Theme.primary
                     }
 
                     StyledText {
@@ -296,7 +295,7 @@ FocusScope {
                             }
                         }
                         font.pixelSize: Theme.fontSizeMedium
-                        color: SystemUpdateService.hasError ? _pal.error : _pal.onSurfaceVariant
+                        color: SystemUpdateService.hasError ? Theme.error : Theme.onSurfaceVariant
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     }
@@ -306,7 +305,7 @@ FocusScope {
                         visible: updaterPanel.offerReboot && !SystemUpdateService.hasError
                         text: I18n.tr("Reboot recommended", "chip shown after a kernel or systemd upgrade") + " · " + SystemUpdateService.rebootPackages.join(", ")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.warning
+                        color: Theme.warning
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     }
@@ -316,7 +315,7 @@ FocusScope {
                         visible: SystemUpdateService.isUpgrading
                         text: I18n.tr("AUR helpers are interactive — see the terminal window for prompts. This popout will return to idle when the upgrade exits.")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.onSurfaceVariant
+                        color: Theme.onSurfaceVariant
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     }
@@ -347,8 +346,8 @@ FocusScope {
             visible: updaterPanel.showIgnored
             text: I18n.tr("Ignored (%1)").arg(updaterPanel.ignoredNames.length)
             iconName: updaterPanel.ignoredExpanded ? "expand_less" : "expand_more"
-            backgroundColor: _pal.foregroundColor(_pal.chipSurface)
-            textColor: _pal.onSurface
+            backgroundColor: Theme.foregroundColor(Theme.hostChipSurface)
+            textColor: Theme.onSurface
             maximumWidth: parent.width
             wrapText: true
             checkable: true

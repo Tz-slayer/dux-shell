@@ -9,11 +9,10 @@ import qs.Modules.DIsland.Activities
 import qs.Services
 import qs.Widgets
 import "../../Common/LayoutResolver.js" as Resolver
+import "../../Common/PopoutBounds.js" as PopoutBounds
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var barConfig
     required property var screen
     required property var hostWindow
@@ -33,10 +32,10 @@ Item {
     property real bandAlongEnd: root.isVertical ? root.height : root.width
     // The frame window never resizes for the sheet, whatever chrome the body wears.
     property bool frameHosted: false
-    property color bandColor: _pal.hostSurface
+    property color bandColor: Theme.hostSurface
     property Item anchorItem: null
     property Item slotItem: null
-    property Item barBody: null
+    property DBarBody barBody: null
     property var leadingSectionRect: null
     property var centerSectionRect: null
     property var trailingSectionRect: null
@@ -173,12 +172,13 @@ Item {
     readonly property int maxActivityHeight: Math.max(root.heldEditSurfaceHeight, controller.dashboardHeight, controller.controlCenterHeight, controller.launcherMaxHeight, controller.clipboardExpandedTarget.height, controller.powerMenuExpandedTarget.height, destinationMaxHeight)
     readonly property int maxActivityWidth: Math.max(controller.dashboardMaxWidth, controller.controlCenterMaxWidth, controller.launcherExpandedTarget.width, controller.clipboardExpandedTarget.width, controller.powerMenuExpandedTarget.width, Math.min(activityMaxWidth, Math.max(activityMinWidth, (root.screen?.width ?? referenceScreenWidth) - screenMargin)))
     readonly property real shadowPadding: surface.shadowEnabled ? Theme.elevationRenderPadding(Theme.elevationLevel2, surface.effectiveShadowDirection, Theme.spacingXS, Theme.spacingS, Theme.spacingL) : 0
-    readonly property int hostThickness: outerGap + nearInset + (root.isVertical ? maxActivityWidth : maxActivityHeight) + Theme.spacingS + shadowPadding
+    // Off the device grid, the compositor resamples the whole surface.
+    readonly property int hostThickness: PopoutBounds.alignExtent(outerGap + nearInset + (root.isVertical ? maxActivityWidth : maxActivityHeight) + Theme.spacingS + shadowPadding, PopoutBounds.deviceStep(surface.dpr))
     readonly property real maximumAlongOffset: root.isVertical ? Math.max(0, (height - maxActivityHeight) / 2 - Theme.spacingS - shadowPadding) : Math.max(0, (width - maxActivityWidth) / 2 - Theme.spacingS - shadowPadding)
     readonly property bool scrollEnabled: root.barConfig?.scrollEnabled ?? true
-    property bool keyboardFocusArmed: true
+    readonly property bool scrollEmptyStrip: root.setting("islandScrollEmptyStrip")
     property bool keyboardReclaiming: false
-    readonly property int keyboardFocusPolicy: root.keyboardReclaiming && controller.keyboardDismissRequested ? WlrKeyboardFocus.Exclusive : KeyboardFocus.keyboardFocus(controller.keyboardDismissRequested && root.keyboardFocusArmed && !controller.keyboardYielded, null)
+    readonly property int keyboardFocusPolicy: root.keyboardReclaiming && controller.keyboardDismissRequested ? WlrKeyboardFocus.Exclusive : KeyboardFocus.keyboardFocus(controller.keyboardDismissRequested && !controller.keyboardYielded, null)
     readonly property bool wantsFocusGrab: KeyboardFocus.wantsGrab(controller.keyboardDismissRequested && !controller.keyboardYielded, null)
     readonly property var transientFocusWindows: islandTransientSurfaces.focusWindows
     property var dismissWindow: null
@@ -228,13 +228,8 @@ Item {
     }
 
     function requestKeyboardFocus() {
-        if (!controller.keyboardDismissRequested) {
-            keyboardFocusArmed = false;
-            keyboardRearmTimer.restart();
+        if (!controller.keyboardDismissRequested)
             return;
-        }
-        keyboardRearmTimer.stop();
-        keyboardFocusArmed = true;
         islandFocus.forceActiveFocus(Qt.PopupFocusReason);
         surface.requestActivityFocus();
     }
@@ -372,15 +367,8 @@ Item {
     Timer {
         id: keyboardReclaimTimer
 
-        interval: 80
+        interval: Timing.settleShort
         onTriggered: root.keyboardReclaiming = false
-    }
-
-    Timer {
-        id: keyboardRearmTimer
-
-        interval: 80
-        onTriggered: root.keyboardFocusArmed = true
     }
 
     Connections {
@@ -404,6 +392,12 @@ Item {
         id: controller
 
         onKeyboardDismissRequestedChanged: root.requestKeyboardFocus()
+        onPointerInsideChanged: {
+            if (pointerInside && !safeZoneHeld)
+                root.barBody?.pointerMovedToIsland();
+        }
+        onSafeZoneLeft: root.barBody?.pointerMovedToIsland()
+        inHoverSafeZone: (gx, gy) => root.barBody?.pointInActiveHoverSafeZone(gx, gy) === true
         onKeyboardYieldedChanged: {
             if (keyboardYielded || !keyboardDismissRequested)
                 return;
@@ -440,7 +434,9 @@ Item {
         homeBrightnessDisplay: SettingsData.islandLevelDisplay(root.barConfig, "islandHomeBrightnessDisplay")
         batteryStyle: root.setting("islandBatteryStyle")
         mediaClockVisible: root.setting("islandMediaClockVisible")
+        mediaControls: root.setting("islandMediaControls")
         mediaLyrics: root.setting("islandMediaLyrics")
+        mediaScrollLyrics: root.setting("islandMediaScrollLyrics")
         dashTabs: root.setting("islandDashTabs")
         dashDefaultTab: root.setting("islandDashDefaultTab")
         // Home and media share the dot face; see mediaFaceToggleAvailable.
@@ -458,6 +454,9 @@ Item {
         unreadNotificationCount: root.setting("islandNotificationBadgeClearOnOpen") ? NotificationService.unreadCount : NotificationService.notifications.length
         hoverOpenDelay: Math.max(0, Math.min(root.maxHoverDelay, root.setting("islandHoverOpenDelay")))
         hoverCloseDelay: Math.max(0, Math.min(root.maxHoverDelay, root.setting("islandHoverCloseDelay")))
+        // With hover popouts on, hover doesn't open the island over a popout opened with a click, like bar widgets.
+        hoverExpandBlocked: hoverExpandEnabled && (root.barConfig?.hoverPopouts ?? false) && (root.popoutRevision, PopoutManager.isActivePopoutPinned(root.screen))
+        onBlockingPopoutDismissRequested: PopoutManager.closePopoutForScreen(root.screen)
     }
 
     DLauncher.Controller {
@@ -540,11 +539,11 @@ Item {
         notchRadius: BarMetrics.gothRadius(root.barConfig)
         bandColor: root.bandColor
         compactBackground: root.embedded && root.setting("islandWidgetBackground") === true && !(root.barConfig?.noBackground ?? false)
-        compactBackgroundColor: BarMetrics.widgetFill(root.barConfig, _pal)
+        compactBackgroundColor: BarMetrics.widgetFill(root.barConfig)
         opacity: root.freeOpacity
-        reducedMotion: SettingsData.reduceMotion || SettingsData.animationDuration <= 0
-        springStiffness: Math.max(root.springStiffnessRange[0], Math.min(root.springStiffnessRange[1], root.setting("islandSpringStiffness")))
-        springDamping: Math.max(root.springDampingRange[0], Math.min(root.springDampingRange[1], root.setting("islandSpringDamping")))
+        reducedMotion: Theme.reduceMotion
+        springStiffness: Math.max(root.springStiffnessRange[0], Math.min(root.springStiffnessRange[1], root.setting("islandSpringStiffness"))) / (Theme.springScale * Theme.springScale)
+        springDamping: Math.max(root.springDampingRange[0], Math.min(root.springDampingRange[1], root.setting("islandSpringDamping"))) / Theme.springScale
         springMass: Math.max(root.springMassRange[0], Math.min(root.springMassRange[1], root.setting("islandSpringMass")))
         palette: root.setting("islandPalette")
         highContrast: !root.embedded && root.setting("islandHighContrast")
@@ -554,8 +553,9 @@ Item {
 
         Behavior on opacity {
             NumberAnimation {
-                duration: surface.reducedMotion ? 0 : Theme.mediumDuration
-                easing.type: Easing.OutCubic
+                duration: surface.reducedMotion ? 0 : Theme.expressiveDurations.expressiveSlowEffects
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.expressiveCurves.expressiveSlowEffects
             }
         }
     }

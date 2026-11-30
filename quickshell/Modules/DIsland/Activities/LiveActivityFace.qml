@@ -9,15 +9,13 @@ import qs.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var controller
     required property var activity
     property bool expanded: false
     property bool stable: false
     property bool trackSize: true
     readonly property bool vertical: controller.isVertical && !expanded
-    property color foreground: _pal.surfaceText
+    property color foreground: Theme.surfaceText
     readonly property string iconAnimation: root.controller.liveIconAnimationMode === "activity" ? (root.activity?.iconAnimation ?? "") : root.controller.liveIconAnimationMode
     readonly property real animationIntensity: Math.max(0.1, Math.min(1, root.controller.liveIconAnimationIntensity / 100))
     property string animatedActivityKey: ""
@@ -61,7 +59,7 @@ Item {
     readonly property Component customFace: (expanded ? renderer?.expanded : iconOnly ? null : renderer?.compact) ?? null
     readonly property Component customIcon: renderer?.icon ?? null
     readonly property bool live: visible && opacity > 0 && !!Window.window && Window.window.visible
-    readonly property bool rendererMotionEnabled: live && !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None && controller.liveIconAnimationMode !== "none"
+    readonly property bool rendererMotionEnabled: live && !Theme.reduceMotion && controller.liveIconAnimationMode !== "none"
     readonly property bool motionEnabled: rendererMotionEnabled && !customFace && !customIcon
 
     function focusFace() {
@@ -116,7 +114,9 @@ Item {
         readonly property real contentInset: root.expanded ? Theme.spacingL : Theme.spacingM
         readonly property real contentSpacing: Theme.spacingM
         readonly property real actionHeight: Theme.buttonHeightS
-        function close() { root.controller.requestCollapse(); }
+        function close() {
+            root.controller.requestCollapse();
+        }
     }
 
     IslandActivityLayout {
@@ -328,7 +328,7 @@ Item {
             height: Theme.spacingXS
             radius: height / 2
             visible: root.expanded && (root.activity?.progress ?? -1) >= 0
-            color: _pal.withAlpha(root.foreground, 0.2)
+            color: Theme.withAlpha(root.foreground, 0.2)
 
             Rectangle {
                 width: parent.width * Math.max(0, root.activity?.progress ?? 0)
@@ -337,7 +337,7 @@ Item {
                 color: root.foreground
 
                 Behavior on width {
-                    enabled: !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+                    enabled: !Theme.reduceMotion
                     NumberAnimation {
                         duration: Math.min(220, Math.max(120, root.controller.liveIconAnimationDuration * 0.24))
                         easing.type: Easing.OutCubic
@@ -363,8 +363,8 @@ Item {
                     wrapText: true
                     enabled: modelData.enabled !== false && !modelData.pending
                     busy: root.live && !!modelData.pending && root.rendererMotionEnabled
-                    backgroundColor: modelData.role === "primary" ? _pal.primary : modelData.role === "destructive" ? _pal.errorContainer : _pal.withAlpha(root.foreground, 0.12)
-                    textColor: modelData.role === "primary" ? _pal.onPrimary : modelData.role === "destructive" ? _pal.onErrorContainer : root.foreground
+                    backgroundColor: modelData.role === "primary" ? Theme.primary : modelData.role === "destructive" ? Theme.errorContainer : Theme.withAlpha(root.foreground, 0.12)
+                    textColor: modelData.role === "primary" ? Theme.onPrimary : modelData.role === "destructive" ? Theme.onErrorContainer : root.foreground
                     Accessible.description: modelData.pending ? I18n.tr("Loading") : ""
                     text: modelData.label
                     onClicked: IslandActivityService.invoke(root.activity.source, root.activity.id, modelData.id)
@@ -376,7 +376,7 @@ Item {
                 maximumWidth: actionRow.width
                 buttonHeight: Theme.buttonHeightS
                 wrapText: true
-                backgroundColor: _pal.withAlpha(root.foreground, 0.12)
+                backgroundColor: Theme.withAlpha(root.foreground, 0.12)
                 textColor: root.foreground
                 text: I18n.tr("Dismiss")
                 onClicked: {

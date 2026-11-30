@@ -4,8 +4,6 @@ import qs.DCommon.Widgets
 
 Rectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     signal clicked
 
     anchors.right: parent.right
@@ -13,13 +11,13 @@ Rectangle {
     anchors.verticalCenter: parent.verticalCenter
     width: 60
     height: 28
-    color: removeArea.containsMouse ? _pal.errorHover : _pal.error
+    color: removeArea.containsMouse ? Theme.errorHover : Theme.error
     radius: Theme.cornerRadius
 
     StyledText {
         anchors.centerIn: parent
         text: I18n.tr("Remove")
-        color: _pal.onError
+        color: Theme.onError
         font.pixelSize: Theme.fontSizeSmall
         font.weight: Theme.fontWeightMedium
     }

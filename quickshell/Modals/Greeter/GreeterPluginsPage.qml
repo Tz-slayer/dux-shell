@@ -6,8 +6,6 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var greeterRoot: parent ? parent.greeterRoot : null
 
     readonly property var curatedPluginIds: ["quickCapture", "dankKDEConnect", "calculator", "wallpaperCarousel", "dankSoftwareDepot", "emojiLauncher", "aiOverviewControl", "bongoCat"]
@@ -96,14 +94,14 @@ Item {
                     width: root.headerIconContainerSize
                     height: root.headerIconContainerSize
                     radius: Math.round(root.headerIconContainerSize * 0.29)
-                    color: _pal.primaryContainer
+                    color: Theme.primaryContainer
                     anchors.verticalCenter: parent.verticalCenter
 
                     DIcon {
                         anchors.centerIn: parent
                         name: "extension"
                         size: Theme.iconSize + 4
-                        color: _pal.accentOnPrimaryContainer
+                        color: Theme.accentOnPrimaryContainer
                     }
                 }
 
@@ -114,13 +112,13 @@ Item {
                     StyledText {
                         text: I18n.tr("Popular Plugins", "greeter plugins page title")
                         font.pixelSize: Theme.fontSizeXLarge
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                     }
 
                     StyledText {
                         text: I18n.tr("Community favorites to get you started", "greeter plugins page subtitle")
                         font.pixelSize: Theme.fontSizeMedium
-                        color: _pal.surfaceVariantText
+                        color: Theme.surfaceVariantText
                     }
                 }
             }
@@ -145,29 +143,29 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: "cloud_off"
                     size: Theme.iconSize + 16
-                    color: _pal.outline
+                    color: Theme.outline
                 }
 
                 StyledText {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: I18n.tr("Couldn't load plugins", "plugin registry fetch error")
                     font.pixelSize: Theme.fontSizeMedium
-                    color: _pal.surfaceVariantText
+                    color: Theme.surfaceVariantText
                 }
 
                 StyledText {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.loadError
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.outline
+                    color: Theme.outline
                 }
 
                 DButton {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: I18n.tr("Retry", "retry failed action button")
                     iconName: "refresh"
-                    backgroundColor: _pal.chipSurface
-                    textColor: _pal.surfaceText
+                    backgroundColor: Theme.chipSurface
+                    textColor: Theme.surfaceText
                     onClicked: root.refresh()
                 }
             }

@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
@@ -5,9 +7,8 @@ import "../Common/KeyUtils.js" as KeyUtils
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var hints: []
+    readonly property string modifierStyle: SettingsData.keybindsModifierStyle || "windows"
 
     readonly property real widestHint: {
         let widest = 0;
@@ -61,11 +62,11 @@ Item {
                                 visible: combo.index > 0
                                 text: "/"
                                 font.pixelSize: Theme.fontSizeSmall
-                                color: _pal.surfaceVariantText
+                                color: Theme.surfaceVariantText
                             }
 
                             Repeater {
-                                model: KeyUtils.formatKeyTokens(combo.modelData)
+                                model: KeyUtils.formatKeyTokens(combo.modelData, "Super", "Mod", root.modifierStyle)
 
                                 DKeycap {
                                     required property string modelData
@@ -81,7 +82,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: hint.modelData.label
                     font.pixelSize: Theme.fontSizeSmall
-                    color: _pal.surfaceVariantText
+                    color: Theme.surfaceVariantText
                 }
             }
         }

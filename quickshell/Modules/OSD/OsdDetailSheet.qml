@@ -9,8 +9,6 @@ import qs.DCommon.Widgets
 
 FocusScope {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     default property alias detail: body.data
     readonly property Item page: body.children[0] ?? null
     readonly property string settingsTab: page?.headerActions?.settingsTab ?? ""
@@ -43,7 +41,7 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             text: root.page?.title ?? ""
             font.pixelSize: CcMetrics.pageTitleSize
-            color: _pal.surfaceText
+            color: Theme.surfaceText
             elide: Text.ElideRight
             horizontalAlignment: Text.AlignLeft
         }
@@ -58,7 +56,7 @@ FocusScope {
             buttonSize: CcMetrics.headerActionSize
             iconSize: CcMetrics.headerActionIconSize
             iconName: "settings"
-            iconColor: _pal.surfaceText
+            iconColor: Theme.surfaceText
             Accessible.name: I18n.tr("Settings")
             onClicked: {
                 root.closeRequested();

@@ -25,7 +25,6 @@ Variants {
 
         sourceComponent: PanelWindow {
             id: zoneWindow
-
             readonly property bool vertical: zoneLoader.emergeSide === "left" || zoneLoader.emergeSide === "right"
             readonly property real triggerThickness: Math.max(6, SettingsData.frameThickness)
             readonly property bool launcherOpen: (PopoutService.dankLauncherV2Modal?.spotlightOpen ?? false) || (PopoutService.dankIslandRouter?.launcherOpen ?? false)

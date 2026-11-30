@@ -7,8 +7,6 @@ import qs.Widgets
 
 DPopout {
     id: root
-    readonly property var _pal: dmsPalette
-
     property var triggerScreen: null
     property string triggerSource: "dndDuration"
     readonly property var presets: triggerSource === "idleInhibit" ? IdleInhibitPresets : DndPresets
@@ -28,7 +26,7 @@ DPopout {
     onBackgroundClicked: close()
 
     Timer {
-        interval: 1000
+        interval: Timing.second
         repeat: true
         triggeredOnStart: true
         running: root.shouldBeVisible && root.presets === IdleInhibitPresets && IdleInhibitPresets.timed
@@ -37,7 +35,6 @@ DPopout {
 
     content: Component {
         Item {
-            readonly property var _pal: Theme.ofWindow(Window.window)
             implicitHeight: contentColumn.implicitHeight + PopoutMetrics.contentPadding * 2
             focus: true
 
@@ -118,7 +115,7 @@ DPopout {
                                 id: turnOffIcon
                                 name: "power_settings_new"
                                 size: Theme.iconSizeSmall
-                                color: _pal.error
+                                color: Theme.error
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -131,7 +128,7 @@ DPopout {
                                     text: I18n.tr("Turn off now")
                                     font.pixelSize: Theme.fontSizeMedium
                                     font.weight: Theme.fontWeightMedium
-                                    color: _pal.error
+                                    color: Theme.error
                                 }
 
                                 StyledText {

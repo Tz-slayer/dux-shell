@@ -10,7 +10,6 @@ import "../Common/WallpaperFormats.js" as WallpaperFormats
 // so each video wallpaper gets one cached frame, extracted once per file change.
 Singleton {
     id: root
-
     readonly property var log: Log.scoped("VideoWallpaperService")
     readonly property string posterDir: Paths.strip(Paths.cache) + "/video-wallpaper"
 

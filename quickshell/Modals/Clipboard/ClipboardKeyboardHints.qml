@@ -4,16 +4,14 @@ import qs.Widgets
 
 Rectangle {
     id: keyboardHints
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property bool pasteAvailable: false
     property bool enterToPaste: false
     readonly property bool enterPastes: pasteAvailable && enterToPaste
 
     implicitHeight: hints.implicitHeight + Theme.spacingM * 2
     radius: Theme.cornerRadius
-    color: _pal.floatingWindowNestedSurface
-    border.color: _pal.primary
+    color: Theme.floatingWindowNestedSurface
+    border.color: Theme.primary
     border.width: 2
     opacity: visible ? 1 : 0
     z: 100
@@ -80,8 +78,9 @@ Rectangle {
 
     Behavior on opacity {
         NumberAnimation {
-            duration: Theme.shortDuration
-            easing.type: Theme.standardEasing
+            duration: Theme.expressiveDurations.expressiveFastEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
         }
     }
 }

@@ -8,8 +8,6 @@ import "../../Common/LockScrollAtlas.js" as Atlas
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property var screen
 
     readonly property string screenName: screen?.name ?? ""
@@ -24,7 +22,7 @@ Item {
     readonly property real sampleScale: LockPlacementService.sampleSize / Math.max(1, screenWidth, screenHeight)
     readonly property int sampleWidth: Math.max(1, Math.round(screenWidth * sampleScale))
     readonly property int sampleHeight: Math.max(1, Math.round(screenHeight * sampleScale))
-    readonly property string atlasKey: JSON.stringify([source, screenWidth, screenHeight, Theme.lockScreenScrimAlpha, _pal.screenOffColor.toString(), SettingsData.effectiveWallpaperBackgroundColor.toString()])
+    readonly property string atlasKey: JSON.stringify([source, screenWidth, screenHeight, Theme.lockScreenScrimAlpha, Theme.screenOffColor.toString(), SettingsData.effectiveWallpaperBackgroundColor.toString()])
     property var atlas: null
     readonly property bool busy: builder.active
 
@@ -60,7 +58,6 @@ Item {
         active: false
 
         sourceComponent: Item {
-            readonly property var _pal: Theme.ofWindow(Window.window)
             property string key
             property string url
 
@@ -124,7 +121,7 @@ Item {
                     context.drawImage(imageUrl, 0, 0, width, height);
                     const pixels = context.getImageData(0, 0, width, height).data;
                     unloadImage(imageUrl);
-                    const scrim = _pal.screenOffColor;
+                    const scrim = Theme.screenOffColor;
                     const alpha = Theme.lockScreenScrimAlpha;
                     const blend = (value, over) => value / 255 * (1 - alpha) + over * alpha;
                     const luminances = new Array(width * height);

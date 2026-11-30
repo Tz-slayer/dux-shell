@@ -6,7 +6,6 @@ import qs.Services
 
 Singleton {
     id: root
-
     readonly property var defaults: ({
             cardBackgrounds: false,
             seekbar: true,

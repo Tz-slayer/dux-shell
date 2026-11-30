@@ -4,7 +4,6 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
-
     property var page: null
 
     width: parent?.width ?? 0

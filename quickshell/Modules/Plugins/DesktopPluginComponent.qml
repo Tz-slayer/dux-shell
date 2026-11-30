@@ -3,7 +3,6 @@ import qs.Common
 
 Item {
     id: root
-
     property var pluginService: null
     property string pluginId: ""
     property string instanceId: ""

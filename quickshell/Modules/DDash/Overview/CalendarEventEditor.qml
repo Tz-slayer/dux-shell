@@ -6,8 +6,6 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
@@ -141,7 +139,7 @@ Column {
 
     SettingsGroup {
         width: parent.width
-        slotColor: _pal.chipSurface
+        slotColor: Theme.chipSurface
 
         SettingsTextFieldRow {
             text: I18n.tr("Title")
@@ -161,7 +159,7 @@ Column {
         SettingsRow {
             title: I18n.tr("Date")
             subtitle: Qt.formatDate(root.fDate, "ddd, MMM d yyyy")
-            subtitleColor: _pal.surfaceText
+            subtitleColor: Theme.surfaceText
 
             DActionButton {
                 iconName: I18n.isRtl ? "chevron_right" : "chevron_left"
@@ -179,7 +177,7 @@ Column {
         SettingsTimeRow {
             visible: !root.fAllDay
             is24Hour: SettingsData.use24HourClock
-            startTitle: I18n.tr("Start")
+            startTitle: I18n.tr("Start", "noun, start time of a schedule or event", true)
             startHour: root.fStartHour
             startMinute: root.fStartMinute
             endTitle: I18n.tr("End")

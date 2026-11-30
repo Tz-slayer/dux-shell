@@ -86,6 +86,8 @@ add_library(dms_backend_lib STATIC
     src/brightness/logind_backend.cpp
     src/brightness/brightness_manager.cpp
     src/evdev/evdev_manager.cpp
+    src/rfkill/rfkill_manager.cpp
+    src/globalshortcuts/globalshortcuts_manager.cpp
     src/loginctl/login1_client.hpp
     src/loginctl/login1_dbus_client.cpp
     src/loginctl/loginctl_manager.cpp
@@ -98,6 +100,7 @@ add_library(dms_backend_lib STATIC
     src/clipboard/clipboard_manager.cpp
     src/bluez/bluez_manager.cpp
     src/network/network_manager.cpp
+    src/network/network_ext.cpp
     src/apppicker/apppicker_manager.cpp
     src/notifyactions/notifyactions_manager.cpp
     src/fcitx5/fcitx5_manager.cpp
@@ -128,6 +131,8 @@ add_library(dms_backend_lib STATIC
     src/screenshot/screenshot_runner.cpp
     src/cli/cli_commands.cpp
     src/cli/config_commands.cpp
+    src/cli/profile_commands.cpp
+    src/iconfolders/iconfolders.cpp
     src/install/installer.cpp
     src/server/backend_runtime.cpp
 )

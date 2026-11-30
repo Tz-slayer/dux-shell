@@ -4,10 +4,9 @@ import qs.DCommon.Widgets
 
 StyledRect {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property ConfigInclude include
     property bool visibleCondition: true
+    property string note: ""
 
     readonly property bool showLegacy: include.readOnly
     readonly property bool showSetup: !showLegacy && !include.included
@@ -15,8 +14,8 @@ StyledRect {
     width: parent.width
     height: content.implicitHeight + Theme.spacingL * 2
     radius: Theme.cornerRadius
-    color: _pal.withAlpha(_pal.primary, 0.15)
-    border.color: _pal.withAlpha(_pal.primary, 0.3)
+    color: Theme.withAlpha(Theme.primary, 0.15)
+    border.color: Theme.withAlpha(Theme.primary, 0.3)
     border.width: Theme.outlineWidth
     visible: visibleCondition && include.compositorSupported && (showLegacy || showSetup) && !include.checking
 
@@ -29,7 +28,7 @@ StyledRect {
         DIcon {
             name: "warning"
             size: Theme.iconSize
-            color: _pal.primary
+            color: Theme.primary
             anchors.verticalCenter: parent.verticalCenter
         }
 
@@ -42,15 +41,15 @@ StyledRect {
                 text: root.showLegacy ? I18n.tr("%1 not found").arg("hyprland.lua") : I18n.tr("First Time Setup")
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Theme.fontWeightMedium
-                color: _pal.primary
+                color: Theme.primary
                 width: parent.width
                 horizontalAlignment: Text.AlignLeft
             }
 
             StyledText {
-                text: root.showLegacy ? I18n.tr("Run %1 to create it before changing these settings.", "hyprland.lua missing warning, %1 is a command").arg("dms setup") : I18n.tr("Click 'Setup' to create %1 and add include to your compositor config.").arg(root.include.fragmentLabel)
+                text: root.showLegacy ? I18n.tr("Run %1 to create it before changing these settings.", "hyprland.lua missing warning, %1 is a command").arg("dms setup") : I18n.tr("Click 'Setup' to create %1 and add include to your compositor config.").arg(root.include.fragmentLabel) + (root.note ? " " + root.note : "")
                 font.pixelSize: Theme.fontSizeSmall
-                color: _pal.surfaceVariantText
+                color: Theme.surfaceVariantText
                 wrapMode: Text.WordWrap
                 width: parent.width
                 horizontalAlignment: Text.AlignLeft

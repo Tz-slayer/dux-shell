@@ -13,7 +13,6 @@ import "../../../DCommon/Common/WheelInput.js" as WheelInput
 
 BasePill {
     id: root
-
     // sized from its label and centered on the glyph box, since a digit's line box is off-center
     component CountBadge: Rectangle {
         property alias text: badgeLabel.text
@@ -22,7 +21,7 @@ BasePill {
         height: Math.max(badgeLabel.font.pixelSize, Math.ceil(badgeMetrics.tightBoundingRect.height) + Theme.spacingXXS * 2)
         width: Math.max(height, Math.ceil(badgeMetrics.tightBoundingRect.width) + Theme.spacingXXS * 2)
         radius: height / 2
-        color: _pal.primary
+        color: Theme.primary
 
         StyledTextMetrics {
             id: badgeMetrics
@@ -36,7 +35,7 @@ BasePill {
             y: Math.round((parent.height - badgeMetrics.tightBoundingRect.height) / 2 - baselineOffset - badgeMetrics.tightBoundingRect.y)
             font.pixelSize: BarMetrics.indicatorLabelMin
             font.weight: Theme.fontWeightMedium
-            color: _pal.onPrimary
+            color: Theme.onPrimary
         }
     }
 
@@ -51,9 +50,10 @@ BasePill {
     readonly property bool linesStyle: indicatorStyle === "lines"
     readonly property bool cardsStyle: indicatorStyle === "cards"
     readonly property bool dotsStyle: indicatorStyle === "dots"
+    readonly property bool expressiveStyle: indicatorStyle === "expressive"
     readonly property real roundness: root.opt("workspaceIndicatorRoundness")
     readonly property bool compactIndicators: root.opt("workspaceIndicatorCompact")
-    readonly property bool segmented: !linesStyle && !cardsStyle && !dotsStyle && surfaceContext?.kind !== "dock" && BarMetrics.widgetStyle(barConfig) === "segments" && !noBackground
+    readonly property bool segmented: !linesStyle && !cardsStyle && !dotsStyle && !expressiveStyle && surfaceContext?.kind !== "dock" && BarMetrics.widgetStyle(barConfig) === "segments" && !noBackground
     readonly property real compactRatio: BarMetrics.indicatorRatio(indicatorStyle, "compact", compactIndicators)
     readonly property real slimRatio: BarMetrics.indicatorRatio(indicatorStyle, "slim", compactIndicators)
     readonly property real activeSlimRatio: BarMetrics.indicatorRatio(indicatorStyle, "activeSlim", compactIndicators)
@@ -69,6 +69,17 @@ BasePill {
     readonly property real hoveredAppAlpha: 0.85
     readonly property real cardWindowRatio: 0.45
     readonly property real labelSize: Math.min(Theme.barTextSize(barThickness, barConfig?.fontScale, barConfig?.maximizeWidgetText), Math.floor(widgetThickness * BarMetrics.indicatorLabelRatio))
+    readonly property real indicatorDotSize: Math.max(Theme.spacingXS, Math.round(widgetThickness * slimRatio * BarMetrics.indicatorDotRatio))
+    // a digit's line box is off-center, so an expressive label centers on the digit box
+    readonly property real labelDigitShift: expressiveStyle ? Math.round(digitMetrics.boundingRect.y + digitMetrics.boundingRect.height / 2 - digitMetrics.tightBoundingRect.y - digitMetrics.tightBoundingRect.height / 2) : 0
+
+    StyledTextMetrics {
+        id: digitMetrics
+        text: "0"
+        font.pixelSize: root.labelSize
+        font.weight: Theme.fontWeightMedium
+    }
+    property Item activeDelegate: null
 
     WorkspaceSwitcherModel {
         id: workspaces
@@ -124,13 +135,14 @@ BasePill {
             const keyBase = (w.app_id || w.appId || w.class || w.windowClass || "unknown");
             const moddedId = Paths.moddedAppId(keyBase);
             const groupThisWs = root.opt("groupWorkspaceApps") && (!isActiveWs || root.opt("groupActiveWorkspaceApps"));
-            const key = groupThisWs ? moddedId : `${moddedId}_${i}`;
+            const coreIcon = AppSearchService.windowIcon(keyBase, w);
+            const key = groupThisWs ? moddedId + coreIcon : `${moddedId}_${i}`;
 
             if (!byApp[key]) {
-                const isQuickshell = Paths.isDmsAppId(keyBase);
+                const isQuickshell = !coreIcon && Paths.isDmsAppId(keyBase);
                 const isSteamApp = Paths.isSteamApp(moddedId);
                 const desktopEntry = DesktopEntries.heuristicLookup(moddedId);
-                const icon = Paths.getAppIcon(moddedId, desktopEntry);
+                const icon = coreIcon || Paths.getAppIcon(moddedId, desktopEntry);
                 const appName = Paths.getAppName(moddedId, desktopEntry);
                 byApp[key] = {
                     "type": "icon",
@@ -261,7 +273,7 @@ BasePill {
     }
 
     onWheel: wheel => {
-        if (WheelInput.isHorizontal(wheel))
+        if (!root.opt("scrollEnabled") || WheelInput.isHorizontal(wheel))
             return;
         wheel.accepted = true;
         workspaces.handleWheel(wheel);
@@ -276,6 +288,18 @@ BasePill {
             dragSourceIndex = -1;
             dragTargetIndex = -1;
             suppressShiftAnimation = false;
+        }
+    }
+
+    Loader {
+        x: workspaceRow.x
+        y: workspaceRow.y
+        active: root.expressiveStyle
+        sourceComponent: WorkspaceActiveShape {
+            target: root.activeDelegate
+            vertical: root.isVertical
+            barStyle: BarMetrics.widgetStyle(root.barConfig)
+            roundness: root.roundness
         }
     }
 
@@ -299,7 +323,7 @@ BasePill {
                 width: root.isVertical ? Math.min(root.widgetThickness, Math.max(root.widgetThickness * root.compactRatio, overviewContent.implicitWidth + Theme.spacingS)) : (overviewContent.implicitWidth + Theme.spacingS * 2)
                 height: root.isVertical ? Math.max(root.widgetThickness * root.slimRatio, overviewContent.implicitHeight + Theme.spacingXS) : Math.min(root.widgetThickness, Math.max(root.widgetThickness * root.slimRatio, overviewContent.implicitHeight + Theme.spacingXS))
                 radius: BarMetrics.pillRadius(Math.min(width, height), BarMetrics.widgetStyle(root.barConfig))
-                color: _pal.withAlpha(_pal.primary, root.overviewTintAlpha)
+                color: Theme.withAlpha(Theme.primary, root.overviewTintAlpha)
 
                 Row {
                     id: overviewContent
@@ -310,14 +334,14 @@ BasePill {
                         anchors.verticalCenter: parent.verticalCenter
                         name: "grid_view"
                         size: root.labelSize + 2
-                        color: _pal.primary
+                        color: Theme.primary
                     }
 
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !root.isVertical
                         text: I18n.tr("Overview", "noun, niri compositor overview mode label")
-                        color: _pal.primary
+                        color: Theme.primary
                         font.pixelSize: root.labelSize
                         font.weight: Theme.fontWeightMedium
                     }
@@ -339,7 +363,6 @@ BasePill {
 
             Item {
                 id: delegateRoot
-
                 property bool isDropTarget: root.dragTargetIndex === index
 
                 z: dragHandler.dragging ? 1000 : 1
@@ -359,7 +382,7 @@ BasePill {
                     return 0;
                 }
 
-                readonly property var shiftSpringParams: Theme.springPreset("fast", 150)
+                readonly property var shiftSpringParams: Theme.springPreset("fastSpatial")
 
                 SpringMotion {
                     id: shiftXSpring
@@ -400,6 +423,11 @@ BasePill {
                     if (root.useExtWorkspace || !root.useNativeWorkspaces)
                         return modelData === root.currentWorkspace;
                     return CompositorService.isCurrentWorkspace(record, root.currentWorkspace);
+                }
+                onIsActiveChanged: {
+                    if (!isActive)
+                        return;
+                    root.activeDelegate = delegateRoot;
                 }
                 property bool isOccupied: root.useNativeWorkspaces && CompositorService.workspaceOccupied(record)
                 property bool isPlaceholder: !!(record && record.placeholder)
@@ -449,13 +477,40 @@ BasePill {
 
                 readonly property real lineThickness: Math.max(Theme.spacingXXS, root.widgetThickness * (isActive ? root.activeSlimRatio : root.slimRatio))
                 // a label scales the whole shape with the bar font, up to the widget thickness, so every style keeps its proportions
-                readonly property bool labeled: !root.linesStyle && !root.opt("showWorkspaceApps") && (root.opt("showWorkspaceIndex") || root.opt("showWorkspaceName") || loadedHasIcon)
+                readonly property bool hasLabel: root.opt("showWorkspaceIndex") || root.opt("showWorkspaceName") || loadedHasIcon
+                readonly property bool labeled: !root.linesStyle && !root.opt("showWorkspaceApps") && hasLabel
                 readonly property real slimBase: widgetThickness * (isActive ? root.activeSlimRatio : root.slimRatio)
-                readonly property real labelScale: labeled ? Math.min(root.widgetThickness / slimBase, Math.max(BarMetrics.indicatorLabelScale, Math.max(root.labelSize, BarMetrics.indicatorLabelMin) / BarMetrics.indicatorLabelRatio / slimBase)) : 1
+                readonly property real labelScale: labeled ? Math.min(root.widgetThickness / slimBase, Math.max(root.expressiveStyle ? 1 : BarMetrics.indicatorLabelScale, Math.max(root.labelSize, BarMetrics.indicatorLabelMin) / BarMetrics.indicatorLabelRatio / slimBase)) : 1
                 readonly property real crossBase: root.opt("showWorkspaceApps") ? Math.max(widgetThickness * root.compactRatio, root.appIconSize + Theme.spacingXS * 2) : slimBase * labelScale
                 readonly property real primaryBase: root.dotsStyle ? crossBase : labelScale * (isActive ? Math.max(root.widgetThickness * root.activeRatio, root.appIconSize * root.activeIconRatio) : Math.max(root.widgetThickness * root.compactRatio, root.appIconSize * root.iconRatio))
                 readonly property real baseWidth: root.isVertical ? (root.linesStyle ? lineThickness : crossBase) : primaryBase
                 readonly property real baseHeight: root.isVertical ? primaryBase : (root.linesStyle ? lineThickness : crossBase)
+                readonly property bool iconic: root.opt("showWorkspaceApps") && isOccupied
+                readonly property bool contained: root.expressiveStyle && (iconic || isUrgent || (isOccupied && occupiedColor.a > 0))
+                readonly property int trailingDots: {
+                    if (!root.expressiveStyle)
+                        return 0;
+                    const shownIcons = Math.min(loadedIcons.length, root.opt("maxWorkspaceIcons"));
+                    if (shownIcons === 0)
+                        return hasLabel ? 0 : 1;
+                    const windowCount = loadedIcons.reduce((total, icon) => total + icon.count, 0);
+                    return Math.min(BarMetrics.indicatorDotLimit, windowCount - shownIcons);
+                }
+                // the shape's margins stay whole pixels so it shares a center with its label
+                readonly property real expressiveCross: {
+                    const wanted = Math.min(root.widgetThickness, Math.max(slimBase * labelScale, root.opt("showWorkspaceApps") ? root.appIconSize + Theme.spacingXS * 2 : 0));
+                    return root.widgetThickness - 2 * Math.round((root.widgetThickness - wanted) / 2);
+                }
+                readonly property real contentAlong: root.isVertical ? contentImplicitHeight : contentImplicitWidth
+                readonly property real expressiveAlong: {
+                    const needed = Math.ceil(Math.max(contained ? expressiveCross : root.widgetThickness * root.compactRatio, contentAlong + Theme.spacingXS * 2));
+                    return contained ? needed : needed + Math.abs(expressiveCross - needed) % 2;
+                }
+                readonly property bool indicatorShaped: root.expressiveStyle && !iconic && contentAlong <= expressiveCross
+                readonly property string indicatorShape: BarMetrics.indicatorShapes[Math.max(0, index) % BarMetrics.indicatorShapes.length]
+                readonly property real indicatorWidth: Math.max(visualContent.width, expressiveCross)
+                readonly property real indicatorHeight: Math.max(visualContent.height, expressiveCross)
+                readonly property real indicatorShift: (root.isVertical ? shiftYSpring : shiftXSpring).value + (dragHandler.dragging ? dragHandler.dragAxisOffset : 0)
                 readonly property bool hasWorkspaceName: root.opt("showWorkspaceName") && record?.name && record.name !== ""
                 readonly property real contentImplicitWidth: appIconsLoader.item?.contentWidth ?? 0
                 readonly property real contentImplicitHeight: appIconsLoader.item?.contentHeight ?? 0
@@ -482,6 +537,8 @@ BasePill {
                 }
 
                 readonly property real visualWidth: {
+                    if (root.expressiveStyle)
+                        return root.isVertical ? expressiveCross : expressiveAlong;
                     if (contentImplicitWidth <= 0 || (underline && root.isVertical))
                         return baseWidth + iconsExtraWidth;
                     if (root.isVertical)
@@ -490,6 +547,8 @@ BasePill {
                 }
                 // the row reserves icon height for each label, so a horizontal label must not set the thickness
                 readonly property real visualHeight: {
+                    if (root.expressiveStyle)
+                        return root.isVertical ? expressiveAlong : expressiveCross;
                     if (labeled && !root.isVertical)
                         return baseHeight;
                     if (contentImplicitHeight <= 0 || (underline && !root.isVertical))
@@ -502,34 +561,34 @@ BasePill {
                     switch (mode) {
                     case "primary":
                     case "pri":
-                        return _pal.primary;
+                        return Theme.primary;
                     case "primaryContainer":
-                        return _pal.primaryContainer;
+                        return Theme.primaryContainer;
                     case "secondary":
                     case "sec":
-                        return _pal.secondary;
+                        return Theme.secondary;
                     case "secondaryContainer":
-                        return _pal.secondaryContainer;
+                        return Theme.secondaryContainer;
                     case "tertiary":
                     case "ter":
-                        return _pal.tertiary;
+                        return Theme.tertiary;
                     case "tertiaryContainer":
-                        return _pal.tertiaryContainer;
+                        return Theme.tertiaryContainer;
                     case "surfaceText":
-                        return _pal.surfaceText;
+                        return Theme.surfaceText;
                     case "s":
-                        return _pal.surface;
+                        return Theme.surface;
                     case "sc":
-                        return _pal.surfaceContainer;
+                        return Theme.surfaceContainer;
                     case "sch":
-                        return _pal.surfaceContainerHigh;
+                        return Theme.surfaceContainerHigh;
                     case "schh":
-                        return _pal.surfaceContainerHighest;
+                        return Theme.surfaceContainerHighest;
                     case "error":
                     case "err":
-                        return _pal.error;
+                        return Theme.error;
                     case "custom":
-                        return _pal.safeColor(customColor, customFallbackColor);
+                        return Theme.safeColor(customColor, customFallbackColor);
                     default:
                         return fallbackColor;
                     }
@@ -544,32 +603,32 @@ BasePill {
                 }
 
                 readonly property string unfocusedColorMode: effectiveColorMode(root.opt("workspaceUnfocusedColorMode"), root.opt("workspaceUnfocusedMonitorUnfocusedColorMode"))
-                readonly property color unfocusedColor: colorFromMode(unfocusedColorMode, _pal.surfaceTextAlpha, effectiveCustomColor(root.opt("workspaceUnfocusedCustomColor"), root.opt("workspaceUnfocusedMonitorUnfocusedCustomColor")), _pal.surfaceTextAlpha)
+                readonly property color unfocusedColor: colorFromMode(unfocusedColorMode, root.expressiveStyle ? Theme.withAlpha(Theme.surfaceText, 0) : Theme.surfaceTextAlpha, effectiveCustomColor(root.opt("workspaceUnfocusedCustomColor"), root.opt("workspaceUnfocusedMonitorUnfocusedCustomColor")), Theme.surfaceTextAlpha)
 
                 readonly property string activeColorMode: effectiveColorMode(root.opt("workspaceColorMode"), root.opt("workspaceUnfocusedMonitorColorMode"))
                 readonly property color activeColor: {
                     if (activeColorMode === "none")
                         return unfocusedColor;
-                    return colorFromMode(activeColorMode, _pal.primary, effectiveCustomColor(root.opt("workspaceFocusedCustomColor"), root.opt("workspaceUnfocusedMonitorFocusedCustomColor")), _pal.primary);
+                    return colorFromMode(activeColorMode, Theme.primary, effectiveCustomColor(root.opt("workspaceFocusedCustomColor"), root.opt("workspaceUnfocusedMonitorFocusedCustomColor")), Theme.primary);
                 }
 
                 readonly property string occupiedColorMode: effectiveColorMode(root.opt("workspaceOccupiedColorMode"), root.opt("workspaceUnfocusedMonitorOccupiedColorMode"))
                 readonly property color occupiedColor: {
                     if (occupiedColorMode === "none")
                         return unfocusedColor;
-                    return colorFromMode(occupiedColorMode, unfocusedColor, effectiveCustomColor(root.opt("workspaceOccupiedCustomColor"), root.opt("workspaceUnfocusedMonitorOccupiedCustomColor")), _pal.secondary);
+                    return colorFromMode(occupiedColorMode, unfocusedColor, effectiveCustomColor(root.opt("workspaceOccupiedCustomColor"), root.opt("workspaceUnfocusedMonitorOccupiedCustomColor")), Theme.secondary);
                 }
 
                 readonly property string urgentColorMode: effectiveColorMode(root.opt("workspaceUrgentColorMode"), root.opt("workspaceUnfocusedMonitorUrgentColorMode"))
-                readonly property color urgentColor: colorFromMode(urgentColorMode, _pal.error, effectiveCustomColor(root.opt("workspaceUrgentCustomColor"), root.opt("workspaceUnfocusedMonitorUrgentCustomColor")), _pal.error)
+                readonly property color urgentColor: colorFromMode(urgentColorMode, Theme.error, effectiveCustomColor(root.opt("workspaceUrgentCustomColor"), root.opt("workspaceUnfocusedMonitorUrgentCustomColor")), Theme.error)
 
-                readonly property color focusedBorderColor: colorFromMode(effectiveColorMode(root.opt("workspaceFocusedBorderColor"), root.opt("workspaceUnfocusedMonitorBorderColor")), _pal.primary, effectiveCustomColor(root.opt("workspaceFocusedBorderCustomColor"), root.opt("workspaceUnfocusedMonitorBorderCustomColor")), _pal.primary)
+                readonly property color focusedBorderColor: colorFromMode(effectiveColorMode(root.opt("workspaceFocusedBorderColor"), root.opt("workspaceUnfocusedMonitorBorderColor")), Theme.primary, effectiveCustomColor(root.opt("workspaceFocusedBorderCustomColor"), root.opt("workspaceUnfocusedMonitorBorderCustomColor")), Theme.primary)
 
-                readonly property bool focusedBorderEnabledForMonitor: root.useUnfocusedAppearance ? root.opt("workspaceUnfocusedMonitorBorderEnabled") : root.opt("workspaceFocusedBorderEnabled")
+                readonly property bool focusedBorderEnabledForMonitor: !indicatorShaped && (root.useUnfocusedAppearance ? root.opt("workspaceUnfocusedMonitorBorderEnabled") : root.opt("workspaceFocusedBorderEnabled"))
                 readonly property int focusedBorderThicknessForMonitor: root.useUnfocusedAppearance ? root.opt("workspaceUnfocusedMonitorBorderThickness") : root.opt("workspaceFocusedBorderThickness")
 
                 function getContrastingIconColor(bgColor) {
-                    return _pal.isLightColor(bgColor, 0.4) ? Qt.rgba(0.15, 0.15, 0.15, 1) : Qt.rgba(0.8, 0.8, 0.8, 1);
+                    return Theme.isLightColor(bgColor, 0.4) ? Qt.rgba(0.15, 0.15, 0.15, 1) : Qt.rgba(0.8, 0.8, 0.8, 1);
                 }
 
                 readonly property color quickshellIconActiveColor: root.linesStyle ? activeColor : getContrastingIconColor(activeColor)
@@ -579,21 +638,21 @@ BasePill {
                     switch (mode) {
                     case "primary":
                     case "pri":
-                        return _pal.onPrimary;
+                        return Theme.onPrimary;
                     case "primaryContainer":
-                        return _pal.onPrimaryContainer;
+                        return Theme.onPrimaryContainer;
                     case "secondaryContainer":
-                        return _pal.onSecondaryContainer;
+                        return Theme.onSecondaryContainer;
                     case "tertiaryContainer":
-                        return _pal.onTertiaryContainer;
+                        return Theme.onTertiaryContainer;
                     case "error":
                     case "err":
-                        return _pal.onError;
+                        return Theme.onError;
                     case "s":
                     case "sc":
                     case "sch":
                     case "schh":
-                        return _pal.onSurface;
+                        return Theme.onSurface;
                     case "secondary":
                     case "sec":
                     case "tertiary":
@@ -607,29 +666,33 @@ BasePill {
                     }
                 }
 
-                readonly property color activeInk: inkFromMode(activeColorMode, activeColor, _pal.onPrimary)
+                readonly property color activeInk: inkFromMode(activeColorMode, activeColor, Theme.onPrimary)
                 readonly property color filledInk: {
                     if (isActive)
                         return activeInk;
                     if (isUrgent)
-                        return inkFromMode(urgentColorMode, urgentColor, _pal.onError);
-                    const idleInk = _pal.withAlpha(_pal.surfaceText, root.inactiveLabelAlpha);
+                        return inkFromMode(urgentColorMode, urgentColor, Theme.onError);
+                    const idleInk = Theme.withAlpha(Theme.surfaceText, root.inactiveLabelAlpha);
                     if (isOccupied && !isHovered && occupiedColorMode !== "none")
                         return inkFromMode(occupiedColorMode, occupiedColor, idleInk);
                     return inkFromMode(unfocusedColorMode, unfocusedColor, idleInk);
                 }
                 readonly property color contentInk: {
+                    if (root.expressiveStyle && !isActive && !contained)
+                        return isPlaceholder ? Theme.surfaceTextAlpha : isHovered || isOccupied ? Theme.surfaceText : Theme.surfaceTextMedium;
                     // lines and inactive cards draw no fill, so their label sits on the bar
                     if (root.linesStyle || (root.cardsStyle && !isActive))
-                        return isActive ? activeColor : isUrgent ? urgentColor : isPlaceholder ? _pal.surfaceTextAlpha : _pal.surfaceTextMedium;
+                        return isActive ? activeColor : isUrgent ? urgentColor : isPlaceholder ? Theme.surfaceTextAlpha : Theme.surfaceTextMedium;
                     if (isPlaceholder && !isActive && !isUrgent)
-                        return _pal.surfaceTextAlpha;
+                        return Theme.surfaceTextAlpha;
                     return filledInk;
                 }
 
                 // a translucent fill gains a state layer on hover, an opaque one fades
-                readonly property color hoverColor: _pal.withAlpha(unfocusedColor, unfocusedColor.a < 1 ? Math.min(1, unfocusedColor.a + Theme.stateLayerFocus) : root.hoverFadeAlpha)
-                readonly property color requestedColor: isActive ? activeColor : isUrgent ? urgentColor : isPlaceholder ? _pal.surfaceTextLight : isHovered ? hoverColor : isOccupied ? occupiedColor : unfocusedColor
+                readonly property color hoverColor: Theme.withAlpha(unfocusedColor, unfocusedColor.a < 1 ? Math.min(1, unfocusedColor.a + Theme.stateLayerFocus) : root.hoverFadeAlpha)
+                // the travelling shape paints the active fill, and an expressive workspace without a container is a bare dot
+                readonly property color requestedColor: root.expressiveStyle && (isActive || !contained) ? Theme.withAlpha(fillColor, 0) : fillColor
+                readonly property color fillColor: isActive ? activeColor : isUrgent ? urgentColor : isPlaceholder ? Theme.surfaceTextLight : isHovered ? hoverColor : isOccupied ? occupiedColor : unfocusedColor
 
                 property bool colorAnimationReady: false
 
@@ -749,7 +812,7 @@ BasePill {
 
                 Timer {
                     id: dataUpdateTimer
-                    interval: 50
+                    interval: Timing.debounceFast
                     onTriggered: delegateRoot.loadData()
                 }
 
@@ -788,10 +851,10 @@ BasePill {
                 height: root.isVertical ? visualHeight : root.widgetThickness
 
                 readonly property real outlineWidth: dragHandler.dragging || isUrgent || isDropTarget ? Theme.outlineWidthFocused : 0
-                readonly property color outlineColor: dragHandler.dragging ? _pal.primary : (isUrgent ? urgentColor : (isDropTarget ? _pal.primary : _pal.withAlpha(_pal.primary, 0)))
+                readonly property color outlineColor: dragHandler.dragging ? Theme.primary : (isUrgent ? urgentColor : (isDropTarget ? Theme.primary : Theme.withAlpha(Theme.primary, 0)))
 
                 Behavior on width {
-                    enabled: !SettingsData.reduceMotion
+                    enabled: !Theme.reduceMotion
                     NumberAnimation {
                         duration: Theme.expressiveDurations.expressiveFastSpatial
                         easing.type: Easing.BezierSpline
@@ -800,7 +863,7 @@ BasePill {
                 }
 
                 Behavior on height {
-                    enabled: !SettingsData.reduceMotion
+                    enabled: !Theme.reduceMotion
                     NumberAnimation {
                         duration: Theme.expressiveDurations.expressiveFastSpatial
                         easing.type: Easing.BezierSpline
@@ -826,10 +889,10 @@ BasePill {
                     bottomRightRadius: visualContent.bottomRightRadius + border.width
                     color: "transparent"
                     border.width: (delegateRoot.focusedBorderEnabledForMonitor && isActive && !isPlaceholder) ? delegateRoot.focusedBorderThicknessForMonitor : 0
-                    border.color: (delegateRoot.focusedBorderEnabledForMonitor && isActive && !isPlaceholder) ? focusedBorderColor : _pal.withAlpha(focusedBorderColor, 0)
+                    border.color: (delegateRoot.focusedBorderEnabledForMonitor && isActive && !isPlaceholder) ? focusedBorderColor : Theme.withAlpha(focusedBorderColor, 0)
 
                     Behavior on width {
-                        enabled: !SettingsData.reduceMotion
+                        enabled: !Theme.reduceMotion
                         NumberAnimation {
                             duration: Theme.expressiveDurations.expressiveFastSpatial
                             easing.type: Easing.BezierSpline
@@ -838,7 +901,7 @@ BasePill {
                     }
 
                     Behavior on height {
-                        enabled: !SettingsData.reduceMotion
+                        enabled: !Theme.reduceMotion
                         NumberAnimation {
                             duration: Theme.expressiveDurations.expressiveFastSpatial
                             easing.type: Easing.BezierSpline
@@ -847,7 +910,7 @@ BasePill {
                     }
 
                     Behavior on border.width {
-                        enabled: !SettingsData.reduceMotion
+                        enabled: !Theme.reduceMotion
                         NumberAnimation {
                             duration: Theme.expressiveDurations.expressiveFastSpatial
                             easing.type: Easing.BezierSpline
@@ -856,7 +919,7 @@ BasePill {
                     }
 
                     Behavior on border.color {
-                        enabled: !SettingsData.reduceMotion
+                        enabled: !Theme.reduceMotion
                         ColorAnimation {
                             duration: Theme.expressiveDurations.expressiveEffects
                             easing.type: Easing.BezierSpline
@@ -900,7 +963,7 @@ BasePill {
                     }
 
                     Behavior on opacity {
-                        enabled: !SettingsData.reduceMotion
+                        enabled: !Theme.reduceMotion
                         NumberAnimation {
                             duration: Theme.expressiveDurations.expressiveEffects
                             easing.type: Easing.BezierSpline
@@ -909,7 +972,7 @@ BasePill {
                     }
 
                     Behavior on width {
-                        enabled: !SettingsData.reduceMotion
+                        enabled: !Theme.reduceMotion
                         NumberAnimation {
                             duration: Theme.expressiveDurations.expressiveFastSpatial
                             easing.type: Easing.BezierSpline
@@ -918,7 +981,7 @@ BasePill {
                     }
 
                     Behavior on height {
-                        enabled: !SettingsData.reduceMotion
+                        enabled: !Theme.reduceMotion
                         NumberAnimation {
                             duration: Theme.expressiveDurations.expressiveFastSpatial
                             easing.type: Easing.BezierSpline
@@ -927,7 +990,7 @@ BasePill {
                     }
 
                     Behavior on border.width {
-                        enabled: !SettingsData.reduceMotion
+                        enabled: !Theme.reduceMotion
                         NumberAnimation {
                             duration: Theme.expressiveDurations.expressiveFastSpatial
                             easing.type: Easing.BezierSpline
@@ -936,7 +999,7 @@ BasePill {
                     }
 
                     Behavior on border.color {
-                        enabled: !SettingsData.reduceMotion
+                        enabled: !Theme.reduceMotion
                         ColorAnimation {
                             duration: Theme.expressiveDurations.expressiveEffects
                             easing.type: Easing.BezierSpline
@@ -948,7 +1011,7 @@ BasePill {
                 Loader {
                     id: appIconsLoader
                     anchors.fill: parent
-                    active: root.opt("showWorkspaceApps") || root.opt("showWorkspaceIndex") || root.opt("showWorkspaceName") || loadedHasIcon
+                    active: root.expressiveStyle || root.opt("showWorkspaceApps") || root.opt("showWorkspaceIndex") || root.opt("showWorkspaceName") || loadedHasIcon
                     opacity: visualContent.opacity
                     transform: Translate {
                         x: root.isVertical ? 0 : (dragHandler.dragging ? dragHandler.dragAxisOffset : 0)
@@ -972,7 +1035,7 @@ BasePill {
                             id: rowLayout
                             Row {
                                 spacing: Theme.spacingXS
-                                visible: loadedIcons.length > 0 || root.opt("showWorkspaceIndex") || root.opt("showWorkspaceName") || loadedHasIcon
+                                visible: loadedIcons.length > 0 || root.opt("showWorkspaceIndex") || root.opt("showWorkspaceName") || loadedHasIcon || trailingDots > 0
 
                                 Item {
                                     visible: loadedHasIcon && loadedIconData?.type === "icon"
@@ -1027,6 +1090,8 @@ BasePill {
                                     StyledText {
                                         id: wsIndexText
                                         anchors.centerIn: parent
+                                        anchors.horizontalCenterOffset: root.expressiveStyle ? Math.round(wsIndexTextMetrics.advanceWidth / 2 - wsIndexTextMetrics.tightBoundingRect.x - wsIndexTextMetrics.tightBoundingRect.width / 2) : 0
+                                        anchors.verticalCenterOffset: root.labelDigitShift
                                         text: loadedHasIcon ? (record?.name ?? "") : root.getWorkspaceIndex(record, index)
                                         color: contentInk
                                         font.pixelSize: root.labelSize
@@ -1039,13 +1104,12 @@ BasePill {
                                         values: loadedIcons.slice(0, root.opt("maxWorkspaceIcons"))
                                     }
                                     delegate: Item {
-                                        readonly property var _pal: Theme.ofWindow(Window.window)
                                         width: root.appIconSize
                                         height: root.appIconSize
                                         readonly property var windowId: modelData.windowId
                                         readonly property bool appHighlightActive: root.opt("workspaceActiveAppHighlightEnabled") && modelData.active
-                                        readonly property color appBorderColor: appHighlightActive ? focusedBorderColor : _pal.primarySelected
-                                        readonly property color appGlyphColor: appHighlightActive ? focusedBorderColor : _pal.primary
+                                        readonly property color appBorderColor: appHighlightActive ? focusedBorderColor : Theme.primarySelected
+                                        readonly property color appGlyphColor: appHighlightActive ? focusedBorderColor : Theme.primary
                                         readonly property real appOpacity: modelData.active || root.opt("workspaceUnfocusedAppsFullOpacity") ? 1.0 : rowAppHover.hovered ? root.hoveredAppAlpha : root.unfocusedAppAlpha
 
                                         IconImage {
@@ -1059,7 +1123,7 @@ BasePill {
                                         Rectangle {
                                             anchors.fill: parent
                                             visible: !modelData.isQuickshell && !modelData.isSteamApp && rowAppIcon.status !== Image.Ready
-                                            color: _pal.chipSurface
+                                            color: Theme.chipSurface
                                             radius: Math.min(Theme.cornerRadiusS, width / 2, height / 2)
                                             border.width: Theme.outlineWidth
                                             border.color: appBorderColor
@@ -1077,7 +1141,7 @@ BasePill {
                                         Rectangle {
                                             anchors.fill: parent
                                             visible: !modelData.isQuickshell && modelData.isSteamApp && rowSteamIcon.status !== Image.Ready
-                                            color: _pal.chipSurface
+                                            color: Theme.chipSurface
                                             radius: Math.min(Theme.cornerRadiusS, width / 2, height / 2)
                                             border.width: Theme.outlineWidth
                                             border.color: appBorderColor
@@ -1116,7 +1180,7 @@ BasePill {
                                             anchors.centerIn: parent
                                             size: root.appIconSize
                                             name: "sports_esports"
-                                            color: appHighlightActive ? focusedBorderColor : _pal.widgetTextColor
+                                            color: appHighlightActive ? focusedBorderColor : Theme.widgetTextColor
                                             opacity: appOpacity
                                             visible: modelData.isSteamApp && !modelData.icon
                                         }
@@ -1136,7 +1200,7 @@ BasePill {
                                         }
 
                                         CountBadge {
-                                            visible: modelData.count > 1 && !isActive
+                                            visible: modelData.count > 1 && !isActive && !root.expressiveStyle
                                             text: modelData.count
                                             color: activeColor
                                             textColor: activeInk
@@ -1148,6 +1212,23 @@ BasePill {
                                         }
                                     }
                                 }
+
+                                Repeater {
+                                    model: trailingDots
+                                    Item {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: root.indicatorDotSize + Theme.spacingXS
+                                        height: root.indicatorDotSize
+
+                                        Rectangle {
+                                            anchors.centerIn: parent
+                                            width: root.indicatorDotSize
+                                            height: root.indicatorDotSize
+                                            radius: root.indicatorDotSize / 2
+                                            color: contentInk
+                                        }
+                                    }
+                                }
                             }
                         }
 
@@ -1155,7 +1236,7 @@ BasePill {
                             id: columnLayout
                             Column {
                                 spacing: Theme.spacingXS
-                                visible: loadedIcons.length > 0 || root.opt("showWorkspaceIndex") || root.opt("showWorkspaceName") || loadedHasIcon
+                                visible: loadedIcons.length > 0 || root.opt("showWorkspaceIndex") || root.opt("showWorkspaceName") || loadedHasIcon || trailingDots > 0
 
                                 DIcon {
                                     visible: loadedHasIcon && loadedIconData?.type === "icon"
@@ -1175,9 +1256,21 @@ BasePill {
                                     font.weight: (isActive && !isPlaceholder) ? Theme.fontWeightMedium : Theme.fontWeight
                                 }
 
+                                StyledTextMetrics {
+                                    id: columnIndexMetrics
+                                    text: columnIndexText.text
+                                    font.pixelSize: root.labelSize
+                                    font.weight: Theme.fontWeightMedium
+                                }
+
                                 StyledText {
+                                    id: columnIndexText
                                     visible: (root.opt("showWorkspaceIndex") || root.opt("showWorkspaceName")) && !loadedHasIcon
                                     anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.horizontalCenterOffset: root.expressiveStyle ? Math.round(columnIndexMetrics.advanceWidth / 2 - columnIndexMetrics.tightBoundingRect.x - columnIndexMetrics.tightBoundingRect.width / 2) : 0
+                                    transform: Translate {
+                                        y: root.labelDigitShift
+                                    }
                                     text: root.getWorkspaceIndex(record, index)
                                     color: contentInk
                                     font.pixelSize: root.labelSize
@@ -1189,13 +1282,12 @@ BasePill {
                                         values: loadedIcons.slice(0, root.opt("maxWorkspaceIcons"))
                                     }
                                     delegate: Item {
-                                        readonly property var _pal: Theme.ofWindow(Window.window)
                                         width: root.appIconSize
                                         height: root.appIconSize
                                         readonly property var windowId: modelData.windowId
                                         readonly property bool appHighlightActive: root.opt("workspaceActiveAppHighlightEnabled") && modelData.active
-                                        readonly property color appBorderColor: appHighlightActive ? focusedBorderColor : _pal.primarySelected
-                                        readonly property color appGlyphColor: appHighlightActive ? focusedBorderColor : _pal.primary
+                                        readonly property color appBorderColor: appHighlightActive ? focusedBorderColor : Theme.primarySelected
+                                        readonly property color appGlyphColor: appHighlightActive ? focusedBorderColor : Theme.primary
                                         readonly property real appOpacity: modelData.active || root.opt("workspaceUnfocusedAppsFullOpacity") ? 1.0 : colAppHover.hovered ? root.hoveredAppAlpha : root.unfocusedAppAlpha
 
                                         IconImage {
@@ -1209,7 +1301,7 @@ BasePill {
                                         Rectangle {
                                             anchors.fill: parent
                                             visible: !modelData.isQuickshell && !modelData.isSteamApp && colAppIcon.status !== Image.Ready
-                                            color: _pal.chipSurface
+                                            color: Theme.chipSurface
                                             radius: Math.min(Theme.cornerRadiusS, width / 2, height / 2)
                                             border.width: Theme.outlineWidth
                                             border.color: appBorderColor
@@ -1227,7 +1319,7 @@ BasePill {
                                         Rectangle {
                                             anchors.fill: parent
                                             visible: !modelData.isQuickshell && modelData.isSteamApp && colSteamIcon.status !== Image.Ready
-                                            color: _pal.chipSurface
+                                            color: Theme.chipSurface
                                             radius: Math.min(Theme.cornerRadiusS, width / 2, height / 2)
                                             border.width: Theme.outlineWidth
                                             border.color: appBorderColor
@@ -1266,7 +1358,7 @@ BasePill {
                                             anchors.centerIn: parent
                                             size: root.appIconSize
                                             name: "sports_esports"
-                                            color: appHighlightActive ? focusedBorderColor : _pal.widgetTextColor
+                                            color: appHighlightActive ? focusedBorderColor : Theme.widgetTextColor
                                             opacity: appOpacity
                                             visible: modelData.isSteamApp && !modelData.icon
                                         }
@@ -1286,7 +1378,7 @@ BasePill {
                                         }
 
                                         CountBadge {
-                                            visible: modelData.count > 1 && !isActive
+                                            visible: modelData.count > 1 && !isActive && !root.expressiveStyle
                                             text: modelData.count
                                             color: activeColor
                                             textColor: activeInk
@@ -1295,6 +1387,23 @@ BasePill {
                                             anchors.rightMargin: -Theme.spacingXXS
                                             anchors.bottomMargin: -Theme.spacingXXS
                                             z: 2
+                                        }
+                                    }
+                                }
+
+                                Repeater {
+                                    model: trailingDots
+                                    Item {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: root.indicatorDotSize
+                                        height: root.indicatorDotSize + Theme.spacingXS
+
+                                        Rectangle {
+                                            anchors.centerIn: parent
+                                            width: root.indicatorDotSize
+                                            height: root.indicatorDotSize
+                                            radius: root.indicatorDotSize / 2
+                                            color: contentInk
                                         }
                                     }
                                 }

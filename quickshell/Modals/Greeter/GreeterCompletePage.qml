@@ -2,12 +2,11 @@ import QtQuick
 import qs.Common
 import qs.Modules.Settings.Widgets
 import qs.Services
+import qs.Widgets
 import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     property var greeterRoot: parent ? parent.greeterRoot : null
 
     readonly property real headerIconContainerSize: Math.round(Theme.iconSize * 2)
@@ -87,14 +86,14 @@ Item {
                     width: root.headerIconContainerSize
                     height: root.headerIconContainerSize
                     radius: Math.round(root.headerIconContainerSize * 0.29)
-                    color: _pal.withAlpha(_pal.success, 0.15)
+                    color: Theme.withAlpha(Theme.success, 0.15)
                     anchors.verticalCenter: parent.verticalCenter
 
                     DIcon {
                         anchors.centerIn: parent
                         name: "check_circle"
                         size: Theme.iconSize + 4
-                        color: _pal.success
+                        color: Theme.success
                     }
                 }
 
@@ -102,7 +101,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: I18n.tr("You're All Set!", "greeter completion page title")
                     font.pixelSize: Theme.fontSizeXLarge
-                    color: _pal.surfaceText
+                    color: Theme.surfaceText
                 }
             }
 
@@ -117,7 +116,7 @@ Item {
                     DIcon {
                         name: "toolbar"
                         size: root.sectionIconSize
-                        color: _pal.primary
+                        color: Theme.primary
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -125,7 +124,7 @@ Item {
                         text: I18n.tr("Layout")
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: Theme.fontWeightMedium
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
@@ -146,7 +145,7 @@ Item {
                     DIcon {
                         name: "density_medium"
                         size: root.sectionIconSize
-                        color: _pal.primary
+                        color: Theme.primary
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -154,7 +153,7 @@ Item {
                         text: I18n.tr("Interface density", "interface density setting label")
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: Theme.fontWeightMedium
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
@@ -173,10 +172,8 @@ Item {
                 }
             }
 
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: _pal.outlineMedium
+            DDivider {
+                color: Theme.outlineMedium
                 opacity: 0.3
             }
 
@@ -192,7 +189,7 @@ Item {
                     DIcon {
                         name: "keyboard"
                         size: root.sectionIconSize
-                        color: _pal.primary
+                        color: Theme.primary
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -200,7 +197,7 @@ Item {
                         text: I18n.tr("DMS Shortcuts", "greeter keybinds section header")
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: Theme.fontWeightMedium
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
@@ -210,9 +207,9 @@ Item {
                     width: parent.width
                     height: keybindsGrid.height + Theme.spacingM * 2
                     radius: Theme.cornerRadius
-                    color: _pal.floatingWindowNestedSurface
+                    color: Theme.floatingWindowNestedSurface
                     border.width: Theme.layerOutlineWidth
-                    border.color: _pal.outlineMedium
+                    border.color: Theme.outlineMedium
 
                     readonly property bool useTwoColumns: width > 500
                     readonly property int columnCount: useTwoColumns ? 2 : 1
@@ -278,7 +275,7 @@ Item {
                                     width: parent.width - keybindsRect.maxKeyWidth - Theme.spacingS
                                     text: modelData.desc || ""
                                     font.pixelSize: Theme.fontSizeSmall
-                                    color: _pal.surfaceText
+                                    color: Theme.surfaceText
                                     elide: Text.ElideRight
                                 }
                             }
@@ -291,9 +288,9 @@ Item {
                 width: parent.width
                 height: noKeybindsColumn.height + Theme.spacingM * 2
                 radius: Theme.cornerRadius
-                color: _pal.floatingWindowNestedSurface
+                color: Theme.floatingWindowNestedSurface
                 border.width: Theme.layerOutlineWidth
-                border.color: _pal.outlineMedium
+                border.color: Theme.outlineMedium
                 visible: !root.hasKeybinds
 
                 Column {
@@ -310,14 +307,14 @@ Item {
                         DIcon {
                             name: "keyboard"
                             size: root.sectionIconSize
-                            color: _pal.surfaceVariantText
+                            color: Theme.surfaceVariantText
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
                         StyledText {
                             text: I18n.tr("No DMS shortcuts configured", "greeter no keybinds message")
                             font.pixelSize: Theme.fontSizeSmall
-                            color: _pal.surfaceVariantText
+                            color: Theme.surfaceVariantText
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -326,12 +323,12 @@ Item {
                         width: parent.width
                         height: Math.round(Theme.fontSizeMedium * 2.85)
                         radius: Theme.cornerRadius
-                        color: _pal.chipSurface
+                        color: Theme.chipSurface
 
                         Rectangle {
                             anchors.fill: parent
                             radius: parent.radius
-                            color: _pal.primary
+                            color: Theme.primary
                             opacity: noKeybindsLinkMouse.containsMouse ? 0.12 : 0
                         }
 
@@ -342,7 +339,7 @@ Item {
                             DIcon {
                                 name: "menu_book"
                                 size: root.sectionIconSize
-                                color: _pal.primary
+                                color: Theme.primary
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -350,14 +347,14 @@ Item {
                                 text: I18n.tr("Configure Keybinds", "greeter configure keybinds link")
                                 font.pixelSize: Theme.fontSizeSmall
                                 font.weight: Theme.fontWeightMedium
-                                color: _pal.primary
+                                color: Theme.primary
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
                             DIcon {
                                 name: "open_in_new"
                                 size: Theme.iconSizeSmall - 2
-                                color: _pal.surfaceVariantText
+                                color: Theme.surfaceVariantText
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -382,10 +379,8 @@ Item {
                 }
             }
 
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: _pal.outlineMedium
+            DDivider {
+                color: Theme.outlineMedium
                 opacity: 0.3
                 visible: root.hasKeybinds
             }
@@ -401,7 +396,7 @@ Item {
                     DIcon {
                         name: "settings"
                         size: root.sectionIconSize
-                        color: _pal.primary
+                        color: Theme.primary
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -409,7 +404,7 @@ Item {
                         text: I18n.tr("Configure", "greeter settings section header")
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: Theme.fontWeightMedium
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
@@ -480,10 +475,8 @@ Item {
                 }
             }
 
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: _pal.outlineMedium
+            DDivider {
+                color: Theme.outlineMedium
                 opacity: 0.3
             }
 
@@ -498,7 +491,7 @@ Item {
                     DIcon {
                         name: "explore"
                         size: root.sectionIconSize
-                        color: _pal.primary
+                        color: Theme.primary
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -506,7 +499,7 @@ Item {
                         text: I18n.tr("Explore", "greeter explore section header")
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: Theme.fontWeightMedium
-                        color: _pal.surfaceText
+                        color: Theme.surfaceText
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }

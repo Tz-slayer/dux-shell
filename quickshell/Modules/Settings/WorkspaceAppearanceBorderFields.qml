@@ -6,7 +6,6 @@ import qs.Modules.Settings.Widgets
 
 Column {
     id: root
-
     property var borderColorOptions: []
     property string borderColorKey: ""
     property string borderCustomColorKey: ""

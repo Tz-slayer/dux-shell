@@ -9,16 +9,16 @@ import qs.Modules.Settings.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
     property string currentPage: ""
     property string activeCategoryId: ""
     property var parentModal: null
+    property real topInset: 0
 
     signal pageRequested(string pageId)
+    signal pageAnticipated(string pageId)
 
     property bool searchActive: searchField.text.length > 0
     property bool searchFocused: false
@@ -46,6 +46,7 @@ Item {
         searchField.forceActiveFocus();
     }
 
+    // Choosing a page keeps the keyboard in the list; only a search result picked by key lands in the page
     function focusAfterNavigation(keyboard) {
         if (keyboard || (parentModal?.isCompactMode && !parentModal.menuVisible)) {
             parentModal?.focusCurrentPage(keyboard);
@@ -129,11 +130,20 @@ Item {
             return;
         pageRequested(keyboardHighlightId);
         keyboardHighlightId = "";
-        root.focusAfterNavigation(true);
+        root.focusAfterNavigation(false);
     }
 
+    function _inList(item) {
+        for (let p = item; p; p = p.parent) {
+            if (p === sidebarFlickable.contentItem)
+                return true;
+        }
+        return false;
+    }
+
+    // The search field sits above the list; scrolling it "into view" would throw the list back to the top
     function ensureRowVisible(item) {
-        if (!item || sidebarFlickable.height <= 0)
+        if (!item || sidebarFlickable.height <= 0 || !_inList(item))
             return;
         const itemY = item.mapToItem(sidebarFlickable.contentItem, 0, 0).y;
         const viewH = sidebarFlickable.height;
@@ -179,9 +189,9 @@ Item {
             root.focusAfterNavigation(keyboard);
             return;
         }
-        const islandBar = SettingsSearchService.islandBarFor(result.conditionKey, SettingsUiState.selectedBarId);
-        if (islandBar)
-            SettingsUiState.selectedBarId = islandBar.id;
+        const conditionBar = SettingsSearchService.conditionBarFor(result.conditionKey, SettingsUiState.selectedBarId);
+        if (conditionBar)
+            SettingsUiState.selectedBarId = conditionBar.id;
         if (result.section)
             SettingsSearchService.navigateToSection(result.section);
         const page = result.page || SettingsTabs.pageForTabIndex(result.tabIndex);
@@ -217,22 +227,12 @@ Item {
     DSearchField {
         id: searchField
 
-        property real sideInset: root.searchActive ? Theme.spacingS : SettingsMetrics.paneMargin
-
-        Behavior on sideInset {
-            enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
-            NumberAnimation {
-                duration: Theme.expressiveDurations.expressiveFastSpatial
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.expressiveCurves.expressiveFastSpatial
-            }
-        }
-
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.leftMargin: sideInset
-        anchors.rightMargin: sideInset
+        anchors.topMargin: root.topInset
+        anchors.leftMargin: SettingsMetrics.paneMargin
+        anchors.rightMargin: SettingsMetrics.paneMargin
         placeholderText: I18n.tr("Search settings", "settings search field placeholder")
         rightAccessoryWidth: avatarButton.visible ? avatarButton.width + Theme.spacingXS : 0
         onFocusStateChanged: hasFocus => {
@@ -334,7 +334,7 @@ Item {
                 z: -1
                 anchors.fill: parent
                 ringWidth: Theme.avatarRingWidth
-                ringColor: _pal.avatarRingColor
+                ringColor: Theme.avatarRingColor
                 imageSource: PortalService.profileImage
                 fallbackIcon: imageSource ? "material:person" : ""
                 fallbackText: (UserInfoService.fullName || I18n.tr("User")).charAt(0).toLocaleUpperCase()
@@ -405,7 +405,7 @@ Item {
                         width: parent.width
                         text: I18n.tr("No matches")
                         font.pixelSize: Theme.fontSizeSmall
-                        color: _pal.surfaceVariantText
+                        color: Theme.surfaceVariantText
                         horizontalAlignment: Text.AlignHCenter
                         visible: searchField.text.length > 0 && SettingsSearchService.results.length === 0
                         topPadding: Theme.spacingM
@@ -417,7 +417,7 @@ Item {
                     radius: Theme.groupedListOuterRadius
                     color: "transparent"
                     border.width: SettingsMetrics.groupFrameWidth
-                    border.color: _pal.outlineMedium
+                    border.color: Theme.outlineMedium
                     visible: border.width > 0
                 }
             }
@@ -464,8 +464,14 @@ Item {
                                     }
                                     readonly property bool isHighlighted: root.keyboardHighlightId === modelData.id
                                     onIsHighlightedChanged: {
-                                        if (isHighlighted)
-                                            Qt.callLater(root.ensureRowVisible, categoryRow);
+                                        if (!isHighlighted)
+                                            return;
+                                        root.pageAnticipated(modelData.id);
+                                        Qt.callLater(root.ensureRowVisible, categoryRow);
+                                    }
+                                    onHoveredChanged: {
+                                        if (hovered)
+                                            root.pageAnticipated(modelData.id);
                                     }
 
                                     width: groupColumn.width
@@ -478,10 +484,10 @@ Item {
                                     accent: SettingsTabs.accentFor(modelData.id)
                                     active: root.activeCategoryId === modelData.id && !SettingsTabs.isPluginPage(root.currentPage)
                                     highlighted: isHighlighted
-                                    onClicked: keyboard => {
+                                    onClicked: {
                                         root.keyboardHighlightId = "";
                                         root.pageRequested(modelData.id);
-                                        root.focusAfterNavigation(keyboard);
+                                        root.focusAfterNavigation(false);
                                     }
                                 }
                             }
@@ -492,7 +498,7 @@ Item {
                             radius: Theme.groupedListOuterRadius
                             color: "transparent"
                             border.width: SettingsMetrics.groupFrameWidth
-                            border.color: _pal.outlineMedium
+                            border.color: Theme.outlineMedium
                             visible: border.width > 0
                         }
                     }

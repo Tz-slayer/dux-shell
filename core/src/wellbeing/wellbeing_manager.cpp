@@ -66,6 +66,12 @@ bool WellbeingManager::openDatabase() {
         "  app_id TEXT NOT NULL,"
         "  seconds INTEGER NOT NULL DEFAULT 0,"
         "  PRIMARY KEY(date, app_id)"
+        ");"
+        "CREATE TABLE IF NOT EXISTS daily_breaks ("
+        "  date TEXT PRIMARY KEY,"
+        "  completed INTEGER NOT NULL DEFAULT 0,"
+        "  skipped INTEGER NOT NULL DEFAULT 0,"
+        "  snoozed INTEGER NOT NULL DEFAULT 0"
         ");";
     return sqlite3_exec(db_, kSchema, nullptr, nullptr, nullptr) == SQLITE_OK;
 }
@@ -104,11 +110,13 @@ void WellbeingManager::pruneOldDaysLocked(const std::string& minDateStr) {
     if (db_ == nullptr) {
         return;
     }
-    sqlite3_stmt* stmt = nullptr;
-    if (sqlite3_prepare_v2(db_, "DELETE FROM daily_usage WHERE date < ?;", -1, &stmt, nullptr) == SQLITE_OK) {
-        sqlite3_bind_text(stmt, 1, minDateStr.c_str(), static_cast<int>(minDateStr.size()), SQLITE_TRANSIENT);
-        sqlite3_step(stmt);
-        sqlite3_finalize(stmt);
+    for (const char* sql : {"DELETE FROM daily_usage WHERE date < ?;", "DELETE FROM daily_breaks WHERE date < ?;"}) {
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) == SQLITE_OK) {
+            sqlite3_bind_text(stmt, 1, minDateStr.c_str(), static_cast<int>(minDateStr.size()), SQLITE_TRANSIENT);
+            sqlite3_step(stmt);
+            sqlite3_finalize(stmt);
+        }
     }
 }
 
@@ -274,6 +282,98 @@ void WellbeingManager::clear() {
     alertedKeys_.clear();
 }
 
+BreakCounts WellbeingManager::readBreaksLocked(const std::string& dateStr) const {
+    BreakCounts out;
+    out.date = dateStr;
+    if (db_ == nullptr) {
+        return out;
+    }
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(db_, "SELECT completed, skipped, snoozed FROM daily_breaks WHERE date = ?;", -1, &stmt, nullptr) == SQLITE_OK) {
+        sqlite3_bind_text(stmt, 1, dateStr.c_str(), static_cast<int>(dateStr.size()), SQLITE_TRANSIENT);
+        if (sqlite3_step(stmt) == SQLITE_ROW) {
+            out.completed = sqlite3_column_int64(stmt, 0);
+            out.skipped = sqlite3_column_int64(stmt, 1);
+            out.snoozed = sqlite3_column_int64(stmt, 2);
+        }
+        sqlite3_finalize(stmt);
+    }
+    return out;
+}
+
+bool WellbeingManager::logBreak(const std::string& outcome, std::string* errOut) {
+    const char* col = nullptr;
+    if (outcome == "completed") {
+        col = "completed";
+    } else if (outcome == "skipped") {
+        col = "skipped";
+    } else if (outcome == "snoozed") {
+        col = "snoozed";
+    } else {
+        if (errOut != nullptr) {
+            *errOut = "invalid break outcome: " + outcome;
+        }
+        return false;
+    }
+
+    std::lock_guard lock(mu_);
+    if (db_ == nullptr) {
+        if (errOut != nullptr) {
+            *errOut = "wellbeing database not open";
+        }
+        return false;
+    }
+    const int64_t now = nowSec_();
+    const std::string today = dateFromEpoch(now);
+    const std::string sql =
+        std::string("INSERT INTO daily_breaks(date, ") + col + ") VALUES(?, 1) "
+        "ON CONFLICT(date) DO UPDATE SET " + col + " = " + col + " + 1;";
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(db_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        if (errOut != nullptr) {
+            *errOut = "failed to prepare break update";
+        }
+        return false;
+    }
+    sqlite3_bind_text(stmt, 1, today.c_str(), static_cast<int>(today.size()), SQLITE_TRANSIENT);
+    const int rc = sqlite3_step(stmt);
+    sqlite3_finalize(stmt);
+    if (rc != SQLITE_DONE) {
+        if (errOut != nullptr) {
+            *errOut = "failed to record break";
+        }
+        return false;
+    }
+    pruneOldDaysLocked(dateFromEpoch(now - static_cast<int64_t>(kRetentionDays) * 86400LL));
+    return true;
+}
+
+std::vector<BreakCounts> WellbeingManager::breakSummary(int days) {
+    std::lock_guard lock(mu_);
+    const int64_t now = nowSec_();
+    const int count = std::clamp(days, 1, kRetentionDays);
+    std::vector<BreakCounts> out;
+    out.reserve(static_cast<size_t>(count));
+    for (int i = count - 1; i >= 0; --i) {
+        out.push_back(readBreaksLocked(dateFromEpoch(now - static_cast<int64_t>(i) * 86400LL)));
+    }
+    return out;
+}
+
+void WellbeingManager::clearBreaks() {
+    std::lock_guard lock(mu_);
+    if (db_ != nullptr) {
+        sqlite3_exec(db_, "DELETE FROM daily_breaks;", nullptr, nullptr, nullptr);
+    }
+}
+
+void WellbeingManager::serializeBreakCounts(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const BreakCounts& b) {
+    doc.addStr(obj, "date", b.date);
+    doc.addInt(obj, "completed", b.completed);
+    doc.addInt(obj, "skipped", b.skipped);
+    doc.addInt(obj, "snoozed", b.snoozed);
+}
+
 void WellbeingManager::serializeDayUsage(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const DayUsage& d) {
     doc.addStr(obj, "date", d.date);
     doc.addInt(obj, "active", d.active);
@@ -377,6 +477,37 @@ void WellbeingManager::registerIpc(ipc::IpcServer& server) {
         if (req.method == "wellbeing.clear") {
             clear();
             conn.respondSuccess(req.id, "wellbeing history cleared");
+            return;
+        }
+        if (req.method == "wellbeing.logBreak") {
+            const std::string outcome(ipc::json::getStr(req.params, "outcome").value_or(""));
+            std::string err;
+            if (!logBreak(outcome, &err)) {
+                conn.respondError(req.id, err);
+                return;
+            }
+            conn.respondSuccess(req.id, "break outcome logged");
+            return;
+        }
+        if (req.method == "wellbeing.breaks") {
+            const int days = static_cast<int>(ipc::json::getInt(req.params, "days").value_or(7));
+            const auto list = breakSummary(days);
+            conn.respondWith(req.id, [&list](ipc::JsonMutDoc& doc) {
+                yyjson_mut_val* obj = doc.newObj();
+                yyjson_mut_val* arr = doc.newArr();
+                for (const auto& b : list) {
+                    yyjson_mut_val* item = doc.newObj();
+                    serializeBreakCounts(doc, item, b);
+                    doc.arrAddVal(arr, item);
+                }
+                doc.addVal(obj, "days", arr);
+                return obj;
+            });
+            return;
+        }
+        if (req.method == "wellbeing.clearBreaks") {
+            clearBreaks();
+            conn.respondSuccess(req.id, "wellbeing break stats cleared");
             return;
         }
         conn.respondError(req.id, "unknown method: " + std::string(req.method));

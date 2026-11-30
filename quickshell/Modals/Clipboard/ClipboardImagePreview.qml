@@ -8,8 +8,6 @@ import qs.DCommon.Widgets
 
 ClippingRectangle {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     color: "transparent"
     radius: Theme.windowRadius
 
@@ -67,7 +65,7 @@ ClippingRectangle {
 
     Rectangle {
         anchors.fill: parent
-        color: _pal.withAlpha(_pal.backdropColor, Theme.scrimAlpha)
+        color: Theme.withAlpha(Theme.backdropColor, Theme.scrimAlpha)
     }
 
     MouseArea {
@@ -83,8 +81,8 @@ ClippingRectangle {
         anchors.fill: parent
         anchors.margins: Theme.spacingL
         radius: Theme.cornerRadiusL
-        color: _pal.floatingWindowNestedSurface
-        border.color: _pal.outlineMedium
+        color: Theme.floatingWindowNestedSurface
+        border.color: Theme.outlineMedium
         border.width: Theme.layerOutlineWidth
 
         MouseArea {
@@ -135,7 +133,7 @@ ClippingRectangle {
                 anchors.centerIn: parent
                 name: "image"
                 size: Theme.iconSizeLarge
-                color: _pal.primary
+                color: Theme.primary
                 visible: !previewImage.visible
             }
         }
@@ -149,7 +147,7 @@ ClippingRectangle {
             anchors.margins: Theme.spacingM
             text: root.caption
             font.pixelSize: Theme.fontSizeSmall
-            color: _pal.surfaceVariantText
+            color: Theme.surfaceVariantText
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
         }

@@ -11,7 +11,7 @@
 
 namespace dms::ipc {
 
-inline constexpr int kApiVersion = 41;
+inline constexpr int kApiVersion = 45;
 
 /// Preserves exact JSON ID type (absent, int64, uint64, or string) across request/response.
 using RequestId = std::variant<std::monostate, int64_t, uint64_t, std::string>;
@@ -26,6 +26,7 @@ struct ServerInfo {
     int apiVersion = kApiVersion;
     std::string cliVersion = "cpp-dev";
     std::vector<std::string> capabilities;
+    std::vector<std::string> compatible;
 };
 
 class ConnWriter {

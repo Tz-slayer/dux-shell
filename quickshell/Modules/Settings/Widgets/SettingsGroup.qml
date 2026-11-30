@@ -2,21 +2,22 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.Common
+import qs.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     readonly property bool isSettingsGroup: true
     default property alias content: host.data
     property real spacing: SettingsMetrics.groupGap
     property real customPaddingH: SettingsMetrics.rowPaddingH
     property real customPaddingV: SettingsMetrics.rowPaddingV
     property bool highlighted: false
-    property color slotColor: parent?.isSettingsGroupHost ? parent.slotColor : SettingsMetrics.rowColorFor(_pal)
+    property color slotColor: parent?.isSettingsGroupHost ? parent.slotColor : SettingsMetrics.rowColor
     property var slots: []
     property bool layingOut: false
     property bool layoutReady: false
+    // Children report a change of visibility before their parent does; laying out on each would rebuild the slots per row
+    property bool shown: false
 
     width: parent?.width ?? 0
     implicitHeight: 0
@@ -26,9 +27,13 @@ Item {
     onSpacingChanged: root.layout()
     onCustomPaddingHChanged: root.layout()
     onCustomPaddingVChanged: root.layout()
-    onVisibleChanged: root.layout()
+    onVisibleChanged: {
+        shown = visible;
+        layout();
+    }
     Component.onCompleted: {
         layoutReady = true;
+        shown = visible;
         layout();
     }
     Component.onDestruction: layoutReady = false
@@ -55,7 +60,7 @@ Item {
     }
 
     function layout() {
-        if (!layoutReady || !visible || layingOut)
+        if (!layoutReady || !shown || !visible || layingOut)
             return;
         layingOut = true;
         const items = [];
@@ -125,20 +130,17 @@ Item {
             topRightRadius: first ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
             bottomLeftRadius: last ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
             bottomRightRadius: last ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
-            color: root.highlighted ? _pal.blend(root.slotColor, _pal.primary, SettingsMetrics.highlightBlend) : root.slotColor
+            color: root.highlighted ? Theme.blend(root.slotColor, Theme.primary, SettingsMetrics.highlightBlend) : root.slotColor
             border.width: SettingsMetrics.groupEdgeWidth
-            border.color: _pal.outlineMedium
+            border.color: Theme.outlineMedium
 
-            Rectangle {
-                x: SettingsMetrics.rowPaddingH
-                width: parent.width - SettingsMetrics.rowPaddingH * 2
-                height: Theme.dividerWidth
+            DDivider {
+                inset: SettingsMetrics.rowPaddingH
                 visible: SettingsMetrics.continuousGroups && !parent.first
-                color: SettingsMetrics.groupDividerColorFor(_pal)
+                color: SettingsMetrics.groupDividerColor
             }
 
             Behavior on color {
-                enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
                 ColorAnimation {
                     duration: SettingsMetrics.fadeDuration
                     easing.type: Easing.BezierSpline
@@ -154,15 +156,22 @@ Item {
         radius: Theme.groupedListOuterRadius
         color: "transparent"
         border.width: SettingsMetrics.groupFrameWidth
-        border.color: _pal.outlineMedium
+        border.color: Theme.outlineMedium
         visible: border.width > 0
     }
 
     Item {
         id: host
-
         readonly property bool isSettingsGroupHost: true
         readonly property color slotColor: root.slotColor
+        // Once one button group row has to fold under its label, the others fold with it.
+        readonly property bool foldButtonGroups: {
+            for (let i = 0; i < children.length; i++) {
+                if (children[i].visible && children[i].foldsAlone === true)
+                    return true;
+            }
+            return false;
+        }
 
         function isEdge(item, first) {
             const slot = root.slots[first ? 0 : root.slots.length - 1];

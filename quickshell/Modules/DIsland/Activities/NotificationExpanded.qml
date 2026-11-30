@@ -6,11 +6,9 @@ import qs.DCommon.Widgets
 
 Item {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
-    property color foreground: _pal.surfaceText
-    property color secondaryForeground: _pal.surfaceTextSecondary
-    property color bodyForeground: _pal.surfaceTextMedium
+    property color foreground: Theme.surfaceText
+    property color secondaryForeground: Theme.surfaceTextSecondary
+    property color bodyForeground: Theme.surfaceTextMedium
     required property var notificationModel
 
     Item {
@@ -124,11 +122,11 @@ Item {
                 radius: Theme.fullRadius(width, height)
                 text: I18n.tr("Dismiss", "island notification face: dismiss button")
                 backgroundColor: "transparent"
-                textColor: _pal.surfaceText
+                textColor: Theme.surfaceText
                 buttonHeight: parent.height
                 horizontalPadding: Theme.spacingL
                 border.width: 1
-                border.color: _pal.withAlpha(_pal.outline, 0.5)
+                border.color: Theme.withAlpha(Theme.outline, 0.5)
                 onClicked: root.notificationModel.dismiss()
             }
 

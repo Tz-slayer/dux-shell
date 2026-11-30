@@ -3,7 +3,6 @@ import qs.Common
 
 QtObject {
     id: root
-
     property int barPosition: 0
     property real barX: 0
     property real barY: 0

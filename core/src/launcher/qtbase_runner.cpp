@@ -1,5 +1,8 @@
 #include "launcher/qtbase_runner.hpp"
 
+#include "ipc/json_codec.hpp"
+
+#include <QDir>
 #include <QProcess>
 #include <QStandardPaths>
 
@@ -7,6 +10,8 @@
 #include <cstdlib>
 #include <dlfcn.h>
 #include <filesystem>
+#include <fstream>
+#include <map>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -23,6 +28,71 @@ std::string resolveExeDir() {
     std::error_code ec;
     const fs::path selfExe = fs::read_symlink("/proc/self/exe", ec);
     return (!ec && selfExe.has_parent_path()) ? selfExe.parent_path().string() : ".";
+}
+
+struct ShellLaunchFlags {
+    std::string wallpaperFillMode;
+    bool qmlCacheEnabled = true;
+    bool renderControlEnabled = true;
+};
+
+void mergeSettingsFile(const fs::path& path, ShellLaunchFlags& out) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f) {
+        return;
+    }
+    const std::string data((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    yyjson_doc* doc = yyjson_read(data.data(), data.size(), 0);
+    if (doc == nullptr) {
+        return;
+    }
+    yyjson_val* root = yyjson_doc_get_root(doc);
+    if (yyjson_is_obj(root)) {
+        if (auto v = ipc::json::getStr(root, "wallpaperFillMode"); v.has_value()) {
+            out.wallpaperFillMode = std::string(*v);
+        }
+        if (auto v = ipc::json::getBool(root, "qmlCacheEnabled"); v.has_value()) {
+            out.qmlCacheEnabled = *v;
+        }
+        if (auto v = ipc::json::getBool(root, "renderControlEnabled"); v.has_value()) {
+            out.renderControlEnabled = *v;
+        }
+    }
+    yyjson_doc_free(doc);
+}
+
+ShellLaunchFlags readMergedSettings() {
+    ShellLaunchFlags flags;
+    const QString cfgRoot = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    if (cfgRoot.isEmpty()) {
+        return flags;
+    }
+    const fs::path dmsDir = fs::path(cfgRoot.toStdString()) / "dms";
+    std::vector<fs::path> files;
+    files.push_back(dmsDir / "settings.json");
+
+    std::error_code ec;
+    const fs::path dropinDir = dmsDir / "config.d";
+    if (fs::exists(dropinDir, ec) && fs::is_directory(dropinDir, ec)) {
+        std::vector<fs::path> dropins;
+        for (const auto& entry : fs::directory_iterator(dropinDir, ec)) {
+            if (!entry.is_regular_file()) {
+                continue;
+            }
+            const std::string name = entry.path().filename().string();
+            if (name.empty() || name[0] == '.' || entry.path().extension() != ".json") {
+                continue;
+            }
+            dropins.push_back(entry.path());
+        }
+        std::sort(dropins.begin(), dropins.end());
+        files.insert(files.end(), dropins.begin(), dropins.end());
+    }
+
+    for (const auto& path : files) {
+        mergeSettingsFile(path, flags);
+    }
+    return flags;
 }
 
 }  // namespace
@@ -83,6 +153,27 @@ void prepareShellEnvironment(const LaunchOptions& opts, const std::string& resol
     if (!resolvedShell.empty()) {
         ::setenv("DMS_SHELL_DIR", resolvedShell.c_str(), 1);
     }
+    std::error_code ec;
+    const fs::path selfExe = fs::read_symlink("/proc/self/exe", ec);
+    if (!ec && !selfExe.empty()) {
+        ::setenv("DMS_EXECUTABLE", selfExe.c_str(), 1);
+    }
+    if (std::getenv("MALLOC_CONF") == nullptr) {
+        ::setenv("MALLOC_CONF", "thp:never,narenas:4,dirty_decay_ms:3000", 1);
+    }
+
+    const ShellLaunchFlags launchFlags = readMergedSettings();
+    const char* curAnim = std::getenv("QSG_USE_SIMPLE_ANIMATION_DRIVER");
+    if ((curAnim == nullptr || curAnim[0] == '\0') && launchFlags.wallpaperFillMode == "Scrolling") {
+        ::setenv("QSG_USE_SIMPLE_ANIMATION_DRIVER", "1", 1);
+    }
+    if (!launchFlags.qmlCacheEnabled) {
+        ::setenv("QS_DISABLE_DISK_CACHE", "1", 1);
+    }
+    if (!launchFlags.renderControlEnabled) {
+        ::setenv("QS_DISABLE_RENDER_CONTROL", "1", 1);
+    }
+
     injectQmlImportPath(resolvedShell, exeDir);
 
     if (opts.sessionManaged) {

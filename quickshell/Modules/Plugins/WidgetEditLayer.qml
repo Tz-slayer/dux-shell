@@ -10,8 +10,6 @@ import qs.DCommon.Session
 
 FocusScope {
     id: root
-    readonly property var _pal: Theme.ofWindow(Window.window)
-
     required property string screenName
     property bool lockScreen: false
     property bool greeter: false
@@ -195,7 +193,7 @@ FocusScope {
     readonly property string placementKey: lockScreen ? JSON.stringify(instances.map(instance => {
         const item = itemById(instance.id);
         return [instance.id, instance.enabled, instance.config, item?.width, item?.height, item?.automaticPlacement ? null : item?.x, item?.automaticPlacement ? null : item?.y, item?.hasSavedPosition, item?.contrastColors];
-    }).concat([width, height, _pal.primary.toString(), _pal.secondary.toString(), _pal.lockScreenContentColor.toString(), SessionData.desktopWidgetInstancePositions])) : ""
+    }).concat([width, height, Theme.primary.toString(), Theme.secondary.toString(), Theme.lockScreenContentColor.toString(), SessionData.desktopWidgetInstancePositions])) : ""
 
     function itemById(id) {
         for (let i = 0; i < repeater.count; i++) {
@@ -317,7 +315,7 @@ FocusScope {
         width: Theme.dividerWidth
         height: parent.height
         visible: root.editMode && root.draggedItem !== null
-        color: root.draggedItem?.snappedCenterX ? _pal.primary : _pal.withAlpha(_pal.primary, Theme.stateLayerDrag)
+        color: root.draggedItem?.snappedCenterX ? Theme.primary : Theme.withAlpha(Theme.primary, Theme.stateLayerDrag)
     }
 
     Rectangle {
@@ -325,7 +323,7 @@ FocusScope {
         width: parent.width
         height: Theme.dividerWidth
         visible: root.editMode && root.draggedItem !== null
-        color: root.draggedItem?.snappedCenterY ? _pal.primary : _pal.withAlpha(_pal.primary, Theme.stateLayerDrag)
+        color: root.draggedItem?.snappedCenterY ? Theme.primary : Theme.withAlpha(Theme.primary, Theme.stateLayerDrag)
     }
 
     Loader {

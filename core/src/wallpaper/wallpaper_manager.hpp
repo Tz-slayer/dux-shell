@@ -3,10 +3,13 @@
 #include "ipc/ipc_server.hpp"
 
 #include <QObject>
+#include <QThread>
 #include <QTimer>
 
+#include <atomic>
 #include <cstdint>
 #include <map>
+#include <mutex>
 #include <shared_mutex>
 #include <string>
 #include <vector>
@@ -59,6 +62,7 @@ class WallpaperManager : public QObject {
 
 public:
     explicit WallpaperManager(QObject* parent = nullptr);
+    ~WallpaperManager() override;
 
     [[nodiscard]] State getState() const;
     void setConfig(const Config& cfg);
@@ -81,6 +85,9 @@ private:
     State state_;
     QTimer rotationTimer_;
     ipc::IpcServer* ipcServer_ = nullptr;
+    std::mutex glowMu_;
+    std::vector<QThread*> glowThreads_;
+    std::atomic<bool> shuttingDown_{false};
 };
 
 }  // namespace dms::wallpaper

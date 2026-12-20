@@ -2,10 +2,10 @@ import QtQuick
 import Quickshell
 import qs.Common
 import qs.Services
-import "../../../Common/settings/DockConfig.js" as DockConfig
 
 Item {
     id: root
+
     property string selectedDockId: SettingsUiState.dockHubSelection
     onSelectedDockIdChanged: {
         if (SettingsUiState.dockHubSelection !== selectedDockId)
@@ -43,9 +43,6 @@ Item {
         return SettingsData.getDockConfig(selectedDockId);
     }
     readonly property bool hasConfig: !!config
-    readonly property string appearancePreset: DockConfig.resolveAppearancePreset(config?.appearancePreset)
-    readonly property bool isNativePreset: appearancePreset === "native"
-    readonly property bool isGoodUiPreset: appearancePreset === "goodui"
     readonly property bool isVertical: config?.position === SettingsData.Position.Left || config?.position === SettingsData.Position.Right
 
     readonly property var screenPreferences: config?.screenPreferences ?? []
@@ -143,27 +140,17 @@ Item {
         });
     }
 
-    function presetDefaults() {
-        return Object.assign(SettingsData.dockConfigDefaults(), DockConfig.appearancePresetDefaults(appearancePreset));
-    }
-
-    function applyAppearancePreset(preset) {
-        if (!config)
-            return;
-        SettingsData.updateDockConfig(selectedDockId, DockConfig.appearancePresetDefaults(preset));
-    }
-
     function isDefault(keys) {
         if (!config)
             return true;
-        const defaults = presetDefaults();
+        const defaults = SettingsData.dockConfigDefaults();
         return keys.every(key => config[key] === undefined || JSON.stringify(config[key]) === JSON.stringify(defaults[key]));
     }
 
     function resetToDefault(keys) {
         if (!config)
             return;
-        const defaults = presetDefaults();
+        const defaults = SettingsData.dockConfigDefaults();
         const patch = {};
         for (const key of keys)
             patch[key] = defaults[key];

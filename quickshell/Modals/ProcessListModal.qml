@@ -95,9 +95,9 @@ DFloatingWindow {
 
     objectName: "processListModal"
     title: I18n.tr("System Monitor", "sysmon window title")
-    minimumSize: Qt.size(Math.min(Math.round(Theme.fontSizeMedium * 48), Screen.width), Math.min(Math.round(Theme.fontSizeMedium * 34), Screen.height))
-    implicitWidth: Math.round(Theme.fontSizeMedium * 91)
-    implicitHeight: ProcessListMetrics.windowHeight
+    minimumSize: fittedMinimumSize(Math.round(Theme.fontSizeMedium * 48), Math.round(Theme.fontSizeMedium * 34))
+    implicitWidth: fittedWidth(Math.round(Theme.fontSizeMedium * 91))
+    implicitHeight: fittedHeight(ProcessListMetrics.windowHeight)
     visible: false
 
     Ref {
@@ -284,6 +284,7 @@ DFloatingWindow {
 
                     RowLayout {
                         Layout.fillWidth: true
+                        Layout.minimumHeight: Math.max(searchField.implicitHeight, processFilterGroup.chipHeight)
                         spacing: Theme.spacingM
                         visible: currentTab === 0
 
@@ -291,6 +292,7 @@ DFloatingWindow {
                             id: searchField
                             Layout.fillWidth: true
                             Layout.maximumWidth: Theme.fontSizeMedium * 30
+                            Layout.alignment: Qt.AlignVCenter
                             placeholderText: I18n.tr("Search processes...", "process search placeholder")
                             text: processListModal.searchText
                             onTextChanged: processListModal.searchText = text
@@ -305,7 +307,11 @@ DFloatingWindow {
 
                         ProcessFilterChips {
                             id: processFilterGroup
+                            fillParentWidth: false
+                            Layout.minimumWidth: singleRowWidth
                             Layout.preferredWidth: singleRowWidth
+                            Layout.maximumWidth: singleRowWidth
+                            Layout.alignment: Qt.AlignVCenter
                         }
 
                         StyledText {

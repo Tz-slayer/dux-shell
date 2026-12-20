@@ -695,6 +695,27 @@ import qs.Modules.DankDash.Overview // Card, for tiles inside a tab
 **For networking:** `import Quickshell.Networking`
 **For toast notifications:** access `ToastService` from `qs.Services`
 
+## Shared Audio Analysis API
+
+Do not spawn private `cava` processes in plugins. Built-in shell visualizers use internal `CavaService` (fixed 6 bands), while plugins should subscribe declaratively via `AudioAnalysisSubscription` from `qs.Services` (`AudioAnalysisService` aggregates all active subscribers into a single `cava` capture stream):
+
+```qml
+import qs.Services
+
+AudioAnalysisSubscription {
+    id: audio
+    active: root.visible && root.playing
+    bands: 48           // 4..128 normalized bands (0..1) in `audio.spectrum`
+    fps: 30             // 10..60
+    sensitivity: 100    // 10..300
+    noiseReduction: 80  // 0..100 smoothing
+    needLevels: true    // enables `bands16`, `level` (0..1.5), and `onBeat(strength)`
+}
+```
+
+- Always bind `active` to actual visibility/playback; deactivation or destruction automatically drops the consumer reference.
+- Read `audio.available` (`cava` presence), `audio.running`, `audio.spectrum`, `audio.silent`, `audio.bands16`, `audio.level`, and handle `onBeat(strength)` / `onFrame()`.
+
 ## Quick Reference: File Naming
 
 - **Directory name:** PascalCase (e.g., `MyAwesomePlugin/`)

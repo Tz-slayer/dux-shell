@@ -19,6 +19,11 @@ struct Options {
     int tileTone = -1;
     int ownTone = -1;
     std::string fileStyle = "standard";
+    bool noHighlight = false;
+    std::string ownTile = "theme";
+    bool noInitials = false;
+    bool shadow = false;
+    int finishStrength = -1;
 };
 
 struct ThemeInfo {
@@ -32,6 +37,7 @@ struct CursorInfo {
     bool removable = false;
     std::string pointer;
     std::vector<std::string> cursors;
+    std::vector<int> sizes;
 };
 
 struct LibraryError {

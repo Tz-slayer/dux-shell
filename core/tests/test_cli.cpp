@@ -1,4 +1,5 @@
 #include "cli/cli_commands.hpp"
+#include "iconfolders/iconfolders.hpp"
 #include "cli/config_commands.hpp"
 #include "install/installer.hpp"
 #include "ipc/ipc_server.hpp"
@@ -492,3 +493,33 @@ TEST(CliCommandsTest, ConfigResolveIncludeWalksCompositorConfigs) {
 }
 
 }  // namespace
+
+TEST(IconFoldersTest, ReadsDistinctNominalCursorSizesAndLeavesHyprcursorContinuous) {
+    QTemporaryDir dir;
+    const auto previous = qgetenv("XDG_DATA_HOME");
+    struct Restore { QByteArray previous; ~Restore() {
+        if (previous.isNull()) qunsetenv("XDG_DATA_HOME"); else qputenv("XDG_DATA_HOME", previous);
+    }} restore{previous};
+    qputenv("XDG_DATA_HOME", dir.path().toUtf8());
+    const auto theme = dir.path() + "/icons/dms-test-cursor";
+    ASSERT_TRUE(QDir().mkpath(theme + "/cursors"));
+    QByteArray data;
+    auto append = [&data](uint32_t value) {
+        for (int i = 0; i < 4; ++i) data.append(static_cast<char>((value >> (8 * i)) & 255));
+    };
+    for (uint32_t value : {0x72756358U, 16U, 1U, 4U}) append(value);
+    for (uint32_t size : {48U, 24U, 48U, 0U}) {
+        append(0xfffd0002U); append(size); append(64U);
+    }
+    QFile cursor(theme + "/cursors/left_ptr");
+    ASSERT_TRUE(cursor.open(QIODevice::WriteOnly));
+    ASSERT_EQ(cursor.write(data), data.size());
+    cursor.close();
+    auto find = [](const auto& cursors) {
+        for (const auto& item : cursors) if (item.name == "dms-test-cursor") return item.sizes;
+        return std::vector<int>{};
+    };
+    EXPECT_EQ(find(dms::iconfolders::listCursors({})), (std::vector<int>{24, 48}));
+    ASSERT_TRUE(QDir().mkpath(theme + "/hyprcursors"));
+    EXPECT_TRUE(find(dms::iconfolders::listCursors({})).empty());
+}

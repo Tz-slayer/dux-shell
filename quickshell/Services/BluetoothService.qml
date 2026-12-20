@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Bluetooth
 import qs.Common
 import qs.Services
+import "../Common/BluetoothDeviceCatalog.js" as DeviceCatalog
 
 Singleton {
     id: root
@@ -32,6 +33,40 @@ Singleton {
     readonly property bool codecControlAvailable: wpexecChecked && wpexecAvailable
     readonly property var devices: adapter ? adapter.devices : null
     readonly property bool enhancedPairingAvailable: DMSService.dmsAvailable && DMSService.apiVersion >= 9 && DMSService.capabilities.includes("bluetooth")
+    readonly property var backendDevices: DMSService.bluetoothState?.devices ?? []
+    readonly property var accessoryByAddress: {
+        const out = {};
+        for (const dev of backendDevices) {
+            const addr = String(dev?.address || "").toUpperCase();
+            if (!addr || !dev.accessory)
+                continue;
+            out[addr] = dev.accessory;
+        }
+        return out;
+    }
+    readonly property var backendBatteryByAddress: {
+        const out = {};
+        for (const dev of backendDevices) {
+            const addr = String(dev?.address || "").toUpperCase();
+            if (!addr || typeof dev.battery !== "number" || !isFinite(dev.battery))
+                continue;
+            out[addr] = Math.round(dev.battery);
+        }
+        return out;
+    }
+
+    signal connectPopupRequested(var payload)
+
+    property bool _connectWatchReady: false
+    property var _knownConnected: ({})
+    property var _pendingConnectAddrs: []
+    readonly property string connectedAddressesKey: {
+        if (!adapter?.devices)
+            return "";
+        return adapter.devices.values.filter(d => d && d.connected && d.address).map(d => d.address.toUpperCase()).sort().join(",");
+    }
+
+    onConnectedAddressesKeyChanged: _handleConnectedChanged()
     readonly property bool connected: {
         if (!adapter || !adapter.devices) {
             return false;
@@ -91,7 +126,205 @@ Singleton {
         unsubscribeCodecSignals();
     }
 
-    Component.onCompleted: maybeSubscribeCodecSignals()
+    Component.onCompleted: {
+        maybeSubscribeCodecSignals();
+        _connectStartupTimer.restart();
+    }
+
+    Timer {
+        id: _connectStartupTimer
+        interval: 1000
+        onTriggered: {
+            root._snapshotConnected();
+            root._connectWatchReady = true;
+        }
+    }
+
+    Timer {
+        id: _connectEmitTimer
+        interval: 250
+        onTriggered: root._flushPendingConnects()
+    }
+
+    function _snapshotConnected() {
+        const next = {};
+        for (const dev of adapter?.devices?.values ?? []) {
+            if (dev?.connected && dev.address)
+                next[dev.address.toUpperCase()] = true;
+        }
+        _knownConnected = next;
+    }
+
+    function _handleConnectedChanged() {
+        if (!adapter?.devices) {
+            _knownConnected = {};
+            return;
+        }
+        if (!_connectWatchReady) {
+            _snapshotConnected();
+            return;
+        }
+        const current = {};
+        const added = [];
+        for (const dev of adapter.devices.values) {
+            if (!dev?.connected || !dev.address)
+                continue;
+            const addr = dev.address.toUpperCase();
+            current[addr] = true;
+            if (!_knownConnected[addr]) {
+                added.push(addr);
+                if (isAudioDevice(dev))
+                    refreshDeviceCodec(dev);
+            }
+        }
+        _knownConnected = current;
+        if (added.length === 0)
+            return;
+        const queued = _pendingConnectAddrs.slice();
+        for (const addr of added) {
+            if (!queued.includes(addr))
+                queued.push(addr);
+        }
+        _pendingConnectAddrs = queued;
+        _connectEmitTimer.restart();
+    }
+
+    function _flushPendingConnects() {
+        const queue = _pendingConnectAddrs;
+        _pendingConnectAddrs = [];
+        if (!SettingsData.osdBluetoothConnectEnabled)
+            return;
+        for (const addr of queue) {
+            const dev = adapter?.devices?.values?.find(d => d?.connected && (d.address || "").toUpperCase() === addr) ?? null;
+            if (!dev)
+                continue;
+            if (SettingsData.bluetoothConnectAudioOnly && !isAudioDevice(dev))
+                continue;
+            if (SettingsData.bluetoothConnectSoundEnabled)
+                AudioService.playNormalNotificationSound();
+            connectPopupRequested(buildConnectPayload(dev));
+        }
+    }
+
+    function deviceByAddress(address) {
+        const target = String(address || "").toUpperCase();
+        if (!target || !adapter?.devices)
+            return null;
+        return adapter.devices.values.find(d => (d?.address || "").toUpperCase() === target) ?? null;
+    }
+
+    function accessoryFor(address) {
+        const key = String(address || "").toUpperCase();
+        return key ? (accessoryByAddress[key] ?? null) : null;
+    }
+
+    function bestBatteryPercent(dev) {
+        if (!dev)
+            return DeviceCatalog.NO_LEVEL;
+        if (dev.batteryAvailable && dev.battery > 0)
+            return Math.round(dev.battery * 100);
+        const addr = String(dev.address || "").toUpperCase();
+        if (addr && addr in backendBatteryByAddress)
+            return backendBatteryByAddress[addr];
+        const acc = accessoryFor(addr);
+        if (acc && DeviceCatalog.hasReading(acc.main))
+            return DeviceCatalog.level(acc.main);
+        const name = (dev.name || dev.deviceName || "").toLowerCase();
+        if (!name)
+            return DeviceCatalog.NO_LEVEL;
+        const upower = BatteryService.bluetoothDevices.find(b => {
+            const bName = (b.name || "").toLowerCase();
+            return bName !== "" && (bName === name || bName.includes(name) || name.includes(bName));
+        });
+        return upower && upower.percentage > 0 ? Math.round(upower.percentage) : DeviceCatalog.NO_LEVEL;
+    }
+
+    function formatBatterySummary(dev) {
+        if (!dev)
+            return "";
+        const acc = accessoryFor(dev.address);
+        if (acc && acc.deviceType === "tws") {
+            const parts = [];
+            if (DeviceCatalog.hasReading(acc.left))
+                parts.push("L " + DeviceCatalog.level(acc.left) + "%");
+            if (DeviceCatalog.hasReading(acc.right))
+                parts.push("R " + DeviceCatalog.level(acc.right) + "%");
+            if (DeviceCatalog.hasReading(acc.case))
+                parts.push("C " + DeviceCatalog.level(acc.case) + "%");
+            if (parts.length > 0)
+                return parts.join(" • ");
+        }
+        const pct = bestBatteryPercent(dev);
+        return pct >= 0 ? pct + "%" : "";
+    }
+
+    function buildConnectPayload(dev) {
+        const addr = String(dev.address || "");
+        const name = dev.name || dev.deviceName || I18n.tr("Bluetooth");
+        const acc = accessoryFor(addr);
+        return {
+            "address": addr,
+            "name": name,
+            "deviceForm": DeviceCatalog.resolveForm(name, acc?.deviceType ?? null),
+            "iconName": getDeviceIcon(dev),
+            "demo": false,
+            "accessory": acc,
+            "battery": bestBatteryPercent(dev),
+            "codec": deviceCodecs[dev.address] || ""
+        };
+    }
+
+    function previewConnectPopup(modelHint = "") {
+        const hint = String(modelHint || "").trim().toLowerCase();
+        if (!hint) {
+            const liveAudio = (adapter?.devices?.values ?? []).find(d => d?.connected && isAudioDevice(d));
+            if (liveAudio) {
+                if (SettingsData.bluetoothConnectSoundEnabled)
+                    AudioService.playNormalNotificationSound();
+                const payload = buildConnectPayload(liveAudio);
+                connectPopupRequested(payload);
+                return true;
+            }
+        }
+        const isOverEar = hint === "headset" || hint === "overear" || hint.includes("wh");
+        const demoPayload = isOverEar ? {
+            "address": "DEMO:WH:1000:XM4",
+            "name": "WH-1000XM4",
+            "deviceForm": DeviceCatalog.FORM_OVER_EAR,
+            "iconName": "headset",
+            "demo": true,
+            "accessory": {
+                "deviceType": "single",
+                "main": 78,
+                "mainCharging": false
+            },
+            "battery": 78,
+            "codec": "LDAC"
+        } : {
+            "address": "DEMO:WF:1000:XM4",
+            "name": hint === "airpods" ? "AirPods Pro" : "WF-1000XM4",
+            "deviceForm": DeviceCatalog.FORM_IN_EAR,
+            "iconName": "headset",
+            "demo": true,
+            "accessory": {
+                "deviceType": "tws",
+                "left": 82,
+                "leftCharging": false,
+                "right": 88,
+                "rightCharging": true,
+                "case": 94,
+                "caseCharging": false,
+                "main": 82,
+                "mainCharging": true
+            },
+            "battery": 82,
+            "codec": hint === "airpods" ? "AAC" : "LDAC"
+        };
+        if (SettingsData.bluetoothConnectSoundEnabled)
+            AudioService.playNormalNotificationSound();
+        connectPopupRequested(demoPayload);
+        return true;
+    }
 
     function setBluetoothEnabled(enabled) {
         if (bluetoothBridgeAvailable) {
@@ -376,7 +609,7 @@ Singleton {
         const name = (device.name || device.deviceName || "").toLowerCase();
         const icon = (device.icon || "").toLowerCase();
 
-        const audioKeywords = ["headset", "audio", "headphone", "airpod", "arctis"];
+        const audioKeywords = ["headset", "audio", "headphone", "airpod", "arctis", "wf-", "wh-", "linkbuds", "buds", "earbud", "freebud", "enco", "sony", "mdr-"];
         if (audioKeywords.some(keyword => icon.includes(keyword) || name.includes(keyword))) {
             return "headset";
         }

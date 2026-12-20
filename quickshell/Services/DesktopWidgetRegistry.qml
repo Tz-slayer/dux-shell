@@ -7,12 +7,14 @@ import qs.Common
 import "../Common/settings/SettingsSpec.js" as Spec
 import "../Common/WidgetZOrder.js" as WidgetZOrder
 import "SysmonCatalog.js" as SysmonCatalog
+import "../Common/DesktopWidgetScreens.js" as WidgetScreens
 
 Singleton {
     id: root
     property var registeredWidgets: ({})
     property var registeredWidgetsList: []
     property bool editing: false
+    property string editingScreen: ""
     property string libraryScreen: ""
     property string optionsScreen: ""
     property string optionsInstanceId: ""
@@ -24,6 +26,7 @@ Singleton {
     onEditingChanged: {
         if (editing)
             return;
+        editingScreen = "";
         libraryScreen = "";
         optionsScreen = "";
         optionsInstanceId = "";
@@ -34,7 +37,7 @@ Singleton {
         if (!key || !metrics)
             return;
         const cur = liveWidgetMetrics[key];
-        if (cur && cur.minWidth === metrics.minWidth && cur.minHeight === metrics.minHeight && cur.forceSquare === metrics.forceSquare && cur.aspectRatio === metrics.aspectRatio && cur.resizable === metrics.resizable && cur.defaultWidth === metrics.defaultWidth && cur.defaultHeight === metrics.defaultHeight)
+        if (cur && cur.minWidth === metrics.minWidth && cur.minHeight === metrics.minHeight && cur.forceSquare === metrics.forceSquare && cur.aspectRatio === metrics.aspectRatio && cur.resizable === metrics.resizable && cur.supportsSpatialQuad === metrics.supportsSpatialQuad && cur.spatialEditMode === metrics.spatialEditMode && cur.defaultWidth === metrics.defaultWidth && cur.defaultHeight === metrics.defaultHeight && JSON.stringify(cur.spatialQuadPreview) === JSON.stringify(metrics.spatialQuadPreview) && JSON.stringify(cur.spatialCubePreview) === JSON.stringify(metrics.spatialCubePreview))
             return;
         const next = Object.assign({}, liveWidgetMetrics);
         next[key] = metrics;
@@ -88,8 +91,47 @@ Singleton {
     }
 
     function startEditing(screen, openLibrary) {
+        editingScreen = screen?.name ?? "";
         libraryScreen = openLibrary ? (screen?.name ?? "") : "";
         editing = true;
+    }
+
+    function isEditingScreen(screen) {
+        return editing && (editingScreen === "" || screen?.name === editingScreen);
+    }
+
+    function screensForEditing(screens) {
+        return screens.filter(screen => isEditingScreen(screen));
+    }
+
+    function migrateScreenInstances() {
+        if (!SettingsData.loaded || !SessionData._hasLoaded || SettingsData._parseError || SessionData._parseError || SettingsData.isReadOnly || SessionData._isReadOnly || ShellLayout.realScreens.length === 0)
+            return;
+        const result = WidgetScreens.split(SettingsData.desktopWidgetInstances, SessionData.desktopWidgetInstancePositions, SettingsData.desktopBackgroundStackOrder, ShellLayout.realScreens, SettingsData.displayNameMode);
+        if (!result)
+            return;
+        // Publish positions first so newly created instances never save their default geometry over them.
+        SessionData.desktopWidgetInstancePositions = result.positions;
+        SessionData.saveSettings();
+        SettingsData.desktopWidgetInstances = result.instances;
+        SettingsData.desktopBackgroundStackOrder = result.backgroundOrder;
+        SettingsData.saveSettings();
+    }
+
+    Connections {
+        target: SettingsData
+        function onLoadedChanged() { Qt.callLater(root.migrateScreenInstances); }
+        function onDesktopWidgetInstancesChanged() { Qt.callLater(root.migrateScreenInstances); }
+    }
+
+    Connections {
+        target: SessionData
+        function onLoaded() { Qt.callLater(root.migrateScreenInstances); }
+    }
+
+    Connections {
+        target: ShellLayout
+        function onRealScreensChanged() { Qt.callLater(root.migrateScreenInstances); }
     }
 
     function editOptions(screen, instanceId) {
@@ -102,6 +144,7 @@ Singleton {
         registerBuiltins();
         registerLockBuiltins();
         Qt.callLater(syncPluginWidgets);
+        Qt.callLater(migrateScreenInstances);
     }
 
     Connections {
@@ -267,6 +310,19 @@ Singleton {
             return getDefaultSystemMonitorConfig();
         }
         return JSON.parse(JSON.stringify(widget.defaultConfig ?? {}));
+    }
+
+    function showsInstanceOnScreen(instance, screen) {
+        if (instance?.screenName)
+            return instance.screenName === screen?.name;
+        return showsOnScreen(instance?.config?.displayPreferences, screen);
+    }
+
+    function resetDesktopLayout(screen) {
+        for (const instance of SettingsData.desktopWidgetInstances || []) {
+            if (showsInstanceOnScreen(instance, screen))
+                SessionData.resetDesktopWidgetInstanceGeometry(instance.id, ["x", "y", "width", "height"]);
+        }
     }
 
     function showsOnScreen(prefs, screen) {

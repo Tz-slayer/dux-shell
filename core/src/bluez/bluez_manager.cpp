@@ -19,10 +19,30 @@ constexpr const char* kBluezDest = "org.bluez";
 constexpr const char* kObjMgrIface = "org.freedesktop.DBus.ObjectManager";
 constexpr const char* kAdapterIface = "org.bluez.Adapter1";
 constexpr const char* kDeviceIface = "org.bluez.Device1";
+constexpr const char* kBatteryIface = "org.bluez.Battery1";
 constexpr const char* kPropsIface = "org.freedesktop.DBus.Properties";
 
 using InterfaceMap = QMap<QString, QVariantMap>;
 using ManagedObjectsMap = QMap<QDBusObjectPath, InterfaceMap>;
+
+void serializeAccessory(ipc::JsonMutDoc& doc, yyjson_mut_val* parent, const sony::SonyBatteryState& acc) {
+    yyjson_mut_val* obj = doc.newObj();
+    auto addOptInt = [&](const char* key, const std::optional<int>& val) {
+        if (val.has_value()) {
+            doc.addInt(obj, key, *val);
+        }
+    };
+    doc.addStr(obj, "deviceType", acc.deviceType);
+    addOptInt("left", acc.left);
+    doc.addBool(obj, "leftCharging", acc.leftCharging);
+    addOptInt("right", acc.right);
+    doc.addBool(obj, "rightCharging", acc.rightCharging);
+    addOptInt("case", acc.caseLevel);
+    doc.addBool(obj, "caseCharging", acc.caseCharging);
+    addOptInt("main", acc.main);
+    doc.addBool(obj, "mainCharging", acc.mainCharging);
+    doc.addVal(parent, "accessory", obj);
+}
 
 void serializeDevice(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const Device& d) {
     doc.addStr(obj, "path", d.path);
@@ -37,6 +57,19 @@ void serializeDevice(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const Device& d)
     doc.addStr(obj, "icon", d.icon);
     doc.addInt(obj, "rssi", d.rssi);
     doc.addBool(obj, "legacyPairing", d.legacyPairing);
+    if (d.batteryPercentage.has_value()) {
+        doc.addInt(obj, "battery", *d.batteryPercentage);
+    }
+    if (!d.uuids.empty()) {
+        yyjson_mut_val* uuids = doc.newArr();
+        for (const auto& u : d.uuids) {
+            doc.arrAddStr(uuids, u);
+        }
+        doc.addVal(obj, "uuids", uuids);
+    }
+    if (d.accessory.has_value()) {
+        serializeAccessory(doc, obj, *d.accessory);
+    }
 }
 
 }  // namespace
@@ -128,6 +161,22 @@ BluetoothState BluezDbusBackend::fetchState() {
             d.icon = p.value("Icon").toString().toStdString();
             d.rssi = static_cast<int16_t>(p.value("RSSI").toInt());
             d.legacyPairing = p.value("LegacyPairing").toBool();
+            const QStringList rawUuids = p.value("UUIDs").toStringList();
+            d.uuids.reserve(static_cast<size_t>(rawUuids.size()));
+            for (const auto& u : rawUuids) {
+                d.uuids.push_back(u.toStdString());
+            }
+            if (ifaces.contains(QLatin1String(kBatteryIface))) {
+                const QVariantMap& bp = ifaces.value(QLatin1String(kBatteryIface));
+                const QVariant pct = bp.value("Percentage");
+                if (pct.isValid()) {
+                    bool ok = false;
+                    const int val = pct.toInt(&ok);
+                    if (ok && val >= 0 && val <= 100) {
+                        d.batteryPercentage = val;
+                    }
+                }
+            }
             st.devices.push_back(std::move(d));
         }
     }
@@ -218,20 +267,30 @@ void BluezDbusBackend::onInterfacesRemoved(const QDBusObjectPath&, const QString
 }
 
 void BluezDbusBackend::onPropertiesChanged(const QString& iface, const QVariantMap&, const QStringList&) {
-    if (iface == QLatin1String(kAdapterIface) || iface == QLatin1String(kDeviceIface)) {
+    if (iface == QLatin1String(kAdapterIface) || iface == QLatin1String(kDeviceIface) ||
+        iface == QLatin1String(kBatteryIface)) {
         emit topologyChanged();
     }
 }
 
-BluezManager::BluezManager(std::unique_ptr<IBluezBackend> backend, QObject* parent)
-    : QObject(parent), backend_(std::move(backend)) {
+BluezManager::BluezManager(
+    std::unique_ptr<IBluezBackend> backend,
+    std::unique_ptr<sony::IAccessoryBatterySource> accessorySource,
+    QObject* parent)
+    : QObject(parent), backend_(std::move(backend)), accessorySource_(std::move(accessorySource)) {
     if (backend_ == nullptr || !backend_->isAvailable()) {
         return;
     }
-    state_ = backend_->fetchState();
-    populateDerivedLists(state_);
-    available_ = !state_.adapters.empty();
+    if (accessorySource_ == nullptr) {
+        accessorySource_ = std::make_unique<sony::SonySessionManager>();
+    }
+    connect(
+        accessorySource_.get(),
+        &sony::IAccessoryBatterySource::batteryChanged,
+        this,
+        &BluezManager::onAccessoryBatteryChanged);
     connect(backend_.get(), &IBluezBackend::topologyChanged, this, &BluezManager::refreshState);
+    refreshState();
 }
 
 void BluezManager::populateDerivedLists(BluetoothState& st) {
@@ -262,11 +321,66 @@ void BluezManager::populateDerivedLists(BluetoothState& st) {
     }
 }
 
+void BluezManager::applyAccessoryState(BluetoothState& st) {
+    if (accessorySource_ == nullptr) {
+        return;
+    }
+    for (auto& d : st.devices) {
+        const auto reading = accessorySource_->readingFor(d.address);
+        if (!reading.has_value() || !reading->hasReading()) {
+            continue;
+        }
+        d.accessory = reading;
+        if (!d.batteryPercentage.has_value() && reading->main.has_value()) {
+            d.batteryPercentage = reading->main;
+        }
+    }
+}
+
+void BluezManager::onAccessoryBatteryChanged() {
+    BluetoothState next;
+    {
+        std::unique_lock lock(stateMu_);
+        next = state_;
+        for (auto& d : next.devices) {
+            d.accessory.reset();
+        }
+        applyAccessoryState(next);
+        populateDerivedLists(next);
+        state_ = next;
+    }
+    if (ipcServer_ != nullptr) {
+        ipcServer_->publishEvent("bluetooth", [&next](ipc::JsonMutDoc& doc) {
+            yyjson_mut_val* obj = doc.newObj();
+            serializeState(doc, obj, next);
+            return obj;
+        });
+    }
+}
+
 void BluezManager::refreshState() {
     if (backend_ == nullptr) {
         return;
     }
     BluetoothState next = backend_->fetchState();
+    if (accessorySource_ != nullptr) {
+        std::vector<sony::SonyDeviceTarget> targets;
+        for (const auto& d : next.devices) {
+            if (!d.connected) {
+                continue;
+            }
+            const std::string& displayName = d.name.empty() ? d.alias : d.name;
+            if (sony::matchesSonyAudioDevice(displayName, d.deviceClass, d.icon, d.uuids)) {
+                targets.push_back(sony::SonyDeviceTarget{
+                    .address = d.address,
+                    .name = displayName,
+                    .uuids = d.uuids,
+                });
+            }
+        }
+        accessorySource_->syncDevices(targets);
+    }
+    applyAccessoryState(next);
     populateDerivedLists(next);
     {
         std::unique_lock lock(stateMu_);

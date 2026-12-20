@@ -52,11 +52,6 @@ BasePill {
             magnificationScale: dockHosted ? (surfaceContext?.config?.magnificationScale ?? 130) : 130,
             magnificationProfile: dockHosted ? (surfaceContext?.config?.magnificationProfile ?? "parabolic") : "parabolic",
             magnificationExpand: dockHosted && (surfaceContext?.config?.magnificationExpand ?? false),
-            appearancePreset: dockHosted ? DockConfig.resolveAppearancePreset(surfaceContext?.config?.appearancePreset) : "native",
-            notificationBadges: dockHosted && (surfaceContext?.config?.notificationBadges ?? false),
-            notificationBadgeStyle: dockHosted ? (surfaceContext?.config?.notificationBadgeStyle ?? "count") : "count",
-            notificationBadgeColor: dockHosted ? (surfaceContext?.config?.notificationBadgeColor ?? "primary") : "primary",
-            notificationBadgePulse: dockHosted && (surfaceContext?.config?.notificationBadgePulse ?? false),
             iconSizePercentage: dockHosted ? 100 : appOption("appsDockIconSizePercentage"),
             // The Dux Icons badge is too small to read at bar size.
             bareIcons: !dockHosted

@@ -11,9 +11,14 @@ Item {
     LayoutMirroring.childrenInherit: true
 
     property string sizeText: ""
+    property bool selected: false
+    readonly property real selectedWidth: Theme.outlineWidthFocused * 1.5
+    readonly property real selectedGap: Theme.spacingXS
     property bool dragging: false
     property bool resizing: false
     property bool hasOptions: false
+    property bool hasSpatial: false
+    property bool spatialActive: false
     property bool atDefault: false
     property bool snapped: false
     property bool removable: true
@@ -44,6 +49,8 @@ Item {
 
     signal removeRequested
     signal optionsRequested(var anchor)
+    signal spatialToggled
+    signal spatialResetRequested
     signal resizeStarted(real px, real py, int signX)
     signal resizeCanceled
     signal resizeMoved(real px, real py, int modifiers)
@@ -86,9 +93,24 @@ Item {
         topRightRadius: root.cornerRadii.y
         bottomRightRadius: root.cornerRadii.z
         bottomLeftRadius: root.cornerRadii.w
-        color: root.dragging || root.resizing ? Theme.withAlpha(Theme.primary, Theme.stateLayerDrag) : "transparent"
+        color: root.dragging || root.resizing ? Theme.withAlpha(Theme.primary, Theme.stateLayerDrag) : root.selected ? Theme.withAlpha(Theme.primary, Theme.stateLayerHover) : "transparent"
+        border.color: root.spatialActive ? Theme.withAlpha(Theme.primary, 0.4) : Theme.primary
+        border.width: root.selected ? root.selectedWidth : root.spatialActive ? Theme.outlineWidth : Theme.outlineWidthFocused
+    }
+
+    Rectangle {
+        readonly property real outset: root.selectedGap + root.selectedWidth
+
+        visible: root.selected
+        anchors.fill: parent
+        anchors.margins: root.contentInset - outset
+        topLeftRadius: root.cornerRadii.x + outset
+        topRightRadius: root.cornerRadii.y + outset
+        bottomRightRadius: root.cornerRadii.z + outset
+        bottomLeftRadius: root.cornerRadii.w + outset
+        color: "transparent"
         border.color: Theme.primary
-        border.width: Theme.outlineWidthFocused
+        border.width: Theme.outlineWidth
     }
 
     function cornerOffset(radius) {
@@ -125,6 +147,78 @@ Item {
         button: optionsButton
     }
 
+    ButtonDisc {
+        button: spatialButton
+    }
+
+    DActionButton {
+        id: spatialButton
+
+        x: (root.width - width) / 2
+        y: root.contentInset - height / 2
+        width: root.touchTargetSize
+        height: root.touchTargetSize
+        buttonSize: root.buttonSize
+        stateLayerInset: (root.touchTargetSize - root.buttonSize) / 2
+        iconSize: root.iconSize
+        iconName: "view_in_ar"
+        iconColor: Theme.primary
+        tooltipText: I18n.tr("3D Transform")
+        visible: root.hasSpatial && !root.spatialActive
+        enabled: !root.dragging && !root.resizing
+        onClicked: root.spatialToggled()
+    }
+
+    Rectangle {
+        id: spatialToolbarDisc
+
+        x: (root.width - width) / 2
+        y: root.contentInset - height / 2
+        width: spatialToolbar.implicitWidth + Theme.spacingXS * 2
+        height: root.buttonSize + Theme.spacingXXS * 2
+        radius: Theme.fullRadius(width, height)
+        color: Theme.withAlpha(Theme.hostSurface, 1)
+        visible: root.hasSpatial && root.spatialActive
+        z: 3
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: Theme.spacingXXS
+            radius: Theme.fullRadius(width, height)
+            color: Theme.withAlpha(Theme.cardSurface, 1)
+        }
+
+        Row {
+            id: spatialToolbar
+            anchors.centerIn: parent
+            spacing: Theme.spacingXXS
+
+            DActionButton {
+                width: root.buttonSize
+                height: root.buttonSize
+                buttonSize: root.buttonSize
+                iconSize: root.iconSize
+                iconName: "restart_alt"
+                iconColor: Theme.surfaceText
+                tooltipText: I18n.tr("Reset 3D corners")
+                enabled: !root.dragging && !root.resizing
+                onClicked: root.spatialResetRequested()
+            }
+
+            DActionButton {
+                width: root.buttonSize
+                height: root.buttonSize
+                buttonSize: root.buttonSize
+                iconSize: root.iconSize
+                iconName: "check"
+                iconColor: Theme.primary
+                tooltipText: I18n.tr("Done 3D transform")
+                enabled: !root.dragging && !root.resizing
+                onClicked: root.spatialToggled()
+            }
+        }
+    }
+
     DActionButton {
         id: removeButton
         readonly property real startX: root.contentInset + root.startCornerOffset - width / 2
@@ -139,7 +233,7 @@ Item {
         iconName: root.removeIcon
         iconColor: Theme.error
         tooltipText: I18n.tr("Remove")
-        visible: root.removable
+        visible: root.removable && !root.spatialActive
         enabled: !root.dragging && !root.resizing
         containmentMask: ButtonMask {
             button: removeButton
@@ -178,7 +272,7 @@ Item {
         iconName: "tune"
         iconColor: Theme.primary
         tooltipText: I18n.tr("Options")
-        visible: root.showOptionsButton
+        visible: root.showOptionsButton && !root.spatialActive
         enabled: !root.dragging && !root.resizing
         containmentMask: ButtonMask {
             button: optionsButton
@@ -292,7 +386,7 @@ Item {
                 function contains(point: point): bool {
                     if (root.hitOverflow >= 0 && (point.x < handleMask.x || point.y < handleMask.y || point.x >= handleMask.x + handleMask.width || point.y >= handleMask.y + handleMask.height))
                         return false;
-                    if (overButton(removeButton, point) || overButton(optionsButton, point))
+                    if (overButton(removeButton, point) || overButton(optionsButton, point) || overButton(spatialButton, point))
                         return false;
                     if (root.resizeEdgeWidth >= 0 && !root.horizontalResize) {
                         const local = band.mapToItem(root, point.x, point.y);

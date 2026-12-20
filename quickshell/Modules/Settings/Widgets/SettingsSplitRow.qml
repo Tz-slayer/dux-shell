@@ -10,8 +10,14 @@ SettingsRow {
     signal navigated(bool keyboard)
     signal toggled(bool checked)
 
-    clickable: navigable
-    onClicked: keyboard => navigated(keyboard)
+    clickable: true
+    onClicked: keyboard => {
+        if (navigable) {
+            navigated(keyboard);
+            return;
+        }
+        toggled(!checked);
+    }
 
     DIcon {
         name: "chevron_right"

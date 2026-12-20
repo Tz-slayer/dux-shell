@@ -10,15 +10,9 @@ DPopout {
 
     layerNamespace: "dms:notification-center-popout"
     contentHandlesKeys: true
-    onOpened: contentFocusTimer.restart()
 
-    Timer {
-        id: contentFocusTimer
-        interval: 0
-        onTriggered: {
-            if (root.shouldBeVisible)
-                root.contentLoader.item?.tab.forceActiveFocus();
-        }
+    function focusInitial() {
+        contentLoader.item?.tab.forceActiveFocus();
     }
 
     property bool notificationHistoryVisible: false
@@ -72,8 +66,13 @@ DPopout {
         if (contentLoader.item) {
             updateStablePopupHeight();
             _pendingSizedOpen = false;
-            open();
-            clearPrimedContent();
+            Qt.callLater(() => {
+                if (!notificationHistoryVisible)
+                    return;
+                updateStablePopupHeight();
+                open();
+                clearPrimedContent();
+            });
             return;
         }
 
@@ -103,8 +102,11 @@ DPopout {
         target: contentLoader
         function onLoaded() {
             root.updateStablePopupHeight();
-            if (!root._pendingSizedOpen || !root.notificationHistoryVisible)
+            if (!root._pendingSizedOpen || !root.notificationHistoryVisible) {
+                if (root.shouldBeVisible)
+                    root.contentLoader.item?.tab.forceActiveFocus();
                 return;
+            }
             Qt.callLater(() => {
                 if (!root._pendingSizedOpen || !root.notificationHistoryVisible)
                     return;
@@ -122,14 +124,29 @@ DPopout {
 
     onDprChanged: updateStablePopupHeight()
 
+    Timer {
+        id: overlayOpenTimer
+        interval: Math.max(0, root.animationDuration) + 32
+        onTriggered: {
+            if (root.shouldBeVisible)
+                NotificationService.onOverlayOpen();
+        }
+    }
+
     onShouldBeVisibleChanged: {
         notificationHistoryVisible = shouldBeVisible;
 
         if (shouldBeVisible) {
-            NotificationService.onOverlayOpen();
             updateStablePopupHeight();
+            if (animationDuration <= 0 || Theme.reduceMotion) {
+                overlayOpenTimer.stop();
+                NotificationService.onOverlayOpen();
+            } else {
+                overlayOpenTimer.restart();
+            }
             return;
         }
+        overlayOpenTimer.stop();
         NotificationService.onOverlayClose();
         NotificationService.expandedGroups = {};
         NotificationService.expandedMessages = {};

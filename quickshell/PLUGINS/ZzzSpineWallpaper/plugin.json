@@ -1,0 +1,14 @@
+{
+    "id": "zzzSpineWallpaper",
+    "name": "ZZZ Interactive Spine Wallpaper",
+    "description": "Interactive layered Spine wallpaper driven by an external material pack",
+    "version": "1.0.0",
+    "author": "Dux Shell",
+    "type": "wallpaper",
+    "capabilities": ["wallpaper"],
+    "component": "./ZzzWallpaperScene.qml",
+    "settings": "./ZzzWallpaperSettings.qml",
+    "icon": "wallpaper",
+    "requires_dms": ">=0.1.0",
+    "permissions": ["settings_read", "settings_write"]
+}

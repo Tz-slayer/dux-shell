@@ -32,7 +32,7 @@ FocusScope {
     property var editingApp: null
     property string editAppId: ""
 
-    readonly property bool _hasQuery: root.showResultsWithoutQuery || searchInput.text.length > 0 || root.controller.searchMode === "dmenu" || !!root.controller.activeFolderId
+    readonly property bool _hasQuery: root.showResultsWithoutQuery || searchInput.text.length > 0 || searchInput.preeditText.length > 0 || root.controller.searchMode === "dmenu" || !!root.controller.activeFolderId
     readonly property real _searchBarH: LauncherMetrics.pillHeight
     readonly property real _searchAreaH: _searchBarH
     readonly property alias searchAreaHeight: root._searchAreaH
@@ -67,13 +67,23 @@ FocusScope {
     }
 
     function resetSearch() {
-        if (root.controller.searchMode === "dmenu") {
+        if (root.controller.searchMode === "dmenu" || root.showResultsWithoutQuery) {
             root.controller.setSearchQuery("");
             return;
         }
         root.controller.reset();
-        if (root.showResultsWithoutQuery)
-            root.controller.performSearch();
+    }
+
+    function _applySearchFieldText() {
+        if (root.suspendSearchUpdates)
+            return;
+        actionPanel.hide();
+        const activeQuery = searchInput.text.length > 0 ? searchInput.text : searchInput.preeditText;
+        if (activeQuery.length > 0) {
+            root.controller.setSearchQuery(activeQuery);
+            return;
+        }
+        root.resetSearch();
     }
 
     function closeTransientUi() {
@@ -395,15 +405,10 @@ FocusScope {
             ignoreTabKeys: true
             keyForwardTargets: [searchKeyHandler]
 
-            onTextChanged: {
-                if (root.suspendSearchUpdates)
-                    return;
-                actionPanel.hide();
-                if (text.length > 0) {
-                    root.controller.setSearchQuery(text);
-                    return;
-                }
-                root.resetSearch();
+            onTextChanged: root._applySearchFieldText()
+            onPreeditTextChanged: {
+                if (text.length === 0)
+                    root._applySearchFieldText();
             }
 
             Item {

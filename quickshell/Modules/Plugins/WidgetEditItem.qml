@@ -29,6 +29,11 @@ Item {
     readonly property bool automaticPlacement: lockScreen && widgetType === "desktopClock" && (instanceData?.config?.autoPosition ?? true) && !hasSavedPosition
     readonly property bool dragging: editChrome.item?.dragging ?? false
     readonly property real chromeOutset: editChrome.item?.chromeOutset ?? 0
+    readonly property bool supportsSpatialQuad: root.liveHosted ? (root.liveMetrics?.supportsSpatialQuad ?? false) : content.contentSupportsSpatialQuad
+    readonly property string spatialEditMode: root.liveHosted ? (root.liveMetrics?.spatialEditMode ?? "quad") : content.contentSpatialEditMode
+    property bool spatialEditActive: false
+    property var _activeSpatialQuad: [0, 0, 1, 0, 1, 1, 0, 1]
+    property var _activeCubeEnvelope: ({ edge: "bottom", cellSize: 56, cols: 8, rows: 3, backX: 0, backY: -10, backW: 84, backH: 84, distance: 168 })
     readonly property var stock: hostLayer.stockRect(widgetType, root)
     // Stock-placed lock widgets grow around their stock anchor; everything else keeps its top-left corner.
     readonly property bool keepsCornerOnResize: !lockScreen || hasSavedPosition
@@ -51,9 +56,90 @@ Item {
     activeFocusOnTab: editMode
     Accessible.name: instanceData?.name || I18n.tr("Widget", "fallback accessible name for an unnamed plugin widget")
     Accessible.role: Accessible.Button
+    onSelectedChanged: {
+        if (!selected)
+            spatialEditActive = false;
+    }
+    onEditModeChanged: {
+        if (!editMode)
+            spatialEditActive = false;
+    }
     onActiveFocusChanged: {
         if (editMode && activeFocus)
             hostLayer.selectedInstanceId = instanceId;
+    }
+
+    function _defaultQuad() {
+        return [0, 0, 1, 0, 1, 1, 0, 1];
+    }
+
+    function _defaultCubeEnvelope() {
+        return { edge: "bottom", cellSize: 56, cols: 8, rows: 3, backX: 0, backY: -10, backW: 84, backH: 84, distance: 168 };
+    }
+
+    function _syncInitialSpatial() {
+        if (root.spatialEditMode === "cube") {
+            const preview = root.liveHosted ? root.liveMetrics?.spatialCubePreview : content.contentSpatialCubePreview;
+            if (preview && typeof preview === "object") {
+                _activeCubeEnvelope = Object.assign(_defaultCubeEnvelope(), preview);
+            } else {
+                const cfg = instanceData?.config ?? {};
+                _activeCubeEnvelope = {
+                    edge: String(cfg.edge ?? "bottom"),
+                    cellSize: Number(cfg.cubeCellSize ?? 56),
+                    cols: 8,
+                    rows: 3,
+                    backX: Number(cfg.cubeBackX ?? 0),
+                    backY: Number(cfg.cubeBackY ?? -10),
+                    backW: Number(cfg.cubeBackW ?? 84),
+                    backH: Number(cfg.cubeBackH ?? 84),
+                    distance: Number(cfg.cubeDistance ?? 168)
+                };
+            }
+            return;
+        }
+        _syncInitialSpatialQuad();
+    }
+
+    function _syncInitialSpatialQuad() {
+        const preview = root.liveHosted ? root.liveMetrics?.spatialQuadPreview : content.contentSpatialQuadPreview;
+        const src = Array.isArray(preview) && preview.length === 8
+            ? preview
+            : (Array.isArray(instanceData?.config?.spatialQuad) && instanceData.config.spatialQuad.length === 8
+                ? instanceData.config.spatialQuad
+                : _defaultQuad());
+        _activeSpatialQuad = src.map(v => Math.max(0, Math.min(1, Number(v) || 0)));
+    }
+
+    function _resetCubeEnvelope() {
+        const def = _defaultCubeEnvelope();
+        def.edge = String(_activeCubeEnvelope?.edge ?? "bottom");
+        def.cellSize = Number(_activeCubeEnvelope?.cellSize ?? 56);
+        _activeCubeEnvelope = def;
+        DesktopWidgetRegistry.clearLiveGeometryOverride(root.instanceId);
+        SettingsData.updateDesktopWidgetInstanceConfig(root.instanceId, {
+            spatialEnabled: false,
+            cubeBackX: 0,
+            cubeBackY: -10,
+            cubeBackW: 84,
+            cubeBackH: 84,
+            cubeDistance: 168
+        });
+    }
+
+    function _resetSpatialQuad() {
+        if (root.spatialEditMode === "cube") {
+            _resetCubeEnvelope();
+            return;
+        }
+        const def = _defaultQuad();
+        _activeSpatialQuad = def;
+        DesktopWidgetRegistry.clearLiveGeometryOverride(root.instanceId);
+        SettingsData.updateDesktopWidgetInstanceConfig(root.instanceId, {
+            spatialEnabled: true,
+            spatialMode: "quad",
+            spatialQuad: def
+        });
     }
     Keys.onReturnPressed: {
         if (editMode)
@@ -154,7 +240,7 @@ Item {
         active: root.editMode
 
         sourceComponent: Item {
-            readonly property bool interacting: dragArea.pressed || chrome.resizing
+            readonly property bool interacting: dragArea.pressed || chrome.resizing || (spatialWarpLoader.item?.cornerDragging ?? false)
             readonly property bool dragging: dragArea.pressed
             readonly property real chromeOutset: chrome.contentInset + Math.max(0, root.selectionFrameGap)
 
@@ -273,6 +359,7 @@ Item {
                 property real startHeight
                 property point startPos
 
+                z: 3
                 anchors.fill: parent
                 anchors.margins: -parent.chromeOutset
                 visible: root.selected
@@ -280,11 +367,19 @@ Item {
                 dragging: dragArea.pressed
                 removable: root.removable
                 hasOptions: true
-                cornerResize: root.liveHosted ? (root.liveMetrics?.resizable ?? true) : content.contentResizable
+                cornerResize: !root.spatialEditActive && (root.liveHosted ? (root.liveMetrics?.resizable ?? true) : content.contentResizable)
+                hasSpatial: root.supportsSpatialQuad
+                spatialActive: root.spatialEditActive
                 sizeText: Math.round(root.width) + "×" + Math.round(root.height)
                 snapped: geometry.squareSnapped
                 onRemoveRequested: root.removeRequested()
                 onOptionsRequested: root.optionsRequested()
+                onSpatialToggled: {
+                    if (!root.spatialEditActive)
+                        root._syncInitialSpatial();
+                    root.spatialEditActive = !root.spatialEditActive;
+                }
+                onSpatialResetRequested: root._resetSpatialQuad()
                 // The chrome moves with the widget, so pointer deltas are taken in the layer's frame.
                 onResizeStarted: (px, py) => {
                     startPos = chrome.mapToItem(root.hostLayer, px, py);
@@ -327,6 +422,56 @@ Item {
                     geometry.clearDragOverrides();
                     if (root.liveHosted)
                         DesktopWidgetRegistry.clearLiveGeometryOverride(root.instanceId);
+                }
+            }
+
+            Loader {
+                id: spatialWarpLoader
+                anchors.fill: parent
+                active: root.selected && root.editMode && root.spatialEditActive && root.supportsSpatialQuad
+                z: 2
+
+                sourceComponent: root.spatialEditMode === "cube" ? cubeEnvelopeComponent : spatialWarpComponent
+            }
+
+            Component {
+                id: spatialWarpComponent
+
+                SpatialWarpOverlay {
+                    anchors.fill: parent
+                    instanceId: root.instanceId
+                    quad: root._activeSpatialQuad
+                    onQuadEdited: next => root._activeSpatialQuad = next
+                    onQuadCommitted: committed => {
+                        SettingsData.updateDesktopWidgetInstanceConfig(root.instanceId, {
+                            spatialEnabled: true,
+                            spatialMode: "quad",
+                            spatialQuad: committed
+                        });
+                    }
+                    onResetRequested: root._resetSpatialQuad()
+                }
+            }
+
+            Component {
+                id: cubeEnvelopeComponent
+
+                CubeEnvelopeOverlay {
+                    anchors.fill: parent
+                    instanceId: root.instanceId
+                    envelope: root._activeCubeEnvelope
+                    onEnvelopeEdited: next => root._activeCubeEnvelope = next
+                    onEnvelopeCommitted: committed => {
+                        SettingsData.updateDesktopWidgetInstanceConfig(root.instanceId, {
+                            spatialEnabled: true,
+                            cubeBackX: committed.backX,
+                            cubeBackY: committed.backY,
+                            cubeBackW: committed.backW,
+                            cubeBackH: committed.backH,
+                            cubeDistance: committed.distance
+                        });
+                    }
+                    onResetRequested: root._resetCubeEnvelope()
                 }
             }
         }

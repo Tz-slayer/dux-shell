@@ -74,7 +74,10 @@ Singleton {
     Component.onCompleted: DMSService.addSubscription("clipboard")
 
     onRefCountChanged: {
-        if (refCount > 0 && !_pasteSupportChecked)
+        if (refCount <= 0)
+            return;
+        refresh();
+        if (!_pasteSupportChecked)
             refreshPasteSupport();
     }
 
@@ -315,10 +318,6 @@ Singleton {
         searchText = "";
         selectedIndex = 0;
         keyboardNavigationActive = false;
-        unpinnedEntries = [];
-        unpinnedTotal = 0;
-        allPinnedEntries = [];
-        pinnedEntries = [];
         _unpinnedSeq++;
         _pinnedSeq++;
         _allPinnedSeq++;

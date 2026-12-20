@@ -53,7 +53,9 @@ QtObject {
     property real liveExpandedHeight: compactFaceThickness + Theme.spacingL * 2
     property string liveReturnActivity: "home"
     property string dismissedLiveVersion: ""
+    property string autoExpandedLiveVersion: ""
     readonly property bool liveActive: activeActivity === "live"
+    readonly property bool autoExpandedLive: liveActive && expanded && !hoverExpanded && (liveEntry?.autoExpand === true)
 
     function setStableSlotLength(position, length) {
         if (stableSlotLengths[position] === length)
@@ -119,6 +121,7 @@ QtObject {
         }
         if (liveActive && !liveCandidate) {
             selectedLiveEntry = null;
+            autoExpandedLiveVersion = "";
             expanded = false;
             hoverExpanded = false;
             keyboardDismissRequested = false;
@@ -133,10 +136,22 @@ QtObject {
             liveReturnActivity = activeActivity;
         liveEntry = liveCandidate;
         activeActivity = "live";
+        const candidateVersion = liveVersion(liveCandidate);
+        if (liveCandidate.autoExpand === true && candidateVersion !== autoExpandedLiveVersion) {
+            autoExpandedLiveVersion = candidateVersion;
+            hoverExpanded = false;
+            hoverOpenTimer.stop();
+            hoverCloseTimer.stop();
+            keyboardDismissRequested = false;
+            expanded = true;
+        }
     }
 
     onLiveCandidateChanged: syncLiveActivity()
-    onActiveActivityChanged: Qt.callLater(syncLiveActivity)
+    onActiveActivityChanged: {
+        Qt.callLater(syncLiveActivity);
+        syncDashEditPage();
+    }
     property bool launcherCycleEnabled: false
     property bool launcherSessionActive: false
     property bool launcherInputFocused: false
@@ -194,6 +209,7 @@ QtObject {
         Qt.callLater(syncLiveActivity);
         if (expanded)
             return;
+        dashEditSession.active = false;
         dashNavigationFocused = false;
         if (CacheData.dashFocusCardId !== overviewFocusId)
             CacheData.set("dashFocusCardId", overviewFocusId);
@@ -201,6 +217,7 @@ QtObject {
     property int transientTimeout: 2200
     property int notificationTimeout: 5000
     property string transientReturnActivity: ""
+    property bool breakInterrupted: false
     property string suspendedActivity: ""
     property bool suspendedExpanded: false
     property bool suspendedKeyboardDismissRequested: false
@@ -220,15 +237,15 @@ QtObject {
     // The bar host grants the room once its surface has presented a frame at the grown size.
     property bool editRoomGranted: false
     readonly property real controlCenterSheetInset: CcMetrics.islandInset * 2
-    property string controlCenterDockSide: ""
+    property string editDockSide: ""
     property bool panelResizing: false
-    readonly property real controlCenterDockReserve: controlCenterDockSide === "" ? 0 : CcMetrics.dockedPanelWidth + CcMetrics.dockedPanelGap
-    readonly property int controlCenterColumnCap: CcMetrics.columnCapFor(dashboardAvailableWidth - controlCenterSheetInset - PopoutMetrics.editOverflow * 2 - controlCenterDockReserve)
+    readonly property real editDockReserve: editDockSide === "" ? 0 : CcMetrics.dockedPanelWidth + CcMetrics.dockedPanelGap
+    readonly property int controlCenterColumnCap: CcMetrics.columnCapFor(dashboardAvailableWidth - controlCenterSheetInset - PopoutMetrics.editOverflow * 2 - dockReserveFor("controlcenter"))
     readonly property int controlCenterColumns: Math.min(CcMetrics.gridColumns, controlCenterColumnCap)
     // Here, not in the activity, because the expanded visuals unload soon after the island collapses.
     property int controlCenterPage: 0
     readonly property real controlCenterSheetWidth: CcMetrics.sheetWidthFor(controlCenterColumns)
-    readonly property real controlCenterMaxWidth: CcMetrics.sheetWidthFor(editingActivity === "controlcenter" ? controlCenterColumnCap : controlCenterColumns) + controlCenterSheetInset + controlCenterDockReserve
+    readonly property real controlCenterMaxWidth: CcMetrics.sheetWidthFor(editingActivity === "controlcenter" ? controlCenterColumnCap : controlCenterColumns) + controlCenterSheetInset + dockReserveFor("controlcenter")
     readonly property real controlCenterHeight: controlCenterHeightFor(editRoomGranted && editingActivity === "controlcenter")
 
     property bool homeCompactTight: false
@@ -245,8 +262,19 @@ QtObject {
     property real mediaContentLength: 360
     property real dashboardAvailableWidth: 1920
     property real dashboardAvailableHeight: 1080
-    readonly property int dashboardColumnCap: DashMetrics.columnCapFor(dashboardAvailableWidth - PopoutMetrics.editOverflow * 2, SettingsData.showWeekNumber)
-    readonly property real dashboardMaxWidth: Math.min(dashboardAvailableWidth, DashMetrics.widthFor(SettingsData.showWeekNumber, undefined, editingActivity !== "" ? dashboardColumnCap : DashRegistry.widestPanelColumns))
+    readonly property real dashDockReserve: editingActivity !== "" && editingActivity !== "controlcenter" ? editDockReserve : 0
+    // One edit session for all dash faces, so a tab switch while the edit panel is in use keeps edit mode and undo.
+    readonly property DashEditSession dashEditSession: DashEditSession {
+        dockGap: CcMetrics.dockedPanelGap - CcMetrics.islandInset
+        onActiveChanged: {
+            if (!active)
+                root.dashEditLayout = "";
+        }
+    }
+    // Picked once per session: "strip", "left" or "right".
+    property string dashEditLayout: ""
+    readonly property int dashboardColumnCap: DashMetrics.columnCapFor(dashboardAvailableWidth - PopoutMetrics.editOverflow * 2 - dashDockReserve, SettingsData.showWeekNumber)
+    readonly property real dashboardMaxWidth: Math.min(dashboardAvailableWidth, DashMetrics.widthFor(SettingsData.showWeekNumber, undefined, editingActivity !== "" ? dashboardColumnCap : DashRegistry.widestPanelColumns) + dashDockReserve)
     property var dashboardContentHeights: ({})
     // Plugin tabs have no island face, and the media face needs a player.
     readonly property var dashTabIds: dashTabs ? DashRegistry.navigationIds.filter(id => DashRegistry.isAction(id) || dashActivityFor(id) !== "") : []
@@ -312,7 +340,11 @@ QtObject {
         return "";
     }
 
-    readonly property bool dashFaceExpanded: expanded && activeActivity !== "" && dashActivityFor(dashEntryIdFor(activeActivity)) === activeActivity
+    function isDashActivity(activityId) {
+        return activityId !== "" && dashActivityFor(dashEntryIdFor(activityId)) === activityId;
+    }
+
+    readonly property bool dashFaceExpanded: expanded && isDashActivity(activeActivity)
 
     function dashTabsShownFor(activityId) {
         return dashTabIds.length > 1 && dashTabIds.indexOf(dashEntryIdFor(activityId)) >= 0;
@@ -342,25 +374,79 @@ QtObject {
     }
 
     function dashboardWidthFor(activityId) {
-        return Math.min(dashboardAvailableWidth, DashMetrics.widthFor(SettingsData.showWeekNumber, undefined, DashMetrics.panelColumnsFor(dashEntryIdFor(activityId))));
+        return dashboardWidthForEntry(dashEntryIdFor(activityId));
+    }
+
+    function dashboardWidthForEntry(entryId) {
+        return Math.min(dashboardAvailableWidth, DashMetrics.widthFor(SettingsData.showWeekNumber, undefined, DashMetrics.panelColumnsFor(entryId)));
     }
 
     function dashboardHeightFor(activityId, withEditRoom) {
         const minimum = DashMetrics.panelHeightFor(dashEntryIdFor(activityId));
         const chrome = DashMetrics.islandChromeHeight(dashTabsShownFor(activityId) ? Theme.navigationHeight : 0);
-        const height = Math.max(minimum + chrome, dashboardContentHeights[activityId] ?? 0);
-        return Math.min(dashboardAvailableHeight, height + (withEditRoom ? root.editRoom : 0));
+        // The docked panel sits CcMetrics.islandInset inside the sheet on both ends.
+        const floor = withEditRoom && dockReserveFor(activityId) > 0 ? CcMetrics.dockedPanelMinHeight + controlCenterSheetInset : 0;
+        const height = Math.max(minimum + chrome, dashboardContentHeights[activityId] ?? 0) + (withEditRoom ? root.editRoom : 0);
+        return Math.min(dashboardAvailableHeight, Math.max(floor, height));
     }
 
     function controlCenterHeightFor(withEditRoom) {
-        const docked = controlCenterDockSide !== "";
+        const docked = dockReserveFor("controlcenter") > 0;
         const floor = withEditRoom && docked ? CcMetrics.dockedPanelMinHeight : CcMetrics.minHeight;
         const room = withEditRoom && !docked ? root.editRoom : 0;
         return Math.min(controlCenterMaxHeight, Math.max(floor + controlCenterSheetInset, destinationContentHeight("controlcenter") + room));
     }
 
     function dashboardTargetFor(activityId) {
-        return sheetTarget(dashboardWidthFor(activityId), dashboardHeightFor(activityId, root.editRoomGranted && root.editingActivity === activityId));
+        const height = dashboardHeightFor(activityId, root.editRoomGranted && root.editingActivity === activityId);
+        const reserve = dockReserveFor(activityId);
+        return reserve > 0 ? dockedSheetTarget(dashboardWidthFor(activityId), height, reserve) : sheetTarget(dashboardWidthFor(activityId), height);
+    }
+
+    function dashDockSideFor(entryId) {
+        if (dashEditLayout !== "left" && dashEditLayout !== "right")
+            return "";
+        return dockRoomFits(dashboardWidthForEntry(entryId), dashboardAvailableHeight - controlCenterSheetInset) ? dashEditLayout : "";
+    }
+
+    function setDashEditing(activityId, editing) {
+        if (editing)
+            dashEditSession.pageId = dashEntryIdFor(activityId);
+        dashEditSession.active = editing;
+    }
+
+    // Only a session using the panel (docked or popover) survives a tab switch; leaving the dash always ends it.
+    function syncDashEditPage() {
+        const page = isDashActivity(activeActivity) ? dashEntryIdFor(activeActivity) : "";
+        if (page === dashEditSession.pageId)
+            return;
+        if (dashEditSession.active && (page === "" || !dashEditSession.panel))
+            dashEditSession.active = false;
+        dashEditSession.pageId = page;
+    }
+
+    function dockReserveFor(activityId) {
+        return editingActivity === activityId ? editDockReserve : 0;
+    }
+
+    function dockRoomFits(minBodyWidth, availableHeight) {
+        return availableHeight >= CcMetrics.dockedPanelMinHeight && dashboardAvailableWidth >= minBodyWidth + CcMetrics.dockedPanelWidth + CcMetrics.dockedPanelGap + PopoutMetrics.editOverflow * 2;
+    }
+
+    function pickDockSide(bodyWidth, alignedX, screenWidth, availableHeight) {
+        if (SettingsData.controlCenterEditLayout !== "docked" || availableHeight < CcMetrics.dockedPanelMinHeight)
+            return "strip";
+        const reserve = CcMetrics.dockedPanelWidth + CcMetrics.dockedPanelGap;
+        if (dashboardAvailableWidth < bodyWidth + reserve + PopoutMetrics.editOverflow * 2)
+            return "strip";
+        if (isVertical)
+            return edge === "right" ? "left" : "right";
+        const preferLeft = alignedX + bodyWidth / 2 >= screenWidth / 2;
+        const leftFits = alignedX >= reserve + Theme.spacingL;
+        const rightFits = screenWidth - alignedX - bodyWidth >= reserve + Theme.spacingL;
+        if (preferLeft && leftFits || !rightFits && leftFits)
+            return "left";
+        return rightFits ? "right" : "strip";
     }
 
     function setMediaContentLength(length) {
@@ -535,9 +621,14 @@ QtObject {
             destinationRevision++;
     }
 
-    // The launcher stays loaded once built, so reopening never waits on a rebuild.
+    // Keep built destinations resident (except wallpaper, which unloads after an idle window) so reopening skips rebuilding.
     function keepsVisuals(activityId) {
-        return activityId === "launcher" && !SettingsData.dankLauncherV2UnloadOnClose && destinationState[activityId].ready;
+        const entry = destinationState[activityId];
+        if (!entry?.ready)
+            return false;
+        if (activityId === "launcher")
+            return !SettingsData.dankLauncherV2UnloadOnClose;
+        return activityId !== "wallpaper";
     }
 
     function releaseIdleVisuals() {
@@ -568,7 +659,6 @@ QtObject {
         entry.requested = false;
         entry.ready = false;
         entry.pending = false;
-        entry.contentHeight = destinationDefaults[activityId].contentHeight;
         destinationRevision++;
         requestedRevision++;
         switch (activityId) {
@@ -672,8 +762,8 @@ QtObject {
             "bottomLeftRadius": root.dotSize / 2,
             "bottomRightRadius": root.dotSize / 2
         })
-    readonly property var systemLevelActivities: ["volume", "brightness", "mic"]
-    readonly property var systemStateActivities: ["capslock", "powerprofile", "idleinhibitor", "dnd", "charging", "airplanemode"]
+    readonly property var systemLevelActivities: ["volume", "brightness", "mic", "mediavolume"]
+    readonly property var systemStateActivities: ["capslock", "numlock", "touchpad", "keyboardlayout", "inputmethod", "audiooutput", "powerprofile", "idleinhibitor", "dnd", "charging", "airplanemode", "breakreminder", "mediaplayback"]
     readonly property var systemActivities: systemLevelActivities.concat(systemStateActivities)
     readonly property var dotTransientActivities: ["notification", "live"].concat(systemActivities)
     function isSystemActivity(activityId) {
@@ -691,8 +781,12 @@ QtObject {
     readonly property real launcherContentHeight: destinationContentHeight("launcher")
     readonly property var launcherExpandedTarget: sheetTarget(Math.min(dashboardAvailableWidth, LauncherMetrics.sizeWidth(SettingsData.dankLauncherV2Size)), launcherContentHeight > 0 ? Math.min(launcherMaxHeight, launcherContentHeight) : launcherMaxHeight)
     function controlCenterTargetFor(bodyWidth, height = controlCenterHeight) {
-        const target = sheetTarget(bodyWidth + controlCenterDockReserve, height);
-        const offset = controlCenterDockReserve / 2 * (controlCenterDockSide === "left" ? -1 : 1);
+        return dockedSheetTarget(bodyWidth, height, dockReserveFor("controlcenter"));
+    }
+
+    function dockedSheetTarget(bodyWidth, height, reserve) {
+        const target = sheetTarget(bodyWidth + reserve, height);
+        const offset = reserve / 2 * (editDockSide === "left" ? -1 : 1);
         if (!isVertical)
             target.offsetAlong += offset;
         target.centerOffsetX = offset;
@@ -702,6 +796,7 @@ QtObject {
     readonly property var controlCenterExpandedTarget: controlCenterTargetFor(controlCenterSheetWidth + controlCenterSheetInset)
     readonly property var systemCompactTarget: pillTarget(root.isVertical ? 240 : (SettingsData.osdAlwaysShowValue ? 330 : 282), compactFaceThickness)
     property real systemStateContentLength: 0
+    property real mediaPlaybackContentLength: mediaCompactMaxLength
     readonly property var systemStateCompactTarget: pillTarget(Math.ceil(Math.max(compactFaceThickness, systemStateContentLength + destinationCompactEndPad * 2)), compactFaceThickness)
     readonly property var systemExpandedTarget: sheetTarget(460, 176)
     readonly property var notificationCompactTarget: pillTarget(Math.ceil(Math.max(notificationCompactMinLength, Math.min(notificationCompactMaxLength, notificationContentLength))), compactFaceThickness)
@@ -715,7 +810,7 @@ QtObject {
     readonly property bool outsideClickCollapses: expanded && !notificationActive
     readonly property bool notificationHeldForSystem: root.systemActivityActive && root.transientReturnActivity === "notification"
     readonly property bool transientActive: systemActivityActive || notificationActive || liveActive
-    readonly property bool timeoutSuspended: pointerInside || (expanded && !notificationActive)
+    readonly property bool timeoutSuspended: pointerInside || (expanded && !notificationActive && !autoExpandedLive)
     readonly property bool activityOwnsBlankClicks: blankClickOwners.indexOf(activeActivity) !== -1
     readonly property bool hoverExpandEnabled: root.interactionMode === "hybrid" && !root.systemActivityActive
     function compactBodyTargetFor(activityId) {
@@ -728,6 +823,8 @@ QtObject {
             return notificationCompactTarget;
         case "media":
             return mediaCompactTarget;
+        case "mediaplayback":
+            return pillTarget(Math.ceil(Math.max(compactFaceThickness, Math.min(isVertical ? dashboardAvailableHeight : dashboardAvailableWidth, mediaCompactMaxLength, mediaPlaybackContentLength))), compactFaceThickness);
         case "home":
             return homeCompactTarget;
         }
@@ -795,7 +892,13 @@ QtObject {
             return;
         }
         if (restart === true || !transientTimer.running)
-            transientTimer.restart();
+            restartTransientTimer();
+    }
+
+    // Set only on restart: a Timer restarts itself when its interval changes while running.
+    function restartTransientTimer() {
+        transientTimer.interval = activeActivity === "mediaplayback" ? Timing.mediaPlaybackHold : transientTimeout;
+        transientTimer.restart();
     }
 
     function updateMediaAvailability(available) {
@@ -1122,6 +1225,11 @@ QtObject {
             return;
 
         transientTimer.stop();
+        if (breakInterrupted) {
+            breakInterrupted = false;
+            activeActivity = "breakreminder";
+            return;
+        }
         const returnActivity = resolvedReturnActivity(transientReturnActivity);
         transientReturnActivity = "";
         if (returnActivity === "notification") {
@@ -1135,11 +1243,27 @@ QtObject {
         activeActivity = returnActivity;
     }
 
+    function releaseSystemActivity(activityId) {
+        if (activityId === "breakreminder")
+            breakInterrupted = false;
+        if (suspendedActivity === activityId)
+            suspendedActivity = "";
+        if (activeActivity === activityId)
+            finishTransient();
+    }
+
     function setSystemStateContentLength(length) {
         const next = Math.ceil(length);
         if (!isFinite(next) || next <= 0 || Math.abs(next - systemStateContentLength) < 2)
             return;
         systemStateContentLength = next;
+    }
+
+    function setMediaPlaybackContentLength(length) {
+        const next = Math.ceil(length);
+        if (!isFinite(next) || next <= 0 || Math.abs(next - mediaPlaybackContentLength) < 2)
+            return;
+        mediaPlaybackContentLength = next;
     }
 
     function requestSystemActivity(activityId) {
@@ -1167,6 +1291,8 @@ QtObject {
 
         if (!systemActivityActive)
             transientReturnActivity = activeActivity;
+        else if (activeActivity === "breakreminder" && activityId !== "breakreminder")
+            breakInterrupted = true;
         activeActivity = activityId;
         syncTransientTimeout(true);
         return true;
@@ -1233,7 +1359,7 @@ QtObject {
         if (nextExpanded && isDestination(nextActivity))
             sessionStarted(nextActivity);
         if (systemActivityActive && !expanded)
-            transientTimer.restart();
+            restartTransientTimer();
     }
 
     function completeNotification() {
@@ -1355,7 +1481,8 @@ QtObject {
     property Timer transientTimer: Timer {
         interval: root.transientTimeout
         onTriggered: {
-            if (!root.transientActive || root.expanded)
+            // The break warning ends with its countdown, not on the pulse timeout.
+            if (!root.transientActive || root.expanded || root.activeActivity === "breakreminder")
                 return;
             root.finishTransient();
         }
@@ -1367,7 +1494,7 @@ QtObject {
     }
 
     property Timer visualsReleaseTimer: Timer {
-        interval: Timing.settle
+        interval: 30000
         onTriggered: root.dropIdleVisuals()
     }
 }

@@ -17,6 +17,7 @@ Item {
     property var instanceData: null
     property bool widgetEnabled: true
     property real widgetZ: 0
+    readonly property bool editingOnThisScreen: DesktopWidgetRegistry.isEditingScreen(root.screen)
 
     readonly property string configuredLayer: {
         const raw = instanceData?.config?.layer;
@@ -88,6 +89,10 @@ Item {
         forceSquare: content.contentForceSquare,
         aspectRatio: content.contentAspectRatio,
         resizable: content.contentResizable,
+        supportsSpatialQuad: content.contentSupportsSpatialQuad,
+        spatialQuadPreview: content.contentSpatialQuadPreview,
+        spatialEditMode: content.contentSpatialEditMode,
+        spatialCubePreview: content.contentSpatialCubePreview,
         defaultWidth: content.contentDefaultWidth,
         defaultHeight: content.contentDefaultHeight
     })
@@ -128,6 +133,11 @@ Item {
         if (!_initialized || !animationsEnabled || !widgetEnabled || content.activeComponent === null) {
             overviewAnim.stop();
             overviewProgress = allowedInOverview ? 0 : 1;
+            return;
+        }
+        if (!allowedInOverview && root.useSubsurfaceHost && BackgroundLayerHost.hasOccludingPluginAbove(root.screen?.name ?? "", root.resolvedWidgetZ)) {
+            overviewAnim.stop();
+            overviewProgress = 1;
             return;
         }
         _lastEnter = allowedInOverview;
@@ -209,7 +219,7 @@ Item {
         when: subsurfaceLoader.item !== null
         target: subsurfaceLoader.item
         property: "clickThrough"
-        value: root.clickThrough || !root.allowedInOverview || overviewAnim.running || DesktopWidgetRegistry.editing
+        value: root.clickThrough || !root.allowedInOverview || overviewAnim.running || root.editingOnThisScreen
     }
     Binding {
         when: subsurfaceLoader.item !== null
@@ -257,7 +267,7 @@ Item {
                 id: emptyMask
             }
 
-            mask: (root.clickThrough || !root.allowedInOverview || overviewAnim.running || DesktopWidgetRegistry.editing) ? emptyMask : null
+            mask: (root.clickThrough || !root.allowedInOverview || overviewAnim.running || root.editingOnThisScreen) ? emptyMask : null
 
             WlrLayershell.namespace: "dms:desktop-widget:" + root.pluginId + (root.instanceId ? ":" + root.instanceId : "")
             WlrLayershell.layer: {
@@ -308,7 +318,7 @@ Item {
 
         MouseArea {
             anchors.fill: parent
-            enabled: CompositorService.desktopContextMenuEnabled && root.allowedInOverview && !overviewAnim.running && !DesktopWidgetRegistry.editing
+            enabled: CompositorService.desktopContextMenuEnabled && root.allowedInOverview && !overviewAnim.running && !root.editingOnThisScreen
             acceptedButtons: Qt.RightButton
             onClicked: mouse => PopoutService.desktopMenu()?.openForWidget(root.screen, geometry.widgetX + mouse.x, geometry.widgetY + mouse.y, root.instanceId)
         }
@@ -325,7 +335,7 @@ Item {
             instanceData: root.instanceData
             screen: root.screen
             geometry: geometry
-            editMode: DesktopWidgetRegistry.editing
+            editMode: root.editingOnThisScreen
             layer.enabled: shaderActive
             layer.effect: shaderActive ? overviewShaderEffect : null
         }

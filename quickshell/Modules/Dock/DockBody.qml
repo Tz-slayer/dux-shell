@@ -10,6 +10,7 @@ import "../../Common/settings/DockConfig.js" as DockConfig
 
 FocusScope {
     id: dock
+
     required property var hostWindow
     required property var config
     required property var modelData
@@ -471,20 +472,7 @@ FocusScope {
         }
         Qt.callLater(dock.showTooltipForHoveredButton);
     }
-    onHoveredButtonChanged: {
-        if (!hoveredButton) {
-            tooltipRevealDelay.stop();
-            dockTooltip.hide();
-            return;
-        }
-        const delay = Math.max(0, dock.config.tooltipDelayMs ?? 120);
-        if (DockConfig.resolveAppearancePreset(dock.config.appearancePreset) === "native" || delay === 0 || dockTooltip.shown) {
-            tooltipRevealDelay.stop();
-            showTooltipForHoveredButton();
-            return;
-        }
-        tooltipRevealDelay.restart();
-    }
+    onHoveredButtonChanged: showTooltipForHoveredButton()
     onWidthChanged: dock._syncDockChromeState()
     onHeightChanged: dock._syncDockChromeState()
     onVisibleChanged: dock._syncDockChromeState()
@@ -528,8 +516,7 @@ FocusScope {
         return dock.dockReserveZone;
     }
 
-    readonly property real _magnificationHeadroom: (dock.config.magnification ?? false) ? Math.max(0, (dock.config.magnificationScale ?? 150) / 100 - 1) * dock.config.iconSize : 0
-    property real animationHeadroom: Math.ceil(Math.max(dock.config.iconSize * 0.35, _magnificationHeadroom + dock.config.iconSize * 0.15))
+    property real animationHeadroom: Math.ceil(dock.config.iconSize * 0.35)
     readonly property real stripOverflow: animationHeadroom + dock.config.spacing
 
     readonly property real surfaceImplicitWidth: isVertical ? (Theme.px(dockGeometry.surfaceThickness + dock.config.iconSize * 0.3, _dpr) + animationHeadroom) : 0
@@ -613,15 +600,6 @@ FocusScope {
         id: dockTooltip
         targetScreen: dock.screen
         persistent: dock.config.enabled && (dock.hostWindow?.visible ?? false) && !dock.fullscreenOnScreen
-        animated: DockConfig.resolveAppearancePreset(dock.config.appearancePreset) === "goodui"
-        edgePosition: dock.config.position
-    }
-
-    Timer {
-        id: tooltipRevealDelay
-        interval: Math.max(0, dock.config.tooltipDelayMs ?? 120)
-        repeat: false
-        onTriggered: dock.showTooltipForHoveredButton()
     }
 
     function showTooltipForHoveredButton() {
@@ -719,22 +697,14 @@ FocusScope {
                 const w = dockBackground.width;
                 return Math.min(w + dock.config.spacing * 2, dock.availablePrimary);
             }
-            readonly property bool magnificationExpandingActive: (dock.config.magnification ?? false) && (dock.config.magnificationExpand ?? false) && (widgetStrip.hoverActive || widgetStrip.totalMagnificationExpansion > 0.01)
-
-            x: {
-                const rawX = !dock.isVertical ? (parent.width - width + dock.primaryStartInset - dock.primaryEndInset) / 2 : (dock.config.position === SettingsData.Position.Right ? parent.width - width : 0);
-                return !dock.isVertical && widgetStrip.totalMagnificationExpansion <= 0.01 ? Math.round(rawX) : rawX;
-            }
-            y: {
-                const rawY = dock.isVertical ? (parent.height - height + dock.primaryStartInset - dock.primaryEndInset) / 2 : (dock.config.position === SettingsData.Position.Bottom ? parent.height - height : 0);
-                return dock.isVertical && widgetStrip.totalMagnificationExpansion <= 0.01 ? Math.round(rawY) : rawY;
-            }
+            x: !dock.isVertical ? Math.round((parent.width - width + dock.primaryStartInset - dock.primaryEndInset) / 2) : (dock.config.position === SettingsData.Position.Right ? parent.width - width : 0)
+            y: dock.isVertical ? Math.round((parent.height - height + dock.primaryStartInset - dock.primaryEndInset) / 2) : (dock.config.position === SettingsData.Position.Bottom ? parent.height - height : 0)
             hoverEnabled: true
             acceptedButtons: dock.config.editOnRightClick ? Qt.RightButton : Qt.NoButton
             onClicked: dock.editMode = !dock.editMode
 
             Behavior on height {
-                enabled: !dock._switchingPosition && !dockCore.magnificationExpandingActive
+                enabled: !dock._switchingPosition
                 NumberAnimation {
                     duration: Theme.expressiveDurations.expressiveDefaultSpatial
                     easing.type: Easing.BezierSpline
@@ -743,7 +713,7 @@ FocusScope {
             }
 
             Behavior on width {
-                enabled: !dock._switchingPosition && !dockCore.magnificationExpandingActive
+                enabled: !dock._switchingPosition
                 NumberAnimation {
                     duration: Theme.expressiveDurations.expressiveDefaultSpatial
                     easing.type: Easing.BezierSpline
@@ -762,6 +732,7 @@ FocusScope {
 
                 transform: Translate {
                     id: dockSlide
+
                     readonly property real targetX: {
                         if (!dock.isVertical)
                             return 0;
@@ -809,14 +780,8 @@ FocusScope {
                     id: dockBackground
                     objectName: "dockBackground"
                     visible: dock.hasApps
-                    x: {
-                        const rawX = !dock.isVertical ? (parent.width - width + dock.primaryStartInset - dock.primaryEndInset) / 2 : (dock.config.position === SettingsData.Position.Right ? parent.width - width - dockGeometry.bodyEdgeMargin : dockGeometry.bodyEdgeMargin);
-                        return !dock.isVertical && widgetStrip.totalMagnificationExpansion <= 0.01 ? Math.round(rawX) : rawX;
-                    }
-                    y: {
-                        const rawY = dock.isVertical ? (parent.height - height + dock.primaryStartInset - dock.primaryEndInset) / 2 : (dock.config.position === SettingsData.Position.Bottom ? parent.height - height - dockGeometry.bodyEdgeMargin : dockGeometry.bodyEdgeMargin);
-                        return dock.isVertical && widgetStrip.totalMagnificationExpansion <= 0.01 ? Math.round(rawY) : rawY;
-                    }
+                    x: !dock.isVertical ? Math.round((parent.width - width + dock.primaryStartInset - dock.primaryEndInset) / 2) : (dock.config.position === SettingsData.Position.Right ? parent.width - width - dockGeometry.bodyEdgeMargin : dockGeometry.bodyEdgeMargin)
+                    y: dock.isVertical ? Math.round((parent.height - height + dock.primaryStartInset - dock.primaryEndInset) / 2) : (dock.config.position === SettingsData.Position.Bottom ? parent.height - height - dockGeometry.bodyEdgeMargin : dockGeometry.bodyEdgeMargin)
 
                     readonly property real targetPrimary: dock.config.mode === "taskbar" ? dock.availablePrimary : Math.min(widgetStrip.restLength + dock.config.spacing * 2, dock.availablePrimary)
                     readonly property real targetWidth: dock.isVertical ? dock.effectiveBarThickness + dock.expansionExtent : targetPrimary

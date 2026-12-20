@@ -5,7 +5,6 @@ import Quickshell
 import Quickshell.Wayland
 import qs.Common
 import qs.Services
-import qs.DCommon.Widgets
 import qs.Widgets
 import "../Common/ConnectedSurfaceGeometry.js" as SurfaceGeometry
 import "../Common/FluidGeometry.js" as FluidGeometry
@@ -479,7 +478,7 @@ Item {
 
     Connections {
         target: PopoutManager
-        enabled: root.connected && (root.attached || root.shouldBeVisible)
+        enabled: root.connected
         function onPopoutChanged() {
             chromeLease.requestRecovery();
         }
@@ -534,14 +533,14 @@ Item {
         if (!_barRoomReady || !barRoomWait.running)
             return;
         barRoomWait.stop();
-        _open(true);
+        _open();
     }
 
     // A bar that can't answer must not cost the popout its open.
     Timer {
         id: barRoomWait
         interval: Timing.settle
-        onTriggered: root._open(true)
+        onTriggered: root._open()
     }
 
     function open() {
@@ -552,7 +551,7 @@ Item {
         if (barRoomWait.running)
             return;
         if (!joinsBar || !frameOwnsConnectedChrome || _barRoomReady) {
-            _open(false);
+            _open();
             return;
         }
         // The bar's window paints this popout, so the motion waits for a frame at its grown size.
@@ -560,12 +559,9 @@ Item {
         ConnectedModeState.setBarRoom(_barRoomKey, "wanted");
     }
 
-    property bool _delayedPresent: false
-
-    function _open(fromBarRoomWait) {
+    function _open() {
         if (!screen)
             return;
-        _delayedPresent = !!fromBarRoomWait;
         const preserveMotion = _canPreserveMotion();
         _resetPublishedBody();
         closeTimer.stop();
@@ -606,17 +602,15 @@ Item {
         }
 
         animationsEnabled = true;
-        if (!connected && !frameGate.ready && !(surface?.idleSupported ?? false)) {
+        // Wait for the surface to resize from its 1x1 idle state and swap a frame before running open motion.
+        if (!connected && !frameGate.ready) {
             _presentPending = true;
-            _delayedPresent = true;
             return;
         }
         _present();
     }
 
     function _present() {
-        const wasDelayed = _delayedPresent;
-        _delayedPresent = false;
         _presentPending = false;
         shouldBeVisible = true;
         if (morphTravelEnabled)
@@ -625,12 +619,11 @@ Item {
             if (root.shouldBeVisible)
                 root._keyboardReady = true;
         });
-        if (connected) {
-            if (wasDelayed)
-                PopoutManager.popoutChanged();
-        } else {
+        // A connected popout registered itself in _open() before shouldBeVisible flipped.
+        if (connected)
+            PopoutManager.popoutChanged();
+        else
             PopoutManager.showPopout(popoutHandle);
-        }
         opened();
     }
 
@@ -1385,10 +1378,10 @@ Item {
         Item {
             id: contentMaskRect
             visible: false
-            x: root.alignedX - contentContainer.horizontalConnectorExtent - root.inputMargin - root.leftOverflow
-            y: root.alignedY - contentContainer.verticalConnectorExtent - root.inputMargin - root.sideTopOverflow
-            width: root.shouldBeVisible ? root.alignedWidth + contentContainer.horizontalConnectorExtent * 2 + root.inputMargin * 2 + root.leftOverflow + root.rightOverflow : 0
-            height: root.shouldBeVisible ? root.alignedHeight + contentContainer.verticalConnectorExtent * 2 + root.inputMargin * 2 + root.sideTopOverflow + root.sideBottomOverflow : 0
+            x: contentContainer.x - contentContainer.horizontalConnectorExtent - root.inputMargin - root.leftOverflow
+            y: contentContainer.y - contentContainer.verticalConnectorExtent - root.inputMargin - root.sideTopOverflow
+            width: root.shouldBeVisible ? root.renderedAlignedWidth + contentContainer.horizontalConnectorExtent * 2 + root.inputMargin * 2 + root.leftOverflow + root.rightOverflow : 0
+            height: root.shouldBeVisible ? root.renderedAlignedHeight + contentContainer.verticalConnectorExtent * 2 + root.inputMargin * 2 + root.sideTopOverflow + root.sideBottomOverflow : 0
         }
 
         Loader {
@@ -1552,7 +1545,7 @@ Item {
                 }
                 enabled: root.animationsEnabled && !(root.connected && root._fluidMotionActive)
                 reducedMotion: root.animationDuration <= 0
-                positionEpsilon: Math.max(root._standardMotion ? 0.003 : 0.001, 0.25 / root.dpr / contentContainer.morphTravelPx)
+                positionEpsilon: root._standardMotion ? 0.001 : Math.max(0.001, 0.25 / root.dpr / contentContainer.morphTravelPx)
                 velocityEpsilon: positionEpsilon * damping / Math.max(0.001, 2 * mass)
                 stiffness: root._geometrySpringParams.stiffness
                 damping: root._geometrySpringParams.damping
@@ -1598,6 +1591,7 @@ Item {
                 anchors.fill: parent
                 sourceComponent: root.popoutHandle.content
                 active: root._retainedContent || root._primeContent || root.shouldBeVisible || root.attached
+                asynchronous: !root.shouldBeVisible && !root.attached
                 visible: root.attached && root._contentRenderActive
                 enabled: root.shouldBeVisible
                 onLoaded: Qt.callLater(() => {
@@ -1606,6 +1600,11 @@ Item {
                     if (!root.shouldBeVisible)
                         root._primeContent = false;
                 })
+
+                // Qt only clears its children-stay-inside cache on a direct parent, so a fixed handler margin keeps the side overflow reachable.
+                HoverHandler {
+                    margin: Math.max(1, root.screenWidth, root.screenHeight)
+                }
             }
         }
 
@@ -1641,6 +1640,7 @@ Item {
 
         Item {
             id: chrome
+
             readonly property alias contentWrapper: contentWrapper
             readonly property alias blur: popoutBlur
             readonly property real surfaceRadius: root.usesConnectedSurfaceChrome ? Theme.connectedSurfaceRadius : Theme.windowRadius

@@ -39,6 +39,7 @@ FocusScope {
 
     Ref {
         service: ClipboardService
+        active: root.controller.expanded && root.controller.activeActivity === "clipboard"
     }
 
     ConfirmModal {
@@ -74,7 +75,6 @@ FocusScope {
         }
     }
 
-    Component.onCompleted: root.controller.markVisualsReady("clipboard")
     Component.onDestruction: {
         root.controller.keyboardYielded = false;
         root.controller.setVisualsReady("clipboard", false);

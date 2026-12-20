@@ -40,6 +40,18 @@ Singleton {
     property string selectedConnectionTitle: ""
     property string newConnectionType: ""
 
+    // `where` is a SettingsData.locateBarWidget result.
+    function selectBarWidget(widgetId, where) {
+        const widget = BarWidgetCatalog.get(widgetId);
+        selectedBarId = where.barId;
+        selectedWidgetSection = where.section;
+        selectedWidgetIndex = where.index;
+        selectedDockId = "";
+        selectedWidgetTitle = widget?.text ?? widgetId;
+        selectedWidgetDescription = widget?.description ?? "";
+        selectedWidgetIcon = widget?.icon ?? "widgets";
+    }
+
     function selectConnection(uuid, title, newType) {
         selectedConnectionUuid = uuid ?? "";
         selectedConnectionTitle = title ?? "";
@@ -77,6 +89,25 @@ Singleton {
         if (config && !SettingsData.isDotBarConfig(config))
             return;
         selectedBarId = SettingsData.barConfigs.find(cfg => !SettingsData.isDotBarConfig(cfg))?.id ?? "default";
+    }
+
+    function firstScreenName() {
+        const screens = Quickshell.screens;
+        return screens.length > 0 ? screens[0].name : "";
+    }
+
+    function screenDisplayNames() {
+        return Quickshell.screens.map(screen => SettingsData.getScreenDisplayName(screen));
+    }
+
+    function screenNameForDisplayName(value) {
+        const match = Quickshell.screens.find(screen => SettingsData.getScreenDisplayName(screen) === value);
+        return match ? match.name : "";
+    }
+
+    function displayNameForScreen(name) {
+        const match = Quickshell.screens.find(screen => screen.name === name);
+        return match ? SettingsData.getScreenDisplayName(match) : I18n.tr("No displays");
     }
 
     Connections {

@@ -66,6 +66,7 @@ Item {
         showPadding: root.workspaceOption("showWorkspacePadding")
         paddingCount: root.workspaceOption("workspacePaddingCount")
         showSpecial: root.workspaceOption("showSpecialWorkspaces")
+        showEmpty: root.workspaceOption("showEmptyWorkspaces")
         reverseScrolling: root.workspaceOption("reverseScrolling")
     }
 
@@ -645,7 +646,7 @@ Item {
                 fontSize: root.textSize
                 hovered: groupArea.containsMouse
                 meterStyle: root.controller.batteryStyle
-                levelColors: (root.controller.barConfig?.batteryColorMode ?? "theme") === "level"
+                colorMode: root.controller.barConfig?.batteryColorMode ?? SettingsData.barConfigDefault("batteryColorMode")
             }
 
             Grid {

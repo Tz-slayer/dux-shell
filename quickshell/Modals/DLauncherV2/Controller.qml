@@ -679,19 +679,18 @@ Item {
         _pluginPhasePending = false;
         _phase1Items = [];
         searchQuery = query;
-        requestSearch();
 
+        var modeHandled = false;
         if (autoSwitchedToFiles && !query.startsWith("/")) {
             restorePreviousMode();
-            return;
-        }
-
-        if (query.startsWith("/")) {
+            modeHandled = true;
+        } else if (query.startsWith("/") && searchMode !== "dmenu") {
             var prefix = Utils.parseFileSearchPrefix(query);
             var explicitType = prefix && prefix.type !== null ? prefix.type : null;
             var targetType = explicitType !== null ? explicitType : (SessionData.launcherLastFileSearchType || "all");
             if (searchMode !== "files") {
                 setMode("files", true, targetType);
+                modeHandled = true;
             } else if (fileSearchType !== targetType) {
                 fileSearchType = targetType;
             }
@@ -699,6 +698,9 @@ Item {
                 SessionData.setLauncherLastFileSearchType(explicitType);
             }
         }
+
+        if (!modeHandled)
+            requestSearch();
 
         var filesInAll = searchMode === "all" && (SettingsData.dankLauncherV2IncludeFilesInAll || SettingsData.dankLauncherV2IncludeFoldersInAll);
         if (searchMode !== "plugins" && (searchMode === "files" || query.startsWith("/") || filesInAll) && query.length > 0) {
@@ -1565,15 +1567,7 @@ Item {
 
         if (searchMode === "all") {
             appendSharedAllResults(allItems, searchQuery);
-            if (searchQuery && searchQuery.length >= 2) {
-                _pluginPhasePending = true;
-                _phase1Items = allItems.slice();
-                _pluginPhaseForceFirst = shouldResetSelection;
-                _schedulePluginPhase();
-                isSearching = true;
-                searchCompleted();
-                return;
-            } else if (!searchQuery) {
+            if (!searchQuery || searchQuery.length >= 2) {
                 _pluginPhasePending = true;
                 _phase1Items = allItems.slice();
                 _pluginPhaseForceFirst = shouldResetSelection;
@@ -1618,10 +1612,10 @@ Item {
 
     function _performPluginPhase() {
         _pluginPhasePending = false;
-        if (!active || searchMode !== "all")
+        if (!active || searchMode !== "all" || (searchQuery && searchQuery.length < 2)) {
+            isSearching = false;
             return;
-        if (searchQuery && searchQuery.length < 2)
-            return;
+        }
 
         var currentVersion = _searchVersion;
         var restoreSelection = preserveSelectionAfterUpdate(_pluginPhaseForceFirst);
@@ -1631,8 +1625,10 @@ Item {
         if (!searchQuery) {
             var emptyTriggerOrdered = getEmptyTriggerPluginsOrdered();
             for (var i = 0; i < emptyTriggerOrdered.length; i++) {
-                if (currentVersion !== _searchVersion)
+                if (currentVersion !== _searchVersion) {
+                    isSearching = false;
                     return;
+                }
                 var plugin = emptyTriggerOrdered[i];
                 if (plugin.isBuiltIn) {
                     var blItems = AppSearchService.getBuiltInLauncherItems(plugin.id, searchQuery);
@@ -1654,8 +1650,10 @@ Item {
             var pluginOrder = [];
             var allPluginsOrdered = getAllVisiblePluginsOrdered();
             for (var i = 0; i < allPluginsOrdered.length; i++) {
-                if (currentVersion !== _searchVersion)
+                if (currentVersion !== _searchVersion) {
+                    isSearching = false;
                     return;
+                }
                 var plugin = allPluginsOrdered[i];
                 if (plugin.isBuiltIn && (plugin.id === "dms_settings_search" || plugin.id === "dms_clipboard_search"))
                     continue;
@@ -1672,8 +1670,10 @@ Item {
             _lastPluginMode = searchMode;
         }
 
-        if (currentVersion !== _searchVersion)
+        if (currentVersion !== _searchVersion) {
+            isSearching = false;
             return;
+        }
 
         _publishPluginResults(allItems, restoreSelection);
     }
@@ -1846,6 +1846,7 @@ Item {
     }
 
     function _applyFileSearchResults(fileItems, effectiveType) {
+        var restoreSelection = preserveSelectionAfterUpdate(searchMode === "files");
         var fileSections = [];
         var showType = effectiveType;
         var order = SettingsData.launcherPluginOrder || [];
@@ -1919,12 +1920,12 @@ Item {
         _applyHighlights(newSections, searchQuery);
         flatModel = Scorer.flattenSections(newSections);
         sections = newSections;
-        selectedFlatIndex = getFirstItemIndex();
+        selectedFlatIndex = restoreSelection(flatModel);
         updateSelectedItem();
     }
 
     function searchApps(query) {
-        var apps = AppSearchService.searchApplications(query);
+        var apps = AppSearchService.searchApplications(query, 50);
         var items = [];
 
         for (var i = 0; i < apps.length; i++) {
@@ -3137,7 +3138,8 @@ Item {
         var terminal = SessionData.resolveTerminal() || "xterm";
         Quickshell.execDetached({
             command: [terminal],
-            workingDirectory: path
+            workingDirectory: path,
+            xdgActivation: true
         });
     }
 

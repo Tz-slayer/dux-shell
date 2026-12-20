@@ -38,3 +38,19 @@ test("prepared name retention is bounded for both many short names and long name
     assert.notEqual(scorer.preparedName(first), prepared);
     assert.deepEqual(results(scorer, [first], "first"), [["first", 10000, 0]]);
 });
+
+test("multi-word queries match genericName word prefixes when substring fails", () => {
+    const scorer = loadScript(scorerUrl);
+    const appItem = {
+        id: "nm-connection-editor.desktop",
+        type: "app",
+        name: "Advanced Configuration",
+        subtitle: "",
+        keywords: [],
+        data: { genericName: "Network Manager" }
+    };
+    const matched = results(scorer, [appItem], "net man");
+    assert.equal(matched.length, 1);
+    assert.equal(matched[0][0], "Advanced Configuration");
+    assert.ok(matched[0][1] > 0);
+});

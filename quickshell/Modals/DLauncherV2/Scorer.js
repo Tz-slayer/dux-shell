@@ -74,6 +74,11 @@ function score(item, query, frecencyData) {
             textScore = Weights.genericPrefix;
         else if (genericLower.includes(q))
             textScore = Weights.generic;
+        else {
+            var genericLexical = SearchMatch.lexicalScore(SearchMatch.prepareText(item.data.genericName), query);
+            if (genericLexical > 0)
+                textScore = genericLexical * 0.4;
+        }
     }
 
     if (textScore === 0 && item.id && item.type === "app") {

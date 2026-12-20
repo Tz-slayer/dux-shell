@@ -337,7 +337,7 @@ function hyprlandNormalizeSpecialName(name) {
 }
 
 // Upstream quickshell has no specialWorkspace, and its monitor query lags the activespecial events
-function hyprlandVisibleSpecials(monitors, events) {
+function hyprlandVisibleSpecials(monitors, events = {}) {
     const visible = {};
     for (const monitor of monitors) {
         const monitorName = monitor?.name;
@@ -399,8 +399,10 @@ function hyprlandSpecialWorkspaces(raw, screenName, followFocus, occupiedOnly) {
     return specials;
 }
 
-function hyprlandWorkspacesForScreen(raw, screenName, followFocus, occupiedOnly, minCount, showSpecial) {
-    const regular = hyprlandPersistentWorkspaces(raw, hyprlandListedWorkspaces(raw, screenName, followFocus, occupiedOnly), screenName, followFocus, minCount);
+function hyprlandWorkspacesForScreen(raw, screenName, followFocus, occupiedOnly, minCount, showSpecial, showEmpty) {
+    const listed = hyprlandListedWorkspaces(raw, screenName, followFocus, occupiedOnly);
+    const highest = showEmpty && !occupiedOnly ? Math.max(0, ...listed.map(ws => ws.id)) : 0;
+    const regular = hyprlandPersistentWorkspaces(raw, listed, screenName, followFocus, Math.max(minCount ?? 0, highest));
     if (!showSpecial)
         return regular;
     return regular.concat(hyprlandSpecialWorkspaces(raw, screenName, followFocus, occupiedOnly));

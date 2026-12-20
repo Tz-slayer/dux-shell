@@ -50,15 +50,11 @@ Item {
         color: root.symbolColor
     }
 
-    Rectangle {
-        readonly property real badgeSize: Math.max(Theme.spacingXS, Math.round(root.diameter * 0.2))
-
+    DBadge {
+        dotSize: Math.max(Theme.spacingXS, Math.round(root.diameter * 0.2))
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: Math.round(root.diameter * 0.08)
-        width: badgeSize
-        height: badgeSize
-        radius: badgeSize / 2
         color: Theme.error
         visible: root.controller.homeNotificationBadge
     }

@@ -14,6 +14,7 @@
 #include <QTest>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <vector>
@@ -181,6 +182,17 @@ TEST(Fcitx5ManagerTest, RenamesGroupSafelyAndServesIpc) {
     ASSERT_TRUE(QTest::qWaitFor([&]() { return client.canReadLine(); }, 2000));
     auto doc = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
     EXPECT_EQ(dms::ipc::json::getStr(yyjson_obj_get(doc.root(), "result"), "name"), "keyboard-us");
+    client.write(R"({"id":2,"method":"fcitx5.setAddonEnabled","params":{"name":"dbus","enabled":false}})" "\n");
+    client.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&]() { return client.canReadLine(); }, 2000));
+    auto rejected = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+    EXPECT_TRUE(dms::ipc::json::getStr(rejected.root(), "error").has_value());
+    client.write(R"({"id":3,"method":"fcitx5.getAddons"})" "\n");
+    client.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&]() { return client.canReadLine(); }, 2000));
+    auto addons = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+    auto* addon = yyjson_arr_get(yyjson_obj_get(addons.root(), "result"), 0);
+    EXPECT_EQ(dms::ipc::json::getBool(addon, "loaded"), true);
 }
 
 TEST(WellbeingThemeWallpaperTest, TracksCreditsLimitsThemeScheduleAndWallpaperScan) {
@@ -247,3 +259,24 @@ TEST(WellbeingThemeWallpaperTest, TracksCreditsLimitsThemeScheduleAndWallpaperSc
 }
 
 }  // namespace
+
+TEST(Fcitx5ManagerTest, OwnerChangesPreserveGraceAndPublishRunningCapability) {
+    dms::ipc::IpcServer server;
+    dms::fcitx5::Fcitx5Manager mgr(std::make_unique<FakeFcitx5Client>());
+    mgr.registerIpc(server);
+    auto running = [&] {
+        const auto caps = server.serverInfo().capabilities;
+        return std::count(caps.begin(), caps.end(), "fcitx5.running");
+    };
+    EXPECT_EQ(running(), 0);
+    ASSERT_TRUE(QMetaObject::invokeMethod(&mgr, "updateOwner", Q_ARG(QString, QStringLiteral(":1.1"))));
+    EXPECT_EQ(running(), 1);
+    ASSERT_TRUE(QMetaObject::invokeMethod(&mgr, "updateOwner", Q_ARG(QString, QString())));
+    EXPECT_EQ(running(), 1);
+    ASSERT_TRUE(QMetaObject::invokeMethod(&mgr, "updateOwner", Q_ARG(QString, QStringLiteral(":1.2"))));
+    ASSERT_TRUE(QMetaObject::invokeMethod(&mgr, "expireOwnerLoss"));
+    EXPECT_EQ(running(), 1);
+    ASSERT_TRUE(QMetaObject::invokeMethod(&mgr, "updateOwner", Q_ARG(QString, QString())));
+    ASSERT_TRUE(QMetaObject::invokeMethod(&mgr, "expireOwnerLoss"));
+    EXPECT_EQ(running(), 0);
+}

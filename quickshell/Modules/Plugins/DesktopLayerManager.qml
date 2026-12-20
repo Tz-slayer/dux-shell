@@ -13,11 +13,9 @@ Column {
 
     property var fixedScreen: null
     property bool compact: false
-    property bool showMinimap: true
     property bool allowConfigure: true
     property string selectedKey: ""
     property string selectedInstanceId: ""
-    property string hoveredKey: ""
     property var layerCollapsedStates: ({})
 
     signal itemActivated(string key, string instanceId)
@@ -120,21 +118,6 @@ Column {
         onValueChanged: value => SettingsUiState.selectedWallpaperScreen = value
     }
 
-    SettingsRow {
-        visible: root.showMinimap && root.activeScreen !== null
-        width: root.width
-
-        body: DesktopLayerMinimap {
-            width: parent.width
-            screen: root.activeScreen
-            layerTree: root.layerTree
-            selectedKey: root.hoveredKey !== "" ? root.hoveredKey : root.selectedKey
-            selectedInstanceId: root.selectedInstanceId
-            maxHeight: root.compact ? 170 : 230
-            onItemSelected: (key, instanceId) => root.selectItem(key, instanceId)
-        }
-    }
-
     Repeater {
         model: ["overlay", "bottom", "background"]
 
@@ -228,12 +211,6 @@ Column {
                         iconColor: isSelected ? Theme.accentOnSelectedContainer : (canReorderItem ? Theme.primary : Theme.onSurfaceVariant)
                         titleColor: isSelected ? Theme.onSelectedContainer : (canReorderItem ? Theme.surfaceText : Theme.onSurfaceVariant)
                         clickable: true
-                        onHeaderHoveredChanged: {
-                            if (headerHovered)
-                                root.hoveredKey = nodeRow.modelData.key;
-                            else if (root.hoveredKey === nodeRow.modelData.key)
-                                root.hoveredKey = "";
-                        }
                         onClicked: {
                             root.selectItem(nodeRow.modelData.key, nodeRow.modelData.instanceId);
                             if (nodeRow.isWidget && root.allowConfigure && !root.compact)

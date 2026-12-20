@@ -98,7 +98,9 @@ add_library(dms_backend_lib STATIC
     src/wayland/gamma_manager.cpp
     src/wlroutput/wlroutput_manager.cpp
     src/clipboard/clipboard_manager.cpp
+    src/clipboard/clipboard_writer.cpp
     src/bluez/bluez_manager.cpp
+    src/bluez/sony_mdr.cpp
     src/network/network_manager.cpp
     src/network/network_ext.cpp
     src/apppicker/apppicker_manager.cpp
@@ -106,6 +108,7 @@ add_library(dms_backend_lib STATIC
     src/fcitx5/fcitx5_manager.cpp
     src/wellbeing/wellbeing_manager.cpp
     src/thememode/thememode_manager.cpp
+    src/wallpaper/wallpaper_glow.cpp
     src/wallpaper/wallpaper_manager.cpp
     src/depthscape/depthscape_manager.cpp
     src/location/location_manager.cpp

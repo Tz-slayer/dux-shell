@@ -21,6 +21,9 @@ Item {
     property bool forceSquare: false
     property real aspectRatio: forceSquare ? 1 : 0
     property bool resizable: true
+    property bool supportsSpatialQuad: false
+    property string spatialEditMode: "quad"
+    property var spatialCubePreview: null
     property bool acceptsKeyboardFocus: false
 
     property var requestResize: null

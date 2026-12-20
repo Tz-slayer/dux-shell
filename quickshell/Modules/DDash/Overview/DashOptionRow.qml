@@ -23,7 +23,13 @@ SettingsRow {
     subtitle: spec.description ?? ""
     clickable: spec.type === "toggle"
     trailingOnTitleLine: spec.type === "slider"
+    resetByKeys: false
+    modified: spec?.def !== undefined && value !== spec.def
     onClicked: commit(value !== true)
+    onResetRequested: {
+        if (spec?.def !== undefined)
+            commit(spec.def);
+    }
 
     Loader {
         anchors.verticalCenter: parent.verticalCenter
@@ -65,6 +71,13 @@ SettingsRow {
         DDropdown {
             id: dropdown
             options: root.choices.map(c => c.text)
+            optionFontMap: {
+                const fonts = {};
+                if (root.spec.previewFonts)
+                    for (const choice of root.choices)
+                        fonts[choice.text] = choice.value;
+                return fonts;
+            }
             onValueChanged: value => {
                 const choice = root.choices.find(c => c.text === value);
                 if (!choice)

@@ -35,7 +35,6 @@ Column {
     readonly property bool isActive: isConnected && !isDisabled && !isLeased
     readonly property bool vrrSupported: DisplayConfigState.outputs[outputName]?.vrr_supported ?? false
     readonly property bool hasColorControls: isActive && ICCService.outputNames.indexOf(outputName) !== -1
-    readonly property int neutralTemperature: 6500
 
     width: parent?.width ?? 0
     spacing: Theme.spacingS
@@ -77,6 +76,7 @@ Column {
 
         SettingsDropdownRow {
             visible: root.isActive
+            settingKey: "displayOutputMode"
             text: I18n.tr("Resolution & refresh")
             currentValue: {
                 const pendingMode = DisplayConfigState.getPendingValue(root.outputName, "mode");
@@ -156,6 +156,7 @@ Column {
             }
 
             visible: root.isActive
+            settingKey: "displayOutputScale"
             title: I18n.tr("Scale")
             onCurrentLabelChanged: scaleDropdown.currentValue = currentLabel
 
@@ -196,6 +197,7 @@ Column {
 
         SettingsDropdownRow {
             visible: root.isActive
+            settingKey: "displayOutputTransform"
             text: I18n.tr("Transform", "noun, display rotation and flip dropdown label")
             currentValue: {
                 const pendingTransform = DisplayConfigState.getPendingValue(root.outputName, "transform");
@@ -310,11 +312,11 @@ Column {
             visible: root.hasColorControls
             text: I18n.tr("Color Temperature", "Color Temperature")
             valueLabel: outputTemperature === 0 && !dragging ? I18n.tr("Default", "Default") : ""
-            minimum: 3000
-            maximum: 10000
+            minimum: NightModeService.minColorTemperature
+            maximum: NightModeService.maxColorTemperature
             step: 100
             unit: "K"
-            value: outputTemperature === 0 ? root.neutralTemperature : outputTemperature
+            value: outputTemperature === 0 ? NightModeService.neutralColorTemperature : outputTemperature
             modified: outputTemperature !== 0
             resetByKeys: false
             onResetRequested: ICCService.setOutputTemp(root.outputName, 0)

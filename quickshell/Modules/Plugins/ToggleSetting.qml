@@ -59,6 +59,14 @@ Row {
             wrapMode: Text.WordWrap
             visible: root.description !== ""
         }
+
+        TapHandler {
+            onTapped: root.value = !root.value
+        }
+
+        HoverHandler {
+            cursorShape: Qt.PointingHandCursor
+        }
     }
 
     DToggle {

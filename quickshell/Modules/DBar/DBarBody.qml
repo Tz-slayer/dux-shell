@@ -101,8 +101,9 @@ Item {
     readonly property real _bandOrigin: topBarMouseArea.x + topBarMouseArea.y
     // Section rects feed the input masks and the dismiss-window holes; nothing reads them while neither is live.
     readonly property bool sectionRectsLive: clickThroughEnabled || islandSheetOut || (isIsland && !(islandHost?.inputSuspended ?? false))
-    readonly property var leadingSectionRect: sectionRectsLive ? sectionRect(_leftSection, false, _revealProgress + islandLeadingOffset + islandTrailingOffset + _bandOrigin) : null
-    readonly property var trailingSectionRect: sectionRectsLive ? sectionRect(_rightSection, false, _revealProgress + islandLeadingOffset + islandTrailingOffset + _bandOrigin) : null
+    readonly property real _settledHuggingOffset: islandMotionRunning ? 0 : islandLeadingOffset + islandTrailingOffset
+    readonly property var leadingSectionRect: sectionRectsLive ? sectionRect(_leftSection, false, _revealProgress + _settledHuggingOffset + _bandOrigin) : null
+    readonly property var trailingSectionRect: sectionRectsLive ? sectionRect(_rightSection, false, _revealProgress + _settledHuggingOffset + _bandOrigin) : null
     readonly property var centerSectionRect: sectionRectsLive ? sectionRect(_centerSection, true, _revealProgress + _bandOrigin) : null
     property Item islandSlot: null
     readonly property bool configVisible: barConfig?.visible ?? true
@@ -411,18 +412,20 @@ Item {
         id: blurIslandRegionComp
 
         // Region geometry is int; round inward so the region stays inside the antialiased fill.
+        // Suppressed during spring motion so Wayland blur masks aren't rewritten every frame.
         Region {
-            readonly property real left: topBarMouseArea.x + islandLoader.x + topBarSlide.x + (barWindow.islandHost?.currentVisualX ?? 0)
-            readonly property real top: topBarMouseArea.y + islandLoader.y + topBarSlide.y + (barWindow.islandHost?.currentVisualY ?? 0)
+            readonly property bool active: !barWindow.islandMotionRunning
+            readonly property real left: active ? topBarMouseArea.x + islandLoader.x + topBarSlide.x + (barWindow.islandHost?.currentVisualX ?? 0) : 0
+            readonly property real top: active ? topBarMouseArea.y + islandLoader.y + topBarSlide.y + (barWindow.islandHost?.currentVisualY ?? 0) : 0
 
-            x: Math.ceil(left)
-            y: Math.ceil(top)
-            width: Math.max(0, Math.floor(left + (barWindow.islandHost?.currentVisualWidth ?? 0)) - x)
-            height: Math.max(0, Math.floor(top + (barWindow.islandHost?.currentVisualHeight ?? 0)) - y)
-            topLeftRadius: Math.ceil(barWindow.islandHost?.surface.surfaceMotion.currentTopLeftRadius ?? 0)
-            topRightRadius: Math.ceil(barWindow.islandHost?.surface.surfaceMotion.currentTopRightRadius ?? 0)
-            bottomLeftRadius: Math.ceil(barWindow.islandHost?.surface.surfaceMotion.currentBottomLeftRadius ?? 0)
-            bottomRightRadius: Math.ceil(barWindow.islandHost?.surface.surfaceMotion.currentBottomRightRadius ?? 0)
+            x: active ? Math.ceil(left) : 0
+            y: active ? Math.ceil(top) : 0
+            width: active ? Math.max(0, Math.floor(left + (barWindow.islandHost?.currentVisualWidth ?? 0)) - x) : 0
+            height: active ? Math.max(0, Math.floor(top + (barWindow.islandHost?.currentVisualHeight ?? 0)) - y) : 0
+            topLeftRadius: active ? Math.ceil(barWindow.islandHost?.surface.surfaceMotion.currentTopLeftRadius ?? 0) : 0
+            topRightRadius: active ? Math.ceil(barWindow.islandHost?.surface.surfaceMotion.currentTopRightRadius ?? 0) : 0
+            bottomLeftRadius: active ? Math.ceil(barWindow.islandHost?.surface.surfaceMotion.currentBottomLeftRadius ?? 0) : 0
+            bottomRightRadius: active ? Math.ceil(barWindow.islandHost?.surface.surfaceMotion.currentBottomRightRadius ?? 0) : 0
         }
     }
 
@@ -436,8 +439,9 @@ Item {
             property Item corner
             property bool trailing: false
 
-            readonly property real cx: topBarMouseArea.x + islandLoader.x + topBarSlide.x + corner.x
-            readonly property real cy: topBarMouseArea.y + islandLoader.y + topBarSlide.y + corner.y
+            readonly property bool active: !barWindow.islandMotionRunning
+            readonly property real cx: active ? topBarMouseArea.x + islandLoader.x + topBarSlide.x + corner.x : 0
+            readonly property real cy: active ? topBarMouseArea.y + islandLoader.y + topBarSlide.y + corner.y : 0
             readonly property bool vertical: barWindow.isVertical
             readonly property real alongFrom: vertical ? cy : cx
             readonly property real alongTo: vertical ? cy + corner.height : cx + corner.width
@@ -448,18 +452,18 @@ Item {
             readonly property int crossStart: Math.ceil(crossFrom)
             readonly property int crossEnd: Math.floor(crossTo)
 
-            x: vertical ? crossStart : alongStart
-            y: vertical ? alongStart : crossStart
-            width: Math.max(0, vertical ? crossEnd - crossStart : alongEnd - alongStart)
-            height: Math.max(0, vertical ? alongEnd - alongStart : crossEnd - crossStart)
+            x: active ? (vertical ? crossStart : alongStart) : 0
+            y: active ? (vertical ? alongStart : crossStart) : 0
+            width: active ? Math.max(0, vertical ? crossEnd - crossStart : alongEnd - alongStart) : 0
+            height: active ? Math.max(0, vertical ? alongEnd - alongStart : crossEnd - crossStart) : 0
 
             Region {
                 intersection: Intersection.Subtract
                 shape: RegionShape.Ellipse
-                x: Math.round(joinRegion.cx + joinRegion.corner.discRect.x)
-                y: Math.round(joinRegion.cy + joinRegion.corner.discRect.y)
-                width: Math.round(joinRegion.corner.discRect.width)
-                height: Math.round(joinRegion.corner.discRect.height)
+                x: joinRegion.active ? Math.round(joinRegion.cx + joinRegion.corner.discRect.x) : 0
+                y: joinRegion.active ? Math.round(joinRegion.cy + joinRegion.corner.discRect.y) : 0
+                width: joinRegion.active ? Math.round(joinRegion.corner.discRect.width) : 0
+                height: joinRegion.active ? Math.round(joinRegion.corner.discRect.height) : 0
             }
         }
     }
@@ -526,8 +530,9 @@ Item {
 
             property Item surface
 
-            readonly property real sx: topBarMouseArea.x + barUnitInset.x + topBarSlide.x + surface.x
-            readonly property real sy: topBarMouseArea.y + barUnitInset.y + topBarSlide.y + surface.y
+            readonly property bool active: !(barWindow.islandMotionRunning && barWindow.islandSatellitesHugIsland)
+            readonly property real sx: active ? topBarMouseArea.x + barUnitInset.x + topBarSlide.x + surface.x : 0
+            readonly property real sy: active ? topBarMouseArea.y + barUnitInset.y + topBarSlide.y + surface.y : 0
             readonly property bool horizontal: !surface.isVertical
             readonly property bool far: surface.crossFar
             readonly property int startR: Math.round(surface.alongStartRadius)
@@ -551,44 +556,44 @@ Item {
                 return far ? Qt.rect(crossStart + cross - cy - ch, alongStart + cx, ch, cw) : Qt.rect(crossStart + cy, alongStart + along - cx - cw, ch, cw);
             }
 
-            x: horizontal ? alongStart : crossStart
-            y: horizontal ? crossStart : alongStart
-            width: horizontal ? along : cross
-            height: horizontal ? cross : along
-            topLeftRadius: far ? startR : 0
-            topRightRadius: horizontal ? (far ? endR : 0) : (far ? 0 : startR)
-            bottomLeftRadius: horizontal ? (far ? 0 : startR) : (far ? endR : 0)
-            bottomRightRadius: far ? 0 : endR
+            x: active ? (horizontal ? alongStart : crossStart) : 0
+            y: active ? (horizontal ? crossStart : alongStart) : 0
+            width: active ? (horizontal ? along : cross) : 0
+            height: active ? (horizontal ? cross : along) : 0
+            topLeftRadius: active ? (far ? startR : 0) : 0
+            topRightRadius: active ? (horizontal ? (far ? endR : 0) : (far ? 0 : startR)) : 0
+            bottomLeftRadius: active ? (horizontal ? (far ? 0 : startR) : (far ? endR : 0)) : 0
+            bottomRightRadius: active ? (far ? 0 : endR) : 0
 
             Region {
-                x: satelliteRegion.startSweep.x
-                y: satelliteRegion.startSweep.y
-                width: satelliteRegion.startSweep.width
-                height: satelliteRegion.startSweep.height
+                x: satelliteRegion.active ? satelliteRegion.startSweep.x : 0
+                y: satelliteRegion.active ? satelliteRegion.startSweep.y : 0
+                width: satelliteRegion.active ? satelliteRegion.startSweep.width : 0
+                height: satelliteRegion.active ? satelliteRegion.startSweep.height : 0
 
                 Region {
                     intersection: Intersection.Subtract
                     shape: RegionShape.Ellipse
-                    x: satelliteRegion.startDisc.x
-                    y: satelliteRegion.startDisc.y
-                    width: satelliteRegion.startDisc.width
-                    height: satelliteRegion.startDisc.height
+                    x: satelliteRegion.active ? satelliteRegion.startDisc.x : 0
+                    y: satelliteRegion.active ? satelliteRegion.startDisc.y : 0
+                    width: satelliteRegion.active ? satelliteRegion.startDisc.width : 0
+                    height: satelliteRegion.active ? satelliteRegion.startDisc.height : 0
                 }
             }
 
             Region {
-                x: satelliteRegion.endSweep.x
-                y: satelliteRegion.endSweep.y
-                width: satelliteRegion.endSweep.width
-                height: satelliteRegion.endSweep.height
+                x: satelliteRegion.active ? satelliteRegion.endSweep.x : 0
+                y: satelliteRegion.active ? satelliteRegion.endSweep.y : 0
+                width: satelliteRegion.active ? satelliteRegion.endSweep.width : 0
+                height: satelliteRegion.active ? satelliteRegion.endSweep.height : 0
 
                 Region {
                     intersection: Intersection.Subtract
                     shape: RegionShape.Ellipse
-                    x: satelliteRegion.endDisc.x
-                    y: satelliteRegion.endDisc.y
-                    width: satelliteRegion.endDisc.width
-                    height: satelliteRegion.endDisc.height
+                    x: satelliteRegion.active ? satelliteRegion.endDisc.x : 0
+                    y: satelliteRegion.active ? satelliteRegion.endDisc.y : 0
+                    width: satelliteRegion.active ? satelliteRegion.endDisc.width : 0
+                    height: satelliteRegion.active ? satelliteRegion.endDisc.height : 0
                 }
             }
         }
@@ -959,10 +964,10 @@ Item {
             islandRoomHeld = false;
     }
 
-    // Waits out the collapse's last frame.
+    // Outlives the close so quick reopens do not resize the host window.
     Timer {
         id: islandRoomRelease
-        interval: Timing.settle
+        interval: 10000
         onTriggered: {
             if (barWindow.islandSheetOut)
                 return;
@@ -1651,7 +1656,7 @@ Item {
 
                         Binding {
                             target: edgeStrip.edgeItem
-                            property: "edgeHovered"
+                            property: edgeStrip.leading ? "edgeHovered" : "edgeHoveredTrailing"
                             value: edgeStrip.containsMouse
                             when: !!edgeStrip.edgeItem
                             restoreMode: Binding.RestoreBindingOrValue

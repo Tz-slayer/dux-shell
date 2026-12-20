@@ -8,6 +8,7 @@ import qs.DCommon.Widgets
 WidgetPickerWindow {
     id: root
     property string listKey: "desktopWidgetInstances"
+    property var targetScreen: null
 
     signal widgetAdded(string widgetType)
 
@@ -15,7 +16,7 @@ WidgetPickerWindow {
         const widgetType = widget.id;
         const defaultConfig = DesktopWidgetRegistry.getDefaultConfig(widgetType);
         const name = widget.name || widgetType;
-        SettingsData.createDesktopWidgetInstance(widgetType, name, defaultConfig, listKey);
+        SettingsData.createDesktopWidgetInstance(widgetType, name, defaultConfig, listKey, targetScreen);
         root.widgetAdded(widgetType);
         root.hide();
     }

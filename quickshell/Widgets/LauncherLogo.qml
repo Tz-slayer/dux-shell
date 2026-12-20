@@ -5,6 +5,7 @@ import QtQuick.Effects
 import Quickshell.Widgets
 import qs.Common
 import qs.Services
+import qs.DCommon.Common as DCommon
 import qs.DCommon.Widgets
 import qs.Widgets
 
@@ -19,6 +20,13 @@ Item {
     property real contrast: 1
     property string customPath: ""
     property bool fallbackToApps: false
+    property real loadScale: 1
+    readonly property size layerTextureSize: loadScale > 1 ? Qt.size(Math.ceil(size * loadScale * Screen.devicePixelRatio), Math.ceil(size * loadScale * Screen.devicePixelRatio)) : Qt.size(0, 0)
+
+    function logoSourceSize(source) {
+        const pixels = loadScale > 1 ? DCommon.Paths.iconSourceSize(source, size, Screen.devicePixelRatio, loadScale) : DCommon.Paths.iconLoadSize(source, size, Screen.devicePixelRatio);
+        return Qt.size(pixels, pixels);
+    }
 
     readonly property string resolvedColor: {
         switch (colorOverride) {
@@ -78,6 +86,7 @@ Item {
         name: "apps"
         size: root.appsIconSize
         color: root.appsIconColor
+        smoothTransform: root.loadScale > 1
     }
 
     SystemLogo {
@@ -88,9 +97,11 @@ Item {
         colorOverride: root.resolvedColor
         brightnessOverride: root.brightness
         contrastOverride: root.contrast
+        loadScale: root.loadScale
     }
 
     IconImage {
+        id: dankLogo
         visible: root.resolvedMode === "dank"
         anchors.centerIn: parent
         width: root.size
@@ -99,7 +110,9 @@ Item {
         mipmap: true
         asynchronous: true
         source: root.resolvedMode === "dank" ? "file://" + Theme.shellDir + "/assets/duxlogo.svg" : ""
+        backer.sourceSize: root.logoSourceSize(dankLogo.source)
         layer.enabled: root.colorize
+        layer.textureSize: root.layerTextureSize
         layer.smooth: true
         layer.mipmap: true
         layer.effect: MultiEffect {
@@ -110,6 +123,7 @@ Item {
     }
 
     IconImage {
+        id: compositorLogo
         visible: root.resolvedMode === "compositor"
         anchors.centerIn: parent
         width: root.size
@@ -117,7 +131,9 @@ Item {
         smooth: true
         asynchronous: true
         source: root.resolvedMode === "compositor" ? root.compositorSource : ""
+        backer.sourceSize: root.logoSourceSize(compositorLogo.source)
         layer.enabled: root.colorize
+        layer.textureSize: root.layerTextureSize
         layer.effect: MultiEffect {
             saturation: 0
             colorization: 1
@@ -128,6 +144,7 @@ Item {
     }
 
     IconImage {
+        id: customLogo
         visible: root.resolvedMode === "custom"
         anchors.centerIn: parent
         width: root.size
@@ -135,7 +152,9 @@ Item {
         smooth: true
         asynchronous: true
         source: root.resolvedMode === "custom" ? "file://" + root.customPath.replace("file://", "") : ""
+        backer.sourceSize: root.logoSourceSize(customLogo.source)
         layer.enabled: root.colorize
+        layer.textureSize: root.layerTextureSize
         layer.effect: MultiEffect {
             saturation: 0
             colorization: 1

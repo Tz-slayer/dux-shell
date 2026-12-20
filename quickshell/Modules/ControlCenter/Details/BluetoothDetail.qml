@@ -238,13 +238,7 @@ Item {
                         readonly property bool isConnecting: modelData.state === BluetoothDeviceState.Connecting
                         readonly property bool isConnected: modelData.connected
                         readonly property string deviceName: modelData.name || modelData.deviceName || I18n.tr("Unknown Device")
-                        readonly property string batteryText: {
-                            if (modelData.batteryAvailable)
-                                return Math.round(modelData.battery * 100) + "%";
-                            const lowered = deviceName.toLowerCase();
-                            const btBattery = BatteryService.bluetoothDevices.find(dev => dev.name === deviceName || dev.name.toLowerCase().includes(lowered) || lowered.includes(dev.name.toLowerCase()));
-                            return btBattery ? btBattery.percentage + "%" : "";
-                        }
+                        readonly property string batteryText: BluetoothService.formatBatterySummary(modelData)
 
                         Component.onCompleted: {
                             if (!isConnected || !BluetoothService.isAudioDevice(modelData))

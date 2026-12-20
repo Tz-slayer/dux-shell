@@ -1,15 +1,19 @@
 #include "clipboard/clipboard_manager.hpp"
+#include "clipboard/clipboard_writer.hpp"
 #include "ipc/ipc_server.hpp"
 #include "ipc/json_codec.hpp"
 #include "wayland/gamma_manager.hpp"
 #include "wlroutput/wlroutput_manager.hpp"
 
+#include <QCoreApplication>
 #include <QFile>
 #include <QLocalSocket>
 #include <QTemporaryDir>
 #include <QTest>
 #include <gtest/gtest.h>
 #include <sqlite3.h>
+#include <fcntl.h>
+#include <unistd.h>
 
 #include <string>
 #include <vector>
@@ -270,3 +274,86 @@ TEST(ClipboardManagerTest, Utf8PreviewTruncationRepairAndTypeFiltering) {
 }
 
 }  // namespace
+
+TEST(ClipboardManagerTest, CopiesSeveralFilesAndRejectsMissingPathsAtomically) {
+    QTemporaryDir dir;
+    dms::clipboard::ClipboardManager mgr(nullptr, (dir.path() + "/cfg.json").toStdString(),
+                                        (dir.path() + "/clip.db").toStdString());
+    const auto first = (dir.path() + "/a space.txt").toStdString();
+    const auto second = (dir.path() + "/b.txt").toStdString();
+    for (const auto& path : {first, second}) {
+        QFile file(QString::fromStdString(path));
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        file.write("content");
+    }
+    std::string error;
+    ASSERT_TRUE(mgr.copyFiles({first, second}, true, &error)) << error;
+    auto state = mgr.getState();
+    ASSERT_TRUE(state.current.has_value());
+    EXPECT_EQ(state.current->mimeType, "text/uri-list");
+    EXPECT_NE(mgr.getEntry(state.current->id)->data.find("a%20space.txt"), std::string::npos);
+    EXPECT_NE(mgr.getEntry(state.current->id)->data.find("b.txt"), std::string::npos);
+    EXPECT_FALSE(mgr.copyFiles({first, second + ".missing"}, false, &error));
+    EXPECT_EQ(mgr.getState().current->id, state.current->id);
+    EXPECT_FALSE(mgr.copyFiles({}, false, &error));
+}
+
+TEST(ClipboardTransferTest, SendsEntireImageThroughBackpressure) {
+    int fds[2];
+    ASSERT_EQ(::pipe2(fds, O_NONBLOCK | O_CLOEXEC), 0);
+    ASSERT_GT(::fcntl(fds[1], F_SETPIPE_SZ, 4096), 0);
+    QObject owner;
+    std::string image(128 * 1024, '\0');
+    for (size_t i = 0; i < image.size(); ++i) image[i] = static_cast<char>(i % 251);
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    dms::clipboard::ClipboardManager manager(nullptr, (dir.path() + "/cfg.json").toStdString(),
+                                             (dir.path() + "/clipboard.db").toStdString());
+    ASSERT_TRUE(manager.storeEntry(image, "image/png").has_value());
+    const std::string expected = image;
+    dms::clipboard::sendClipboardData(fds[1], image, &owner);
+    image.clear();
+    std::string received;
+    bool eof = false;
+    auto drain = [&] {
+        QCoreApplication::processEvents();
+        char buf[8192];
+        while (true) {
+            const ssize_t n = ::read(fds[0], buf, sizeof(buf));
+            if (n > 0) received.append(buf, static_cast<size_t>(n));
+            else { eof = n == 0; break; }
+        }
+        return eof;
+    };
+    ASSERT_TRUE(QTest::qWaitFor(drain, 2000));
+    ::close(fds[0]);
+    EXPECT_EQ(received.size(), expected.size());
+    EXPECT_TRUE(received == expected);
+    ASSERT_TRUE(manager.storeEntry(received, "image/png").has_value());
+    EXPECT_EQ(manager.getState().historyCount, 1);
+}
+
+TEST(ClipboardTransferTest, OwnerDestructionClosesPendingWrite) {
+    int fds[2];
+    ASSERT_EQ(::pipe2(fds, O_NONBLOCK | O_CLOEXEC), 0);
+    {
+        QObject owner;
+        dms::clipboard::sendClipboardData(fds[1], std::string(128 * 1024, 'x'), &owner);
+    }
+    EXPECT_EQ(::fcntl(fds[1], F_GETFD), -1);
+    EXPECT_EQ(errno, EBADF);
+    ::close(fds[0]);
+}
+
+TEST(ClipboardTransferTest, ReaderCancellationClosesPendingWrite) {
+    int fds[2];
+    ASSERT_EQ(::pipe2(fds, O_NONBLOCK | O_CLOEXEC), 0);
+    QObject owner;
+    dms::clipboard::sendClipboardData(fds[1], std::string(128 * 1024, 'x'), &owner);
+    ::close(fds[0]);
+    auto closed = [&] {
+        QCoreApplication::processEvents();
+        return ::fcntl(fds[1], F_GETFD) == -1 && errno == EBADF;
+    };
+    ASSERT_TRUE(QTest::qWaitFor(closed, 2000));
+}

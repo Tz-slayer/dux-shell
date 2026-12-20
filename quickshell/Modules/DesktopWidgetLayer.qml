@@ -109,7 +109,7 @@ Scope {
                     if (screenDelegate.rebuilding)
                         return [];
                     const instances = SettingsData.desktopWidgetInstances || [];
-                    return instances.filter(inst => inst.enabled && DesktopWidgetRegistry.showsOnScreen(inst.config?.displayPreferences ?? ["all"], screenDelegate.screen)).reverse();
+                    return instances.filter(inst => inst.enabled && DesktopWidgetRegistry.showsInstanceOnScreen(inst, screenDelegate.screen)).reverse();
                 }
             }
 
@@ -126,8 +126,7 @@ Scope {
                 readonly property bool shouldBeVisible: {
                     if (!liveInstanceData.enabled)
                         return false;
-                    const prefs = liveInstanceData.config?.displayPreferences ?? ["all"];
-                    return DesktopWidgetRegistry.showsOnScreen(prefs, screenDelegate.screen);
+                    return DesktopWidgetRegistry.showsInstanceOnScreen(liveInstanceData, screenDelegate.screen);
                 }
 
                 readonly property int frontRank: {

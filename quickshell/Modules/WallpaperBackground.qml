@@ -30,10 +30,14 @@ Variants {
         readonly property string resolvedWallpaperPath: (surfaceContent && !surfaceContent.isColorSource) ? (surfaceContent.source ?? "") : ""
         readonly property bool depthTransitioning: !!(surfaceContent && (surfaceContent.effectActive || surfaceContent.changePending || surfaceContent.transitioning))
         readonly property bool effectiveScrolling: !!(surfaceContent?.effectiveScrolling)
+        readonly property bool inOverview: !!(surfaceContent?.inOverview)
         readonly property bool overviewBlurActive: !!(surfaceContent?.overviewBlurActive)
         readonly property real screenScale: surfaceContent?.screenScale ?? 1
-        readonly property bool spatialInputActive: depthController.hasSpatial
-            && !overviewBlurActive && !depthTransitioning && !effectiveScrolling
+        readonly property bool allowsDepthEffects: !!(surfaceContent?.allowsDepthEffects)
+        readonly property bool wallpaperPluginActive: !!(surfaceContent?.wallpaperPluginActive)
+        readonly property bool wallpaperPluginInteractive: !!(surfaceContent?.wallpaperPluginActive && surfaceContent?.interactive) && !inOverview
+        readonly property bool spatialInputActive: !inOverview && allowsDepthEffects && depthController.hasSpatial
+            && !depthTransitioning && !effectiveScrolling
         readonly property var surfaceSnapshot: {
             const win = windowLoader.item;
             if (!screenName || !win)
@@ -71,7 +75,7 @@ Variants {
             screen: screenScope.modelData
             wallpaperPath: screenScope.resolvedWallpaperPath
             fillMode: SessionData.getMonitorWallpaperFillMode(screenScope.screenName)
-            enabled: true
+            enabled: screenScope.allowsDepthEffects
         }
 
         Loader {
@@ -106,19 +110,47 @@ Variants {
             screenScale: screenScope.screenScale
             transitioning: screenScope.depthTransitioning
             scrolling: screenScope.effectiveScrolling
-            overviewBlurActive: screenScope.overviewBlurActive
+            overviewBlurActive: screenScope.inOverview
+        }
+
+        WallpaperPluginForeground {
+            id: pluginForeground
+            screenData: screenScope.modelData
+            wallpaperWindow: screenScope.surfaceContent?.backingWindow ?? null
+            wallpaperWindowVisible: !!(windowLoader.item?.visible)
+            pluginId: screenScope.surfaceContent?.wallpaperPluginId ?? ""
+            stackLayers: screenScope.surfaceContent?.stackLayers ?? []
+            foregroundSliceComponent: screenScope.surfaceContent?.foregroundSliceComponent ?? null
+            inOverview: screenScope.inOverview
+        }
+
+        Binding {
+            when: screenScope.surfaceContent !== null
+            target: screenScope.surfaceContent
+            property: "splitStackLayerIds"
+            value: pluginForeground.splitStackLayerIds
         }
 
         Loader {
-            active: screenScope.spatialInputActive
-            sourceComponent: WallpaperSpatialInput {
-                targetScreen: screenScope.modelData
-                active: screenScope.spatialInputActive
+            active: WallpaperGlowService.glowEnabled && screenScope.allowsDepthEffects
+            sourceComponent: WallpaperGlowLayer {
+                screenData: screenScope.modelData
+                wallpaperPath: screenScope.resolvedWallpaperPath
             }
         }
 
         Loader {
-            active: variants.desktopMenuEnabled && CompositorService.isNiri && !screenScope.spatialInputActive
+            active: screenScope.spatialInputActive || screenScope.wallpaperPluginInteractive
+            sourceComponent: WallpaperSpatialInput {
+                targetScreen: screenScope.modelData
+                active: screenScope.spatialInputActive || screenScope.wallpaperPluginInteractive
+                spatialEnabled: screenScope.spatialInputActive
+                wallpaperPluginItem: screenScope.wallpaperPluginInteractive ? (screenScope.surfaceContent?.wallpaperPluginItem ?? null) : null
+            }
+        }
+
+        Loader {
+            active: variants.desktopMenuEnabled && CompositorService.isNiri && !screenScope.spatialInputActive && !screenScope.wallpaperPluginInteractive
 
             sourceComponent: PanelWindow {
                 screen: screenScope.modelData
@@ -137,7 +169,7 @@ Variants {
                     item: niriDesktopMenuArea
                 }
 
-                // Assigned, not bound: upstream quickshell has no inputOnly and a binding would fail the whole window.
+                // Upstream quickshell has no inputOnly property.
                 Component.onCompleted: {
                     if ("inputOnly" in this)
                         inputOnly = true;

@@ -30,6 +30,8 @@ struct SettingsState {
     uint32_t colorScheme = 0;
     bool reducedMotion = false;
     uint64_t reducedMotionRevision = 0;
+    std::string iconTheme;
+    uint64_t iconThemeRevision = 0;
 
     bool operator==(const SettingsState& other) const noexcept = default;
 };

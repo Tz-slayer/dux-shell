@@ -73,7 +73,7 @@ FocusScope {
 
     function addWidget(widgetType) {
         const def = DesktopWidgetRegistry.getWidget(widgetType);
-        const instance = SettingsData.createDesktopWidgetInstance(widgetType, def?.name ?? widgetType, DesktopWidgetRegistry.getDefaultConfig(widgetType), editLayer.listKey);
+        const instance = SettingsData.createDesktopWidgetInstance(widgetType, def?.name ?? widgetType, DesktopWidgetRegistry.getDefaultConfig(widgetType), editLayer.listKey, editLayer.screen);
         editLayer.pendingIds = editLayer.pendingIds.concat([instance.id]);
     }
 
@@ -86,8 +86,7 @@ FocusScope {
             SettingsData.resetLockScreenWidgets();
             return;
         }
-        for (const instance of SettingsData.desktopWidgetInstances || [])
-            SessionData.resetDesktopWidgetInstanceGeometry(instance.id, ["x", "y", "width", "height"]);
+        DesktopWidgetRegistry.resetDesktopLayout(editLayer.screen);
     }
 
     function dismiss() {
@@ -286,7 +285,6 @@ FocusScope {
                     id: layerManager
                     width: drawerScroll.width
                     compact: true
-                    showMinimap: false
                     allowConfigure: true
                     fixedScreen: root.editLayer.screen
                     selectedInstanceId: root.editLayer.selectedInstanceId

@@ -47,6 +47,8 @@ Item {
             control: handle
             disabled: !root.editable
             stateColor: Theme.onSurfaceVariant
+            tooltipText: root.editable ? I18n.tr("Edit") : null
+            tooltipSide: "bottom"
         }
     }
 }

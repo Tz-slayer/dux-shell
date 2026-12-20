@@ -1,5 +1,6 @@
 #pragma once
 
+#include "bluez/sony_mdr.hpp"
 #include "ipc/ipc_server.hpp"
 
 #include <QDBusObjectPath>
@@ -8,6 +9,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <shared_mutex>
 #include <string>
 #include <vector>
@@ -35,6 +37,9 @@ struct Device {
     std::string icon;
     int16_t rssi = 0;
     bool legacyPairing = false;
+    std::vector<std::string> uuids;
+    std::optional<int> batteryPercentage;
+    std::optional<sony::SonyBatteryState> accessory;
 };
 
 struct BluetoothState {
@@ -107,7 +112,10 @@ class BluezManager : public QObject {
     Q_OBJECT
 
 public:
-    explicit BluezManager(std::unique_ptr<IBluezBackend> backend = nullptr, QObject* parent = nullptr);
+    explicit BluezManager(
+        std::unique_ptr<IBluezBackend> backend = nullptr,
+        std::unique_ptr<sony::IAccessoryBatterySource> accessorySource = nullptr,
+        QObject* parent = nullptr);
 
     [[nodiscard]] bool isAvailable() const noexcept { return available_; }
     [[nodiscard]] BluetoothState getState() const;
@@ -123,10 +131,13 @@ public:
 
 private:
     void refreshState();
+    void applyAccessoryState(BluetoothState& st);
+    void onAccessoryBatteryChanged();
     [[nodiscard]] std::string primaryAdapterPath() const;
     [[nodiscard]] std::string adapterForDevice(const std::string& devicePath) const;
 
     std::unique_ptr<IBluezBackend> backend_;
+    std::unique_ptr<sony::IAccessoryBatterySource> accessorySource_;
     bool available_ = false;
     mutable std::shared_mutex stateMu_;
     BluetoothState state_;

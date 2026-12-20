@@ -1,4 +1,5 @@
 #include "clipboard/clipboard_manager.hpp"
+#include "clipboard/clipboard_writer.hpp"
 
 #include "ext-data-control-v1-client-protocol.h"
 
@@ -1143,59 +1144,68 @@ bool ClipboardManager::copyTextOrBytes(std::string data, std::string mimeType, s
 }
 
 bool ClipboardManager::copyFile(const std::string& filePath, std::string* errOut) {
-    if (filePath.empty()) {
-        if (errOut != nullptr) *errOut = "filePath is required";
+    return copyFiles({filePath}, false, errOut);
+}
+
+bool ClipboardManager::copyFiles(const std::vector<std::string>& filePaths, bool cut, std::string* errOut) {
+    if (filePaths.empty()) {
+        if (errOut) *errOut = "filePaths must be a non-empty list of strings";
         return false;
     }
-    std::error_code ec;
-    const fs::path p(filePath);
-    const fs::file_status st = fs::status(p, ec);
-    if (ec || !fs::exists(st)) {
-        if (errOut != nullptr) *errOut = "file not found: " + filePath;
-        return false;
+    std::vector<std::string> paths;
+    std::string uris;
+    std::string plain;
+    for (const auto& path : filePaths) {
+        std::error_code ec;
+        if (path.empty() || !fs::exists(path, ec) || ec) {
+            if (errOut) *errOut = "file not found: " + path;
+            return false;
+        }
+        auto absolute = fs::absolute(path, ec);
+        if (ec) {
+            if (errOut) *errOut = "failed to resolve file: " + path;
+            return false;
+        }
+        paths.push_back(absolute.string());
+        const auto uri = QUrl::fromLocalFile(QString::fromStdString(paths.back()))
+                             .toString(QUrl::FullyEncoded).toStdString();
+        uris += uri + "\r\n";
+        if (!plain.empty()) plain += '\n';
+        plain += paths.back();
     }
-
-    const fs::path abs = fs::absolute(p, ec);
-    const std::string absPath = ec ? filePath : abs.string();
-    const std::string fileUri =
-        QUrl::fromLocalFile(QString::fromStdString(absPath)).toString(QUrl::FullyEncoded).toStdString();
-
     const Config cfg = getConfig();
     std::string fileData;
-    if (fs::is_regular_file(st)) {
-        const auto sz = fs::file_size(p, ec);
-        if (!ec && (cfg.maxEntrySize <= 0 || sz <= static_cast<uintmax_t>(cfg.maxEntrySize))) {
-            std::ifstream in(p, std::ios::binary);
+    if (paths.size() == 1) {
+        std::error_code ec;
+        const auto size = fs::file_size(paths[0], ec);
+        if (!ec && (cfg.maxEntrySize <= 0 || size <= static_cast<uintmax_t>(cfg.maxEntrySize))) {
+            std::ifstream in(paths[0], std::ios::binary);
             if (!in) {
-                if (errOut != nullptr) *errOut = "failed to read file: " + absPath;
+                if (errOut) *errOut = "failed to read file: " + paths[0];
                 return false;
             }
-            fileData.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            fileData.assign(std::istreambuf_iterator<char>(in), {});
         }
     }
-
-    const std::string imgMime = detectImageMime(fileData);
-
+    const auto imgMime = detectImageMime(fileData);
+    std::string gnomeUris;
+    for (const auto& path : paths) {
+        if (!gnomeUris.empty()) gnomeUris += '\n';
+        gnomeUris += QUrl::fromLocalFile(QString::fromStdString(path)).toString(QUrl::FullyEncoded).toStdString();
+    }
     std::vector<SelectionOffer> offers;
-    if (!imgMime.empty()) {
-        offers.push_back(SelectionOffer{imgMime, fileData});
+    if (!imgMime.empty()) offers.push_back({imgMime, fileData});
+    offers.push_back({"x-special/gnome-copied-files", std::string(cut ? "cut\n" : "copy\n") + gnomeUris});
+    offers.push_back({"text/uri-list", uris});
+    if (cut) offers.push_back({"application/x-kde-cutselection", "1"});
+    for (const auto* mime : {"text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "STRING", "TEXT"})
+        offers.push_back({mime, plain});
+    if (!cfg.disabled && db_) {
+        if (!imgMime.empty())
+            (void)storeEntry(fileData, imgMime, false, plain, "text/plain;charset=utf-8");
+        else
+            (void)storeEntry(uris, "text/uri-list", false, plain, "text/plain;charset=utf-8");
     }
-    offers.push_back(SelectionOffer{"x-special/gnome-copied-files", "copy\n" + fileUri});
-    offers.push_back(SelectionOffer{"text/uri-list", fileUri + "\r\n"});
-    offers.push_back(SelectionOffer{"text/plain;charset=utf-8", absPath});
-    offers.push_back(SelectionOffer{"text/plain", absPath});
-    offers.push_back(SelectionOffer{"UTF8_STRING", absPath});
-    offers.push_back(SelectionOffer{"STRING", absPath});
-    offers.push_back(SelectionOffer{"TEXT", absPath});
-
-    if (!cfg.disabled && db_ != nullptr) {
-        if (!imgMime.empty()) {
-            (void)storeEntry(fileData, imgMime, false, absPath, "text/plain;charset=utf-8");
-        } else {
-            (void)storeEntry(fileUri + "\r\n", "text/uri-list", false, absPath, "text/plain;charset=utf-8");
-        }
-    }
-
     setWaylandSelection(std::move(offers));
     return true;
 }
@@ -1248,6 +1258,11 @@ bool ClipboardManager::copyEntryById(uint64_t id, bool textOnly, std::string* er
         auto [data, mime] = textOnlyPayload(*e);
         setWaylandSelection(std::move(data), std::move(mime));
         return true;
+    }
+    if (e->mimeType == "text/uri-list" && e->altMimeType.empty()) {
+        std::vector<std::string> uris, paths;
+        parseUriListFiles(e->data, uris, paths);
+        if (!paths.empty()) return copyFiles(paths, false, errOut);
     }
     setWaylandSelection(e->data, e->mimeType);
     return true;
@@ -1519,7 +1534,15 @@ void ClipboardManager::tryBindDevice() {
 void ClipboardManager::receiveOffer(void* offerPtr, std::string mimeType) {
     auto* offer = static_cast<ext_data_control_offer_v1*>(offerPtr);
     int fds[2]{-1, -1};
-    if (::pipe2(fds, O_NONBLOCK | O_CLOEXEC) != 0) {
+    if (::pipe2(fds, O_CLOEXEC) != 0) {
+        ext_data_control_offer_v1_destroy(offer);
+        return;
+    }
+
+    // Other clipboard sources may use blocking writes; only our read end is nonblocking.
+    if (::fcntl(fds[0], F_SETFL, O_NONBLOCK) < 0) {
+        ::close(fds[0]);
+        ::close(fds[1]);
         ext_data_control_offer_v1_destroy(offer);
         return;
     }
@@ -1535,6 +1558,7 @@ void ClipboardManager::receiveOffer(void* offerPtr, std::string mimeType) {
     auto notifier = std::make_unique<QSocketNotifier>(fds[0], QSocketNotifier::Read, this);
     QSocketNotifier* rawNotifier = notifier.get();
     const int64_t maxSize = getConfig().maxEntrySize;
+    connect(rawNotifier, &QObject::destroyed, [fd = fds[0]] { ::close(fd); });
 
     connect(rawNotifier, &QSocketNotifier::activated, this, [this, fd = fds[0], buf, mimeType, maxSize, rawNotifier]() {
         char chunk[8192];
@@ -1548,13 +1572,17 @@ void ClipboardManager::receiveOffer(void* offerPtr, std::string mimeType) {
                 buf->append(chunk, static_cast<size_t>(n));
                 continue;
             }
+            if (n < 0 && errno == EINTR) continue;
             if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
                 return;
+            }
+            if (n < 0) {
+                qWarning() << "Clipboard read failed:" << std::strerror(errno);
+                buf->clear();
             }
             break;
         }
         rawNotifier->setEnabled(false);
-        ::close(fd);
         if (!buf->empty()) {
             storeEntry(std::move(*buf), mimeType);
         }
@@ -1603,17 +1631,8 @@ void ClipboardManager::setWaylandSelection(std::vector<SelectionOffer> offers) {
                         }
                     }
                 }
-                size_t off = 0;
-                while (off < payload->size()) {
-                    const ssize_t n = ::write(fd, payload->data() + off, payload->size() - off);
-                    if (n < 0 && errno == EINTR) {
-                        continue;
-                    }
-                    if (n <= 0) {
-                        break;
-                    }
-                    off += static_cast<size_t>(n);
-                }
+                sendClipboardData(fd, *payload, self);
+                return;
             }
             ::close(fd);
         },
@@ -1827,13 +1846,31 @@ void ClipboardManager::registerIpc(ipc::IpcServer& server) {
             return;
         }
         if (req.method == "clipboard.copyFile") {
-            const auto fp = ipc::json::getStr(req.params, "filePath");
-            if (!fp.has_value() || fp->empty()) {
-                conn.respondError(req.id, "filePath is required");
-                return;
+            std::vector<std::string> paths;
+            if (auto* values = yyjson_obj_get(req.params, "filePaths")) {
+                if (!yyjson_is_arr(values) || yyjson_arr_size(values) == 0) {
+                    conn.respondError(req.id, "filePaths must be a non-empty list of strings");
+                    return;
+                }
+                size_t idx, max;
+                yyjson_val* value;
+                yyjson_arr_foreach(values, idx, max, value) {
+                    if (!yyjson_is_str(value) || yyjson_get_len(value) == 0) {
+                        conn.respondError(req.id, "filePaths must be a non-empty list of strings");
+                        return;
+                    }
+                    paths.emplace_back(yyjson_get_str(value));
+                }
+            } else {
+                auto path = ipc::json::getStr(req.params, "filePath");
+                if (!path || path->empty()) {
+                    conn.respondError(req.id, "filePath is required");
+                    return;
+                }
+                paths.emplace_back(*path);
             }
             std::string err;
-            if (!copyFile(std::string(*fp), &err)) {
+            if (!copyFiles(paths, ipc::json::getBool(req.params, "cut").value_or(false), &err)) {
                 conn.respondError(req.id, err);
                 return;
             }

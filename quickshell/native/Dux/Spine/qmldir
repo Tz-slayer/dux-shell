@@ -1,0 +1,2 @@
+module Dux.Spine
+plugin dux_spine

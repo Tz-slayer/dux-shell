@@ -42,7 +42,7 @@
     "type": {
       "type": "string",
       "description": "Plugin type. Use 'composite' (or any value) together with 'components' to provide multiple surfaces from one plugin.",
-      "enum": ["widget", "daemon", "launcher", "desktop", "dash", "dashCard", "composite"]
+      "enum": ["widget", "daemon", "launcher", "desktop", "dash", "dashCard", "wallpaper", "composite"]
     },
     "capabilities": {
       "type": "array",
@@ -89,6 +89,11 @@
         "dashCard": {
           "type": "string",
           "description": "Dashboard overview card component (DashCardComponent)",
+          "pattern": "^\\./.*\\.qml$"
+        },
+        "wallpaper": {
+          "type": "string",
+          "description": "Interactive wallpaper scene component",
           "pattern": "^\\./.*\\.qml$"
         }
       },

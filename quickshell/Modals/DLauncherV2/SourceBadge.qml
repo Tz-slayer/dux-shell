@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Widgets
 import qs.Common
+import qs.DCommon.Common as DCommon
 
 Item {
     id: root
@@ -36,8 +37,10 @@ Item {
     IconImage {
         anchors.fill: parent
         source: root.iconSource
-        implicitSize: root.glyphSize * 2
-        backer.sourceSize: Qt.size(root.glyphSize * 2, root.glyphSize * 2)
+        backer.sourceSize: {
+            const size = DCommon.Paths.iconLoadSize(root.iconSource, root.glyphSize, Screen.devicePixelRatio);
+            return Qt.size(size, size);
+        }
         smooth: true
         mipmap: true
         asynchronous: true

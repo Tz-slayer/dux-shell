@@ -24,8 +24,19 @@ FocusScope {
     property var transientSurfaceTracker: null
 
     property bool editMode: false
+    property bool suspendSearchUpdates: false
     property var editingApp: null
     property string editAppId: ""
+
+    function _syncSearchFieldInput() {
+        if (root.suspendSearchUpdates)
+            return;
+        const activeQuery = searchField.text.length > 0 ? searchField.text : searchField.preeditText;
+        controller.setSearchQuery(activeQuery);
+        if (actionPanel.expanded) {
+            actionPanel.hide();
+        }
+    }
 
     function resetScroll() {
         resultsList.resetScroll();
@@ -415,11 +426,10 @@ FocusScope {
                 ignoreTabKeys: true
                 keyForwardTargets: [root]
 
-                onTextChanged: {
-                    controller.setSearchQuery(text);
-                    if (actionPanel.expanded) {
-                        actionPanel.hide();
-                    }
+                onTextChanged: root._syncSearchFieldInput()
+                onPreeditTextChanged: {
+                    if (text.length === 0)
+                        root._syncSearchFieldInput();
                 }
 
                 Keys.onPressed: event => {

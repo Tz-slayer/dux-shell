@@ -16,6 +16,7 @@ class FakeFreedeskBackend final : public dms::freedesktop::IFreedeskBackend {
 public:
     std::string realName = "Test User";
     uint32_t colorScheme = 1;
+    bool iconWriteSucceeds = true;
 
     dms::freedesktop::AccountsState fetchAccountsState(uint64_t uid) override {
         dms::freedesktop::AccountsState st;
@@ -44,7 +45,10 @@ public:
     bool setEmail(const std::string&, std::string*) override { return true; }
     bool setLanguage(const std::string&, std::string*) override { return true; }
     bool setLocation(const std::string&, std::string*) override { return true; }
-    bool setIconTheme(const std::string&, std::string*) override { return true; }
+    bool setIconTheme(const std::string&, std::string* error) override {
+        if (!iconWriteSucceeds && error) *error = "write failed";
+        return iconWriteSucceeds;
+    }
 };
 
 TEST(FreedesktopTest, ScreensaverAudioFilterAndPeerCleanup) {
@@ -127,3 +131,51 @@ TEST(FreedesktopTest, PortalColorSchemeAndIpcSubscription) {
 }
 
 }  // namespace
+
+TEST(FreedesktopTest, PublishesExternalIconThemeChangesWithRevision) {
+    auto backend = std::make_unique<FakeFreedeskBackend>();
+    auto* raw = backend.get();
+    dms::freedesktop::FreedeskManager mgr(std::move(backend), false);
+    emit raw->iconThemeChanged(QStringLiteral("Papirus"));
+    EXPECT_EQ(mgr.getState().settings.iconTheme, "Papirus");
+    EXPECT_EQ(mgr.getState().settings.iconThemeRevision, 1U);
+    emit raw->iconThemeChanged(QStringLiteral("Papirus"));
+    EXPECT_EQ(mgr.getState().settings.iconThemeRevision, 1U);
+    emit raw->iconThemeChanged(QStringLiteral("Adwaita"));
+    EXPECT_EQ(mgr.getState().settings.iconThemeRevision, 2U);
+}
+
+TEST(FreedesktopTest, FiltersOwnIconEchoesButAdoptsNewPortalAndFailedWrites) {
+    auto backend = std::make_unique<FakeFreedeskBackend>();
+    auto* raw = backend.get();
+    dms::freedesktop::FreedeskManager mgr(std::move(backend), false);
+    dms::ipc::IpcServer server;
+    mgr.registerIpc(server);
+    QTemporaryDir dir;
+    const auto socket = dir.path() + "/icon.sock";
+    ASSERT_TRUE(server.listen(socket.toStdString()));
+    QLocalSocket client;
+    client.connectToServer(socket);
+    ASSERT_TRUE(client.waitForConnected(2000));
+    auto writeTheme = [&](const char* theme) {
+        client.write(QByteArray("{\"id\":1,\"method\":\"freedesktop.settings.setIconTheme\",\"params\":{\"theme\":\"") + theme + "\"}}\n");
+        client.flush();
+        EXPECT_TRUE(QTest::qWaitFor([&] { return client.canReadLine(); }, 2000));
+        return client.readLine();
+    };
+    writeTheme("Papirus");
+    writeTheme("Adwaita");
+    emit raw->iconThemeChanged(QStringLiteral("Papirus"));
+    EXPECT_EQ(mgr.getState().settings.iconTheme, "Adwaita");
+    EXPECT_EQ(mgr.getState().settings.iconThemeRevision, 0U);
+    emit raw->portalOwnerChanged();
+    emit raw->iconThemeChanged(QStringLiteral("Papirus"));
+    EXPECT_EQ(mgr.getState().settings.iconTheme, "Papirus");
+    EXPECT_EQ(mgr.getState().settings.iconThemeRevision, 1U);
+    raw->iconWriteSucceeds = false;
+    auto failed = dms::ipc::JsonDoc::parse(writeTheme("Breeze").toStdString());
+    EXPECT_NE(yyjson_obj_get(failed.root(), "error"), nullptr);
+    emit raw->iconThemeChanged(QStringLiteral("Breeze"));
+    EXPECT_EQ(mgr.getState().settings.iconTheme, "Breeze");
+    EXPECT_EQ(mgr.getState().settings.iconThemeRevision, 2U);
+}

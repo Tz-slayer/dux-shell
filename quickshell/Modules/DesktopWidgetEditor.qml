@@ -7,7 +7,7 @@ import qs.Modules.Plugins
 
 Scope {
     Variants {
-        model: DesktopWidgetRegistry.editing ? ShellLayout.realScreens : []
+        model: DesktopWidgetRegistry.screensForEditing(ShellLayout.realScreens)
 
         PanelWindow {
             id: editorWindow

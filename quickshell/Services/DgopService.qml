@@ -983,9 +983,29 @@ Singleton {
         };
     }
 
+    property var _processMapSource: null
+    property var _processMap: null
+
     function findProcess(pid, memberOf) {
-        const row = allProcesses.find(p => p.pid === (memberOf ?? pid));
-        return memberOf === undefined ? row : row?.children.find(c => c.pid === pid);
+        if (pid <= 0)
+            return null;
+        if (_processMapSource !== allProcesses) {
+            const map = new Map();
+            for (let i = 0; i < allProcesses.length; i++) {
+                const p = allProcesses[i];
+                map.set(p.pid, p);
+            }
+            _processMap = map;
+            _processMapSource = allProcesses;
+        }
+        const row = _processMap.get(memberOf ?? pid);
+        if (memberOf === undefined || !row)
+            return row ?? null;
+        for (let i = 0; i < row.children.length; i++) {
+            if (row.children[i].pid === pid)
+                return row.children[i];
+        }
+        return null;
     }
 
     function formatSystemMemory(memoryKB) {

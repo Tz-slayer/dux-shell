@@ -153,6 +153,17 @@ Item {
     property bool _resolvedConnected: false
     property bool _pendingOpen: false
 
+    Timer {
+        id: _pendingOpenTimer
+        interval: 0
+        onTriggered: {
+            if (!root._pendingOpen || !impl.item)
+                return;
+            root._pendingOpen = false;
+            impl.item.open();
+        }
+    }
+
     onUseConnectedBackendChanged: _maybeResolveBackend()
     Component.onCompleted: _loadHost(_usesConnectedBackendForScreen(screen))
 
@@ -219,6 +230,7 @@ Item {
 
     function _close(instant) {
         _pendingOpen = false;
+        _pendingOpenTimer.stop();
         transientSurfaceTracker?.closeAll?.();
         if (impl.item) {
             instant ? impl.item.instantClose() : impl.item.close();
@@ -437,7 +449,10 @@ Item {
                 if (root.shouldBeVisible !== host.shouldBeVisible)
                     root.shouldBeVisible = host.shouldBeVisible;
             }
-            onOpened: root.opened()
+            onOpened: {
+                root.opened();
+                _initialFocusTimer.restart();
+            }
             onSurfaceUnmapping: focusGrab.releaseBeforeUnmap()
             onCloseAnimationFinished: root.closeAnimationFinished()
             onPopoutClosed: {
@@ -451,39 +466,46 @@ Item {
     function _wireBackend(it) {
         if (root.shouldBeVisible && !_pendingOpen)
             root.shouldBeVisible = false;
-        if (root._primeContent) {
-            root._primeContent = false;
+        if (root._primeContent)
             it.primeContent();
-        }
-        if (_pendingOpen) {
-            _pendingOpen = false;
-            it.open();
+        if (_pendingOpen)
+            _pendingOpenTimer.restart();
+    }
+
+    function focusInitial() {
+        contentLoader.item?.focusInitial?.();
+    }
+
+    Timer {
+        id: _initialFocusTimer
+        interval: 0
+        onTriggered: {
+            if (root.shouldBeVisible)
+                root.focusInitial();
         }
     }
 
     function primeContent() {
-        if (impl.item) {
-            _primeContent = false;
-            impl.item.primeContent();
-            return;
-        }
         _primeContent = true;
-    }
-
-    function warmUp(targetScreen) {
-        if (root.shouldBeVisible || root._pendingOpen || !targetScreen)
-            return;
-        if ("triggerScreen" in root && !root.triggerScreen)
-            root.triggerScreen = targetScreen;
-        else if (!root.screen)
-            root.screen = targetScreen;
-        primeContent();
+        if (impl.item)
+            impl.item.primeContent();
     }
 
     function clearPrimedContent() {
         _primeContent = false;
         if (impl.item)
             impl.item.clearPrimedContent();
+    }
+
+    function warmUp(targetScreen) {
+        if (root.shouldBeVisible || root._pendingOpen || !targetScreen)
+            return;
+        const popout = root;
+        if ("triggerScreen" in popout && !popout.triggerScreen)
+            popout.triggerScreen = targetScreen;
+        else if (!root.screen)
+            root.screen = targetScreen;
+        primeContent();
     }
 
     onShouldBeVisibleChanged: {

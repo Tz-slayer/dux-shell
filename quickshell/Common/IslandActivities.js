@@ -89,6 +89,8 @@ function normalize(source, id, payload, now) {
         duration: duration,
         durationSpecified: payload.duration !== undefined,
         announce: payload.announce !== false && duration > 0,
+        autoExpand: payload.autoExpand === true,
+        data: (payload.data && typeof payload.data === "object" && !Array.isArray(payload.data)) ? payload.data : null,
         clickActivity: CLICK_ACTIVITIES.indexOf(payload.clickActivity) >= 0 ? payload.clickActivity : "live",
         clickAction: validId(payload.clickAction) ? payload.clickAction : "",
         clickTarget: validId(payload.clickTarget) ? payload.clickTarget : "",

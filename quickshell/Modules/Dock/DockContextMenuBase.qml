@@ -114,6 +114,7 @@ PanelWindow {
 
     Rectangle {
         id: menuContainer
+
         readonly property bool isVertical: root.options.position === SettingsData.Position.Left || root.options.position === SettingsData.Position.Right
 
         x: {

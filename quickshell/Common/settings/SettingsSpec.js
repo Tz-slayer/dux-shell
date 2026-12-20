@@ -30,6 +30,14 @@ function controlCenterEditLayout(v) {
     return v === "docked" || v === "sheet" ? v : undefined;
 }
 
+function oneOf(values) {
+    return v => values.indexOf(v) >= 0 ? v : undefined;
+}
+
+var BATTERY_COLORS = ["primary", "theme", "lowcharging", "level"];
+var BATTERY_POPOUT_STYLES = ["line", "ring", "card"];
+var BATTERY_POPOUT_POWER_STYLES = ["circle", "segments"];
+
 var LOCAL_SPEC = {
     dockConfigs: {
         def: [DockConfig.create("dock", "Dock")]
@@ -644,6 +652,39 @@ var LOCAL_SPEC = {
     blurWallpaperOnOverview: {
         def: false
     },
+    wallpaperGlowEnabled: {
+        def: false
+    },
+    wallpaperGlowMode: {
+        def: "bands"
+    },
+    wallpaperGlowStrength: {
+        def: 100
+    },
+    wallpaperGlowBloom: {
+        def: 100
+    },
+    wallpaperGlowThreshold: {
+        def: 50
+    },
+    wallpaperGlowColor: {
+        def: "image"
+    },
+    wallpaperGlowColors: {
+        def: "hue"
+    },
+    wallpaperGlowIdle: {
+        def: "off"
+    },
+    wallpaperGlowSpeed: {
+        def: 100
+    },
+    wallpaperGlowFps: {
+        def: 30
+    },
+    wallpaperGlowSensitivity: {
+        def: 100
+    },
     wallpaperDepthOcclusion: {
         def: false
     },
@@ -1168,15 +1209,19 @@ var LOCAL_SPEC = {
         onChange: "applyStoredIconTheme"
     },
     iconAppStyle: {
-        def: "themed",
+        def: "color",
         onChange: "applyStoredIconTheme"
     },
     iconShape: {
         def: "squircle",
         onChange: "applyStoredIconTheme"
     },
-    iconGradient: {
-        def: false,
+    iconFinish: {
+        def: "highlight",
+        onChange: "applyStoredIconTheme"
+    },
+    iconFinishStrength: {
+        def: -1,
         onChange: "applyStoredIconTheme"
     },
     iconTileColor: {
@@ -1184,19 +1229,11 @@ var LOCAL_SPEC = {
         onChange: "applyStoredIconTheme"
     },
     iconColorSource: {
-        def: "common",
+        def: "score",
         onChange: "applyStoredIconTheme"
     },
     iconTileStyle: {
         def: "tonal",
-        onChange: "applyStoredIconTheme"
-    },
-    iconTileTone: {
-        def: -1,
-        onChange: "applyStoredIconTheme"
-    },
-    iconOwnTone: {
-        def: -1,
         onChange: "applyStoredIconTheme"
     },
     iconFileStyle: {
@@ -1361,6 +1398,14 @@ var LOCAL_SPEC = {
     },
     batteryLowThreshold: {
         def: 20
+    },
+    batteryPopoutStyle: {
+        def: "line",
+        coerce: oneOf(BATTERY_POPOUT_STYLES)
+    },
+    batteryPopoutPowerStyle: {
+        def: "circle",
+        coerce: oneOf(BATTERY_POPOUT_POWER_STYLES)
     },
     batteryNotifyLow: {
         def: false
@@ -1700,6 +1745,9 @@ var LOCAL_SPEC = {
     osdMediaPlaybackEnabled: {
         def: false
     },
+    osdBreakReminderEnabled: {
+        def: true
+    },
     osdBrightnessEnabled: {
         def: true
     },
@@ -1737,6 +1785,15 @@ var LOCAL_SPEC = {
         def: false
     },
     osdAudioOutputEnabled: {
+        def: true
+    },
+    osdBluetoothConnectEnabled: {
+        def: true
+    },
+    bluetoothConnectAudioOnly: {
+        def: true
+    },
+    bluetoothConnectSoundEnabled: {
         def: true
     },
     osdWorkspaceEnabled: {
@@ -1847,7 +1904,23 @@ var LOCAL_SPEC = {
                 showOnLastDisplay: true,
                 leftWidgets: ["launcherButton", "workspaceSwitcher", "focusedWindow"],
                 centerWidgets: ["music", "clock", "weather"],
-                rightWidgets: ["systemTray", "clipboard", { id: "sysmon", enabled: true, metrics: [{ device: "cpu", vals: ["usage"] }, { device: "memory", vals: ["used"] }], separator: "separate" }, "notificationButton", "battery", "controlCenterButton"],
+                rightWidgets: ["systemTray", "clipboard",
+                    {
+                        id: "sysmon",
+                        enabled: true,
+                        metrics: [
+                            {
+                                device: "cpu",
+                                vals: ["usage"]
+                            },
+                            {
+                                device: "memory",
+                                vals: ["used"]
+                            }
+                        ],
+                        separator: "separate"
+                    },
+                    "notificationButton", "battery", "controlCenterButton"],
                 spacing: 4,
                 innerPadding: 2,
                 barInsetPadding: -1,
@@ -1868,7 +1941,7 @@ var LOCAL_SPEC = {
                 maximizeWidgetIcons: false,
                 maximizeWidgetText: false,
                 widgetPadding: 8,
-                batteryColorMode: "theme",
+                batteryColorMode: "lowcharging",
                 gothCornersEnabled: false,
                 gothCornerRadiusOverride: false,
                 gothCornerRadiusValue: 12,

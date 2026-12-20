@@ -72,6 +72,14 @@ DDialog {
         }
     ]
 
+    actions: [
+        DButton {
+            text: I18n.tr("Close")
+            variant: "text"
+            onClicked: root.rejected()
+        }
+    ]
+
     LazyLoader {
         id: saveBrowserLoader
         active: false
@@ -87,14 +95,11 @@ DDialog {
     }
 
     Image {
-        id: qrCodeImg
         width: parent.width
         height: width
         source: root.themedQrCodePath
-
-        MultiEffect {
-            source: qrCodeImg
-            anchors.fill: source
+        layer.enabled: true
+        layer.effect: MultiEffect {
             colorization: 1.0
             colorizationColor: Theme.primary
         }

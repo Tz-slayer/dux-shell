@@ -218,3 +218,59 @@ test("resolveBackgroundStack, backgroundZMap, and mergeBackgroundOrder allow use
         ["bg1", "depthscape:foreground", "bg2", "depthscape:wallpaper"]
     );
 });
+
+test("coalesceWallpaperLayers merges contiguous foreground layers and collapses unused passes", () => {
+    const layers = [
+        { id: "foreground", stackId: "wallpaper:zzz:foreground", defaultRole: "front" },
+        { id: "characters", stackId: "wallpaper:zzz:characters", defaultRole: "front" }
+    ];
+    const orderDefault = ["wallpaper:zzz:foreground", "wallpaper:zzz:characters", "w_clock"];
+    const zDefault = zorder.backgroundZMap(orderDefault);
+
+    // No visible background widget -> zero overlay slices, base draws full scene
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(zorder.coalesceWallpaperLayers(orderDefault, zDefault, layers, [], false))),
+        { splitLayerIds: [], slices: [] }
+    );
+
+    // Overview active -> zero overlay slices
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(zorder.coalesceWallpaperLayers(orderDefault, zDefault, layers, ["w_clock"], true))),
+        { splitLayerIds: [], slices: [] }
+    );
+
+    // Clock behind both layers -> both coalesce into 1 slice window above clock
+    const onePass = zorder.coalesceWallpaperLayers(orderDefault, zDefault, layers, ["w_clock"], false);
+    assert.deepEqual(Array.from(onePass.splitLayerIds), ["characters", "foreground"]);
+    assert.equal(onePass.slices.length, 1);
+    assert.deepEqual(Array.from(onePass.slices[0].layerIds), ["characters", "foreground"]);
+    assert.ok(onePass.slices[0].z > zDefault.w_clock);
+
+    // Clock between foreground and characters -> characters stay in base, only foreground splits out
+    const orderSplit = ["wallpaper:zzz:foreground", "w_clock", "wallpaper:zzz:characters"];
+    const zSplit = zorder.backgroundZMap(orderSplit);
+    const midSplit = zorder.coalesceWallpaperLayers(orderSplit, zSplit, layers, ["w_clock"], false);
+    assert.deepEqual(Array.from(midSplit.splitLayerIds), ["foreground"]);
+    assert.equal(midSplit.slices.length, 1);
+    assert.deepEqual(Array.from(midSplit.slices[0].layerIds), ["foreground"]);
+    assert.ok(midSplit.slices[0].z > zSplit.w_clock);
+
+    // Clock above every layer -> zero overlay slices needed
+    const orderTop = ["w_clock", "wallpaper:zzz:foreground", "wallpaper:zzz:characters"];
+    const zTop = zorder.backgroundZMap(orderTop);
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(zorder.coalesceWallpaperLayers(orderTop, zTop, layers, ["w_clock"], false))),
+        { splitLayerIds: [], slices: [] }
+    );
+
+    // Two widgets separating characters and foreground -> 2 distinct slice windows
+    const orderTwoGaps = ["wallpaper:zzz:foreground", "w_clock", "wallpaper:zzz:characters", "w_weather"];
+    const zTwo = zorder.backgroundZMap(orderTwoGaps);
+    const twoSlices = zorder.coalesceWallpaperLayers(orderTwoGaps, zTwo, layers, ["w_clock", "w_weather"], false);
+    assert.deepEqual(Array.from(twoSlices.splitLayerIds), ["characters", "foreground"]);
+    assert.equal(twoSlices.slices.length, 2);
+    assert.deepEqual(Array.from(twoSlices.slices[0].layerIds), ["characters"]);
+    assert.deepEqual(Array.from(twoSlices.slices[1].layerIds), ["foreground"]);
+    assert.ok(twoSlices.slices[0].z > zTwo.w_weather && twoSlices.slices[0].z < zTwo.w_clock);
+    assert.ok(twoSlices.slices[1].z > zTwo.w_clock);
+});

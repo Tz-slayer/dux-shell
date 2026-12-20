@@ -63,7 +63,8 @@ ABBREVIATIONS = {
 
 CATEGORY_KEYWORDS = {
     "Personalization": ["customize", "custom", "personal", "appearance"],
-    "Time & weather": ["clock", "forecast", "date"],
+    "Date & time": ["clock", "date"],
+    "Weather": ["forecast"],
     "Keyboard shortcuts": ["keys", "bindings", "hotkey"],
     "Bar": ["panel", "topbar", "statusbar"],
     "Applications": ["apps", "programs", "window", "rules", "matching", "floating"],
@@ -98,7 +99,7 @@ CATEGORY_KEYWORDS = {
 }
 
 TAB_INDEX_MAP = {
-    "TimeWeatherTab.qml": 1,
+    "DateTimeTab.qml": 1,
     "WeatherSettingsTab.qml": 56,
     "KeybindsTab.qml": 2,
     "DBarTab.qml": 3,
@@ -180,6 +181,13 @@ TAB_INDEX_MAP = {
     "Fcitx5Tab.qml": 68,
     "Fcitx5AddonTab.qml": 69,
     "GlobalShortcutsTab.qml": 78,
+}
+
+# Per-instance row files, indexed under the host page; the condition overrides their `visible:`.
+PAGE_PART_FILES = {
+    "DisplayConfig/OutputCard.qml": ("DisplayConfigTab.qml", None),
+    "DisplayConfig/NiriOutputSettings.qml": ("DisplayConfigTab.qml", "isNiri"),
+    "DisplayConfig/HyprlandOutputSettings.qml": ("DisplayConfigTab.qml", "isHyprland"),
 }
 
 # Extra sidebar tabIndexes that reuse a file already in TAB_INDEX_MAP.
@@ -547,7 +555,7 @@ def find_settings_components(content, filename, wrappers, tab_meta, hub_meta):
                 continue
             block_end = content.index(block, match.start()) + len(block)
 
-            setting_key = extract_property(block, "settingKey") or defaults.get("settingKey")
+            setting_key = extract_property(own_scope(block), "settingKey") or defaults.get("settingKey")
             if setting_key:
                 setting_key = setting_key.strip("\"'")
 
@@ -646,6 +654,8 @@ def find_settings_components(content, filename, wrappers, tab_meta, hub_meta):
                     condition_key = "islandDocked"
                 elif "selectedIslandFree" in visible_raw and "!dankBarTab.selectedIslandFree" not in visible_raw:
                     condition_key = "islandFree"
+                elif "!Theme.reduceMotion" in visible_raw:
+                    condition_key = "shellMotionEnabled"
             if filename in BAR_TAB_FILES and not condition_key:
                 if setting_key.startswith("frame"):
                     condition_key = "frameEnabled"
@@ -898,6 +908,17 @@ def extract_settings_index(root_dir, tab_meta, hub_meta):
             if key not in seen_keys:
                 seen_keys.add(key)
                 all_entries.append(entry)
+
+    for part_file, (host_file, condition_key) in PAGE_PART_FILES.items():
+        content = (settings_dir / part_file).read_text(encoding="utf-8")
+        for entry in find_settings_components(content, host_file, wrappers, tab_meta, hub_meta):
+            if entry["section"] in seen_keys:
+                continue
+            seen_keys.add(entry["section"])
+            entry.pop("conditionKey", None)
+            if condition_key:
+                entry["conditionKey"] = condition_key
+            all_entries.append(entry)
 
     if "windowRules" not in seen_keys:
         category, parent_label, _ = tab_meta.get(38, TAB_META_DEFAULT)

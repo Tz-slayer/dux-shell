@@ -24,6 +24,9 @@ DListItem {
     property real detailX: 0
     property real detailWidth: -1
 
+    property real expandedDetailHeight: 0
+    readonly property alias detailSlot: detailHost
+
     signal actionRequested(string action)
     signal groupToggled
     signal expansionSettled
@@ -40,7 +43,7 @@ DListItem {
     listView: null
     color: surfaceColor
 
-    height: root.rowHeight + (isExpanded && details.item ? details.item.implicitHeight + Theme.spacingXS + Theme.spacingS : 0)
+    height: root.rowHeight + (isExpanded && expandedDetailHeight > 0 ? expandedDetailHeight + Theme.spacingXS + Theme.spacingS : 0)
     // No clip: a clip rectangle that changes every frame makes the scene graph rebatch the whole strip each frame.
     // The open row draws over the rows sliding out from under its strip instead.
     z: height > rowHeight ? 1 : 0
@@ -49,24 +52,14 @@ DListItem {
     Behavior on height {
         NumberAnimation {
             id: heightSlide
-            duration: Theme.expressiveDurations.expressiveDefaultSpatial
+            duration: Theme.expressiveDurations.expressiveEffects
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
+            easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
             onRunningChanged: {
-                if (running)
-                    return;
-                Qt.callLater(details.release);
-                if (root.isExpanded)
+                if (!running && root.isExpanded)
                     root.expansionSettled();
             }
         }
-    }
-
-    onIsExpandedChanged: {
-        if (isExpanded)
-            return;
-        details.keepAlive = true;
-        Qt.callLater(details.release);
     }
     Accessible.name: paused ? command + ", " + I18n.tr("Paused", "process state: stopped by the user") : command
     Accessible.description: fullCommand
@@ -211,35 +204,12 @@ DListItem {
         multiline: true
     }
 
-    Loader {
-        id: details
+    Item {
+        id: detailHost
         x: root.detailX + Theme.spacingL
         width: (root.detailWidth >= 0 ? root.detailWidth : root.width) - Theme.spacingL * 2
+        height: root.expandedDetailHeight
         anchors.top: parent.top
         anchors.topMargin: root.rowHeight + Theme.spacingXS
-        // Kept while the row slides closed, released on a later event loop turn: releasing it changes root.height,
-        // so a binding that read height or the slide state here looped.
-        property bool keepAlive: false
-        active: root.isExpanded || keepAlive
-        asynchronous: true
-
-        function release() {
-            if (!heightSlide.running)
-                keepAlive = false;
-        }
-        opacity: root.isExpanded ? 1 : 0
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.expressiveDurations.expressiveDefaultSpatial
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
-            }
-        }
-
-        sourceComponent: ProcessDetailStrip {
-            process: root.process
-            onActionRequested: action => root.actionRequested(action)
-        }
     }
 }

@@ -9,12 +9,13 @@ BasePill {
     id: root
     property var widgetData: null
     property bool isActive: false
+    property bool editingBar: false
 
     readonly property bool hasUpdates: SystemUpdateService.updateCount > 0
     readonly property bool isChecking: SystemUpdateService.isChecking
     readonly property bool isClean: SystemUpdateService.sysupdateAvailable && !hasUpdates && !isChecking && !SystemUpdateService.hasError
     readonly property bool hideWhenIdle: widgetData?.hideWhenIdle === true
-    readonly property bool shouldHide: hideWhenIdle && isClean
+    readonly property bool shouldHide: !editingBar && hideWhenIdle && isClean
 
     width: shouldHide ? 0 : (isVerticalOrientation ? barThickness : visualWidth)
     height: shouldHide ? 0 : (isVerticalOrientation ? visualHeight : barThickness)
@@ -92,10 +93,8 @@ BasePill {
                 }
             }
 
-            Rectangle {
-                width: BarMetrics.badgeSize
-                height: BarMetrics.badgeSize
-                radius: Theme.cornerRadiusFull
+            DBadge {
+                dotSize: BarMetrics.badgeSize
                 color: Theme.error
                 anchors.right: parent.right
                 anchors.top: parent.top

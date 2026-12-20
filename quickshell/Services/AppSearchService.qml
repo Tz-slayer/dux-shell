@@ -129,9 +129,12 @@ Singleton {
                         app: app,
                         name: SearchMatch.prepareText(app.name),
                         genericName: (app.genericName || "").toLowerCase(),
+                        preparedGenericName: SearchMatch.prepareText(app.genericName || ""),
                         comment: (app.comment || "").toLowerCase(),
+                        preparedComment: SearchMatch.prepareText(app.comment || ""),
                         id: (app.id || "").toLowerCase(),
-                        keywords: app.keywords ? app.keywords.map(k => k.toLowerCase()) : []
+                        keywords: app.keywords ? app.keywords.map(k => k.toLowerCase()) : [],
+                        preparedKeywords: app.keywords ? app.keywords.map(k => SearchMatch.prepareText(k)) : []
                     }))
         };
         return _searchIndex;
@@ -644,13 +647,16 @@ Singleton {
         };
     }
 
-    function searchApplications(query) {
+    function searchApplications(query, limit) {
         if (!query || query.length === 0)
             return getVisibleApplications();
         if (applications.length === 0)
             return [];
 
         const queryLower = query.toLowerCase().trim();
+        if (!queryLower)
+            return getVisibleApplications();
+        const resultLimit = limit > 0 ? limit : maxResults;
         const preparedQuery = SearchMatch.prepareQuery(queryLower);
         const scoredApps = [];
         const results = [];
@@ -693,7 +699,7 @@ Singleton {
         }
 
         scoredApps.sort((a, b) => b.score - a.score);
-        return scoredApps.slice(0, maxResults).map(item => item.app);
+        return scoredApps.slice(0, resultLimit).map(item => item.app);
     }
 
     function scoreAppEntry(entry, queryLower, preparedQuery) {
@@ -702,17 +708,18 @@ Singleton {
             return lexical;
         if (entry.genericName.startsWith(queryLower))
             return 800;
-        if (entry.genericName.includes(queryLower))
+        if (entry.genericName.includes(queryLower) || SearchMatch.lexicalScore(entry.preparedGenericName, preparedQuery) > 0)
             return 400;
         if (entry.id.includes(queryLower))
             return 350;
-        for (const keyword of entry.keywords) {
+        for (let i = 0; i < entry.keywords.length; i++) {
+            const keyword = entry.keywords[i];
             if (keyword.startsWith(queryLower))
                 return 300;
-            if (keyword.includes(queryLower))
+            if (keyword.includes(queryLower) || SearchMatch.lexicalScore(entry.preparedKeywords[i], preparedQuery) > 0)
                 return 150;
         }
-        if (entry.comment.includes(queryLower))
+        if (entry.comment.includes(queryLower) || SearchMatch.lexicalScore(entry.preparedComment, preparedQuery) > 0)
             return 50;
         return SearchMatch.fuzzyScore(entry.name, preparedQuery) || SearchMatch.typoScore(entry.name, preparedQuery);
     }

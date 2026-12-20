@@ -38,6 +38,7 @@ Item {
     }
 
     function toggle() {
+        unloadPopout.cancel();
         if (open) {
             popout.close();
             return;
@@ -49,6 +50,7 @@ Item {
     }
 
     function showPopout() {
+        unloadPopout.cancel();
         if (!sectionContext.surfaceContext?.positionPopout(popout, button, sectionContext.section)) {
             wantOpen = false;
             return;
@@ -107,6 +109,14 @@ Item {
         }
     }
 
+    DeferredAction {
+        id: unloadPopout
+        onTriggered: {
+            if (!root.open && !(root.popout?.isClosing ?? false))
+                root.wantOpen = false;
+        }
+    }
+
     Loader {
         id: popupLoader
         active: root.wantOpen
@@ -118,7 +128,8 @@ Item {
                 popupWidth: root.popupWidth
                 popupHeight: root.popupHeight
                 onBackgroundClicked: close()
-                onCloseAnimationFinished: root.wantOpen = false
+                // The host still has close work on its stack when this signal fires.
+                onCloseAnimationFinished: unloadPopout.schedule()
                 content: Component {
                     Item {
                         readonly property var widgetHost: scroller.contentItem

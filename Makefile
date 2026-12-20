@@ -51,9 +51,15 @@ sandtransition:
 	@cmake --build $(BUILD_DIR)/sandtransition -j
 	@echo "Sand transition module ready"
 
-native: spatial3d sandtransition
+spine:
+	@echo "Building the Dux.Spine module..."
+	@cmake -S $(SHELL_DIR)/native/Dux/Spine -B $(BUILD_DIR)/duxspine -DCMAKE_BUILD_TYPE=Release
+	@cmake --build $(BUILD_DIR)/duxspine -j
+	@echo "Spine module ready"
 
-.PHONY: spatial3d sandtransition native
+native: spatial3d sandtransition spine
+
+.PHONY: spatial3d sandtransition spine native
 lint-qml:
 	@./quickshell/scripts/qmllint-entrypoints.sh
 
@@ -178,6 +184,7 @@ help:
 	@echo "  test-qml             - Run shell logic and Qt unit tests"
 	@echo "  update-common        - Update the dux-qml-common submodule and flake input"
 	@echo "  update-qtbase        - Update the dux-qt-base submodule and flake input"
+	@echo "  update-go            - Bump dux-icons and dux-go to master (DUX_GO_MODULES=... to pick)"
 	@echo ""
 	@echo "Install:"
 	@echo "  install              - Build and install everything (requires sudo)"

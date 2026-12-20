@@ -6,6 +6,10 @@
 #include <QDBusMessage>
 #include <QDBusMetaType>
 #include <QDBusReply>
+#include <QDBusConnectionInterface>
+#include <QDBusPendingCall>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 
 #include <algorithm>
 
@@ -215,7 +219,19 @@ bool Fcitx5DbusClient::setAddonEnabled(const std::string& name, bool enabled, st
            QDBusMessage::ReplyMessage;
 }
 
-Fcitx5Manager::Fcitx5Manager(std::unique_ptr<IFcitx5Client> client) : client_(std::move(client)) {}
+Fcitx5Manager::Fcitx5Manager(std::unique_ptr<IFcitx5Client> client) : client_(std::move(client)) {
+    lostTimer_.setSingleShot(true);
+    lostTimer_.setInterval(2000);
+    connect(&lostTimer_, &QTimer::timeout, this, &Fcitx5Manager::expireOwnerLoss);
+    restartTimer_.setSingleShot(true);
+    restartTimer_.setInterval(10000);
+    connect(&restartTimer_, &QTimer::timeout, this, [this] {
+        if (!restartConnection_) return;
+        server_->respondAsyncError(restartConnection_, restartId_,
+                                   restartError_.empty() ? "fcitx5 did not come back after restarting" : restartError_);
+        restartConnection_ = 0;
+    });
+}
 
 bool Fcitx5Manager::renameGroup(
     const std::string& name, const std::string& rawNewName, std::string* errOut) {
@@ -254,8 +270,51 @@ bool Fcitx5Manager::renameGroup(
     return client_->removeGroup(name, errOut);
 }
 
+void Fcitx5Manager::publishRunning(bool running) {
+    if (running_ == running || !server_) return;
+    running_ = running;
+    auto caps = server_->serverInfo().capabilities;
+    std::erase(caps, "fcitx5.running");
+    if (running) caps.push_back("fcitx5.running");
+    server_->setCapabilities(std::move(caps));
+    server_->notifyCapabilityChange();
+}
+
+void Fcitx5Manager::expireOwnerLoss() {
+    if (owner_.isEmpty()) publishRunning(false);
+}
+
+void Fcitx5Manager::updateOwner(const QString& owner) {
+    if (owner_ == owner) return;
+    owner_ = owner;
+    if (!owner.isEmpty()) {
+        loadedAddons_.clear();
+        lostTimer_.stop();
+        publishRunning(true);
+        if (restartConnection_ && owner != restartOwner_) {
+            restartTimer_.stop();
+            server_->respondAsync(restartConnection_, restartId_, [](ipc::JsonMutDoc& doc) {
+                auto* result = doc.newObj();
+                doc.addBool(result, "success", true);
+                return result;
+            });
+            restartConnection_ = 0;
+        }
+    } else if (running_) {
+        lostTimer_.start();
+    }
+}
+
 void Fcitx5Manager::registerIpc(ipc::IpcServer& server) {
+    server_ = &server;
     server.addCapability("fcitx5");
+    if (dynamic_cast<Fcitx5DbusClient*>(client_.get()) && !watcher_) {
+        auto bus = QDBusConnection::sessionBus();
+        watcher_ = std::make_unique<QDBusServiceWatcher>(kBusName, bus, QDBusServiceWatcher::WatchForOwnerChange);
+        connect(watcher_.get(), &QDBusServiceWatcher::serviceOwnerChanged, this,
+                [this](const QString&, const QString&, const QString& owner) { updateOwner(owner); });
+        if (bus.interface()) updateOwner(bus.interface()->serviceOwner(kBusName).value());
+    }
     server.router().handlePrefix("fcitx5.", [this](ipc::ConnWriter& conn, const ipc::Request& req) {
         if (client_ == nullptr) {
             conn.respondError(req.id, "fcitx5 client unavailable");
@@ -263,6 +322,31 @@ void Fcitx5Manager::registerIpc(ipc::IpcServer& server) {
         }
         std::string err;
 
+        if (req.method == "fcitx5.restart") {
+            if (!watcher_ || owner_.isEmpty()) {
+                conn.respondError(req.id, "fcitx5 is not running");
+                return;
+            }
+            if (restartConnection_) {
+                conn.respondError(req.id, "fcitx5 restart is already pending");
+                return;
+            }
+            restartConnection_ = conn.connectionId();
+            restartId_ = req.id;
+            restartOwner_ = owner_;
+            restartError_.clear();
+            const auto generation = ++restartGeneration_;
+            restartTimer_.start();
+            auto msg = QDBusMessage::createMethodCall(kBusName, kObjPath, kIface, "Restart");
+            auto* pending = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(msg, 2000), this);
+            connect(pending, &QDBusPendingCallWatcher::finished, this, [this, pending, generation] {
+                QDBusPendingReply<> reply = *pending;
+                pending->deleteLater();
+                if (restartConnection_ && restartGeneration_ == generation && reply.isError())
+                    restartError_ = reply.error().message().toStdString();
+            });
+            return;
+        }
         if (req.method == "fcitx5.currentIM") {
             std::string name;
             if (!client_->currentIM(name, &err)) {
@@ -427,7 +511,8 @@ void Fcitx5Manager::registerIpc(ipc::IpcServer& server) {
                 conn.respondError(req.id, err);
                 return;
             }
-            conn.respondWith(req.id, [&addons](ipc::JsonMutDoc& doc) {
+            for (const auto& addon : addons) loadedAddons_.try_emplace(addon.uniqueName, addon.enabled);
+            conn.respondWith(req.id, [this, &addons](ipc::JsonMutDoc& doc) {
                 yyjson_mut_val* arr = doc.newArr();
                 for (const auto& a : addons) {
                     yyjson_mut_val* item = doc.newObj();
@@ -437,6 +522,7 @@ void Fcitx5Manager::registerIpc(ipc::IpcServer& server) {
                     doc.addInt(item, "category", a.category);
                     doc.addBool(item, "configurable", a.configurable);
                     doc.addBool(item, "enabled", a.enabled);
+                    doc.addBool(item, "loaded", loadedAddons_.at(a.uniqueName));
                     doc.arrAddVal(arr, item);
                 }
                 return arr;
@@ -448,6 +534,10 @@ void Fcitx5Manager::registerIpc(ipc::IpcServer& server) {
             const auto enabled = ipc::json::getBool(req.params, "enabled");
             if (!name.has_value() || !enabled.has_value()) {
                 conn.respondError(req.id, "name and enabled are required");
+                return;
+            }
+            if (*name == "dbus" && !*enabled) {
+                conn.respondError(req.id, "the dbus addon is required to configure fcitx5");
                 return;
             }
             if (!client_->setAddonEnabled(std::string(*name), *enabled, &err)) {

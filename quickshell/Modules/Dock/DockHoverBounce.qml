@@ -3,6 +3,7 @@ import qs.Common
 
 QtObject {
     id: root
+
     property bool hovered: false
     property bool suppressed: false
     property bool barHosted: false

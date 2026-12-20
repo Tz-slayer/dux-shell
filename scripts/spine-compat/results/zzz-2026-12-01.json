@@ -1,0 +1,2823 @@
+{
+  "stage": "runtime-geometry-evaluation",
+  "visualValidated": false,
+  "status": "blocked-pending-supported-exports-and-visual-validation",
+  "pack": "/home/tz/Downloads/github/zzz-wallpaper-assets",
+  "runtimes": {
+    "4.2": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+    "4.3": "a1f7e8d9c40cc72fbefed8242456e6f2d1a71dca"
+  },
+  "preflight": {
+    "check": "structure-only",
+    "renderValidated": false,
+    "note": "Preflight checks export versions and referenced files only; runtime parsing, animation geometry and visual fidelity require separate evaluation.",
+    "status": "blocked",
+    "models": [
+      {
+        "name": "kv_da",
+        "exportVersion": "4.3.26",
+        "runtimeFamily": "4.3",
+        "exportSupported": true,
+        "skins": [
+          "default",
+          "a",
+          "b"
+        ],
+        "animations": [
+          "idle",
+          "idletoggle",
+          "toggle"
+        ],
+        "pages": [
+          "kv_da.png",
+          "kv_da_2.png"
+        ],
+        "issues": []
+      },
+      {
+        "name": "kv_fange_r",
+        "exportVersion": "4.2-from-4.3.26",
+        "runtimeFamily": "4.2",
+        "exportSupported": false,
+        "skins": [
+          "default"
+        ],
+        "animations": [
+          "idle"
+        ],
+        "pages": [
+          "kv_fange_r.png"
+        ],
+        "issues": [
+          "4.2-from-4.3.26 is an editor downgrade intermediate; import into the matching Spine editor and re-export for runtime use."
+        ]
+      },
+      {
+        "name": "kv_jz_l",
+        "exportVersion": "4.2-from-4.3.26",
+        "runtimeFamily": "4.2",
+        "exportSupported": false,
+        "skins": [
+          "default"
+        ],
+        "animations": [
+          "idle"
+        ],
+        "pages": [
+          "kv_jz_l.png"
+        ],
+        "issues": [
+          "4.2-from-4.3.26 is an editor downgrade intermediate; import into the matching Spine editor and re-export for runtime use."
+        ]
+      },
+      {
+        "name": "kv_qizi",
+        "exportVersion": "4.2-from-4.3.26",
+        "runtimeFamily": "4.2",
+        "exportSupported": false,
+        "skins": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f",
+          "g",
+          "h",
+          "i",
+          "j",
+          "k",
+          "l",
+          "m",
+          "n",
+          "o",
+          "p",
+          "q"
+        ],
+        "animations": [
+          "animation"
+        ],
+        "pages": [
+          "kv_qizi.png"
+        ],
+        "issues": [
+          "4.2-from-4.3.26 is an editor downgrade intermediate; import into the matching Spine editor and re-export for runtime use."
+        ]
+      },
+      {
+        "name": "kv_sp",
+        "exportVersion": "4.2-from-4.3.26",
+        "runtimeFamily": "4.2",
+        "exportSupported": false,
+        "skins": [
+          "default"
+        ],
+        "animations": [
+          "idle"
+        ],
+        "pages": [
+          "kv_sp.png"
+        ],
+        "issues": [
+          "4.2-from-4.3.26 is an editor downgrade intermediate; import into the matching Spine editor and re-export for runtime use."
+        ]
+      },
+      {
+        "name": "kv_xiao",
+        "exportVersion": "4.2-from-4.3.26",
+        "runtimeFamily": "4.2",
+        "exportSupported": false,
+        "skins": [
+          "bady",
+          "shou"
+        ],
+        "animations": [
+          "idle"
+        ],
+        "pages": [
+          "kv_xiao.png"
+        ],
+        "issues": [
+          "4.2-from-4.3.26 is an editor downgrade intermediate; import into the matching Spine editor and re-export for runtime use."
+        ]
+      },
+      {
+        "name": "kv_yun",
+        "exportVersion": "4.2-from-4.3.26",
+        "runtimeFamily": "4.2",
+        "exportSupported": false,
+        "skins": [
+          "default"
+        ],
+        "animations": [
+          "idle"
+        ],
+        "pages": [
+          "kv_yun.png"
+        ],
+        "issues": [
+          "4.2-from-4.3.26 is an editor downgrade intermediate; import into the matching Spine editor and re-export for runtime use."
+        ]
+      },
+      {
+        "name": "kv_zhong",
+        "exportVersion": "4.2-from-4.3.26",
+        "runtimeFamily": "4.2",
+        "exportSupported": false,
+        "skins": [
+          "default",
+          "body",
+          "手"
+        ],
+        "animations": [
+          "idle"
+        ],
+        "pages": [
+          "kv_zhong.png"
+        ],
+        "issues": [
+          "4.2-from-4.3.26 is an editor downgrade intermediate; import into the matching Spine editor and re-export for runtime use."
+        ]
+      },
+      {
+        "name": "main_jg_bg",
+        "exportVersion": "4.2.43",
+        "runtimeFamily": "4.2",
+        "exportSupported": true,
+        "skins": [
+          "default"
+        ],
+        "animations": [
+          "a",
+          "a2b",
+          "b"
+        ],
+        "pages": [
+          "main_jg_bg.png"
+        ],
+        "issues": []
+      }
+    ],
+    "runtimeFamilies": [
+      "4.2",
+      "4.3"
+    ],
+    "issues": []
+  },
+  "probes": [
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "idletoggle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "toggle"
+        }
+      ],
+      "bones": 409,
+      "bounds": [],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 0,
+      "maxTriangles": 0,
+      "minTriangles": 0,
+      "pages": [
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.png",
+          "pma": false,
+          "width": 2048
+        },
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da_2.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.3",
+      "runtimeRevision": "a1f7e8d9c40cc72fbefed8242456e6f2d1a71dca",
+      "samples": 201,
+      "selectedAnimation": "idle",
+      "selectedSkin": "default",
+      "skins": [
+        "default",
+        "a",
+        "b"
+      ],
+      "slots": 479,
+      "sourceVersion": "4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_da",
+      "skin": "default",
+      "animation": "idle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "idletoggle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "toggle"
+        }
+      ],
+      "bones": 409,
+      "bounds": [],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 0,
+      "maxTriangles": 0,
+      "minTriangles": 0,
+      "pages": [
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.png",
+          "pma": false,
+          "width": 2048
+        },
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da_2.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.3",
+      "runtimeRevision": "a1f7e8d9c40cc72fbefed8242456e6f2d1a71dca",
+      "samples": 201,
+      "selectedAnimation": "idletoggle",
+      "selectedSkin": "default",
+      "skins": [
+        "default",
+        "a",
+        "b"
+      ],
+      "slots": 479,
+      "sourceVersion": "4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_da",
+      "skin": "default",
+      "animation": "idletoggle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "idletoggle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "toggle"
+        }
+      ],
+      "bones": 409,
+      "bounds": [],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 0,
+      "maxTriangles": 0,
+      "minTriangles": 0,
+      "pages": [
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.png",
+          "pma": false,
+          "width": 2048
+        },
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da_2.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.3",
+      "runtimeRevision": "a1f7e8d9c40cc72fbefed8242456e6f2d1a71dca",
+      "samples": 201,
+      "selectedAnimation": "toggle",
+      "selectedSkin": "default",
+      "skins": [
+        "default",
+        "a",
+        "b"
+      ],
+      "slots": 479,
+      "sourceVersion": "4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_da",
+      "skin": "default",
+      "animation": "toggle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "idletoggle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "toggle"
+        }
+      ],
+      "bones": 409,
+      "bounds": [
+        -807.377685546875,
+        -586.9671020507812,
+        844.1831665039062,
+        581.49658203125
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 126,
+      "maxTriangles": 3811,
+      "minTriangles": 3721,
+      "pages": [
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.png",
+          "pma": false,
+          "width": 2048
+        },
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da_2.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.3",
+      "runtimeRevision": "a1f7e8d9c40cc72fbefed8242456e6f2d1a71dca",
+      "samples": 201,
+      "selectedAnimation": "idle",
+      "selectedSkin": "a",
+      "skins": [
+        "default",
+        "a",
+        "b"
+      ],
+      "slots": 479,
+      "sourceVersion": "4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_da",
+      "skin": "a",
+      "animation": "idle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "idletoggle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "toggle"
+        }
+      ],
+      "bones": 409,
+      "bounds": [
+        -809.8738403320312,
+        -577.4681396484375,
+        843.61083984375,
+        588.501953125
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 126,
+      "maxTriangles": 3812,
+      "minTriangles": 3723,
+      "pages": [
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.png",
+          "pma": false,
+          "width": 2048
+        },
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da_2.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.3",
+      "runtimeRevision": "a1f7e8d9c40cc72fbefed8242456e6f2d1a71dca",
+      "samples": 201,
+      "selectedAnimation": "idletoggle",
+      "selectedSkin": "a",
+      "skins": [
+        "default",
+        "a",
+        "b"
+      ],
+      "slots": 479,
+      "sourceVersion": "4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_da",
+      "skin": "a",
+      "animation": "idletoggle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "idletoggle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "toggle"
+        }
+      ],
+      "bones": 409,
+      "bounds": [
+        -811.1893920898438,
+        -586.381103515625,
+        846.99658203125,
+        586.5972900390625
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 128,
+      "maxTriangles": 3870,
+      "minTriangles": 3714,
+      "pages": [
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.png",
+          "pma": false,
+          "width": 2048
+        },
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da_2.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.3",
+      "runtimeRevision": "a1f7e8d9c40cc72fbefed8242456e6f2d1a71dca",
+      "samples": 201,
+      "selectedAnimation": "toggle",
+      "selectedSkin": "a",
+      "skins": [
+        "default",
+        "a",
+        "b"
+      ],
+      "slots": 479,
+      "sourceVersion": "4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_da",
+      "skin": "a",
+      "animation": "toggle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "idletoggle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "toggle"
+        }
+      ],
+      "bones": 409,
+      "bounds": [
+        51.450008392333984,
+        -392.0064392089844,
+        586.1077270507812,
+        272.64556884765625
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 92,
+      "maxTriangles": 655,
+      "minTriangles": 611,
+      "pages": [
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.png",
+          "pma": false,
+          "width": 2048
+        },
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da_2.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.3",
+      "runtimeRevision": "a1f7e8d9c40cc72fbefed8242456e6f2d1a71dca",
+      "samples": 201,
+      "selectedAnimation": "idle",
+      "selectedSkin": "b",
+      "skins": [
+        "default",
+        "a",
+        "b"
+      ],
+      "slots": 479,
+      "sourceVersion": "4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_da",
+      "skin": "b",
+      "animation": "idle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "idletoggle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "toggle"
+        }
+      ],
+      "bones": 409,
+      "bounds": [
+        -11.877864837646484,
+        -379.3648986816406,
+        591.5033569335938,
+        299.96746826171875
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 92,
+      "maxTriangles": 655,
+      "minTriangles": 611,
+      "pages": [
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.png",
+          "pma": false,
+          "width": 2048
+        },
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da_2.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.3",
+      "runtimeRevision": "a1f7e8d9c40cc72fbefed8242456e6f2d1a71dca",
+      "samples": 201,
+      "selectedAnimation": "idletoggle",
+      "selectedSkin": "b",
+      "skins": [
+        "default",
+        "a",
+        "b"
+      ],
+      "slots": 479,
+      "sourceVersion": "4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_da",
+      "skin": "b",
+      "animation": "idletoggle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "idletoggle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "toggle"
+        }
+      ],
+      "bones": 409,
+      "bounds": [
+        -9.975570678710938,
+        -400.22064208984375,
+        593.0449829101562,
+        356.0340881347656
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 97,
+      "maxTriangles": 665,
+      "minTriangles": 611,
+      "pages": [
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.png",
+          "pma": false,
+          "width": 2048
+        },
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da_2.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.3",
+      "runtimeRevision": "a1f7e8d9c40cc72fbefed8242456e6f2d1a71dca",
+      "samples": 201,
+      "selectedAnimation": "toggle",
+      "selectedSkin": "b",
+      "skins": [
+        "default",
+        "a",
+        "b"
+      ],
+      "slots": 479,
+      "sourceVersion": "4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_da",
+      "skin": "b",
+      "animation": "toggle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "idletoggle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "toggle"
+        }
+      ],
+      "bones": 409,
+      "bounds": [
+        -807.377685546875,
+        -586.9671020507812,
+        844.1831665039062,
+        581.49658203125
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 218,
+      "maxTriangles": 4466,
+      "minTriangles": 4333,
+      "pages": [
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.png",
+          "pma": false,
+          "width": 2048
+        },
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da_2.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.3",
+      "runtimeRevision": "a1f7e8d9c40cc72fbefed8242456e6f2d1a71dca",
+      "samples": 201,
+      "selectedAnimation": "idle",
+      "selectedSkin": "a,b",
+      "skins": [
+        "default",
+        "a",
+        "b"
+      ],
+      "slots": 479,
+      "sourceVersion": "4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_da",
+      "skin": "a,b",
+      "animation": "idle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "idletoggle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "toggle"
+        }
+      ],
+      "bones": 409,
+      "bounds": [
+        -809.8738403320312,
+        -577.4681396484375,
+        843.61083984375,
+        588.501953125
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 218,
+      "maxTriangles": 4467,
+      "minTriangles": 4335,
+      "pages": [
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.png",
+          "pma": false,
+          "width": 2048
+        },
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da_2.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.3",
+      "runtimeRevision": "a1f7e8d9c40cc72fbefed8242456e6f2d1a71dca",
+      "samples": 201,
+      "selectedAnimation": "idletoggle",
+      "selectedSkin": "a,b",
+      "skins": [
+        "default",
+        "a",
+        "b"
+      ],
+      "slots": 479,
+      "sourceVersion": "4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_da",
+      "skin": "a,b",
+      "animation": "idletoggle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "idletoggle"
+        },
+        {
+          "duration": 3.3333330154418945,
+          "name": "toggle"
+        }
+      ],
+      "bones": 409,
+      "bounds": [
+        -811.1893920898438,
+        -586.381103515625,
+        846.99658203125,
+        586.5972900390625
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 223,
+      "maxTriangles": 4526,
+      "minTriangles": 4329,
+      "pages": [
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da.png",
+          "pma": false,
+          "width": 2048
+        },
+        {
+          "height": 2048,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_da_2.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.3",
+      "runtimeRevision": "a1f7e8d9c40cc72fbefed8242456e6f2d1a71dca",
+      "samples": 201,
+      "selectedAnimation": "toggle",
+      "selectedSkin": "a,b",
+      "skins": [
+        "default",
+        "a",
+        "b"
+      ],
+      "slots": 479,
+      "sourceVersion": "4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_da",
+      "skin": "a,b",
+      "animation": "toggle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        }
+      ],
+      "bones": 5,
+      "bounds": [
+        -124.67939758300781,
+        -206.58773803710938,
+        124.35780334472656,
+        171.1552276611328
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_fange_r.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 1,
+      "maxTriangles": 16,
+      "minTriangles": 16,
+      "pages": [
+        {
+          "height": 317,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_fange_r.png",
+          "pma": false,
+          "width": 192
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 201,
+      "selectedAnimation": "idle",
+      "selectedSkin": "default",
+      "skins": [
+        "default"
+      ],
+      "slots": 3,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_fange_r",
+      "skin": "default",
+      "animation": "idle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        }
+      ],
+      "bones": 27,
+      "bounds": [
+        -728.6715698242188,
+        -557.7954711914062,
+        751.1301879882812,
+        558.3593139648438
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_jz_l.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 1,
+      "maxTriangles": 209,
+      "minTriangles": 209,
+      "pages": [
+        {
+          "height": 1187,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_jz_l.png",
+          "pma": false,
+          "width": 1786
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 201,
+      "selectedAnimation": "idle",
+      "selectedSkin": "default",
+      "skins": [
+        "default"
+      ],
+      "slots": 16,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_jz_l",
+      "skin": "default",
+      "animation": "idle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -117.17932891845703,
+        -123.5,
+        102.82068634033203,
+        123.5
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 1,
+      "maxTriangles": 2,
+      "minTriangles": 2,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "a",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "a",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -102.1793212890625,
+        -232,
+        78.8206787109375,
+        221
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 2,
+      "maxTriangles": 4,
+      "minTriangles": 4,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "b",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "b",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -76.67932891845703,
+        -191,
+        62.3206787109375,
+        193
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 2,
+      "maxTriangles": 4,
+      "minTriangles": 4,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "c",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "c",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -133.1793212890625,
+        -97.5,
+        118.82068634033203,
+        97.5
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 1,
+      "maxTriangles": 2,
+      "minTriangles": 2,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "d",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "d",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -113.17932891845703,
+        -189.5,
+        98.82068634033203,
+        190.5
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 1,
+      "maxTriangles": 2,
+      "minTriangles": 2,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "e",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "e",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -59.179325103759766,
+        -120,
+        45.8206787109375,
+        121
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 2,
+      "maxTriangles": 4,
+      "minTriangles": 4,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "f",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "f",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -11.679326057434082,
+        -102,
+        54.820682525634766,
+        101.5
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 2,
+      "maxTriangles": 4,
+      "minTriangles": 4,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "g",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "g",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -41.679325103759766,
+        -128,
+        28.3206787109375,
+        130
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 2,
+      "maxTriangles": 4,
+      "minTriangles": 4,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "h",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "h",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -51.67932891845703,
+        -135,
+        38.3206787109375,
+        136
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 2,
+      "maxTriangles": 4,
+      "minTriangles": 4,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "i",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "i",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -47.179325103759766,
+        -123,
+        36.820682525634766,
+        115.5
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 2,
+      "maxTriangles": 4,
+      "minTriangles": 4,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "j",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "j",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -55.1793212890625,
+        -102.5,
+        31.8206787109375,
+        93.5
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 2,
+      "maxTriangles": 4,
+      "minTriangles": 4,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "k",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "k",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -40.679325103759766,
+        -99.5,
+        26.3206787109375,
+        100
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 2,
+      "maxTriangles": 4,
+      "minTriangles": 4,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "l",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "l",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -52.679325103759766,
+        -96,
+        38.3206787109375,
+        96
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 2,
+      "maxTriangles": 4,
+      "minTriangles": 4,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "m",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "m",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -57.1793212890625,
+        -164.5,
+        44.3206787109375,
+        167
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 2,
+      "maxTriangles": 4,
+      "minTriangles": 4,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "n",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "n",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -45.179325103759766,
+        -95,
+        30.8206787109375,
+        95
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 2,
+      "maxTriangles": 4,
+      "minTriangles": 4,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "o",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "o",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -35.17932891845703,
+        -144,
+        41.8206787109375,
+        133.5
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 2,
+      "maxTriangles": 4,
+      "minTriangles": 4,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "p",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "p",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 0,
+          "name": "animation"
+        }
+      ],
+      "bones": 1,
+      "bounds": [
+        -68.1793212890625,
+        -91.5,
+        65.82068634033203,
+        84.5
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 1,
+      "maxTriangles": 2,
+      "minTriangles": 2,
+      "pages": [
+        {
+          "height": 512,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_qizi.png",
+          "pma": false,
+          "width": 2048
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "animation",
+      "selectedSkin": "q",
+      "skins": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q"
+      ],
+      "slots": 30,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_qizi",
+      "skin": "q",
+      "animation": "animation",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        }
+      ],
+      "bones": 26,
+      "bounds": [
+        -355.68609619140625,
+        -386.2657470703125,
+        154.85935974121094,
+        261.19488525390625
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_sp.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 12,
+      "maxTriangles": 26,
+      "minTriangles": 8,
+      "pages": [
+        {
+          "height": 125,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_sp.png",
+          "pma": false,
+          "width": 22
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 201,
+      "selectedAnimation": "idle",
+      "selectedSkin": "default",
+      "skins": [
+        "default"
+      ],
+      "slots": 20,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_sp",
+      "skin": "default",
+      "animation": "idle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        }
+      ],
+      "bones": 275,
+      "bounds": [
+        -276.71466064453125,
+        -391.58697509765625,
+        298.49847412109375,
+        374.8154296875
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_xiao.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 16,
+      "maxTriangles": 3452,
+      "minTriangles": 3231,
+      "pages": [
+        {
+          "height": 745,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_xiao.png",
+          "pma": false,
+          "width": 1969
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 201,
+      "selectedAnimation": "idle",
+      "selectedSkin": "bady",
+      "skins": [
+        "bady",
+        "shou"
+      ],
+      "slots": 267,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_xiao",
+      "skin": "bady",
+      "animation": "idle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        }
+      ],
+      "bones": 275,
+      "bounds": [
+        -289.4164123535156,
+        -191.25430297851562,
+        40.42352294921875,
+        153.83726501464844
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_xiao.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 5,
+      "maxTriangles": 1111,
+      "minTriangles": 1048,
+      "pages": [
+        {
+          "height": 745,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_xiao.png",
+          "pma": false,
+          "width": 1969
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 201,
+      "selectedAnimation": "idle",
+      "selectedSkin": "shou",
+      "skins": [
+        "bady",
+        "shou"
+      ],
+      "slots": 267,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_xiao",
+      "skin": "shou",
+      "animation": "idle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        }
+      ],
+      "bones": 275,
+      "bounds": [
+        -289.4164123535156,
+        -391.58697509765625,
+        298.49847412109375,
+        374.8154296875
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_xiao.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 20,
+      "maxTriangles": 4504,
+      "minTriangles": 4283,
+      "pages": [
+        {
+          "height": 745,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_xiao.png",
+          "pma": false,
+          "width": 1969
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 201,
+      "selectedAnimation": "idle",
+      "selectedSkin": "bady,shou",
+      "skins": [
+        "bady",
+        "shou"
+      ],
+      "slots": 267,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_xiao",
+      "skin": "bady,shou",
+      "animation": "idle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        }
+      ],
+      "bones": 59,
+      "bounds": [
+        -1108.5650634765625,
+        -403.1471862792969,
+        952.4055786132812,
+        495.725830078125
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_yun.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 57,
+      "maxTriangles": 114,
+      "minTriangles": 76,
+      "pages": [
+        {
+          "height": 1035,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_yun.png",
+          "pma": false,
+          "width": 2033
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 201,
+      "selectedAnimation": "idle",
+      "selectedSkin": "default",
+      "skins": [
+        "default"
+      ],
+      "slots": 57,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_yun",
+      "skin": "default",
+      "animation": "idle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        }
+      ],
+      "bones": 332,
+      "bounds": [],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_zhong.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 0,
+      "maxTriangles": 0,
+      "minTriangles": 0,
+      "pages": [
+        {
+          "height": 1746,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_zhong.png",
+          "pma": false,
+          "width": 2033
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 201,
+      "selectedAnimation": "idle",
+      "selectedSkin": "default",
+      "skins": [
+        "default",
+        "body",
+        "手"
+      ],
+      "slots": 298,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_zhong",
+      "skin": "default",
+      "animation": "idle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        }
+      ],
+      "bones": 332,
+      "bounds": [
+        -450.91290283203125,
+        -462.095703125,
+        442.487060546875,
+        456.7867431640625
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_zhong.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 7,
+      "maxTriangles": 2559,
+      "minTriangles": 2438,
+      "pages": [
+        {
+          "height": 1746,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_zhong.png",
+          "pma": false,
+          "width": 2033
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 201,
+      "selectedAnimation": "idle",
+      "selectedSkin": "body",
+      "skins": [
+        "default",
+        "body",
+        "手"
+      ],
+      "slots": 298,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_zhong",
+      "skin": "body",
+      "animation": "idle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        }
+      ],
+      "bones": 332,
+      "bounds": [
+        114.71607971191406,
+        -326.0322265625,
+        402.97406005859375,
+        45.35270690917969
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_zhong.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 1,
+      "maxTriangles": 301,
+      "minTriangles": 301,
+      "pages": [
+        {
+          "height": 1746,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_zhong.png",
+          "pma": false,
+          "width": 2033
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 201,
+      "selectedAnimation": "idle",
+      "selectedSkin": "手",
+      "skins": [
+        "default",
+        "body",
+        "手"
+      ],
+      "slots": 298,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_zhong",
+      "skin": "手",
+      "animation": "idle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 3.3333330154418945,
+          "name": "idle"
+        }
+      ],
+      "bones": 332,
+      "bounds": [
+        -450.91290283203125,
+        -462.095703125,
+        442.487060546875,
+        456.7867431640625
+      ],
+      "duration": 3.3333330154418945,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 200,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_zhong.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 7,
+      "maxTriangles": 2860,
+      "minTriangles": 2739,
+      "pages": [
+        {
+          "height": 1746,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/kv_zhong.png",
+          "pma": false,
+          "width": 2033
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 201,
+      "selectedAnimation": "idle",
+      "selectedSkin": "body,手",
+      "skins": [
+        "default",
+        "body",
+        "手"
+      ],
+      "slots": 298,
+      "sourceVersion": "4.2-from-4.3.26",
+      "status": "geometry-probe-passed",
+      "model": "kv_zhong",
+      "skin": "body,手",
+      "animation": "idle",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 1.666700005531311,
+          "name": "a"
+        },
+        {
+          "duration": 1.399999976158142,
+          "name": "a2b"
+        },
+        {
+          "duration": 0,
+          "name": "b"
+        }
+      ],
+      "bones": 11,
+      "bounds": [
+        -456,
+        -59.5,
+        456,
+        59.5
+      ],
+      "duration": 1.666700005531311,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 101,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/main_jg_bg.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 1,
+      "maxTriangles": 24,
+      "minTriangles": 22,
+      "pages": [
+        {
+          "height": 409,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/main_jg_bg.png",
+          "pma": false,
+          "width": 932
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 102,
+      "selectedAnimation": "a",
+      "selectedSkin": "default",
+      "skins": [
+        "default"
+      ],
+      "slots": 11,
+      "sourceVersion": "4.2.43",
+      "status": "geometry-probe-passed",
+      "model": "main_jg_bg",
+      "skin": "default",
+      "animation": "a",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 1.666700005531311,
+          "name": "a"
+        },
+        {
+          "duration": 1.399999976158142,
+          "name": "a2b"
+        },
+        {
+          "duration": 0,
+          "name": "b"
+        }
+      ],
+      "bones": 11,
+      "bounds": [
+        -456,
+        -59.5,
+        456,
+        59.5
+      ],
+      "duration": 1.399999976158142,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 84,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/main_jg_bg.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 2,
+      "maxTriangles": 26,
+      "minTriangles": 18,
+      "pages": [
+        {
+          "height": 409,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/main_jg_bg.png",
+          "pma": false,
+          "width": 932
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 85,
+      "selectedAnimation": "a2b",
+      "selectedSkin": "default",
+      "skins": [
+        "default"
+      ],
+      "slots": 11,
+      "sourceVersion": "4.2.43",
+      "status": "geometry-probe-passed",
+      "model": "main_jg_bg",
+      "skin": "default",
+      "animation": "a2b",
+      "exitCode": 0
+    },
+    {
+      "animations": [
+        {
+          "duration": 1.666700005531311,
+          "name": "a"
+        },
+        {
+          "duration": 1.399999976158142,
+          "name": "a2b"
+        },
+        {
+          "duration": 0,
+          "name": "b"
+        }
+      ],
+      "bones": 11,
+      "bounds": [
+        -456,
+        -59.5,
+        456,
+        59.5
+      ],
+      "duration": 0,
+      "finiteUVs": true,
+      "finiteVertices": true,
+      "fps": 60,
+      "geometryChanges": 0,
+      "indicesInBounds": true,
+      "json": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/main_jg_bg.json",
+      "limitation": "CPU parse and sampled geometry only; not runtime support certification or visual equivalence.",
+      "maxCommands": 2,
+      "maxTriangles": 18,
+      "minTriangles": 18,
+      "pages": [
+        {
+          "height": 409,
+          "path": "/home/tz/Downloads/github/zzz-wallpaper-assets/spine/main_jg_bg.png",
+          "pma": false,
+          "width": 932
+        }
+      ],
+      "runtime": "4.2",
+      "runtimeRevision": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "samples": 1,
+      "selectedAnimation": "b",
+      "selectedSkin": "default",
+      "skins": [
+        "default"
+      ],
+      "slots": 11,
+      "sourceVersion": "4.2.43",
+      "status": "geometry-probe-passed",
+      "model": "main_jg_bg",
+      "skin": "default",
+      "animation": "b",
+      "exitCode": 0
+    }
+  ],
+  "summary": {
+    "models": 9,
+    "combinations": 43,
+    "sampledFrames": 4828,
+    "drawableCombinations": 39,
+    "emptyCombinations": [
+      {
+        "model": "kv_da",
+        "skin": "default",
+        "animation": "idle"
+      },
+      {
+        "model": "kv_da",
+        "skin": "default",
+        "animation": "idletoggle"
+      },
+      {
+        "model": "kv_da",
+        "skin": "default",
+        "animation": "toggle"
+      },
+      {
+        "model": "kv_zhong",
+        "skin": "default",
+        "animation": "idle"
+      }
+    ]
+  }
+}

@@ -55,11 +55,22 @@ Singleton {
         const target = SettingsData.matugenTargetMonitor;
         return screens.find(screen => screen.name === target)?.name ?? screens[0]?.name ?? "";
     }
+    readonly property bool hasWallpaperPluginPalette: typeof PluginService !== "undefined" && PluginService.activeWallpaperComponent !== null
+    readonly property var pluginWallpaperPalette: hasWallpaperPluginPalette ? PluginService.wallpaperPaletteFor(wallpaperSourceScreen) : ({ path: "", seed: "", pending: false })
     readonly property string wallpaperPath: SessionData.getMonitorWallpaper(Quickshell.screens[0]?.name ?? "")
     readonly property string rawWallpaperPath: SessionData.getMonitorWallpaper(wallpaperSourceScreen)
-    // A video themes from its extracted frame, which can arrive after the wallpaper is set.
-    readonly property string wallpaperImagePath: VideoWallpaperService.imageFor(rawWallpaperPath)
-    readonly property bool wallpaperFramePending: VideoWallpaperService.framePending(rawWallpaperPath)
+    // A video or animated plugin themes from its extracted poster frame, which can arrive after startup.
+    readonly property string wallpaperImagePath: {
+        if (hasWallpaperPluginPalette)
+            return pluginWallpaperPalette?.path || "";
+        return VideoWallpaperService.imageFor(rawWallpaperPath);
+    }
+    readonly property bool wallpaperFramePending: {
+        if (hasWallpaperPluginPalette)
+            return !!(pluginWallpaperPalette?.pending);
+        return VideoWallpaperService.framePending(rawWallpaperPath);
+    }
+    readonly property string wallpaperPluginSeed: hasWallpaperPluginPalette ? (pluginWallpaperPalette?.seed || "") : ""
     property bool _themeAwaitsFrame: false
     readonly property string materialWallpaperSeed: SessionData.getMonitorMaterialWallpaper(wallpaperSourceScreen).seed
 
@@ -1743,14 +1754,19 @@ Singleton {
     function getPowerProfileIcon(profile) {
         switch (profile) {
         case 0:
-            return "battery_saver";
+            return "eco";
         case 1:
-            return "battery_std";
+            return "balance";
         case 2:
-            return "flash_on";
+            return "speed";
         default:
             return "settings";
         }
+    }
+
+    // The eco leaf's vein breaks into dashes when filled at icon size.
+    function powerProfileIconFilled(profile) {
+        return profile !== 0;
     }
 
     function getPowerProfileLabel(profile) {
@@ -1973,8 +1989,20 @@ Singleton {
             generateSystemThemesFromCurrentTheme();
     }
 
-    onWallpaperImagePathChanged: _resumeThemeAfterFrame()
+    onHasWallpaperPluginPaletteChanged: {
+        if (currentTheme === dynamic && !wallpaperFramePending)
+            generateSystemThemesFromCurrentTheme();
+    }
+    onWallpaperImagePathChanged: {
+        _resumeThemeAfterFrame();
+        if (currentTheme === dynamic && hasWallpaperPluginPalette && wallpaperImagePath)
+            generateSystemThemesFromCurrentTheme();
+    }
     onWallpaperFramePendingChanged: _resumeThemeAfterFrame()
+    onWallpaperPluginSeedChanged: {
+        if (currentTheme === dynamic && hasWallpaperPluginPalette && wallpaperPluginSeed && !wallpaperImagePath && !wallpaperFramePending)
+            generateSystemThemesFromCurrentTheme();
+    }
 
     function generateSystemThemesFromCurrentTheme() {
         if (!matugenAvailable)
@@ -1997,7 +2025,7 @@ Singleton {
             if (_themeAwaitsFrame)
                 return;
             const selectedMatugenType = SettingsData.matugenScheme || "scheme-tonal-spot";
-            const source = wallpaperImagePath || SettingsData.matugenSeedColor || materialWallpaperSeed;
+            const source = wallpaperImagePath || wallpaperPluginSeed || SettingsData.matugenSeedColor || materialWallpaperSeed;
             const kind = source.startsWith("#") ? "hex" : "image";
             setDesiredTheme(kind, source, isLight, iconTheme, selectedMatugenType, null);
             return;
@@ -2514,7 +2542,7 @@ Singleton {
 
             colorsFileLoadFailed = true;
             const stale = Date.now() - _lastGenerateMs > 5000;
-            if (matugenAvailable && (rawWallpaperPath || materialWallpaperSeed) && stale) {
+            if (matugenAvailable && (rawWallpaperPath || root.wallpaperImagePath || root.wallpaperPluginSeed || materialWallpaperSeed) && stale) {
                 log.debug("Dynamic colors unrecoverable, regenerating");
                 generateSystemThemesFromCurrentTheme();
             }

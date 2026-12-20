@@ -7,6 +7,7 @@ import "ConnectedSurfaceDescriptor.js" as SurfaceDescriptor
 
 Singleton {
     id: root
+
     property var surfaceDescriptors: ({})
     // "wanted" or "ready" per bar window that paints popouts; cleared a second after its last popout closes.
     property var barRooms: ({})

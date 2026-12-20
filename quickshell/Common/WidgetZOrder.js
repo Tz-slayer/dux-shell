@@ -553,3 +553,70 @@ function removeFromBackgroundOrder(savedOrder, targetId) {
         return null;
     return savedOrder.filter(id => id !== targetId);
 }
+
+// Coalesces consecutive declared wallpaper layers that sit above at least one visible
+// background widget into minimal overlay slice groups (rendered back-to-front).
+function coalesceWallpaperLayers(orderedStackIds, zMap, layerEntries, visibleWidgetIds, inOverview) {
+    if (inOverview || !Array.isArray(orderedStackIds) || !Array.isArray(layerEntries) || layerEntries.length === 0)
+        return { splitLayerIds: [], slices: [] };
+
+    const visibleWidgets = visibleWidgetIds instanceof Set
+        ? visibleWidgetIds
+        : new Set(Array.isArray(visibleWidgetIds) ? visibleWidgetIds.filter(Boolean) : []);
+    if (visibleWidgets.size === 0)
+        return { splitLayerIds: [], slices: [] };
+
+    const byStackId = {};
+    for (const entry of layerEntries) {
+        if (entry && entry.id && entry.stackId)
+            byStackId[entry.stackId] = entry;
+    }
+
+    const splitLayerIds = [];
+    const slices = [];
+    let seenVisibleWidget = false;
+    let currentGroup = null;
+
+    for (let i = orderedStackIds.length - 1; i >= 0; i--) {
+        const sid = orderedStackIds[i];
+        if (!sid)
+            continue;
+        if (visibleWidgets.has(sid)) {
+            seenVisibleWidget = true;
+            if (currentGroup) {
+                currentGroup.sliceKey = currentGroup.layerIds.join("+");
+                slices.push(currentGroup);
+                currentGroup = null;
+            }
+            continue;
+        }
+        const entry = byStackId[sid];
+        if (!entry || !seenVisibleWidget)
+            continue;
+
+        const z = (zMap && sid in zMap) ? zMap[sid] : 500;
+        if (!currentGroup) {
+            currentGroup = {
+                sliceKey: "",
+                layerIds: [entry.id],
+                stackIds: [entry.stackId],
+                z: z
+            };
+        } else {
+            currentGroup.layerIds.push(entry.id);
+            currentGroup.stackIds.push(entry.stackId);
+            currentGroup.z = Math.min(currentGroup.z, z);
+        }
+        splitLayerIds.push(entry.id);
+    }
+
+    if (currentGroup) {
+        currentGroup.sliceKey = currentGroup.layerIds.join("+");
+        slices.push(currentGroup);
+    }
+
+    return {
+        splitLayerIds: splitLayerIds,
+        slices: slices
+    };
+}

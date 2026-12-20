@@ -8,6 +8,7 @@ import qs.Services
 import qs.DCommon.Widgets
 import qs.Widgets
 import "../OverflowLayout.js" as OverflowLayout
+import "../../../Common/settings/DockConfig.js" as DockConfig
 
 BasePill {
     id: root
@@ -17,6 +18,7 @@ BasePill {
 
     property var parentWindow: null
     property var widgetData: null
+    property bool editingBar: false
     property string section: "right"
     // A same-named binding inside the overflow grid would resolve to its own property.
     readonly property var overflowPopoutRef: overflowPopoutLoader.item
@@ -334,7 +336,8 @@ BasePill {
     property bool suppressShiftAnimation: false
     readonly property bool hasHiddenItems: hiddenBarItems.length > 0
     readonly property bool inlineExpanded: hasHiddenItems && !useOverflowPopup && menuOpen
-    visible: allTrayItems.length > 0
+    readonly property bool editingPlaceholder: editingBar && allTrayItems.length === 0
+    visible: allTrayItems.length > 0 || editingPlaceholder
     opacity: visible ? 1 : 0
 
     Behavior on opacity {
@@ -345,6 +348,7 @@ BasePill {
         }
     }
 
+    readonly property real trayIconLoadScale: DockConfig.iconLoadScale(root.barConfig, null)
     readonly property real trayIconSize: Theme.barIconSize(root.barThickness, undefined, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
     readonly property real trayItemSize: trayIconSize + Theme.spacingXS + Theme.spacingXXS
     readonly property int _baseSlotCount: displayedMainBarItems.length + (hasHiddenItems ? 1 : 0)
@@ -477,13 +481,51 @@ BasePill {
                 return Math.max(primaryAxis ? root._basePrimarySize : 0, measured ?? 0);
             }
 
-            implicitWidth: resolvedImplicitSize(!root.isVerticalOrientation, layoutItem?.implicitWidth)
-            implicitHeight: resolvedImplicitSize(root.isVerticalOrientation, layoutItem?.implicitHeight)
+            implicitWidth: root.editingPlaceholder ? placeholderGrid.implicitWidth : resolvedImplicitSize(!root.isVerticalOrientation, layoutItem?.implicitWidth)
+            implicitHeight: root.editingPlaceholder ? placeholderGrid.implicitHeight : resolvedImplicitSize(root.isVerticalOrientation, layoutItem?.implicitHeight)
 
             Loader {
                 id: layoutLoader
                 anchors.centerIn: parent
+                visible: !root.editingPlaceholder
                 sourceComponent: root.isVerticalOrientation ? columnComp : rowComp
+            }
+
+            Grid {
+                id: placeholderGrid
+                anchors.centerIn: parent
+                visible: root.editingPlaceholder
+                columns: root.isVerticalOrientation ? 1 : 3
+                spacing: root.configuredIconSpacing
+
+                Repeater {
+                    model: ["forum", "translate", "cloud_sync"]
+
+                    Item {
+                        required property string modelData
+                        required property int index
+                        width: root.isVerticalOrientation ? root.barThickness : root.trayItemSize
+                        height: root.isVerticalOrientation ? root.trayItemSize : root.barThickness
+
+                        BarPillSurface {
+                            width: root.trayItemSize
+                            height: root.trayItemSize
+                            anchors.centerIn: parent
+                            style: BarMetrics.widgetStyle(root.barConfig)
+                            vertical: root.isVerticalOrientation
+                            joinedStart: style === "segments" && index > 0
+                            joinedEnd: style === "segments" && index < 2
+                            color: "transparent"
+
+                            DIcon {
+                                anchors.centerIn: parent
+                                name: modelData
+                                size: root.trayIconSize
+                                color: Theme.widgetIconColor
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -617,6 +659,7 @@ BasePill {
                     tray: root
                     trayItem: trayItem
                     source: iconSource
+                    loadScale: root.trayIconLoadScale
                 }
 
                 DRipple {
@@ -736,6 +779,7 @@ BasePill {
                     tray: root
                     trayItem: delegateRoot.trayItem
                     source: delegateRoot.iconSource
+                    loadScale: root.trayIconLoadScale
                 }
 
                 DRipple {
@@ -1048,12 +1092,16 @@ BasePill {
         if (!screen)
             return;
 
+        const point = Qt.point(gx - (screen.x || 0), gy - (screen.y || 0));
+        showForTrayItemAtScreenPoint(item, point, triggerWidth, screen, axisObj, byHover);
+    }
+
+    function showForTrayItemAtScreenPoint(item, point, triggerWidth, screen, axisObj, byHover) {
         trayMenuState.close();
 
         const barPosition = (axisObj?.edge === "left") ? 2 : ((axisObj?.edge === "right") ? 3 : ((axisObj?.edge === "top") ? 0 : 1));
-        const localPos = Qt.point(gx - (screen.x || 0), gy - (screen.y || 0));
         const tw = triggerWidth || root.width;
-        const pos = SettingsData.getPopupTriggerPosition(localPos, screen, root.barThickness, tw, root.barSpacing, barPosition, root.barConfig);
+        const pos = SettingsData.getPopupTriggerPosition(point, screen, root.barThickness, tw, root.barSpacing, barPosition, root.barConfig);
 
         const registration = BarWidgetService.registrationForItem(root);
         if (registration?.context?.owner?.overflowAnchor)
@@ -1084,10 +1132,11 @@ BasePill {
         if (!screen)
             return;
 
-        const anchorY = (vertical && anchor) ? (anchor.height / 2 + root.minTooltipY) : 0;
-        const globalPos = anchor ? anchor.mapToGlobal(0, anchorY) : Qt.point(0, 0);
+        const anchorY = (vertical && anchor) ? anchor.height / 2 : 0;
+        const surface = BarWidgetService.registrationForItem(root)?.context?.surface;
+        const point = anchor ? (surface?.screenPoint(anchor, 0, anchorY) ?? anchor.mapToItem(null, 0, anchorY)) : Qt.point(0, 0);
         const triggerWidth = anchor ? anchor.width : root.width;
-        showForTrayItemAtGlobalPoint(item, globalPos.x, globalPos.y, triggerWidth, screen, atBottom, vertical, axisObj, byHover);
+        showForTrayItemAtScreenPoint(item, point, triggerWidth, screen, axisObj, byHover);
     }
 
     function _trayLayoutRoot() {

@@ -24,7 +24,78 @@ in this one block and nowhere else.
 - testing: nested niri seat per worktree, private state and config -
   `quickshell/scripts/dms-seat.sh`
 
+## Popout regression repair (2026-12-08)
+- Restored upstream `DPopout`/`DPopoutHost`, connected surface descriptors and
+  frame blur geometry: animated DLayer caching, blur/clip/shadow tracking and
+  deferred open/focus sequencing. Removed startup bulk warmup and permanent
+  popout retention; restored Dash's synchronous outer Loader. Kept delayed Wi-Fi
+  scans, delayed notification bookkeeping and the Settings reopen cache.
+- Fixed Dock magnification's allocation feedback loop by using unexpanded
+  geometry as its input. Deferred the bar overflow Loader's unload until the
+  close-signal stack returns, cancelling that unload on reopen. A worktree-only,
+  env-gated manual probe reproduced 13 binding warnings and one invalid close
+  context before the fix, and zero of either afterward; probes were removed.
+- Replaced four `flatMap` calls in desktop-widget screen migration because the
+  QML JS engine does not support them. Added real Qt-engine regression tests;
+  Node-only tests had missed this incompatibility. Existing screen ownership,
+  widget placement, custom clock thickness and layer composition are preserved.
+- Corrected C++ `network.vpn.plugins`, `profiles` and `active` to return arrays,
+  matching upstream and the QML consumers; added empty/non-empty IPC coverage.
+  VPNService also accepts the legacy wrapper during upgrades without a backend
+  restart, filtering malformed plugin entries and extensions.
+- Compared the original local strategy, repaired strategy and official QML in
+  sequential nested niri seats with identical C++ backend/runtime, private state
+  and a common top-bar configuration. Captured native render/presentation traces
+  for cold and repeated Control Center, Dash and Clipboard open/close operations.
+  This controls the QML comparison; it is not a stock-Go-backend benchmark or a
+  measurement of host GPU, HDR, fractional scaling or multiple displays.
+- Confirmed the custom clock and visualizer preview render in the seat after
+  mapping only its private widget preferences/positions from DP-3 to winit.
+  No host settings were changed and no host process was restarted.
+- Validation: build, 66 C++ tests, 41 Qt tests, 38 lock tests and JS logic suite
+  passed. Strict full-tree/touched-file lint still reports pre-existing/upstream
+  static warnings; the user authorized nested tests after baseline confirmation.
+  Logs, screenshots and comparison data: ~/.local/state/dux-popout-20261208/.
+
 ## Upstream merges
+- Working-tree integration of `82c5ef530..763ed5844` (97 upstream commits,
+  through 2026-12-07), with the existing uncommitted wallpaper glow, Spine,
+  audio analysis and desktop widget changes retained. No commit or deployment.
+- Resolution notes for this integration:
+  - Kept the C++ backend and removed obsolete Go source/build targets; ported
+    applicable IPC changes rather than restoring upstream's Go runtime.
+    Added multi-file clipboard copy/cut (GNOME/KDE offers), fcitx5 owner tracking,
+    loaded addon state and asynchronous restart; portal icon-theme revisions,
+    bounded write-echo tracking and portal restart recovery; cursor nominal sizes;
+    VPN uuidOrName parameter compatibility; IPC API version 46.
+  - Dux Icons: retain a C++ backend and use the optional `dux-icons` executable
+    only when generating its theme, rather than upstream's in-process Go package.
+    Generation is cached by palette/options/generator mtime and publishes from
+    staging; a missing or failing generator is reported. Glass/own-tile/highlight/
+    initials/shadow/finish-strength settings are forwarded. Upstream's per-app
+    source-color/cutout tile extraction remains unavailable in this C++ adapter.
+  - Backend differences retained: this C++ branch uses NetworkManager, not iwd,
+    and has no built-in browser VPN login helper; those Go-only fixes do not add
+    these missing backends. Tailscale already uses its Unix LocalAPI without the
+    Go dependency. Fontconfig startup cache rebuilding and Bubble Tea installer
+    flows do not exist here: the C++ installer installs the greeter package but
+    does not auto-configure greetd or resume immutable-image installation; finish
+    setup with `dms-greeter install`. Screenshot layout already reads xdg-output logical
+    positions; no additional long-lived layout listener was added.
+  - Combined dashboard dock editing and island OSD updates with local popout
+    retention, desktop widget layers and wallpaper source composition.
+  - Kept word-timed lyrics, translation and vocal anchors while adding upstream
+    lyric attribution.
+  - Adopted shared settings controls; retained custom clock thickness, window
+    blur settling and Wayland subsurfaces in both shared modules.
+  - Retained guarded upstream-quickshell fallbacks for optional fork APIs.
+  - Regenerated the settings search index after restoring local settings.
+  - Validation: root build, native modules, shader compilation, 65 C++ tests,
+    36 Qt logic tests, 38 lock tests, 764 JS tests, shared QML tests and 18 runtime
+    tests passed. Strict full-tree and per-file qmllint were run but remain
+    failing on pre-existing/upstream static warnings, confirmed with independent
+    original-HEAD and pure-upstream snapshots. New tooltip warnings were fixed.
+    Subsequent nested-seat validation is recorded in the popout repair above.
 - v2.0.0-174 (`43f8510eb`), then -208 and -234 (`95d08e865`, `3beea642d`, 60
   commits).
 - `e09c2b068..82c5ef530` (268 upstream commits, `settings: move the bar opacity override to the bar's page (#4196)`).

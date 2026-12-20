@@ -24,6 +24,7 @@ Item {
     required property var windowRuleModalLoaderRef
     required property var markupOverlayLoaderRef
     required property var annotateOverlayLoaderRef
+    property var bluetoothConnectHostRef: null
 
     function getPreferredBar(refPropertyName) {
         const focusedScreenName = BarWidgetService.getFocusedScreenName();
@@ -1937,7 +1938,7 @@ Item {
         }
 
         function edit(): string {
-            DesktopWidgetRegistry.editing = true;
+            DesktopWidgetRegistry.startEditing(null, false);
             return "DESKTOP_WIDGET_EDITOR_OPENED";
         }
 
@@ -2321,5 +2322,18 @@ Item {
         }
 
         target: "powerprofile"
+    }
+
+    IpcHandler {
+        function testConnectPopup(modelHint: string): string {
+            return BluetoothService.previewConnectPopup(modelHint) ? "BLUETOOTH_POPUP_SUCCESS" : "BLUETOOTH_POPUP_FAILED";
+        }
+
+        function dismissConnectPopup(): string {
+            root.bluetoothConnectHostRef?.dismissAll();
+            return "BLUETOOTH_POPUP_DISMISSED";
+        }
+
+        target: "bluetooth"
     }
 }

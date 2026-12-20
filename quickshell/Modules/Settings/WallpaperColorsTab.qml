@@ -9,6 +9,7 @@ import qs.Modals.Common
 import qs.Modals.FileBrowser
 import qs.Services
 import qs.DCommon.Widgets
+import qs.DCommon.Settings as DSettings
 import qs.Modules.Settings.Widgets
 import "../../Common/Format.js" as Format
 import "../../Common/IconFolders.js" as IconFolders
@@ -25,12 +26,28 @@ Column {
     readonly property string pickedIconTheme: SettingsData.iconTheme
     // Dux Icons is built in the theme colors; it has its own options in place of folder recoloring.
     readonly property bool pickedSelfBuiltIcons: IconFolders.isSelf(pickedIconTheme)
-    readonly property bool colorAppIcons: IconFolders.colorApps(SettingsData.iconAppStyle)
     readonly property bool tiledAppIcons: IconFolders.tiledApps(SettingsData.iconAppStyle)
     // In the order of IconFolders.shapes().
     readonly property var iconShapeLabels: [I18n.tr("Circle", "icon shape"), I18n.tr("Squircle", "icon shape"), I18n.tr("Rounded square", "icon shape"), I18n.tr("Square", "icon shape"), I18n.tr("Hexagon", "icon shape"), I18n.tr("Cookie", "icon shape, a circle with a scalloped edge"), I18n.tr("Clover", "icon shape, a square with rounded lobes at its corners")]
     readonly property var iconShapeImages: IconFolders.shapes().map(shape => "svg:" + IconFolders.shapeUrl(shape, Theme.primary.toString()))
     readonly property bool selfBuiltIconsMissing: pickedSelfBuiltIcons && iconFolderProbeDone && iconFolderProbe?.code === "no-generator"
+    readonly property bool offersIconFinishStrength: pickedSelfBuiltIcons && IconFolders.offers(iconFolderProbe, "finish-strength")
+    // A pack that cannot turn its highlight off only shades or not.
+    readonly property var iconFinishes: IconFolders.offers(iconFolderProbe, "highlight") ? IconFolders.finishes() : ["flat", "shaded"]
+    readonly property var iconFinishLabels: ({
+            "flat": I18n.tr("Flat", "Dux Icons tile finish option, plain tiles"),
+            "shaded": I18n.tr("Shaded", "Dux Icons tile finish option, tiles shaded from lighter at the top to darker at the bottom"),
+            "highlight": I18n.tr("Highlight", "Dux Icons tile finish option, a thin lit rim just inside each tile edge"),
+            "both": I18n.tr("Shaded + highlight", "Dux Icons tile finish option, shaded tiles with a lit rim")
+        })
+    readonly property var iconAppStyles: IconFolders.appStyles(iconFolderProbe)
+    readonly property var iconAppStyleLabels: ({
+            "color": I18n.tr("Color", "Dux Icons app icon style option, each app keeps its own colors"),
+            "tinted": I18n.tr("Tinted", "Dux Icons app icon style option, each app's own icon repainted in two tones of its tile color"),
+            "themed": I18n.tr("Themed", "Dux Icons app icon style option, every app icon is drawn in tones of the theme color"),
+            "monochrome": I18n.tr("Monochrome", "Dux Icons app icon style option, every app icon is drawn in near-gray tones"),
+            "glass": I18n.tr("Glass", "Dux Icons app icon style option, every app icon is a frosted glyph on a see-through tinted glass tile")
+        })
     property string iconFolderProbeTheme: ""
     property var iconFolderProbe: null
     property bool iconFolderProbeDone: false
@@ -52,6 +69,11 @@ Column {
     property bool cursorInstallFolder: false
     readonly property var cursorThemeImages: (cachedCursorThemes || []).map(name => cursorLibrary[name]?.pointer ? "svg:" + cursorLibrary[name].pointer : "")
     readonly property var cursorThemeGlyphs: cursorThemeImages.map(image => image ? "" : "arrow_selector_tool")
+    // The sizes the selected cursor theme comes in, empty when it scales freely or is unknown.
+    readonly property var cursorSizes: {
+        const theme = SettingsData.cursorSettings.theme === "System Default" ? SettingsData.systemDefaultCursorTheme : SettingsData.cursorSettings.theme;
+        return cursorLibrary[theme]?.sizes ?? [];
+    }
     // A generation of Dux Icons is a new directory, so its preview files move with every rebuild.
     readonly property string iconGeneration: SettingsData.iconFolderState?.applied ?? ""
     onIconGenerationChanged: loadIconLibrary()
@@ -88,7 +110,7 @@ Column {
 
     readonly property bool perMonitor: SessionData.perMonitorWallpaper
     readonly property bool perMode: SessionData.perModeWallpaper
-    readonly property string selectedScreen: SettingsUiState.selectedWallpaperScreen || firstScreenName()
+    readonly property string selectedScreen: SettingsUiState.selectedWallpaperScreen || SettingsUiState.firstScreenName()
     readonly property string currentWallpaper: {
         SessionData.monitorWallpapers;
         return perMonitor ? SessionData.getMonitorWallpaper(selectedScreen) : SessionData.wallpaperPath;
@@ -388,10 +410,6 @@ Column {
         }, 0, undefined, root);
     }
 
-    function firstScreenName() {
-        return Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "";
-    }
-
     function openBrowser() {
         wallpaperBrowserLoader.active = true;
         if (wallpaperBrowserLoader.item)
@@ -536,9 +554,9 @@ Column {
                 settingKey: "selectedMonitor"
                 visible: root.perMonitor
                 text: I18n.tr("Display")
-                currentValue: root.displayNameForScreen(root.selectedScreen)
-                options: root.screenNames()
-                onValueChanged: value => SettingsUiState.selectedWallpaperScreen = root.screenForDisplayName(value)
+                currentValue: SettingsUiState.displayNameForScreen(root.selectedScreen)
+                options: SettingsUiState.screenDisplayNames()
+                onValueChanged: value => SettingsUiState.selectedWallpaperScreen = SettingsUiState.screenNameForDisplayName(value)
             }
 
         SettingsRow {
@@ -823,6 +841,26 @@ Column {
                 }
             }
 
+            SettingsDropdownRow {
+                tab: "wallpaper"
+                tags: ["matugen", "target", "monitor", "theming", "dynamic", "colors"]
+                settingKey: "matugenTargetMonitor"
+                visible: root.perMonitor
+                text: I18n.tr("Matugen source display")
+                description: I18n.tr("Theme colors come from this display's wallpaper", "matugen source display dropdown description")
+                currentValue: {
+                    if (!SettingsData.matugenTargetMonitor)
+                        return SettingsUiState.displayNameForScreen(SettingsUiState.firstScreenName()) + " (" + I18n.tr("Default") + ")";
+                    return SettingsUiState.displayNameForScreen(SettingsData.matugenTargetMonitor);
+                }
+                options: SettingsUiState.screenDisplayNames()
+                onValueChanged: value => {
+                    const screen = SettingsUiState.screenNameForDisplayName(value);
+                    if (screen)
+                        SettingsData.setMatugenTargetMonitor(screen);
+                }
+            }
+
             SettingsSplitRow {
                 tab: "wallpaper"
                 tags: ["cycling", "automatic", "rotate", "slideshow", "folder", "interval"]
@@ -1007,6 +1045,10 @@ Column {
         wallpaperIsImage: root.wallpaperIsImage
     }
 
+    WallpaperGlowSettings {
+        wallpaperIsImage: root.wallpaperIsImage
+    }
+
     SettingsDeferred {
         when: root.materialWallpaper
 
@@ -1184,7 +1226,7 @@ Column {
 
             SettingsRow {
                 settingKey: "surfaceRolesPreview"
-                body: SettingsSurfacePreview {
+                body: DSettings.SettingsSurfacePreview {
                     width: parent.width
                 }
             }
@@ -1353,25 +1395,84 @@ Column {
             SettingsDropdownRow {
                 visible: root.pickedSelfBuiltIcons
                 tab: "theme"
-                tags: ["icon", "app", "style", "color", "colour", "tinted", "duotone", "themed", "monochrome", "mono", "gray", "grey", "tint", "dux", "dynamic"]
+                tags: ["icon", "app", "style", "color", "colour", "tinted", "duotone", "themed", "monochrome", "mono", "gray", "grey", "tint", "clear", "glass", "translucent", "dux", "dynamic"]
                 settingKey: "iconAppStyle"
                 text: I18n.tr("App icon style", "Dux Icons setting, how app icons are colored")
                 enabled: !root.selfBuiltIconsMissing
-                options: [I18n.tr("Color", "Dux Icons app icon style option, each app keeps its own colors"), I18n.tr("Tinted", "Dux Icons app icon style option, each app's own icon repainted in two tones of its tile color"), I18n.tr("Themed", "Dux Icons app icon style option, every app icon is drawn in tones of the theme color"), I18n.tr("Monochrome", "Dux Icons app icon style option, every app icon is drawn in near-gray tones")]
-                optionValues: ["color", "tinted", "themed", "monochrome"]
+                options: root.iconAppStyles.map(style => root.iconAppStyleLabels[style])
+                optionValues: root.iconAppStyles
                 currentValue: SettingsData.iconAppStyle
                 onValueChanged: value => SettingsData.set("iconAppStyle", value)
             }
 
-            SettingsToggleRow {
+            SettingsDropdownRow {
                 visible: root.pickedSelfBuiltIcons
                 tab: "theme"
-                tags: ["icon", "gradient", "shade", "shading", "tile", "base", "plate", "badge", "dux"]
-                settingKey: "iconGradient"
-                text: I18n.tr("Shaded icons", "Dux Icons toggle, fills each icon tile with a soft top-to-bottom gradient")
+                tags: ["icon", "finish", "gradient", "shade", "shaded", "shading", "highlight", "rim", "edge", "shine", "flat", "tile", "base", "plate", "badge", "dux"]
+                settingKey: "iconFinish"
+                text: I18n.tr("Tile finish", "Dux Icons setting, how each icon tile is shaded and lit")
+                description: SettingsData.iconAppStyle === "glass" ? I18n.tr("Glass app tiles keep their own sheen and rim", "Dux Icons tile finish description when the Glass app style is picked") : ""
                 enabled: !root.selfBuiltIconsMissing
-                checked: SettingsData.iconGradient
-                onToggled: checked => SettingsData.set("iconGradient", checked)
+                options: root.iconFinishes.map(finish => root.iconFinishLabels[finish])
+                optionValues: root.iconFinishes
+                currentValue: SettingsData.iconFinish
+                onValueChanged: value => SettingsData.set("iconFinish", value)
+            }
+
+            // -1 is the pack's own strength; quantized stops and debounced commit avoid rebuilding while dragging or stepping.
+            SettingsToggleSliderRow {
+                visible: root.offersIconFinishStrength && (SettingsData.iconFinish !== "flat" || SettingsData.iconAppStyle === "glass")
+                tab: "theme"
+                tags: ["icon", "finish", "strength", "shade", "highlight", "glass", "frost", "frosted", "clear", "liquid", "transparency", "opacity", "dux"]
+                settingKey: "iconFinishStrength"
+                text: I18n.tr("Finish strength", "Dux Icons setting, how strong the tile shading and highlight are")
+                sliderText: I18n.tr("Strength")
+                enabled: !root.selfBuiltIconsMissing
+                checked: SettingsData.iconFinishStrength >= 0
+                value: Math.max(0, SettingsData.iconFinishStrength)
+                minimum: 0
+                maximum: 100
+                step: 10
+                showStops: true
+                modified: checked
+                onToggled: checked => {
+                    finishStrengthCommit.stop();
+                    finishStrengthCommit.pendingValue = -1;
+                    SettingsData.set("iconFinishStrength", checked ? 50 : -1);
+                }
+                onResetRequested: {
+                    finishStrengthCommit.stop();
+                    finishStrengthCommit.pendingValue = -1;
+                    SettingsData.set("iconFinishStrength", -1);
+                }
+                onSliderDragFinished: finalValue => {
+                    finishStrengthCommit.pendingValue = finalValue;
+                    finishStrengthCommit.restart();
+                }
+                Component.onDestruction: {
+                    if (finishStrengthCommit.running && finishStrengthCommit.pendingValue >= 0) {
+                        const finalValue = finishStrengthCommit.pendingValue;
+                        finishStrengthCommit.stop();
+                        finishStrengthCommit.pendingValue = -1;
+                        SettingsData.set("iconFinishStrength", finalValue);
+                    }
+                }
+
+                Timer {
+                    id: finishStrengthCommit
+
+                    property int pendingValue: -1
+
+                    interval: Timing.debounceLong
+                    repeat: false
+                    onTriggered: {
+                        if (pendingValue < 0)
+                            return;
+                        const finalValue = pendingValue;
+                        pendingValue = -1;
+                        SettingsData.set("iconFinishStrength", finalValue);
+                    }
+                }
             }
 
             SettingsDropdownRow {
@@ -1413,24 +1514,6 @@ Column {
                 onValueChanged: value => SettingsData.set("iconTileStyle", value)
             }
 
-            // -1 is automatic; each slider commits on release since every change rebuilds the pack.
-            SettingsToggleSliderRow {
-                visible: root.pickedSelfBuiltIcons
-                tab: "theme"
-                tags: ["icon", "tile", "base", "plate", "badge", "tone", "light", "dark", "brightness", "dux"]
-                settingKey: "iconTileTone"
-                text: I18n.tr("Tile tone", "Dux Icons setting, how light the tile behind each icon is")
-                sliderText: I18n.tr("Tone")
-                enabled: !root.selfBuiltIconsMissing
-                checked: SettingsData.iconTileTone >= 0
-                value: Math.max(0, SettingsData.iconTileTone)
-                minimum: 0
-                maximum: 100
-                modified: checked
-                onToggled: checked => SettingsData.set("iconTileTone", checked ? 50 : -1)
-                onSliderDragFinished: finalValue => SettingsData.set("iconTileTone", finalValue)
-            }
-
             SettingsDropdownRow {
                 visible: root.pickedSelfBuiltIcons
                 tab: "theme"
@@ -1442,24 +1525,6 @@ Column {
                 optionValues: ["standard", "color"]
                 currentValue: SettingsData.iconFileStyle
                 onValueChanged: value => SettingsData.set("iconFileStyle", value)
-            }
-
-            // Themed and Monochrome repaint the Dux apps like any other app, which takes no tone.
-            SettingsToggleSliderRow {
-                visible: root.pickedSelfBuiltIcons && root.colorAppIcons
-                tab: "theme"
-                tags: ["icon", "tile", "base", "plate", "badge", "tone", "dux", "labs", "app", "art", "shade"]
-                settingKey: "iconOwnTone"
-                text: I18n.tr("Dux app tone", "Dux Icons setting, the shade of Dux Labs app art on its tile")
-                sliderText: I18n.tr("Tone")
-                enabled: !root.selfBuiltIconsMissing
-                checked: SettingsData.iconOwnTone >= 0
-                value: Math.max(40, SettingsData.iconOwnTone)
-                minimum: 40
-                maximum: 98
-                modified: checked
-                onToggled: checked => SettingsData.set("iconOwnTone", checked ? 70 : -1)
-                onSliderDragFinished: finalValue => SettingsData.set("iconOwnTone", finalValue)
             }
 
             SettingsToggleRow {
@@ -1590,17 +1655,26 @@ Column {
             }
 
             SettingsSliderRow {
+                id: cursorSizeRow
                 tab: "theme"
                 tags: ["cursor", "mouse", "pointer", "size"]
                 settingKey: "cursorSize"
                 text: I18n.tr("Size")
+                description: root.cursorSizes.length > 1 ? I18n.tr("This theme comes in %1 px", "cursor size description, %1 is a list of sizes").arg(root.cursorSizes.join(", ")) : ""
                 value: SettingsData.cursorSettings.size
                 minimum: 12
                 maximum: 128
                 unit: "px"
                 modified: SettingsData.cursorSettings.size !== SettingsData.specDefault("cursorSettings").size
                 onResetRequested: SettingsData.setCursorSize(SettingsData.specDefault("cursorSettings").size)
-                onSliderValueChanged: newValue => SettingsData.setCursorSize(newValue)
+                // A single step from the buttons or arrow keys goes to the next size the theme has, anything else to the nearest one.
+                onSliderValueChanged: newValue => {
+                    const current = SettingsData.cursorSettings.size;
+                    const single = !dragging && Math.abs(newValue - current) === 1;
+                    SettingsData.setCursorSize(single ? IconFolders.stepCursorSize(root.cursorSizes, current, newValue - current) : IconFolders.nearestCursorSize(root.cursorSizes, newValue));
+                }
+                // The saved size can be the one from before, so the slider is put back on it once the change is done.
+                onSliderDragFinished: cursorSizeRow.resync()
             }
 
             SettingsToggleSliderRow {
@@ -1866,6 +1940,7 @@ Column {
                 text: I18n.tr("Monospace family")
                 maxPopupHeight: 400
                 defaultFamily: Theme.defaultMonoFontFamily
+                defaultPreviewFamily: Theme.resolvedMonoFontFamily(defaultFamily)
                 currentFont: SettingsData.monoFontFamily
                 onFontSelected: family => SettingsData.set("monoFontFamily", family || Theme.defaultMonoFontFamily)
             }
@@ -1983,13 +2058,11 @@ Column {
             tags: ["render", "control", "cache", "startup", "performance"]
             title: I18n.tr("Performance")
             settingKey: "shellPerformance"
-            visible: "renderControl" in Quickshell
 
             SettingsToggleRow {
                 // dms turns this off for the runtime at launch
                 readonly property bool launchedEnabled: Quickshell.env("QS_DISABLE_RENDER_CONTROL") === null
 
-                visible: "renderControl" in Quickshell
                 tab: "theme"
                 tags: ["render", "control", "damage", "gpu", "vram", "memory", "performance"]
                 settingKey: "renderControlEnabled"
@@ -2003,7 +2076,6 @@ Column {
                 // dms turns this off for the runtime at launch
                 readonly property bool launchedEnabled: Quickshell.env("QS_DISABLE_DISK_CACHE") === null
 
-                visible: "renderControl" in Quickshell
                 tab: "theme"
                 tags: ["cache", "qml", "startup", "start", "disk", "performance"]
                 settingKey: "qmlCacheEnabled"

@@ -29,13 +29,11 @@ DPopout {
         }
         if (contentLoader.item?.searchField) {
             contentLoader.item.searchField.text = "";
-            contentLoader.item.searchField.forceActiveFocus();
         }
     }
 
     function show() {
         open();
-        Qt.callLater(_syncClipboardContent);
     }
 
     Connections {
@@ -46,22 +44,9 @@ DPopout {
         }
     }
 
-    // The shell can still be connecting when the popout opens; refetch once
-    // the clipboard service flips available so the list never stays empty.
-    Connections {
-        target: ClipboardService
-        function onClipboardAvailableChanged() {
-            if (!root.shouldBeVisible || !ClipboardService.clipboardAvailable)
-                return;
-            if (Theme.isConnectedEffect) {
-                Qt.callLater(() => {
-                    if (root.shouldBeVisible)
-                        ClipboardService.refresh();
-                });
-            } else {
-                ClipboardService.refresh();
-            }
-        }
+    onClipboardAvailableChanged: {
+        if (shouldBeVisible && clipboardAvailable)
+            ClipboardService.refresh();
     }
 
     function releaseTextInputFocus() {
@@ -87,6 +72,10 @@ DPopout {
     shouldBeVisible: false
     contentHandlesKeys: true
 
+    function focusInitial() {
+        contentLoader.item?.searchField?.forceActiveFocus();
+    }
+
     onBackgroundClicked: hide()
 
     onShouldBeVisibleChanged: {
@@ -94,18 +83,21 @@ DPopout {
             releaseTextInputFocus();
             return;
         }
-        if (clipboardAvailable) {
-            if (Theme.isConnectedEffect) {
-                Qt.callLater(() => {
-                    if (root.shouldBeVisible) {
-                        ClipboardService.refresh();
-                    }
-                });
-            } else {
+        Qt.callLater(function () {
+            if (!root.shouldBeVisible) {
+                return;
+            }
+            if (contentLoader.item) {
+                contentLoader.item.activeTab = activeTab;
+                contentLoader.item.resetState();
+            }
+            if (root.clipboardAvailable) {
                 ClipboardService.refresh();
             }
-        }
-        Qt.callLater(_syncClipboardContent);
+            if (contentLoader.item?.searchField) {
+                contentLoader.item.searchField.text = "";
+            }
+        });
     }
 
     onPopoutClosed: {

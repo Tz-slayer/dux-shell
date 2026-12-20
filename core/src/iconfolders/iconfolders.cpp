@@ -7,6 +7,7 @@
 #include <QImage>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QFileInfo>
 
 #include <algorithm>
 #include <array>
@@ -279,6 +280,38 @@ std::string cursorByNames(IconLibrary& lib, const std::string& name, const std::
     return {};
 }
 
+std::vector<int> cursorSizes(IconLibrary& lib, const std::string& name, int depth) {
+    if (depth <= 0 || name.empty() || name.find('/') != std::string::npos) return {};
+    for (const auto& base : lib.bases()) {
+        for (const auto* file : {"left_ptr", "default", "arrow"}) {
+            std::ifstream input(fs::path(base) / name / "cursors" / file, std::ios::binary);
+            std::array<uint8_t, 16> header{};
+            if (!input.read(reinterpret_cast<char*>(header.data()), header.size())) continue;
+            if (readLe32(header.data()) != kXcursorMagic) continue;
+            const auto count = readLe32(header.data() + 12);
+            const auto offset = readLe32(header.data() + 4);
+            if (count == 0 || count > kMaxPointerToc || offset < 16) continue;
+            input.seekg(offset);
+            std::set<int> sizes;
+            for (uint32_t i = 0; i < count; ++i) {
+                std::array<uint8_t, 12> toc{};
+                if (!input.read(reinterpret_cast<char*>(toc.data()), toc.size())) break;
+                const auto size = readLe32(toc.data() + 4);
+                if (readLe32(toc.data()) == kXcursorImage && size > 0 && size <= kMaxPointerSide)
+                    sizes.insert(static_cast<int>(size));
+            }
+            if (!sizes.empty()) return {sizes.begin(), sizes.end()};
+        }
+    }
+    if (auto* shelf = lib.shelf(name)) {
+        for (const auto& parent : shelf->inherits) {
+            auto sizes = cursorSizes(lib, parent, depth - 1);
+            if (!sizes.empty()) return sizes;
+        }
+    }
+    return {};
+}
+
 bool hasCursorDir(const fs::path& dir) {
     std::error_code ec;
     return fs::is_directory(dir / "cursors", ec);
@@ -457,7 +490,7 @@ std::vector<std::string> defaultBaseDirs() {
 }
 
 bool validateAppStyle(const std::string& style, std::string& errOut) {
-    if (style.empty() || style == "color" || style == "tinted" || style == "themed" || style == "monochrome") {
+    if (style.empty() || style == "color" || style == "tinted" || style == "themed" || style == "monochrome" || style == "glass") {
         return true;
     }
     errOut = "invalid app style: " + style;
@@ -535,6 +568,8 @@ std::vector<CursorInfo> listCursors(const Options&) {
                 .removable = (base == userDir),
                 .pointer = ptr,
                 .cursors = std::move(previews),
+                .sizes = fs::exists(entry.path() / "hyprcursor", ec) || fs::exists(entry.path() / "hyprcursors", ec)
+                         ? std::vector<int>{} : cursorSizes(lib, name, 4),
             });
         }
     }
@@ -571,7 +606,7 @@ ProbeResult probeTheme(const Options& opts) {
         if (gen.isEmpty()) {
             return {false, "no-generator", "The dux-icons command is not installed"};
         }
-        return {false, "self-colored", "This icon theme already follows the theme colors"};
+        return {true, "self-built", {}};
     }
     IconLibrary lib(defaultBaseDirs());
     const ThemeShelf* sh = lib.shelf(base);
@@ -644,6 +679,66 @@ bool runIconFolders(const Options& opts, bool clearAll, ApplyState& stateOut, st
     const std::string front(ipc::json::getStr(modeObj, "primary").value_or("#89b4fa"));
     const std::string back(ipc::json::getStr(modeObj, "primary_container").value_or("#45475a"));
     const std::string glyph(ipc::json::getStr(modeObj, "on_primary_container").value_or("#cdd6f4"));
+
+    if (base == "dux-icons") {
+        const auto generator = QStandardPaths::findExecutable(QStringLiteral("dux-icons"));
+        if (generator.isEmpty()) {
+            errOut = "Dux Icons generation requires the dux-icons executable";
+            return false;
+        }
+        if (!validateAppStyle(opts.appStyle, errOut) || !validateFileStyle(opts.fileStyle, errOut)) return false;
+        if (opts.ownTile != "auto" && opts.ownTile != "deep" && opts.ownTile != "theme") {
+            errOut = "own-tile must be auto, deep or theme";
+            return false;
+        }
+        QStringList args = {"--name", "Dux Icons", "--tile", QString::fromStdString(front),
+                            "--glyph", QString::fromStdString(glyph), "--back", QString::fromStdString(back),
+                            "--app-style", QString::fromStdString(opts.appStyle),
+                            "--files-style", QString::fromStdString(opts.fileStyle),
+                            "--own-tile", QString::fromStdString(opts.ownTile),
+                            opts.gradient ? "--gradient" : "--no-gradient"};
+        if (!opts.shape.empty()) args << "--shape" << QString::fromStdString(opts.shape);
+        if (opts.ownTone >= 0) args << "--own-tone" << QString::number(std::clamp(opts.ownTone, 0, 100));
+        if (opts.noHighlight) args << "--no-highlight";
+        if (opts.noInitials) args << "--no-initials";
+        if (opts.shadow) args << "--shadow";
+        if (opts.finishStrength >= 0) args << "--finish-strength" << QString::number(std::clamp(opts.finishStrength, 0, 100));
+        const auto version = QFileInfo(generator).lastModified().toMSecsSinceEpoch();
+        const auto key = QCryptographicHash::hash((args.join('\n') + QString::number(version)).toUtf8(),
+                                                QCryptographicHash::Sha256).toHex().toStdString();
+        const auto applied = base + "-dms-" + key.substr(0, 8);
+        const auto output = iconsDir / applied;
+        if (!fs::exists(output / "index.theme", ec)) {
+            fs::create_directories(iconsDir, ec);
+            const auto staging = iconsDir / (".dms-icons-" + std::to_string(getpid()));
+            fs::remove_all(staging, ec);
+            args << "--out" << QString::fromStdString(staging.string());
+            QProcess process;
+            process.start(generator, args);
+            if (!process.waitForFinished(120000) || process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0
+                || !fs::exists(staging / "index.theme", ec)) {
+                process.kill();
+                process.waitForFinished(1000);
+                errOut = "Dux Icons generation failed: " + process.readAllStandardError().toStdString();
+                fs::remove_all(staging, ec);
+                return false;
+            }
+            fs::rename(staging, output, ec);
+            if (ec) {
+                errOut = "failed to publish Dux Icons: " + ec.message();
+                fs::remove_all(staging, ec);
+                return false;
+            }
+        }
+        stateOut = ApplyState{.base = base, .applied = applied, .inputs = key, .dir = output.string(),
+                              .icons = {}, .bare = false, .key = key};
+        fs::create_directories(statePath.parent_path(), ec);
+        std::ofstream state(statePath);
+        state << serializeApplyStateJson(stateOut);
+        if (!state) { errOut = "failed to write icon state"; return false; }
+        removeOverlays(applied);
+        return true;
+    }
 
     IconLibrary lib(defaultBaseDirs());
     const ThemeShelf* sh = lib.shelf(base);
@@ -770,6 +865,11 @@ std::string serializeLibraryJson(const std::vector<ThemeInfo>& themes, const std
             yyjson_mut_val* pArr = doc.newArr();
             for (const auto& p : c.cursors) doc.arrAddStr(pArr, p);
             doc.addVal(obj, "cursors", pArr);
+        }
+        if (!c.sizes.empty()) {
+            auto* sizes = doc.newArr();
+            for (int size : c.sizes) yyjson_mut_arr_add_int(doc.raw(), sizes, size);
+            doc.addVal(obj, "sizes", sizes);
         }
         doc.arrAddVal(cArr, obj);
     }

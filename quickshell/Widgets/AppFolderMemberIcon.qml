@@ -12,6 +12,7 @@ Item {
     property color iconColor: Theme.surfaceText
     property color fallbackBackgroundColor: Theme.surfaceLight
     property color fallbackTextColor: Theme.primary
+    property real loadScale: 1
 
     readonly property string iconValue: {
         switch (member?.iconType) {
@@ -35,7 +36,8 @@ Item {
 
         // Dock icons already hold resolved URLs; do not resolve them again.
         sourceComponent: Image {
-            readonly property int rasterSize: DCommon.Style.iconRasterSize(root.iconSize * Screen.devicePixelRatio)
+            id: memberImage
+            readonly property int rasterSize: DCommon.Paths.iconSourceSize(memberImage.source, root.iconSize, Screen.devicePixelRatio, root.loadScale)
             source: root.member?.iconSource ?? ""
             sourceSize: Qt.size(rasterSize, rasterSize)
             fillMode: Image.PreserveAspectFit
@@ -54,6 +56,7 @@ Item {
             iconSize: root.iconSize
             iconColor: root.iconColor
             materialIconSizeAdjustment: 0
+            loadScale: root.loadScale
             fallbackRadius: Theme.fullRadius(width, height)
             fallbackBackgroundColor: root.fallbackBackgroundColor
             fallbackTextColor: root.fallbackTextColor

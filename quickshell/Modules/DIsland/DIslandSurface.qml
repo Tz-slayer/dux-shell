@@ -403,7 +403,7 @@ Item {
     Item {
         id: inputEnvelope
 
-        readonly property real editPadding: root.controller.editingActivity === "controlcenter" ? PopoutMetrics.editOverflow : 0
+        readonly property real editPadding: root.controller.editingActivity === "controlcenter" || root.controller.dashDockReserve > 0 ? PopoutMetrics.editOverflow : 0
         readonly property real inputPadding: overshootBudget + editPadding
         readonly property real overshootBudget: {
             if (!motion.running)
@@ -430,6 +430,7 @@ Item {
         anchors.fill: island
         z: island.z - 1
         active: root.shadowEnabled && !root.embedded
+        visible: !root.motionRunning
         sourceComponent: shadowComponent
     }
 
@@ -641,6 +642,7 @@ Item {
                     Loader {
                         anchors.fill: overhang
                         active: root.shadowEnabled
+                        visible: !root.motionRunning
                         sourceComponent: shadowComponent
                     }
 
@@ -893,7 +895,25 @@ Item {
         id: compactSystemComponent
 
         Loader {
-            sourceComponent: root.systemModel.levelActivity ? compactSystemLevelComponent : compactSystemStateComponent
+            sourceComponent: root.systemModel.levelActivity ? compactSystemLevelComponent : root.systemModel.kind === "breakreminder" ? compactBreakReminderComponent : root.systemModel.kind === "mediaplayback" ? compactMediaPlaybackComponent : compactSystemStateComponent
+        }
+    }
+
+    Component {
+        id: compactMediaPlaybackComponent
+
+        MediaPlaybackCompact {
+            systemModel: root.systemModel
+            controller: root.controller
+        }
+    }
+
+    Component {
+        id: compactBreakReminderComponent
+
+        BreakReminderCompact {
+            systemModel: root.systemModel
+            controller: root.controller
         }
     }
 

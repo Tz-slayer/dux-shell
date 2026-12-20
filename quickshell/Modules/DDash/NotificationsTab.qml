@@ -31,7 +31,7 @@ FocusScope {
         } else if (NotificationService.historyList.length > 0) {
             listHeight = Math.max(NotificationMetrics.emptyHeight, NotificationService.historyList.length * NotificationMetrics.estimatedCardHeight);
         }
-        return listHeight + footer.height + Theme.spacingM;
+        return listHeight + keyboardHints.targetHeight + footer.height + Theme.spacingM;
     }
     readonly property bool shortcutSheetOpened: shortcutSheet.item?.opened ?? false
     readonly property bool blocksTabNavigation: shortcutSheetOpened
@@ -59,11 +59,10 @@ FocusScope {
             return;
         case "hints":
             if (currentTab === 1) {
-                if (historyLoader.item)
-                    historyLoader.item.showKeyboardHints = !historyLoader.item.showKeyboardHints;
+                historyLoader.item?.toggleKeyboardHints();
                 return;
             }
-            keyboard.showKeyboardHints = !keyboard.showKeyboardHints;
+            keyboard.toggleKeyboardHints();
             return;
         case "settings":
             if (settingsAction) {
@@ -123,6 +122,17 @@ FocusScope {
         }
         keyboard.handleKey(event);
         return event.accepted;
+    }
+
+    function hideKeyboardHints() {
+        keyboard.showKeyboardHints = false;
+        if (historyLoader.item)
+            historyLoader.item.showKeyboardHints = false;
+    }
+
+    function closeKeyboardHints() {
+        hideKeyboardHints();
+        SessionData.set("notificationKeyHintsShown", false);
     }
 
     function focusNextControl(backwards) {
@@ -216,18 +226,25 @@ FocusScope {
     TapHandler {
         enabled: !root.shortcutSheetOpened
         onPressedChanged: {
-            if (pressed)
-                root.forceActiveFocus(Qt.MouseFocusReason);
+            if (!pressed)
+                return;
+            root.forceActiveFocus(Qt.MouseFocusReason);
+            const inHints = root.mapToItem(keyboardHints, point.position.x, point.position.y);
+            if (keyboardHints.contains(inHints))
+                return;
+            root.hideKeyboardHints();
         }
     }
 
     KeyboardNavigatedNotificationList {
         id: list
-        anchors.fill: parent
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
         anchors.leftMargin: -root.swipeBleed
         anchors.rightMargin: -root.swipeBleed
+        anchors.bottom: keyboardHints.top
         nested: root.nested
-        anchors.bottomMargin: footer.height + Theme.spacingM
         swipeBleed: root.swipeBleed
         visible: root.currentTab === 0
         showScrollBar: false
@@ -240,8 +257,10 @@ FocusScope {
 
     Loader {
         id: historyLoader
-        anchors.fill: parent
-        anchors.bottomMargin: footer.height + Theme.spacingM
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: keyboardHints.top
         active: root.currentTab === 1
         visible: active
         sourceComponent: HistoryNotificationList {
@@ -333,12 +352,14 @@ FocusScope {
     }
 
     NotificationKeyboardHints {
+        id: keyboardHints
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: footer.top
         anchors.bottomMargin: Theme.spacingM
         showHints: root.showKeyboardHints
         historyTab: root.currentTab === 1
+        onCloseRequested: root.closeKeyboardHints()
     }
 
     Loader {

@@ -59,6 +59,11 @@ Item {
         load();
     }
 
+    SettingsKeyListDialog {
+        id: keyEditor
+        parent: root.parentModal?.dialogHostFor(root) ?? root
+    }
+
     SettingsPage {
         Repeater {
             model: root.sections
@@ -83,6 +88,7 @@ Item {
                             required property var modelData
 
                             row: modelData
+                            keyEditor: keyEditor
                             value: Fcitx5Schema.getPath(root.values, modelData.path)
                             onValueEdited: (path, value) => root.save(path, value)
                             onSubOpened: (addon, title) => {

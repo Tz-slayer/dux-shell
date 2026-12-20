@@ -47,7 +47,15 @@ Variants {
                 return "file://" + path.split('/').map(s => encodeURIComponent(s)).join('/');
             }
 
-            property string source: SessionData.getMonitorWallpaperImage(modelData.name) || ""
+            property int _lightModeRev: 0
+            readonly property string pluginBackdropPath: PluginService.activeWallpaperComponent !== null
+                ? PluginService.wallpaperBackdropFor(modelData.name) : ""
+            readonly property string source: {
+                void _lightModeRev;
+                if (pluginBackdropPath)
+                    return pluginBackdropPath;
+                return SessionData.getMonitorWallpaperImage(modelData.name) || "";
+            }
             readonly property bool isColorSource: source.startsWith("#")
             readonly property string displaySource: {
                 if (!source || isColorSource)
@@ -183,12 +191,8 @@ Variants {
             Connections {
                 target: SessionData
                 function onIsLightModeChanged() {
-                    if (SessionData.perModeWallpaper) {
-                        var newSource = SessionData.getMonitorWallpaperImage(modelData.name) || "";
-                        if (newSource !== root.source) {
-                            root.source = newSource;
-                        }
-                    }
+                    if (SessionData.perModeWallpaper)
+                        root._lightModeRev++;
                 }
                 function onMonitorWallpaperFillModesChanged() {
                     root.regenerate();

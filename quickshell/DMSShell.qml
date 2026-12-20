@@ -10,6 +10,7 @@ import qs.Modules.Lock
 import qs.Widgets
 import qs.Modules.Notifications.Popup
 import qs.Modules.OSD
+import qs.Modules.BluetoothConnect
 import qs.Modules.Settings.DisplayConfig
 import qs.Modules.Wellbeing
 import qs.Services
@@ -290,7 +291,7 @@ Item {
         id: dankDashPopoutLoader
 
         active: false
-        asynchronous: true
+        asynchronous: !PopoutService._dankDashWantsOpen && !PopoutService._dankDashWantsToggle && !PopoutService._dankDashWantsEdit
         source: "Modules/DDash/DDashPopout.qml"
 
         Component.onCompleted: {
@@ -1248,6 +1249,7 @@ Item {
         controlCenterLoaderRef: controlCenterLoader
         dankDashPopoutLoaderRef: dankDashPopoutLoader
         notepadSlideoutVariantsRef: notepadSlideoutVariants
+        bluetoothConnectHostRef: bluetoothConnectHost
         hyprKeybindsModalLoaderRef: hyprKeybindsModalLoader
         dankBarRepeater: root.core?.dankBarRepeater ?? null
         hyprlandOverviewLoader: root.core?.hyprlandOverviewLoader ?? null
@@ -1362,13 +1364,13 @@ Item {
                 }
 
                 Variants {
-                    model: SettingsData.osdMediaVolumeEnabled ? SettingsData.getFilteredScreens("osd") : []
+                    model: SettingsData.osdMediaVolumeEnabled ? root.legacySystemLevelOsdScreens : []
 
                     delegate: MediaVolumeOSD {}
                 }
 
                 Variants {
-                    model: SettingsData.osdMediaPlaybackEnabled ? SettingsData.getFilteredScreens("osd") : []
+                    model: SettingsData.osdMediaPlaybackEnabled ? root.legacySystemLevelOsdScreens : []
 
                     delegate: MediaPlaybackOSD {}
                 }
@@ -1416,13 +1418,13 @@ Item {
                 }
 
                 Variants {
-                    model: (SettingsData.osdKeyboardLayoutEnabled && KeyboardLayoutService.available) ? SettingsData.getFilteredScreens("osd") : []
+                    model: (SettingsData.osdKeyboardLayoutEnabled && KeyboardLayoutService.available) ? root.legacySystemLevelOsdScreens : []
 
                     delegate: KeyboardLayoutOSD {}
                 }
 
                 Variants {
-                    model: (SettingsData.osdInputMethodEnabled && Fcitx5Service.available) ? SettingsData.getFilteredScreens("osd") : []
+                    model: (SettingsData.osdInputMethodEnabled && Fcitx5Service.available) ? root.legacySystemLevelOsdScreens : []
 
                     delegate: InputMethodOSD {}
                 }
@@ -1440,7 +1442,7 @@ Item {
                 }
 
                 Variants {
-                    model: SettingsData.osdAudioOutputEnabled ? SettingsData.getFilteredScreens("osd") : []
+                    model: SettingsData.osdAudioOutputEnabled ? root.legacySystemLevelOsdScreens : []
 
                     delegate: AudioOutputOSD {}
                 }
@@ -1452,10 +1454,60 @@ Item {
                 }
 
                 Variants {
-                    model: SettingsData.wellbeingBreaksEnabled ? SettingsData.getFilteredScreens("osd") : []
+                    model: SettingsData.wellbeingBreaksEnabled && SettingsData.osdBreakReminderEnabled ? root.legacySystemLevelOsdScreens : []
 
                     delegate: BreakWarningOSD {}
                 }
+
+                Variants {
+                    model: SettingsData.osdBluetoothConnectEnabled ? SettingsData.getFilteredScreens("osd") : []
+
+                    delegate: BluetoothConnectOSD {
+                        id: connectOsd
+
+                        function handleFallback(targetScreen, payload) {
+                            if (connectOsd.screen?.name === targetScreen?.name)
+                                connectOsd.showPayload(payload);
+                        }
+
+                        Component.onCompleted: {
+                            if (bluetoothConnectHost.pendingFallbackScreen && connectOsd.screen?.name === bluetoothConnectHost.pendingFallbackScreen) {
+                                const payload = bluetoothConnectHost.pendingFallbackPayload;
+                                bluetoothConnectHost.pendingFallbackScreen = "";
+                                bluetoothConnectHost.pendingFallbackPayload = null;
+                                if (payload)
+                                    Qt.callLater(() => connectOsd.showPayload(payload));
+                            }
+                        }
+
+                        Connections {
+                            target: bluetoothConnectHost
+
+                            function onFallbackPopupRequested(targetScreen, payload) {
+                                connectOsd.handleFallback(targetScreen, payload);
+                            }
+
+                            function onFallbackDismissRequested() {
+                                connectOsd.hide();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    BluetoothConnectIslandHost {
+        id: bluetoothConnectHost
+
+        property string pendingFallbackScreen: ""
+        property var pendingFallbackPayload: null
+
+        onFallbackPopupRequested: (screen, payload) => {
+            if (!root.osdSurfacesLoaded) {
+                pendingFallbackScreen = screen?.name ?? "";
+                pendingFallbackPayload = payload;
+                root.osdSurfacesLoaded = true;
             }
         }
     }

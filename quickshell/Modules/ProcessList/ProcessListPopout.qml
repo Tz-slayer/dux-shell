@@ -266,6 +266,7 @@ DPopout {
 
                     DeviceSummaryTiles {
                         Layout.fillWidth: true
+                        Layout.minimumHeight: Theme.buttonHeightM
                         active: processListPopout.shown
                         deviceKey: processListPopout.deviceKey
                         entryType: processListPopout.entryType
@@ -273,14 +274,16 @@ DPopout {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        // The chips wrap into a column until the row has its width.
-                        Layout.preferredHeight: searchField.implicitHeight
+                        Layout.minimumHeight: Math.max(searchField.implicitHeight, filterChips.chipHeight)
+                        Layout.preferredHeight: Layout.minimumHeight
+                        Layout.maximumHeight: Layout.minimumHeight
                         spacing: Theme.spacingM
 
                         DSearchField {
                             id: searchField
                             Layout.fillWidth: true
                             Layout.minimumWidth: Theme.fontSizeMedium * 8
+                            Layout.alignment: Qt.AlignVCenter
                             placeholderText: I18n.tr("Search", "search field placeholder") + "…"
                             ignoreUpDownKeys: true
                             keyForwardTargets: [processesContent]
@@ -291,7 +294,12 @@ DPopout {
                         }
 
                         ProcessFilterChips {
+                            id: filterChips
+                            fillParentWidth: false
+                            Layout.minimumWidth: singleRowWidth
                             Layout.preferredWidth: singleRowWidth
+                            Layout.maximumWidth: singleRowWidth
+                            Layout.alignment: Qt.AlignVCenter
                         }
                     }
 

@@ -130,6 +130,7 @@ var DEFAULTS = {
         workspaceMoveToOutput: false,
         showOccupiedWorkspacesOnly: false,
         showSpecialWorkspaces: false,
+        showEmptyWorkspaces: false,
         scrollEnabled: true,
         reverseScrolling: false,
         dwlShowAllTags: false,
@@ -167,7 +168,8 @@ var DEFAULTS = {
         clockShowTimezone: false,
         clockNotificationBadge: false,
         clockClickAction: "dash",
-        clockClickCommand: ""
+        clockClickCommand: "",
+        clockTooltipTimezones: []
     },
     music: {
         mediaStyle: "controls",
@@ -194,6 +196,7 @@ var DEFAULTS = {
         runningAppsCompactMode: true,
         runningAppsGroupByApp: false,
         runningAppsCurrentWorkspace: true,
+        runningAppsOtherWorkspaces: false,
         runningAppsCurrentMonitor: false,
         scrollEnabled: true
     },
@@ -226,13 +229,21 @@ var DEFAULTS = {
         trayIconSpacing: 0
     },
     battery: {
+        batteryDirection: "horizontal",
+        batterySeparator: "gap",
+        batteryDevices: [
+            {
+                id: "system",
+                on: true
+            }
+        ],
         showBatteryPercent: true,
         showBatteryPercentOnlyOnBattery: false,
         showBatteryTime: false,
         showBatteryTimeOnlyOnBattery: false,
         showBatteryPowerCharging: false,
         showBatteryPowerDischarging: false,
-        batteryStyle: "icon",
+        batteryStyle: "solid",
         scrollEnabled: true
     },
     controlCenterButton: {
@@ -264,7 +275,14 @@ var DEFAULTS = {
         keyboardLayoutNameLabelOverrides: {}
     },
     sysmon: {
-        metrics: [{ device: "cpu", vals: ["usage"], graph: false, on: true }],
+        metrics: [
+            {
+                device: "cpu",
+                vals: ["usage"],
+                graph: false,
+                on: true
+            }
+        ],
         separator: "gap",
         popout: "compact",
         style: "icon",

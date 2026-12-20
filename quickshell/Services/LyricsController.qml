@@ -36,6 +36,8 @@ QtObject {
     property string attributionName: ""
     property string attributionUrl: ""
     property string attributionText: ""
+    property string attributionContributor: ""
+    property string attributionContributorUrl: ""
     property int activeIndex: -1
     // Moves to the next line a little before it starts, so the line is centred when it is sung.
     property int followIndex: -1
@@ -168,6 +170,8 @@ QtObject {
             attributionName,
             attributionUrl,
             attributionText,
+            attributionContributor,
+            attributionContributorUrl,
             shownSong,
             shownResult,
             state
@@ -220,6 +224,8 @@ QtObject {
         attributionName = "";
         attributionUrl = "";
         attributionText = "";
+        attributionContributor = "";
+        attributionContributorUrl = "";
         activeIndex = -1;
         followIndex = -1;
         cueTimes = [];
@@ -402,6 +408,8 @@ QtObject {
             resync();
         else
             reanchor();
+        attributionContributor = result.attribution?.contributor ?? "";
+        attributionContributorUrl = result.attribution?.contributor_url ?? "";
         state = "ready";
     }
 

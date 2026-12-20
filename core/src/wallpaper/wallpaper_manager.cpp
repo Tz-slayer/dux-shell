@@ -1,7 +1,9 @@
 #include "wallpaper/wallpaper_manager.hpp"
+#include "wallpaper/wallpaper_glow.hpp"
 
 #include <QDateTime>
 #include <QImageReader>
+#include <QMetaObject>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QTimeZone>
@@ -53,6 +55,21 @@ void serializeSchedule(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const Schedule
 WallpaperManager::WallpaperManager(QObject* parent) : QObject(parent) {
     rotationTimer_.setSingleShot(true);
     connect(&rotationTimer_, &QTimer::timeout, this, [this]() { armTimerAndNotify(true, {}); });
+}
+
+WallpaperManager::~WallpaperManager() {
+    shuttingDown_.store(true);
+    std::vector<QThread*> threads;
+    {
+        std::lock_guard<std::mutex> lock(glowMu_);
+        threads.swap(glowThreads_);
+    }
+    for (QThread* th : threads) {
+        if (th != nullptr) {
+            th->wait();
+            delete th;
+        }
+    }
 }
 
 State WallpaperManager::getState() const {
@@ -540,6 +557,75 @@ void WallpaperManager::registerIpc(ipc::IpcServer& server) {
             conn.respondWith(req.id, [&owner](ipc::JsonMutDoc& doc) {
                 return yyjson_mut_strncpy(doc.raw(), owner.data(), owner.size());
             });
+            return;
+        }
+        if (req.method == "wallpaper.glowMask") {
+            const auto path = ipc::json::getStr(req.params, "image");
+            if (!path.has_value() || path->empty()) {
+                conn.respondError(req.id, "image is required");
+                return;
+            }
+            if (shuttingDown_.load()) {
+                conn.respondError(req.id, "wallpaper manager stopped");
+                return;
+            }
+            GlowMaskRequest glowReq;
+            glowReq.imagePath = std::string(*path);
+            glowReq.cacheDir = std::string(ipc::json::getStr(req.params, "cache").value_or(""));
+            glowReq.threshold = static_cast<int>(ipc::json::getInt(req.params, "threshold").value_or(50));
+            glowReq.colors = std::string(ipc::json::getStr(req.params, "colors").value_or("hue"));
+            glowReq.force = ipc::json::getBool(req.params, "force").value_or(false);
+
+            const uint64_t connId = conn.connectionId();
+            const ipc::RequestId reqId = req.id;
+            QThread* th = QThread::create([this, glowReq = std::move(glowReq), connId, reqId]() {
+                GlowMaskResult res;
+                std::string err;
+                const bool ok = computeGlowMask(glowReq, &res, &err);
+                if (shuttingDown_.load()) {
+                    return;
+                }
+                QMetaObject::invokeMethod(
+                    this,
+                    [this, ok, res = std::move(res), err = std::move(err), connId, reqId]() {
+                        if (ipcServer_ == nullptr || shuttingDown_.load()) {
+                            return;
+                        }
+                        if (ok) {
+                            ipcServer_->respondAsync(connId, reqId, [&res](ipc::JsonMutDoc& doc) {
+                                yyjson_mut_val* obj = doc.newObj();
+                                doc.addStr(obj, "core", res.corePath);
+                                doc.addStr(obj, "info", res.infoPath);
+                                doc.addStr(obj, "dist", res.distPath);
+                                doc.addStr(obj, "colors", res.colorsPath);
+                                doc.addInt(obj, "width", res.width);
+                                doc.addInt(obj, "height", res.height);
+                                doc.addStr(obj, "color", res.color);
+                                doc.addDouble(obj, "share", res.share);
+                                doc.addInt(obj, "spots", res.spots);
+                                doc.addDouble(obj, "minX", res.minX);
+                                doc.addDouble(obj, "minY", res.minY);
+                                doc.addDouble(obj, "maxX", res.maxX);
+                                doc.addDouble(obj, "maxY", res.maxY);
+                                doc.addBool(obj, "cached", res.cached);
+                                return obj;
+                            });
+                        } else {
+                            ipcServer_->respondAsyncError(connId, reqId, err);
+                        }
+                    },
+                    Qt::QueuedConnection);
+            });
+            {
+                std::lock_guard<std::mutex> lock(glowMu_);
+                glowThreads_.push_back(th);
+            }
+            connect(th, &QThread::finished, this, [this, th]() {
+                std::lock_guard<std::mutex> lock(glowMu_);
+                glowThreads_.erase(std::remove(glowThreads_.begin(), glowThreads_.end(), th), glowThreads_.end());
+                th->deleteLater();
+            });
+            th->start();
             return;
         }
         conn.respondError(req.id, "unknown method: " + std::string(req.method));

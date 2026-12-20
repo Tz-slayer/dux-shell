@@ -15,12 +15,14 @@ Item {
     property bool shown: false
     property bool animated: false
     property int edgePosition: SettingsData.Position.Bottom
+    property Component customContent: null
 
     readonly property var surface: IdleSurfaces.surfaceFor("tooltip", targetScreen?.name ?? "")
     readonly property bool attached: shown && !!surface
     readonly property Item hostItem: (root.animated ? (!!root.surface && (root.shown || root.animProgress > 0.01)) : root.attached) ? surface.hostItem : null
-    readonly property real tooltipWidth: Math.min(Theme.tooltipMaxWidth, textContent.implicitWidth) + Theme.spacingM * 2
-    readonly property real tooltipHeight: textContent.implicitHeight + Theme.spacingS * 2
+    readonly property Item customItem: customLoader.item as Item
+    readonly property real tooltipWidth: Math.min(Theme.tooltipMaxWidth, customItem ? customItem.implicitWidth : textContent.implicitWidth) + Theme.spacingM * 2
+    readonly property real tooltipHeight: (customItem ? customItem.implicitHeight : textContent.implicitHeight) + Theme.spacingS * 2
     readonly property bool animEnabled: animated && !Theme.reduceMotion
 
     SpringMotion {
@@ -103,13 +105,25 @@ Item {
                 easing.type: Easing.OutCubic
             }
         }
+        clip: true
         color: Theme.tooltipSurface
         radius: Theme.cornerRadiusXS
+
+        Loader {
+            id: customLoader
+
+            anchors.centerIn: parent
+            width: Math.min(Theme.tooltipMaxWidth, root.customItem?.implicitWidth ?? 0)
+            active: root.customContent !== null
+            visible: active
+            sourceComponent: root.customContent
+        }
 
         StyledText {
             id: textContent
 
             anchors.centerIn: parent
+            visible: !customLoader.active
             text: root.text
             font.pixelSize: Theme.fontSizeSmall
             color: Theme.tooltipText

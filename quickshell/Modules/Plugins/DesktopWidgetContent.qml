@@ -50,6 +50,10 @@ Loader {
     readonly property bool contentForceSquare: item?.forceSquare ?? false
     readonly property real contentAspectRatio: item?.aspectRatio ?? (contentForceSquare ? 1 : 0)
     readonly property bool contentResizable: item?.resizable ?? true
+    readonly property bool contentSupportsSpatialQuad: item?.supportsSpatialQuad ?? false
+    readonly property var contentSpatialQuadPreview: item?.spatialQuadPreview ?? null
+    readonly property string contentSpatialEditMode: item?.spatialEditMode ?? "quad"
+    readonly property var contentSpatialCubePreview: item?.spatialCubePreview ?? null
     readonly property real contentDefaultWidth: item?.defaultWidth ?? ((item?.implicitWidth ?? 0) > 0 ? item.implicitWidth : 280)
     readonly property real contentDefaultHeight: item?.defaultHeight ?? ((item?.implicitHeight ?? 0) > 0 ? item.implicitHeight : 180)
     readonly property bool acceptsKeyboardFocus: item?.acceptsKeyboardFocus ?? false
@@ -105,6 +109,7 @@ Loader {
 
     QtObject {
         id: instanceScopedPluginService
+        readonly property bool hostManagedDesktopPlacementSettings: true
         readonly property var availablePlugins: PluginService.availablePlugins
         readonly property var loadedPlugins: PluginService.loadedPlugins
         readonly property var pluginDesktopComponents: PluginService.pluginDesktopComponents

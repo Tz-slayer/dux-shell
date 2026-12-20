@@ -22,7 +22,12 @@ Column {
     readonly property string listKey: SettingsData.widgetInstanceListKey(instanceId)
     readonly property bool lockScreenInstance: listKey !== "desktopWidgetInstances"
     readonly property bool greeterInstance: listKey === "greeterWidgetInstances"
-    readonly property var zOrderScreen: (!lockScreenInstance && DesktopWidgetRegistry.optionsScreen !== "") ? (Quickshell.screens.find(s => s.name === DesktopWidgetRegistry.optionsScreen) ?? null) : null
+    readonly property var zOrderScreen: {
+        if (lockScreenInstance)
+            return null;
+        const name = instanceData?.screenName || DesktopWidgetRegistry.optionsScreen;
+        return Quickshell.screens.find(screen => screen.name === name) ?? null;
+    }
     readonly property var liveMetrics: !lockScreenInstance ? DesktopWidgetRegistry.liveMetricsForInstance(root.instanceId, DesktopWidgetRegistry.optionsScreen) : null
     readonly property bool componentLocksAspectRatio: ((liveMetrics?.aspectRatio ?? 0) > 0) || (liveMetrics?.forceSquare ?? false)
     readonly property var zOrderInfo: {
@@ -122,10 +127,11 @@ Column {
     }
 
     SettingsCard {
-        title: I18n.tr("Displays")
+        title: root.lockScreenInstance ? I18n.tr("Displays") : I18n.tr("Position")
         visible: root.showPlacement
 
         SettingsDisplayPicker {
+            visible: root.lockScreenInstance
             displayPreferences: root.cfg.displayPreferences ?? ["all"]
             preferencesHandler: prefs => root.updateConfig("displayPreferences", prefs)
         }
@@ -211,6 +217,7 @@ Column {
         }
 
         SettingsToggleRow {
+            visible: root.lockScreenInstance
             text: I18n.tr("Sync position across displays")
             checked: root.cfg.syncPositionAcrossScreens ?? false
             onToggled: checked => {

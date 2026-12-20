@@ -31,7 +31,7 @@ QtObject {
     readonly property bool spatialOn: WallpaperDepth.spatialFor(settingsScreen)
     readonly property real spatialTravel: Math.max(0, Math.min(10, Number(WallpaperDepth.spatialTravelFor(settingsScreen)))) / 100
     readonly property string spatialModel: WallpaperDepth.spatialModel()
-    readonly property bool wantsAnalysis: (enabled && occlusionOn) || spatialOn
+    readonly property bool wantsAnalysis: enabled && (occlusionOn || spatialOn)
     readonly property bool canAnalyze: WallpaperDepth.backendAvailable && fillMode === "Fill" && wantsAnalysis && output !== "" && wallpaperPath.startsWith("/")
     readonly property real threshold: Math.max(0, Math.min(1, Number(WallpaperDepth.thresholdFor(settingsScreen)) / 100))
     readonly property real feather: Math.max(0, Math.min(0.5, Number(WallpaperDepth.featherFor(settingsScreen)) / 100))

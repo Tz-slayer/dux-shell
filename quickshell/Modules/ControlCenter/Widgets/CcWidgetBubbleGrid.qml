@@ -13,6 +13,7 @@ Grid {
     property real bubbleSize: CcMetrics.previewSize
     property bool draggable: false
     property var canAdd: widgetId => true
+    property string returningId: ""
     property Item fallbackFocus: null
     property int refocusIndex: -1
 
@@ -21,6 +22,7 @@ Grid {
     signal dragMoved(string widgetId, point scenePoint)
     signal dragEnded(string widgetId, bool canceled)
     signal itemFocused(Item item)
+    signal itemReturning(Item item)
 
     function focusEntry(index) {
         repeater.itemAt(index)?.forceActiveFocus(Qt.TabFocusReason);
@@ -52,6 +54,7 @@ Grid {
 
             entry: modelData
             addAllowed: modelData.added !== true && grid.canAdd(modelData.id)
+            returning: modelData.id === grid.returningId
             bubbleSize: grid.bubbleSize
             draggable: grid.draggable
             roundAll: grid.roundAll
@@ -74,6 +77,10 @@ Grid {
             onActiveFocusChanged: {
                 if (activeFocus)
                     grid.itemFocused(bubble);
+            }
+            onReturningChanged: {
+                if (returning)
+                    grid.itemReturning(bubble);
             }
             onStep: (dx, dy) => {
                 grid.focusEntry(index + dx + dy * grid.columns);

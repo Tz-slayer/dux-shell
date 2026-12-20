@@ -270,15 +270,6 @@ test("a popout on another bar is a different descriptor", () => {
     assert.equal(descriptor.same(descriptor.normalize({ ...body, barId: "a" }), descriptor.normalize({ ...body, barId: "b" })), false);
 });
 
-test("motion-only geometry updates keep structural equality", () => {
-    const base = descriptor.normalize({ kind: "popout", screenName: "DP-1", visible: true, bodyRect: { x: 10, y: 40, width: 300, height: 200 }, animationOffset: { x: 0, y: -12 } });
-    const moved = descriptor.normalize({ ...base, bodyRect: { x: 18, y: 44, width: 320, height: 240 }, animationOffset: { x: 0, y: -2 } });
-    assert.equal(descriptor.same(base, moved), false);
-    assert.equal(descriptor.sameNonMotion(base, moved), true);
-    const settled = descriptor.normalize({ ...moved, blurReady: false });
-    assert.equal(descriptor.sameNonMotion(base, settled), false);
-});
-
 test("a top bar avoiding the notch reserves at least the notch height wherever it is placed", () => {
     const notch = { notchHeight: 63.5 };
     const corner = resolve([bar("top"), bar("side", 2)], notch);
@@ -290,4 +281,24 @@ test("a top bar avoiding the notch reserves at least the notch height wherever i
     assert.equal(resolve([bar("island", 0, { island: true })], notch).edges.top.reservation, 42);
     const framed = resolve([bar("top")], { ...notch, effectiveFrameEnabled: true, effectiveConnected: true });
     assert.deepEqual(plain([framed.instances[0].kind, framed.edges.top.reservation, framed.edges.top.frameReservation]), ["frame", 64, 64]);
+});
+
+test("motion-only changes preserve structural equality while blurReady changes invalidate it", () => {
+    const base = descriptor.normalize({
+        kind: "popout",
+        screenName: "DP-1",
+        visible: true,
+        blurReady: false,
+        bodyRect: { x: 10, y: 40, width: 300, height: 200 },
+        animationOffset: { x: 0, y: -120 }
+    });
+    const moved = descriptor.normalize({
+        bodyRect: { x: 12, y: 42, width: 300, height: 220 },
+        animationOffset: { x: 0, y: -20 }
+    }, base);
+    const settled = descriptor.normalize({ blurReady: true }, moved);
+
+    assert.equal(descriptor.sameNonMotion(base, moved), true);
+    assert.equal(descriptor.same(base, moved), false);
+    assert.equal(descriptor.sameNonMotion(moved, settled), false);
 });

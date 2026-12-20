@@ -63,6 +63,7 @@ Item {
 
     readonly property real compactFade: root.fadeCompact(root.morphProgress)
     readonly property real expandedFade: root.fadeExpanded(root.morphProgress)
+    readonly property real directExpandedFade: root.fadeDirectExpanded(root.morphProgress)
     readonly property real outgoingCompactFade: root.fadeCompact(root.outgoingMorph)
     readonly property real outgoingExpandedFade: root.fadeExpanded(root.outgoingMorph)
     readonly property bool mediaSurfaceActive: root.surfaceActive("media")
@@ -107,7 +108,9 @@ Item {
     property string outgoingActivity: ""
     property real activityFade: 1
     property real outgoingMorph: 0
+    property string collapsingActivity: ""
     property bool homeExpandedTouched: false
+    property bool mediaExpandedTouched: false
 
     Keys.onEscapePressed: root.controller.requestCollapse()
 
@@ -119,19 +122,43 @@ Item {
         return Math.max(0, Math.min(1, (morph - 0.22) / 0.42));
     }
 
+    function fadeDirectExpanded(morph) {
+        return Math.max(0, Math.min(1, (morph - 0.06) / 0.28));
+    }
+
+    function expandedFadeFor(activity, morph, fallbackFade) {
+        if (!root.controller.isDestination(activity))
+            return fallbackFade;
+        return morph === root.morphProgress ? root.directExpandedFade : root.fadeDirectExpanded(morph);
+    }
+
     function surfaceActive(activity) {
         return root.renderedActivity === activity || root.outgoingActivity === activity;
     }
 
+    function compactFaceActive(activity) {
+        return root.surfaceActive(activity) && (!root.controller.isDestination(activity) || (!root.expanded && root.morphProgress <= 0.001));
+    }
+
+    function expandedFaceActive(activity) {
+        return root.controller.visualsRequested(activity) || root.collapsingActivity === activity;
+    }
+
     function compactOpacity(activity) {
+        if (root.controller.isDestination(activity) && (root.expanded || root.morphProgress > 0.001))
+            return 0;
         const incoming = root.renderedActivity === activity ? root.activityFade * root.compactFade : 0;
-        const outgoing = root.outgoingActivity === activity ? (1 - root.activityFade) * root.outgoingCompactFade : 0;
+        const outgoing = root.outgoingActivity === activity && root.collapsingActivity === "" ? (1 - root.activityFade) * root.outgoingCompactFade : 0;
         return Math.max(incoming, outgoing);
     }
 
     function expandedOpacity(activity) {
-        const incoming = root.renderedActivity === activity ? root.activityFade * root.expandedFade : 0;
-        const outgoing = root.outgoingActivity === activity ? (1 - root.activityFade) * root.outgoingExpandedFade : 0;
+        if (root.collapsingActivity !== "")
+            return activity === root.collapsingActivity ? root.expandedFadeFor(activity, root.morphProgress, root.expandedFade) : 0;
+        const incomingFade = root.expandedFadeFor(activity, root.morphProgress, root.expandedFade);
+        const outgoingFade = root.expandedFadeFor(root.outgoingActivity, root.outgoingMorph, root.outgoingExpandedFade);
+        const incoming = root.renderedActivity === activity ? root.activityFade * incomingFade : 0;
+        const outgoing = root.outgoingActivity === activity ? (1 - root.activityFade) * outgoingFade : 0;
         return Math.max(incoming, outgoing);
     }
 
@@ -163,19 +190,70 @@ Item {
     function latchHomeExpanded() {
         if (!homeExpandedTouched && expanded && activityId === "home")
             homeExpandedTouched = true;
+        if (!mediaExpandedTouched && mediaSurfaceActive && expanded && activityId === "media")
+            mediaExpandedTouched = true;
+    }
+
+    onMediaSurfaceActiveChanged: {
+        if (!mediaSurfaceActive) {
+            mediaExpandedTouched = false;
+            return;
+        }
+        if (pointerInside || (expanded && activityId === "media"))
+            mediaExpandedTouched = true;
     }
 
     onPointerInsideChanged: {
-        if (root.pointerInside)
+        if (root.pointerInside) {
             root.homeExpandedTouched = true;
+            if (root.mediaSurfaceActive)
+                root.mediaExpandedTouched = true;
+        }
     }
 
-    onExpandedChanged: latchHomeExpanded()
+    function clearCollapseState() {
+        if (collapsingActivity === "")
+            return;
+        if (outgoingActivity === collapsingActivity)
+            outgoingActivity = "";
+        collapsingActivity = "";
+    }
+
+    function cutToActivity(nextActivity, collapsing) {
+        activityTransition.stop();
+        collapsingActivity = collapsing;
+        outgoingMorph = 0;
+        outgoingActivity = collapsing;
+        renderedActivity = nextActivity;
+        activityFade = 1;
+    }
+
+    onExpandedChanged: {
+        latchHomeExpanded();
+        if (expanded)
+            clearCollapseState();
+    }
+
+    onMorphProgressChanged: {
+        if (collapsingActivity !== "" && morphProgress <= 0.001)
+            clearCollapseState();
+    }
 
     onActivityIdChanged: {
         latchHomeExpanded();
         if (activityId === renderedActivity)
             return;
+        const leaving = collapsingActivity || renderedActivity;
+        // Shortcuts and collapses transition between idle and sheet without crossfading through HomeExpanded.
+        if (root.controller.isDestination(activityId) && (!expanded || morphProgress <= 0.22 || leaving === "home" || leaving === "media" || collapsingActivity !== "")) {
+            cutToActivity(activityId, "");
+            return;
+        }
+        if (!expanded && leaving !== activityId && (morphProgress > 0.001 || root.controller.isDestination(leaving))) {
+            cutToActivity(activityId, morphProgress > 0.001 ? leaving : "");
+            return;
+        }
+        clearCollapseState();
         outgoingMorph = morphProgress;
         outgoingActivity = renderedActivity;
         renderedActivity = activityId;
@@ -268,6 +346,7 @@ Item {
             if (item && activity === root.activityId)
                 root.requestActivityFocus();
         }
+        onLoaded: root.controller.markVisualsReady(activity)
     }
 
     CompactFace {
@@ -309,13 +388,13 @@ Item {
         id: mediaExpandedLoader
 
         activity: "media"
-        active: root.mediaSurfaceActive && (root.expanded || root.expandedFade > 0)
-        asynchronous: false
+        active: root.mediaSurfaceActive && (root.mediaExpandedTouched || root.expanded || root.expandedFade > 0)
+        asynchronous: !(root.expanded || root.expandedFade > 0)
         sourceComponent: root.mediaExpandedComponent
     }
 
     CompactFace {
-        active: root.surfaceActive("launcher")
+        active: root.compactFaceActive("launcher")
         activity: "launcher"
         face: root.launcherCompactComponent
     }
@@ -324,13 +403,13 @@ Item {
         id: launcherExpandedLoader
 
         activity: "launcher"
-        active: root.controller.visualsRequested("launcher")
+        active: root.expandedFaceActive("launcher")
         asynchronous: true
         sourceComponent: root.launcherExpandedComponent
     }
 
     CompactFace {
-        active: root.surfaceActive("controlcenter")
+        active: root.compactFaceActive("controlcenter")
         activity: "controlcenter"
         face: root.controlCenterCompactComponent
     }
@@ -338,13 +417,13 @@ Item {
     ExpandedFace {
         id: controlCenterExpandedLoader
         activity: "controlcenter"
-        active: root.controller.visualsRequested("controlcenter")
-        asynchronous: false
+        active: root.expandedFaceActive("controlcenter")
+        asynchronous: true
         sourceComponent: root.controlCenterExpandedComponent
     }
 
     CompactFace {
-        active: root.surfaceActive("wallpaper")
+        active: root.compactFaceActive("wallpaper")
         activity: "wallpaper"
         face: root.wallpaperCompactComponent
     }
@@ -353,13 +432,13 @@ Item {
         id: wallpaperExpandedLoader
 
         activity: "wallpaper"
-        active: root.controller.visualsRequested("wallpaper")
+        active: root.expandedFaceActive("wallpaper")
         asynchronous: true
         sourceComponent: root.wallpaperExpandedComponent
     }
 
     CompactFace {
-        active: root.surfaceActive("weather")
+        active: root.compactFaceActive("weather")
         activity: "weather"
         face: root.weatherCompactComponent
     }
@@ -368,13 +447,13 @@ Item {
         id: weatherExpandedLoader
 
         activity: "weather"
-        active: root.controller.visualsRequested("weather")
+        active: root.expandedFaceActive("weather")
         asynchronous: true
         sourceComponent: root.weatherExpandedComponent
     }
 
     CompactFace {
-        active: root.surfaceActive("wellbeing")
+        active: root.compactFaceActive("wellbeing")
         activity: "wellbeing"
         face: root.wellbeingCompactComponent
     }
@@ -383,13 +462,13 @@ Item {
         id: wellbeingExpandedLoader
 
         activity: "wellbeing"
-        active: root.controller.visualsRequested("wellbeing")
+        active: root.expandedFaceActive("wellbeing")
         asynchronous: true
         sourceComponent: root.wellbeingExpandedComponent
     }
 
     CompactFace {
-        active: root.surfaceActive("notificationcenter")
+        active: root.compactFaceActive("notificationcenter")
         activity: "notificationcenter"
         face: root.notificationCenterCompactComponent
     }
@@ -398,13 +477,13 @@ Item {
         id: notificationCenterExpandedLoader
 
         activity: "notificationcenter"
-        active: root.controller.visualsRequested("notificationcenter")
+        active: root.expandedFaceActive("notificationcenter")
         asynchronous: true
         sourceComponent: root.notificationCenterExpandedComponent
     }
 
     CompactFace {
-        active: root.surfaceActive("clipboard")
+        active: root.compactFaceActive("clipboard")
         activity: "clipboard"
         face: root.clipboardCompactComponent
     }
@@ -413,13 +492,13 @@ Item {
         id: clipboardExpandedLoader
 
         activity: "clipboard"
-        active: root.controller.visualsRequested("clipboard")
+        active: root.expandedFaceActive("clipboard")
         asynchronous: true
         sourceComponent: root.clipboardExpandedComponent
     }
 
     CompactFace {
-        active: root.surfaceActive("powermenu")
+        active: root.compactFaceActive("powermenu")
         activity: "powermenu"
         face: root.powerMenuCompactComponent
     }
@@ -428,13 +507,13 @@ Item {
         id: powerMenuExpandedLoader
 
         activity: "powermenu"
-        active: root.controller.visualsRequested("powermenu")
+        active: root.expandedFaceActive("powermenu")
         asynchronous: true
         sourceComponent: root.powerMenuExpandedComponent
     }
 
     CompactFace {
-        active: root.surfaceActive("profiles")
+        active: root.compactFaceActive("profiles")
         activity: "profiles"
         face: root.profilesCompactComponent
     }
@@ -443,14 +522,15 @@ Item {
         id: profilesExpandedLoader
 
         activity: "profiles"
-        active: root.controller.visualsRequested("profiles")
+        active: root.expandedFaceActive("profiles")
         asynchronous: true
         sourceComponent: root.profilesExpandedComponent
     }
 
     CompactFace {
         active: root.systemSurfaceActive
-        activity: "volume"
+        // Media playback sizes to its track; every other kind shares the fixed level pill.
+        activity: (root.controller.isSystemActivity(root.renderedActivity) ? root.renderedActivity : root.outgoingActivity) === "mediaplayback" ? "mediaplayback" : "volume"
         face: root.systemCompactComponent
     }
 

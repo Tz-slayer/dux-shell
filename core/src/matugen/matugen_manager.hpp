@@ -49,6 +49,11 @@ struct Options {
     int iconTileTone = -1;
     int iconOwnTone = -1;
     std::string iconFileStyle = "standard";
+    bool iconNoHighlight = false;
+    std::string iconOwnTile = "theme";
+    bool iconNoInitials = false;
+    bool iconShadow = false;
+    int iconFinishStrength = -1;
 };
 
 struct BuildResult {

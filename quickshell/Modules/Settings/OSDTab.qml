@@ -126,6 +126,13 @@ Item {
                 }
 
                 EventTile {
+                    settingKey: "osdBreakReminderEnabled"
+                    kind: "breakReminder"
+                    iconName: "self_improvement"
+                    text: I18n.tr("Break reminder")
+                }
+
+                EventTile {
                     settingKey: "osdBrightnessEnabled"
                     kind: "brightness"
                     iconName: "brightness_6"
@@ -218,6 +225,14 @@ Item {
                     kind: "audioOutput"
                     iconName: "speaker"
                     text: I18n.tr("Audio output switch")
+                }
+
+                EventTile {
+                    settingKey: "osdBluetoothConnectEnabled"
+                    kind: "bluetoothConnect"
+                    iconName: "headphones"
+                    tags: ["bluetooth", "headphones", "earbuds", "sony", "popup", "battery", "osd"]
+                    text: I18n.tr("Bluetooth")
                 }
 
                 EventTile {

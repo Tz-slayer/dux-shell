@@ -110,6 +110,7 @@ public:
         std::string* errOut = nullptr);
     bool copyTextOrBytes(std::string data, std::string mimeType, std::string* errOut = nullptr);
     bool copyFile(const std::string& filePath, std::string* errOut = nullptr);
+    bool copyFiles(const std::vector<std::string>& filePaths, bool cut, std::string* errOut = nullptr);
     bool copyFileContents(const std::string& filePath, const std::string& mimeType, std::string* errOut = nullptr);
     bool copyEntryById(uint64_t id, bool textOnly = false, std::string* errOut = nullptr);
     [[nodiscard]] std::optional<ExportEntryResult> exportEntryFile(uint64_t id, std::string* errOut = nullptr);

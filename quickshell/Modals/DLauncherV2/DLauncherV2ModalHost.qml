@@ -459,7 +459,9 @@ Item {
         const targetQuery = query || (SettingsData.rememberLastQuery ? (SessionData.launcherLastQuery || "") : "");
 
         if (spotlightContent.searchField) {
+            spotlightContent.suspendSearchUpdates = true;
             spotlightContent.searchField.text = targetQuery;
+            spotlightContent.suspendSearchUpdates = false;
             if (!connected)
                 _focusSearchField(query);
         }
@@ -534,13 +536,8 @@ Item {
                 return;
             root.animationsEnabled = true;
             root._motionActive = true;
-
-            Qt.callLater(() => {
-                if (!root.spotlightOpen)
-                    return;
-                root.keyboardActive = true;
-                root._focusSearchField(query);
-            });
+            root.keyboardActive = true;
+            root._focusSearchField(query);
         });
     }
 

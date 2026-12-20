@@ -15,7 +15,7 @@ Singleton {
     property int _pluginRevision: 0
     property int _widgetRevision: 0
 
-    readonly property var backgroundZMap: {
+    readonly property var orderedBackgroundStack: {
         void _pluginRevision;
         void SettingsData.desktopBackgroundStackOrder;
         void SettingsData.desktopWidgetInstances;
@@ -37,13 +37,14 @@ Singleton {
         const bgWidgets = (SettingsData.desktopWidgetInstances || []).filter(inst =>
             inst && inst.enabled !== false && WidgetZOrder.normalizeLayer(inst.config) === "background"
         );
-        const ordered = WidgetZOrder.resolveBackgroundStack(
+        return WidgetZOrder.resolveBackgroundStack(
             SettingsData.desktopBackgroundStackOrder || [],
             plugins,
             bgWidgets
         );
-        return WidgetZOrder.backgroundZMap(ordered);
     }
+
+    readonly property var backgroundZMap: WidgetZOrder.backgroundZMap(orderedBackgroundStack)
 
     function stackZFor(stackId, fallbackZ) {
         if (!stackId)
@@ -98,9 +99,8 @@ Singleton {
             return;
         const pluginChanged = (prev?.kind === "plugin" && prev?.layer === "background") || (info.kind === "plugin" && info.layer === "background");
         const widgetChanged = (prev?.kind === "widget" && prev?.layer === "background") || (info.kind === "widget" && info.layer === "background");
-        const next = Object.assign({}, _surfaces);
-        next[key] = info;
-        _surfaces = next;
+        // Mutate in place so only explicit revision counters below wake observers (avoiding spurious backgroundZMap churn).
+        _surfaces[key] = info;
         surfaceRevision++;
         if (pluginChanged && (
             prev?.kind !== info.kind
@@ -123,9 +123,7 @@ Singleton {
         if (!key || !(key in _surfaces))
             return;
         const prev = _surfaces[key];
-        const next = Object.assign({}, _surfaces);
-        delete next[key];
-        _surfaces = next;
+        delete _surfaces[key];
         surfaceRevision++;
         if (prev?.kind === "plugin" && prev?.layer === "background")
             _pluginRevision++;
@@ -176,6 +174,31 @@ Singleton {
         for (const key in _surfaces) {
             const entry = _surfaces[key];
             if (entry && entry.screenName === screenName && entry.kind === "widget" && entry.layer === "background" && entry.visible)
+                return true;
+        }
+        return false;
+    }
+
+    function visibleBackgroundWidgetIds(screenName) {
+        void _widgetRevision;
+        if (!screenName)
+            return [];
+        const ids = [];
+        for (const key in _surfaces) {
+            const entry = _surfaces[key];
+            if (entry && entry.screenName === screenName && entry.kind === "widget" && entry.layer === "background" && entry.visible && entry.instanceId)
+                ids.push(entry.instanceId);
+        }
+        return ids;
+    }
+
+    function hasOccludingPluginAbove(screenName, widgetZ) {
+        void surfaceRevision;
+        if (!screenName)
+            return false;
+        for (const key in _surfaces) {
+            const entry = _surfaces[key];
+            if (entry && entry.screenName === screenName && entry.kind === "plugin" && entry.layer === "background" && entry.visible && entry.z > widgetZ)
                 return true;
         }
         return false;

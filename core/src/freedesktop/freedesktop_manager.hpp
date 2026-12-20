@@ -37,6 +37,8 @@ public:
 
 signals:
     void colorSchemeChanged(uint32_t value);
+    void iconThemeChanged(const QString& theme);
+    void portalOwnerChanged();
     void reducedMotionChanged(bool reduce);
     void accountsChanged();
 };
@@ -66,6 +68,7 @@ private slots:
 private:
     bool callUserVoid(const char* method, const QString& arg, std::string* errOut);
     void settleMotion();
+    void adoptPortalOwner(const QString& owner);
 
     struct MotionSourceState {
         bool seen = false;
@@ -75,6 +78,8 @@ private:
     };
 
     std::string userPath_;
+    std::unique_ptr<QDBusServiceWatcher> portalWatcher_;
+    QString portalOwner_;
     std::mutex motionMu_;
     MotionSourceState a11yMotion_;
     MotionSourceState ifaceMotion_;
@@ -116,6 +121,7 @@ private:
     std::unique_ptr<IFreedeskBackend> backend_;
     mutable std::shared_mutex stateMu_;
     FreedeskState state_;
+    std::vector<std::pair<std::string, int64_t>> iconThemeWrites_;
     std::atomic<uint32_t> cookieCounter_{0};
     std::unique_ptr<QDBusServiceWatcher> peerWatcher_;
     ipc::IpcServer* ipcServer_ = nullptr;

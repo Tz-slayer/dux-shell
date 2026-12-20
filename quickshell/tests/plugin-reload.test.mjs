@@ -18,10 +18,10 @@ function service({ enabled = true, type = "widget" } = {}) {
         availablePlugins: {}, loadedPlugins: {}, knownManifests: {}, pathToPluginId: {},
         pluginWidgetComponents: {}, pluginDesktopComponents: {}, pluginDaemonComponents: {},
         pluginLauncherComponents: {}, pluginDashComponents: {}, pluginDashCardComponents: {},
-        pluginWallpaperComponents: {},
+        pluginWallpaperComponents: {}, activeWallpaperBackdropPaths: {}, activeWallpaperPaletteInfos: {},
         pluginInstances: {}, pluginDaemonInstances: {}, installingPlugins: {}, _componentRevisions: {},
         _daemonSpawnQueue: [], _daemonSpawnTimer: { restart() {} },
-        pluginSurfaceKeys: ["widget", "desktop", "daemon", "launcher", "dash", "dashCard"],
+        pluginSurfaceKeys: ["widget", "desktop", "daemon", "launcher", "dash", "dashCard", "wallpaper"],
         log: { error() {}, warn() {} },
         Paths: { toFileUrl: path => path.startsWith("file://") ? path : "file://" + path },
         SettingsData: { getPluginSetting: () => enabled, setPluginSetting() {} },
@@ -240,7 +240,7 @@ test("composite updates refresh every surface without creating daemons synchrono
             files.set("file:///plugins/fixture/" + surface + ".qml", value);
         context.forceRescanPlugin("fixture");
         pending.shift()();
-        for (const key of ["pluginWidgetComponents", "pluginDesktopComponents", "pluginDaemonComponents", "pluginLauncherComponents", "pluginDashComponents", "pluginDashCardComponents"])
+        for (const key of ["pluginWidgetComponents", "pluginDesktopComponents", "pluginDaemonComponents", "pluginLauncherComponents", "pluginDashComponents", "pluginDashCardComponents", "pluginWallpaperComponents"])
             assert.equal(context[key].fixture.value, value);
         assert.equal(context.pluginDaemonInstances.fixture, undefined);
     }
@@ -307,4 +307,22 @@ test("desktopWidgets manifests register multiple desktop components and clean up
     assert.equal(context.pluginDesktopComponents["fixture:visualizer"], undefined);
     assert.equal(destroyed.some(url => url.startsWith("file:///plugins/fixture/Disc.qml")), true);
     assert.equal(destroyed.some(url => url.startsWith("file:///plugins/fixture/Vis.qml")), true);
+});
+
+test("single component wallpaper plugins load onto wallpaper surface and clean up on unload", () => {
+    const { context, files, pending, manifest } = service({ type: "wallpaper" });
+    manifest.component = "./Wallpaper.qml";
+    files.set("file:///plugins/fixture/Wallpaper.qml", 42);
+    context.forceRescanPlugin("fixture");
+    pending.shift()();
+    assert.equal(context.pluginWallpaperComponents.fixture.value, 42);
+    context.setWallpaperBackdropPath("DP-1", "/tmp/backdrop.jpg");
+    context.setWallpaperPaletteInfo("DP-1", "/tmp/poster.jpg", "#2e487a", false);
+    assert.equal(context.activeWallpaperBackdropPaths["DP-1"], "/tmp/backdrop.jpg");
+    assert.equal(context.wallpaperPaletteFor("DP-1").path, "/tmp/poster.jpg");
+    assert.equal(context.wallpaperPaletteFor("DP-1").seed, "#2e487a");
+    assert.equal(context.unloadPlugin("fixture"), true);
+    assert.equal(context.pluginWallpaperComponents.fixture, undefined);
+    assert.equal(Object.keys(context.activeWallpaperBackdropPaths).length, 0);
+    assert.equal(Object.keys(context.activeWallpaperPaletteInfos).length, 0);
 });

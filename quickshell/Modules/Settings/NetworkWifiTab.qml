@@ -163,9 +163,9 @@ Item {
                 });
             }
 
-            SettingsRow {
-                title: I18n.tr("Wi-Fi")
-                subtitle: {
+            SettingsToggleRow {
+                text: I18n.tr("Wi-Fi")
+                description: {
                     if (NetworkService.wifiToggling)
                         return I18n.tr("Toggling...", "wifi status while the radio is switching on or off");
                     if (!NetworkService.wifiEnabled)
@@ -174,13 +174,9 @@ Item {
                         return NetworkService.currentWifiSSID;
                     return I18n.tr("Not connected");
                 }
-
-                DToggle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    checked: NetworkService.wifiEnabled
-                    enabled: !NetworkService.wifiToggling
-                    onToggled: NetworkService.toggleWifiRadio()
-                }
+                checked: NetworkService.wifiEnabled
+                toggling: NetworkService.wifiToggling
+                onToggled: NetworkService.toggleWifiRadio()
             }
 
             SettingsDropdownRow {
@@ -204,19 +200,19 @@ Item {
 
             SettingsRow {
                 visible: NetworkService.wifiEnabled && !NetworkService.wifiToggling && NetworkService.wifiInterface.length > 0 && (NetworkService.wifiDevices?.length ?? 0) <= 1
-                title: I18n.tr("Interface", "noun, wifi network interface name label") + ":"
+                title: I18n.tr("Interface", "noun, wifi network interface name label")
                 trailingBadge: NetworkService.wifiInterface || "-"
             }
 
             SettingsRow {
                 visible: NetworkService.wifiEnabled && !NetworkService.wifiToggling && NetworkService.wifiInterface.length > 0 && NetworkService.wifiIP.length > 0
-                title: I18n.tr("IP address") + ":"
+                title: I18n.tr("IP address")
                 trailingBadge: NetworkService.wifiIP || "-"
             }
 
             SettingsRow {
                 visible: NetworkService.wifiEnabled && !NetworkService.wifiToggling && NetworkService.wifiInterface.length > 0 && NetworkService.wifiConnected
-                title: I18n.tr("Signal", "noun, wifi signal strength label") + ":"
+                title: I18n.tr("Signal", "noun, wifi signal strength label")
                 trailingBadge: NetworkService.wifiSignalStrength + "%"
 
                 DIcon {

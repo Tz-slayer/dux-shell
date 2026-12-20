@@ -120,7 +120,7 @@ PanelWindow {
     WlrLayershell.namespace: "dms:dankisland"
     WlrLayershell.layer: LayerShell.fromEnv("DMS_DANKISLAND_LAYER", body.usesOverlayLayer ? WlrLayer.Overlay : WlrLayer.Top)
     WlrLayershell.keyboardFocus: islandChrome.keyboardFocusPolicy
-    BackgroundEffect.blurRegion: root.blurWanted && BlurService.enabled && BlurService.available && body.surfaceOpacity > 0 && body.surfaceOpacity < 1 ? surfaceBlurRegion : null
+    BackgroundEffect.blurRegion: !root.motionRunning && root.blurWanted && BlurService.enabled && BlurService.available && body.surfaceOpacity > 0 && body.surfaceOpacity < 1 ? surfaceBlurRegion : null
 
     Region {
         id: surfaceBlurRegion

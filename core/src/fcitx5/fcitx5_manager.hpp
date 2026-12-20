@@ -2,6 +2,9 @@
 
 #include "ipc/ipc_server.hpp"
 
+#include <QDBusServiceWatcher>
+#include <QTimer>
+#include <unordered_map>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -70,15 +73,34 @@ public:
 };
 
 /// IPC adapter for org.fcitx.Fcitx5 /controller (org.fcitx.Fcitx.Controller1).
-class Fcitx5Manager {
+class Fcitx5Manager : public QObject {
+    Q_OBJECT
 public:
     explicit Fcitx5Manager(std::unique_ptr<IFcitx5Client> client = nullptr);
 
     bool renameGroup(const std::string& name, const std::string& newName, std::string* errOut = nullptr);
     void registerIpc(ipc::IpcServer& server);
 
+private slots:
+    void updateOwner(const QString& owner);
+    void expireOwnerLoss();
+
 private:
+    void publishRunning(bool running);
     std::unique_ptr<IFcitx5Client> client_;
+    std::unique_ptr<QDBusServiceWatcher> watcher_;
+    QTimer lostTimer_;
+    QTimer restartTimer_;
+    QString owner_;
+    bool running_ = false;
+    ipc::IpcServer* server_ = nullptr;
+    std::unordered_map<std::string, bool> loadedAddons_;
+    uint64_t restartConnection_ = 0;
+    ipc::RequestId restartId_;
+    QString restartOwner_;
+    std::string restartError_;
+    uint64_t restartGeneration_ = 0;
+
 };
 
 }  // namespace dms::fcitx5

@@ -18,6 +18,7 @@ if(DMS_BUILD_TESTS)
         test_services_batch5.cpp
         test_services_batch6.cpp
         test_depthscape.cpp
+        test_wallpaper_glow.cpp
         test_cli.cpp
     )
 

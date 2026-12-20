@@ -359,7 +359,7 @@ FocusScope {
             editMode: root.editMode
             neighborRole: liveInstanceData.id === root.selectedAboveId ? "above" : (liveInstanceData.id === root.selectedBelowId ? "below" : "")
             visible: liveInstanceData.enabled !== false
-                && DesktopWidgetRegistry.showsOnScreen(liveInstanceData.config?.displayPreferences, root.screen)
+                && DesktopWidgetRegistry.showsInstanceOnScreen(liveInstanceData, root.screen)
                 && (!root.liveDesktopMode || !overviewOnly || CompositorService.inOverview || root.selectedInstanceId === liveInstanceData.id)
             z: {
                 if (interacting)

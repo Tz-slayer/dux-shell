@@ -17,7 +17,7 @@ Item {
     readonly property bool pinned: root.stableHeight > 0
     readonly property real anchorHeight: root.pinned ? root.stableHeight : root.height
     readonly property real blurExtent: Math.max(root.width, root.anchorHeight) * 1.1
-    readonly property int blurDecodeSize: Math.min(384, Math.max(128, Math.ceil(root.blurExtent / 128) * 128))
+    readonly property int blurDecodeSize: Math.min(256, Math.max(128, Math.ceil(root.blurExtent / 128) * 128))
 
     signal artReady
 
@@ -73,7 +73,7 @@ Item {
     Item {
         anchors.fill: parent
         opacity: root.artOpacity
-        layer.enabled: root.onScreen
+        layer.enabled: root.onScreen && root.transitioning
 
         BgBlurLayer {
             id: layerA
@@ -154,7 +154,7 @@ Item {
             width: layerImg.width
             height: layerImg.height
             source: layerImg
-            blurEnabled: root.onScreen
+            blurEnabled: true
             blurMax: 64
             blur: 0.8
             saturation: -0.2

@@ -6,6 +6,8 @@
 #include <QDBusMessage>
 #include <QDBusObjectPath>
 #include <QDBusReply>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDBusVariant>
 #include <QImage>
 #include <QProcess>
@@ -109,6 +111,31 @@ FreedeskDbusBackend::FreedeskDbusBackend(QObject* parent) : IFreedeskBackend(par
             QStringLiteral("SettingChanged"),
             this,
             SLOT(onPortalSettingChanged(QString, QString, QDBusVariant)));
+        portalWatcher_ = std::make_unique<QDBusServiceWatcher>(
+            kPortalDest, session, QDBusServiceWatcher::WatchForOwnerChange);
+        connect(portalWatcher_.get(), &QDBusServiceWatcher::serviceOwnerChanged, this,
+                [this](const QString&, const QString&, const QString& owner) { adoptPortalOwner(owner); });
+    }
+}
+
+void FreedeskDbusBackend::adoptPortalOwner(const QString& owner) {
+    portalOwner_ = owner;
+    emit portalOwnerChanged();
+    if (owner.isEmpty()) return;
+    for (const auto& [ns, key] : {std::pair{kGnomeIface, "icon-theme"},
+                               std::pair{"org.freedesktop.appearance", "color-scheme"},
+                               std::pair{kGnomeA11yIface, kGnomeA11yReducedMotion},
+                               std::pair{kGnomeIface, kGnomeAnimations}}) {
+        auto message = QDBusMessage::createMethodCall(owner, kPortalPath, kPortalSettingsIface, "ReadOne");
+        message << QString::fromLatin1(ns) << QString::fromLatin1(key);
+        auto* pending = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message, 2000), this);
+        connect(pending, &QDBusPendingCallWatcher::finished, this,
+                [this, pending, owner, ns = QString::fromLatin1(ns), key = QString::fromLatin1(key)] {
+            QDBusPendingReply<QDBusVariant> reply = *pending;
+            pending->deleteLater();
+            if (portalOwner_ != owner || reply.isError()) return;
+            onPortalSettingChanged(ns, key, reply.value());
+        });
     }
 }
 
@@ -162,7 +189,7 @@ SettingsState FreedeskDbusBackend::fetchSettingsState() {
     QDBusMessage msg = QDBusMessage::createMethodCall(
         kPortalDest, kPortalPath, kPortalSettingsIface, QStringLiteral("ReadOne"));
     msg << QStringLiteral("org.freedesktop.appearance") << QStringLiteral("color-scheme");
-    QDBusReply<QDBusVariant> reply = session.call(msg);
+    QDBusReply<QDBusVariant> reply = session.call(msg, QDBus::Block, 2000);
     if (reply.isValid()) {
         st.available = true;
         st.colorScheme = unwrapVariantUint(reply.value().variant());
@@ -172,13 +199,16 @@ SettingsState FreedeskDbusBackend::fetchSettingsState() {
         QDBusMessage rmsg = QDBusMessage::createMethodCall(
             kPortalDest, kPortalPath, kPortalSettingsIface, QStringLiteral("ReadOne"));
         rmsg << QString::fromLatin1(ns) << QString::fromLatin1(key);
-        QDBusReply<QDBusVariant> r = session.call(rmsg);
+        QDBusReply<QDBusVariant> r = session.call(rmsg, QDBus::Block, 2000);
         if (!r.isValid()) {
             return std::nullopt;
         }
         return r.value().variant();
     };
 
+    if (auto value = readPortal(kGnomeIface, "icon-theme"); value) {
+        if (auto theme = unwrapVariantString(*value); theme) st.iconTheme = theme->toStdString();
+    }
     bool reduce = false;
     std::lock_guard lock(motionMu_);
     if (auto v = readPortal(kGnomeA11yIface, kGnomeA11yReducedMotion); v.has_value()) {
@@ -379,6 +409,10 @@ void FreedeskDbusBackend::onPortalSettingChanged(
         return;
     }
 
+    if (ns == QLatin1String(kGnomeIface) && key == QLatin1String("icon-theme")) {
+        if (auto theme = unwrapVariantString(value.variant()); theme) emit iconThemeChanged(*theme);
+        return;
+    }
     MotionSourceState* target = nullptr;
     bool reduce = false;
     if (ns == QLatin1String(kGnomeA11yIface) && key == QLatin1String(kGnomeA11yReducedMotion)) {
@@ -448,6 +482,24 @@ FreedeskManager::FreedeskManager(
                 }
                 state_.settings.reducedMotion = reduce;
                 ++state_.settings.reducedMotionRevision;
+            }
+            publishStates(true, false);
+        });
+        connect(backend_.get(), &IFreedeskBackend::portalOwnerChanged, this, [this] {
+            std::unique_lock lock(stateMu_);
+            iconThemeWrites_.clear();
+        });
+        connect(backend_.get(), &IFreedeskBackend::iconThemeChanged, this, [this](const QString& theme) {
+            const auto next = theme.toStdString();
+            {
+                std::unique_lock lock(stateMu_);
+                const auto now = steadyNowMs();
+                std::erase_if(iconThemeWrites_, [now](const auto& write) { return write.second != 0 && write.second < now; });
+                if (std::any_of(iconThemeWrites_.begin(), iconThemeWrites_.end(),
+                                [&next](const auto& write) { return write.first == next; })) return;
+                if (state_.settings.iconTheme == next) return;
+                state_.settings.iconTheme = next;
+                ++state_.settings.iconThemeRevision;
             }
             publishStates(true, false);
         });
@@ -667,6 +719,8 @@ void FreedeskManager::serializeState(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, 
     doc.addUInt(set, "colorScheme", st.settings.colorScheme);
     doc.addBool(set, "reducedMotion", st.settings.reducedMotion);
     doc.addUInt(set, "reducedMotionRevision", st.settings.reducedMotionRevision);
+    doc.addStr(set, "iconTheme", st.settings.iconTheme);
+    doc.addUInt(set, "iconThemeRevision", st.settings.iconThemeRevision);
     doc.addVal(obj, "settings", set);
 
     yyjson_mut_val* ss = doc.newObj();
@@ -823,7 +877,23 @@ void FreedeskManager::registerIpc(ipc::IpcServer& server) {
                 conn.respondError(req.id, "iconTheme is required");
                 return;
             }
-            ok = backend_->setIconTheme(std::string(*v), &err);
+            const std::string theme(*v);
+            {
+                std::unique_lock lock(stateMu_);
+                iconThemeWrites_.emplace_back(theme, 0);
+                if (iconThemeWrites_.size() > 8) iconThemeWrites_.erase(iconThemeWrites_.begin());
+            }
+            ok = backend_->setIconTheme(theme, &err);
+            {
+                std::unique_lock lock(stateMu_);
+                if (ok) {
+                    state_.settings.iconTheme = theme;
+                    for (auto& write : iconThemeWrites_) {
+                        if (write.first == theme && write.second == 0) write.second = steadyNowMs() + 2000;
+                    }
+                }
+                else std::erase_if(iconThemeWrites_, [&theme](const auto& write) { return write.first == theme; });
+            }
             msg = "icon theme set";
         } else {
             conn.respondError(req.id, "unknown method: " + std::string(req.method));

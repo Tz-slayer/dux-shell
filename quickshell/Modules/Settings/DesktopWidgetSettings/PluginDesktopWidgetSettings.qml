@@ -22,6 +22,7 @@ DesktopWidgetInstanceSettings {
         id: instanceScopedPluginService
 
         readonly property bool isDesktopInstance: true
+        readonly property bool hostManagedDesktopPlacementSettings: true
         readonly property var availablePlugins: PluginService.availablePlugins
         readonly property var loadedPlugins: PluginService.loadedPlugins
         readonly property var pluginDesktopComponents: PluginService.pluginDesktopComponents

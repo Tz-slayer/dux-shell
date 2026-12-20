@@ -50,17 +50,23 @@ Singleton {
 
         DMSService.sendRequest("network.vpn.plugins", null, response => {
             pluginsLoading = false;
-            if (response.error) {
+            if (response?.error) {
                 log.warn("Failed to fetch plugins:", response.error);
                 return;
             }
-            if (!response.result)
+            const result = response?.result;
+            // A running pre-upgrade C++ backend can still return the legacy wrapper.
+            const list = Array.isArray(result) ? result : result?.plugins;
+            if (!Array.isArray(list))
                 return;
-            plugins = response.result;
+            plugins = list.filter(plugin => plugin && typeof plugin === "object");
             const extSet = new Set();
-            for (const plugin of response.result) {
-                for (const ext of plugin.fileExtensions || []) {
-                    extSet.add(ext);
+            for (const plugin of plugins) {
+                if (!Array.isArray(plugin.fileExtensions))
+                    continue;
+                for (const ext of plugin.fileExtensions) {
+                    if (typeof ext === "string" && ext.length > 0)
+                        extSet.add(ext);
                 }
             }
             allExtensions = Array.from(extSet);

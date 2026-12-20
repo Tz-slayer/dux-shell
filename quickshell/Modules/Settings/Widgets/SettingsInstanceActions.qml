@@ -23,6 +23,7 @@ Row {
 
     SettingsDivider {
         vertical: true
+        visible: !root.fixed
     }
 
     Row {

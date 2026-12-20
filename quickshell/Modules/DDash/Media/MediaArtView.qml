@@ -19,9 +19,19 @@ Item {
     // The art stays up while lyrics first load, with the overlay's indicator on top. Once they have
     // shown, a reload on a track change keeps their place rather than flashing the art back in.
     property bool lyricsHeld: false
+    property bool _lyricsRetained: false
     readonly property bool lyricsShown: root.lyricsOpen && (lyricsReady || lyricsHeld)
+    readonly property bool _lyricsRetainAllowed: root.showLyrics && root.player.lyricsEnabled && CacheData.mediaLyricsOpen
 
-    onLyricsOpenChanged: lyricsHeld = lyricsOpen && lyricsReady
+    onLyricsOpenChanged: {
+        lyricsHeld = lyricsOpen && lyricsReady;
+        if (lyricsOpen && root.player.ownsFocus())
+            (lyricsOverlayLoader.item as Item)?.forceActiveFocus(Qt.PopupFocusReason);
+    }
+    on_LyricsRetainAllowedChanged: {
+        if (!_lyricsRetainAllowed)
+            _lyricsRetained = false;
+    }
     onLyricsReadyChanged: {
         if (lyricsReady && lyricsOpen)
             lyricsHeld = true;
@@ -82,12 +92,17 @@ Item {
     }
 
     Loader {
+        id: lyricsOverlayLoader
         anchors.fill: parent
-        active: root.lyricsOpen
+        active: root.showLyrics && root.player.lyricsEnabled && (root.lyricsOpen || (root._lyricsRetained && root._lyricsRetainAllowed))
+        visible: root.player.live && (root.lyricsOpen || opacity > 0)
+        enabled: root.lyricsOpen
         opacity: root.lyricsOpen ? 1 : 0
         onLoaded: {
-            if (root.player.ownsFocus())
-                item.forceActiveFocus(Qt.PopupFocusReason);
+            if (root._lyricsRetainAllowed)
+                root._lyricsRetained = true;
+            if (root.lyricsOpen && root.player.ownsFocus())
+                (item as Item)?.forceActiveFocus(Qt.PopupFocusReason);
         }
 
         sourceComponent: LyricsOverlay {

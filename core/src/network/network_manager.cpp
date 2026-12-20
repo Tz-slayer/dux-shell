@@ -1082,7 +1082,6 @@ void NetworkManager::registerIpc(ipc::IpcServer& server) {
         if (req.method == "network.vpn.profiles") {
             const NetworkState st = getState();
             conn.respondWith(req.id, [&st](ipc::JsonMutDoc& doc) {
-                yyjson_mut_val* obj = doc.newObj();
                 yyjson_mut_val* arr = doc.newArr();
                 for (const auto& vp : st.vpnProfiles) {
                     yyjson_mut_val* item = doc.newObj();
@@ -1093,15 +1092,13 @@ void NetworkManager::registerIpc(ipc::IpcServer& server) {
                     doc.addBool(item, "autoconnect", vp.autoconnect);
                     doc.arrAddVal(arr, item);
                 }
-                doc.addVal(obj, "profiles", arr);
-                return obj;
+                return arr;
             });
             return;
         }
         if (req.method == "network.vpn.active") {
             const NetworkState st = getState();
             conn.respondWith(req.id, [&st](ipc::JsonMutDoc& doc) {
-                yyjson_mut_val* obj = doc.newObj();
                 yyjson_mut_val* arr = doc.newArr();
                 for (const auto& va : st.vpnActive) {
                     yyjson_mut_val* item = doc.newObj();
@@ -1111,8 +1108,7 @@ void NetworkManager::registerIpc(ipc::IpcServer& server) {
                     doc.addStr(item, "state", va.state);
                     doc.arrAddVal(arr, item);
                 }
-                doc.addVal(obj, "activeConnections", arr);
-                return obj;
+                return arr;
             });
             return;
         }
@@ -1133,9 +1129,7 @@ void NetworkManager::registerIpc(ipc::IpcServer& server) {
         }
         if (req.method == "network.vpn.plugins") {
             conn.respondWith(req.id, [](ipc::JsonMutDoc& doc) {
-                yyjson_mut_val* obj = doc.newObj();
-                doc.addVal(obj, "plugins", doc.newArr());
-                return obj;
+                return doc.newArr();
             });
             return;
         }
@@ -1183,18 +1177,33 @@ void NetworkManager::registerIpc(ipc::IpcServer& server) {
             ok = backend_->disconnectDevice(target, &err);
             if (ok) refreshState();
         } else if (req.method == "network.vpn.connect") {
-            const std::string uuid(ipc::json::getStr(req.params, "uuid").value_or(
-                ipc::json::getStr(req.params, "name").value_or("")));
+            const std::string uuid(ipc::json::getStr(req.params, "uuidOrName").value_or(
+                ipc::json::getStr(req.params, "uuid").value_or(
+                    ipc::json::getStr(req.params, "name").value_or(""))));
+            if (uuid.empty()) {
+                conn.respondError(req.id, "uuidOrName is required");
+                return;
+            }
             ok = backend_->connectVpn(uuid, &err);
             if (ok) refreshState();
         } else if (req.method == "network.vpn.disconnect") {
-            const std::string uuid(ipc::json::getStr(req.params, "uuid").value_or(
-                ipc::json::getStr(req.params, "name").value_or("")));
+            const std::string uuid(ipc::json::getStr(req.params, "uuidOrName").value_or(
+                ipc::json::getStr(req.params, "uuid").value_or(
+                    ipc::json::getStr(req.params, "name").value_or(""))));
+            if (uuid.empty()) {
+                conn.respondError(req.id, "uuidOrName is required");
+                return;
+            }
             ok = backend_->disconnectVpn(uuid, &err);
             if (ok) refreshState();
         } else if (req.method == "network.vpn.delete") {
-            const std::string uuid(ipc::json::getStr(req.params, "uuid").value_or(
-                ipc::json::getStr(req.params, "name").value_or("")));
+            const std::string uuid(ipc::json::getStr(req.params, "uuidOrName").value_or(
+                ipc::json::getStr(req.params, "uuid").value_or(
+                    ipc::json::getStr(req.params, "name").value_or(""))));
+            if (uuid.empty()) {
+                conn.respondError(req.id, "uuidOrName is required");
+                return;
+            }
             ok = backend_->deleteVpn(uuid, &err);
             if (ok) refreshState();
         } else if (req.method == "network.vpn.disconnectAll") {

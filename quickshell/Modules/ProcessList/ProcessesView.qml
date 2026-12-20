@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Widgets
 import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
@@ -33,6 +32,8 @@ Rectangle {
     onActiveChanged: {
         if (!active) {
             openGroups = ({});
+            _expandedNetActive = false;
+            expandedSlot = null;
             return;
         }
         reconcileSort();
@@ -62,6 +63,38 @@ Rectangle {
     property bool keyboardNavigationActive: false
     property int forceRefreshCount: 0
 
+    property bool _expandedNetActive: false
+    property Item expandedSlot: null
+    property int expandedRowIndex: -1
+    property var expandedDetail: null
+    property int _detailSeq: 0
+    readonly property var expandedProcess: {
+        if (expandedPid === "")
+            return null;
+        if (expandedRowIndex >= 0 && cachedProcesses[expandedRowIndex]?.key === expandedPid)
+            return cachedProcesses[expandedRowIndex];
+        return cachedProcesses.find(p => p.key === expandedPid) ?? null;
+    }
+    readonly property real sharedDetailHeight: (sharedDetailLoader.item as ProcessDetailStrip)?.implicitHeight ?? 0
+
+    onExpandedPidChanged: {
+        _detailSeq++;
+        expandedDetail = null;
+        if (expandedPid === "") {
+            expandedSlot = null;
+            expandedRowIndex = -1;
+            return;
+        }
+        const proc = expandedProcess;
+        const pid = proc?.pid ?? 0;
+        if (pid > 0) {
+            const seq = _detailSeq;
+            DgopService.fetchProcessDetail(pid, d => {
+                if (root._detailSeq === seq && root.expandedPid === (proc?.key ?? ""))
+                    root.expandedDetail = d;
+            });
+        }
+    }
     readonly property bool holdOrder: (contextMenu?.visible ?? false) || (contextMenu?.confirmationOpen ?? false) || expandedPid.length > 0 || Object.keys(openGroups).length > 0
     // The order stays put for one more sample after a row or menu closes, so the list does not re-sort under the pointer.
     readonly property bool pauseUpdates: holdOrder || resumeHold.running
@@ -92,6 +125,10 @@ Rectangle {
         // Resuming waits for the next sample, so closing a row and the re-sort don't move the list at once.
         if (shouldUpdate && forceRefreshCount > 0)
             updateProcesses();
+    }
+    onPauseUpdatesChanged: {
+        if (!pauseUpdates && expandedPid === "")
+            _expandedNetActive = false;
     }
 
     readonly property var filteredProcesses: {
@@ -479,7 +516,7 @@ Rectangle {
 
     Ref {
         service: DgopService
-        modules: ["processes", "process-members", "cpu", "memory", "system", "gpu"].concat(ProcessColumns.modulesFor(root.columns), root.onlineOnly || root.expandedPid !== "" ? ["process-net"] : [])
+        modules: ["processes", "process-members", "cpu", "memory", "system", "gpu"].concat(ProcessColumns.modulesFor(root.columns), root.onlineOnly || root._expandedNetActive ? ["process-net"] : [])
         active: root.active
     }
 
@@ -488,16 +525,31 @@ Rectangle {
         updateProcesses();
     }
 
-    // The first details panel compiles its type, which stalled the first expand; build one hidden in the background.
-    Loader {
-        property bool warmed: false
-        active: root.active && !warmed && DgopService.allProcesses.length > 0
-        asynchronous: true
+    Item {
+        id: detailPark
         visible: false
+        width: Math.max(0, Math.min(root.tableWidth, tableScroll.width) - Theme.spacingL * 2)
+    }
+
+    // One shared strip built once in the background and reparented into whichever row is expanded,
+    // so expanding/switching rows never allocates or destroys the detail tree.
+    Loader {
+        id: sharedDetailLoader
+        active: root.active && DgopService.allProcesses.length > 0
+        asynchronous: true
         sourceComponent: ProcessDetailStrip {
-            process: null
+            parent: (root.expandedSlot && root.expandedPid !== "") ? root.expandedSlot : detailPark
+            x: 0
+            y: 0
+            width: root.expandedSlot ? root.expandedSlot.width : detailPark.width
+            visible: root.expandedSlot !== null && root.expandedPid !== ""
+            process: root.expandedProcess
+            prefetchedDetail: root.expandedDetail
+            onActionRequested: action => {
+                if (root.expandedRowIndex >= 0)
+                    root.requestAction(root.expandedRowIndex, action);
+            }
         }
-        onLoaded: warmed = true
     }
 
     // Column and direction change together on a header click; one refresh covers both.
@@ -575,18 +627,16 @@ Rectangle {
                 }
             }
 
-            ClippingRectangle {
+            Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: Theme.groupedListOuterRadius
-                color: "transparent"
 
                 DListView {
                     id: processListView
                     anchors.fill: parent
                     clip: true
                     // No reuseItems: with ScriptModel updates, pooled rows can stay painted over the live ones.
-                    cacheBuffer: Math.round(height)
+                    cacheBuffer: Math.round(root.rowHeight * 4)
                     activeFocusOnTab: true
                     focus: true
                     Keys.onPressed: event => root.handleKey(event)
@@ -622,7 +672,30 @@ Rectangle {
                         columns: root.visibleColumnIds
                         process: modelData
                         isExpanded: root.expandedPid === (modelData?.key ?? "")
-                        onExpansionSettled: processListView.positionViewAtIndex(index, ListView.Contain)
+                        expandedDetailHeight: isExpanded ? root.sharedDetailHeight : 0
+                        onIsExpandedChanged: {
+                            if (isExpanded) {
+                                root.expandedRowIndex = index;
+                                root.expandedSlot = detailSlot;
+                            } else if (root.expandedSlot === detailSlot) {
+                                root.expandedSlot = null;
+                            }
+                        }
+                        Component.onCompleted: {
+                            if (isExpanded) {
+                                root.expandedRowIndex = index;
+                                root.expandedSlot = detailSlot;
+                            }
+                        }
+                        Component.onDestruction: {
+                            if (root.expandedSlot === detailSlot)
+                                root.expandedSlot = null;
+                        }
+                        onExpansionSettled: {
+                            if (isExpanded)
+                                root._expandedNetActive = true;
+                            processListView.positionViewAtIndex(index, ListView.Contain);
+                        }
                         groupOpen: !!root.openGroups[modelData?.key]
                         onGroupToggled: root.setGroupOpen(modelData.key, !groupOpen)
                         isSelected: root.keyboardNavigationActive && root.selectedIndex === index

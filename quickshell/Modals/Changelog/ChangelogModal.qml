@@ -6,7 +6,8 @@ import qs.Widgets
 
 DFloatingWindow {
     id: root
-    readonly property int modalWidth: 720
+
+    readonly property int modalWidth: widthWithin(720, 80)
     readonly property int modalHeight: heightWithin(760, 80)
 
     signal changelogDismissed

@@ -40,6 +40,7 @@ Item {
         active: false
 
         DesktopWidgetBrowser {
+            targetScreen: ShellLayout.realScreens.find(screen => screen.name === (SettingsUiState.selectedWallpaperScreen || CompositorService.getFocusedScreenName())) ?? ShellLayout.realScreens[0] ?? null
             parentModal: root.parentModal
             onWidgetAdded: widgetType => {
                 ToastService.showInfo(I18n.tr("Widget added"));
@@ -128,7 +129,6 @@ Item {
 
                 DesktopLayerManager {
                     width: parent.width
-                    showMinimap: true
                     allowConfigure: true
                     onConfigureRequested: (instanceId, title) => root.configureWidget(instanceId, title)
                 }
@@ -172,7 +172,7 @@ Item {
                 text: I18n.tr("Edit widgets")
                 iconName: "edit"
                 colorRole: "secondaryContainer"
-                onClicked: DesktopWidgetRegistry.editing = true
+                onClicked: DesktopWidgetRegistry.startEditing(null, false)
             }
 
             DFab {

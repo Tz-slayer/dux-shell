@@ -21,6 +21,77 @@ Singleton {
     property var pluginDesktopComponents: ({})
     property var pluginDashComponents: ({})
     property var pluginDashCardComponents: ({})
+    property var pluginWallpaperComponents: ({})
+    property var activeWallpaperBackdropPaths: ({})
+    property var activeWallpaperPaletteInfos: ({})
+    readonly property string activeWallpaperPluginId: {
+        const keys = Object.keys(pluginWallpaperComponents);
+        return keys.length > 0 ? keys[0] : "";
+    }
+    readonly property var activeWallpaperComponent: activeWallpaperPluginId ? (pluginWallpaperComponents[activeWallpaperPluginId] ?? null) : null
+    readonly property string activeWallpaperBackdropPath: {
+        const vals = Object.values(activeWallpaperBackdropPaths);
+        for (let i = 0; i < vals.length; ++i) {
+            if (vals[i])
+                return vals[i];
+        }
+        return "";
+    }
+
+    function setWallpaperBackdropPath(screenName, path) {
+        if (!screenName)
+            return;
+        const nextPath = path || "";
+        if ((activeWallpaperBackdropPaths[screenName] ?? "") === nextPath)
+            return;
+        const next = Object.assign({}, activeWallpaperBackdropPaths);
+        if (nextPath)
+            next[screenName] = nextPath;
+        else
+            delete next[screenName];
+        activeWallpaperBackdropPaths = next;
+    }
+
+    function wallpaperBackdropFor(screenName) {
+        return (screenName ? activeWallpaperBackdropPaths[screenName] : "") || activeWallpaperBackdropPath || "";
+    }
+
+    function setWallpaperPaletteInfo(screenName, path, seed, pending) {
+        if (!screenName)
+            return;
+        const nextPath = path || "";
+        const nextSeed = seed || "";
+        const nextPending = !!pending;
+        const prev = activeWallpaperPaletteInfos[screenName];
+        if (!nextPath && !nextSeed && !nextPending) {
+            if (!prev)
+                return;
+            const cleared = Object.assign({}, activeWallpaperPaletteInfos);
+            delete cleared[screenName];
+            activeWallpaperPaletteInfos = cleared;
+            return;
+        }
+        if (prev && prev.path === nextPath && prev.seed === nextSeed && prev.pending === nextPending)
+            return;
+        const next = Object.assign({}, activeWallpaperPaletteInfos);
+        next[screenName] = {
+            path: nextPath,
+            seed: nextSeed,
+            pending: nextPending
+        };
+        activeWallpaperPaletteInfos = next;
+    }
+
+    function wallpaperPaletteFor(screenName) {
+        if (screenName && activeWallpaperPaletteInfos[screenName])
+            return activeWallpaperPaletteInfos[screenName];
+        const vals = Object.values(activeWallpaperPaletteInfos);
+        for (let i = 0; i < vals.length; ++i) {
+            if (vals[i])
+                return vals[i];
+        }
+        return { path: "", seed: "", pending: false };
+    }
     property var availablePluginsList: []
     readonly property string pluginDirectory: Paths.strip(Paths.config) + "/plugins"
 
@@ -241,7 +312,7 @@ Singleton {
         }
     }
 
-    readonly property var pluginSurfaceKeys: ["widget", "desktop", "daemon", "launcher", "dash", "dashCard"]
+    readonly property var pluginSurfaceKeys: ["widget", "desktop", "daemon", "launcher", "dash", "dashCard", "wallpaper"]
 
     Connections {
         target: I18n
@@ -343,6 +414,7 @@ Singleton {
         case "desktop":
         case "dash":
         case "dashCard":
+        case "wallpaper":
             return type;
         }
         return "widget";
@@ -577,6 +649,7 @@ Singleton {
         const newLaunchers = Object.assign({}, pluginLauncherComponents);
         const newDash = Object.assign({}, pluginDashComponents);
         const newDashCards = Object.assign({}, pluginDashCardComponents);
+        const newWallpaper = Object.assign({}, pluginWallpaperComponents);
         const newInstances = Object.assign({}, pluginInstances);
         const newDaemonInstances = Object.assign({}, pluginDaemonInstances);
 
@@ -638,11 +711,14 @@ Singleton {
                 newDash[pluginId] = comps.dash;
             if (comps.dashCard)
                 newDashCards[pluginId] = comps.dashCard;
+            if (comps.wallpaper)
+                newWallpaper[pluginId] = comps.wallpaper;
 
             pluginWidgetComponents = newWidgets;
             pluginDesktopComponents = newDesktop;
             pluginDashComponents = newDash;
             pluginDashCardComponents = newDashCards;
+            pluginWallpaperComponents = newWallpaper;
             pluginDaemonComponents = newDaemons;
             pluginLauncherComponents = newLaunchers;
             pluginInstances = newInstances;
@@ -714,7 +790,7 @@ Singleton {
         NotificationInterceptorService.clearSource(pluginId);
         try {
             const desktopKeys = Object.keys(pluginDesktopComponents).filter(key => key === pluginId || key.startsWith(pluginId + ":"));
-            const components = [pluginDaemonComponents, pluginLauncherComponents, pluginWidgetComponents, pluginDashComponents, pluginDashCardComponents].map(map => map[pluginId]).concat(desktopKeys.map(key => pluginDesktopComponents[key])).filter(comp => !!comp);
+            const components = [pluginDaemonComponents, pluginLauncherComponents, pluginWidgetComponents, pluginDashComponents, pluginDashCardComponents, pluginWallpaperComponents].map(map => map[pluginId]).concat(desktopKeys.map(key => pluginDesktopComponents[key])).filter(comp => !!comp);
             const instance = pluginInstances[pluginId];
             if (instance) {
                 instance.destroy();
@@ -761,6 +837,17 @@ Singleton {
                 const newDashCards = Object.assign({}, pluginDashCardComponents);
                 delete newDashCards[pluginId];
                 pluginDashCardComponents = newDashCards;
+            }
+            if (pluginWallpaperComponents[pluginId]) {
+                const newWallpaper = Object.assign({}, pluginWallpaperComponents);
+                delete newWallpaper[pluginId];
+                pluginWallpaperComponents = newWallpaper;
+                if (Object.keys(newWallpaper).length === 0) {
+                    if (Object.keys(activeWallpaperBackdropPaths).length > 0)
+                        activeWallpaperBackdropPaths = ({});
+                    if (Object.keys(activeWallpaperPaletteInfos).length > 0)
+                        activeWallpaperPaletteInfos = ({});
+                }
             }
 
             plugin.loaded = false;
@@ -818,6 +905,10 @@ Singleton {
 
     function getDashCardComponents() {
         return pluginDashCardComponents;
+    }
+
+    function getWallpaperComponents() {
+        return pluginWallpaperComponents;
     }
 
     function getAvailablePlugins() {
@@ -1206,6 +1297,16 @@ Singleton {
 
     function loadPluginData(pluginId, key, defaultValue) {
         return SettingsData.getPluginSetting(pluginId, key, defaultValue);
+    }
+
+    function resetPluginData(pluginId) {
+        if (!pluginId)
+            return false;
+        SettingsData.clearPluginSettings(pluginId);
+        pluginDataChanged(pluginId);
+        if (loadedPlugins[pluginId])
+            return reloadPlugin(pluginId);
+        return true;
     }
 
     function getPluginPath(pluginId) {

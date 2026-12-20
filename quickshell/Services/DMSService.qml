@@ -59,6 +59,8 @@ Singleton {
     signal loginctlStateUpdate(var data)
     signal capabilitiesReceived
     signal credentialsRequest(var data)
+    signal credentialsClosedEvent(var data)
+    signal bluetoothStateUpdate(var data)
     signal bluetoothPairingRequest(var data)
     signal mprisCommandReceived(string command)
     signal brightnessStateUpdate(var data)
@@ -87,6 +89,7 @@ Singleton {
     property bool evdevStateInitialized: false
     property bool airplaneMode: false
     property bool rfkillAvailable: false
+    property var bluetoothState: null
     property bool rfkillStateInitialized: false
     property bool screensaverInhibited: false
     property var screensaverInhibitors: []
@@ -307,8 +310,13 @@ Singleton {
             networkStateUpdate(data);
         } else if (service === "network.credentials") {
             credentialsRequest(data);
+        } else if (service === "network.credentials.closed") {
+            credentialsClosedEvent(data);
         } else if (service === "loginctl") {
             loginctlStateUpdate(data);
+        } else if (service === "bluetooth") {
+            bluetoothState = data;
+            bluetoothStateUpdate(data);
         } else if (service === "bluetooth.pairing") {
             bluetoothPairingRequest(data);
         } else if (service === "mpris.command") {

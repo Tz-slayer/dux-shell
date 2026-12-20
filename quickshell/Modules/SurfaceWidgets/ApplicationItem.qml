@@ -135,12 +135,10 @@ Item {
     }
 
     Rectangle {
-        readonly property bool goodUiStyle: strip.options?.appearancePreset === "goodui"
-
         visible: itemData.type === "separator"
-        width: strip.isVertical ? strip.iconSize * (goodUiStyle ? 0.55 : 0.5) : (goodUiStyle ? 1.5 : 2)
-        height: strip.isVertical ? (goodUiStyle ? 1.5 : 2) : strip.iconSize * (goodUiStyle ? 0.55 : 0.5)
-        color: goodUiStyle ? Theme.withAlpha(Theme.outlineHeavy, 0.5) : Theme.outlineHeavy
+        width: strip.isVertical ? strip.iconSize * 0.5 : 2
+        height: strip.isVertical ? 2 : strip.iconSize * 0.5
+        color: Theme.outlineHeavy
         radius: 1
         anchors.centerIn: parent
     }

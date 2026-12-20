@@ -45,7 +45,7 @@ DPopout {
     popupHeight: 640
     triggerWidth: 40
     positioning: ""
-    contentHandlesKeys: contentLoader.item?.launcherContent?.editMode ?? false
+    contentHandlesKeys: true
 
     onBackgroundClicked: {
         if (contentLoader.item?.launcherContent?.editMode) {
@@ -53,6 +53,15 @@ DPopout {
             return;
         }
         close();
+    }
+
+    function focusInitial() {
+        const lc = contentLoader.item?.launcherContent;
+        if (!lc?.searchField || !shouldBeVisible)
+            return;
+        if (lc.editMode || lc.activeContextMenu?.openState || (transientSurfaceTracker?.active ?? false))
+            return;
+        lc.searchField.forceActiveFocus();
     }
 
     function _syncLauncherContent() {
@@ -66,19 +75,12 @@ DPopout {
         _pendingQuery = "";
 
         if (lc.searchField) {
+            lc.suspendSearchUpdates = true;
             lc.searchField.text = query;
-            lc.searchField.forceActiveFocus();
+            lc.suspendSearchUpdates = false;
         }
         if (lc.controller) {
-            lc.controller.explicitQuerySession = !!query;
-            lc.controller.searchMode = mode;
-            lc.controller.pluginFilter = "";
-            lc.controller.searchQuery = "";
-            if (query) {
-                lc.controller.setSearchQuery(query);
-            } else {
-                lc.controller.performSearch();
-            }
+            lc.controller.openSession(query, !!query, mode, true);
         }
         lc.resetScroll?.();
         lc.actionPanel?.hide();
@@ -138,7 +140,13 @@ DPopout {
                     transientSurfaceTracker: appDrawerPopout.transientSurfaceTracker
                 }
 
+                Keys.onPressed: event => launcherContent.activeContextMenu.handleKey(event)
+
                 Keys.onEscapePressed: event => {
+                    if (launcherContent.activeContextMenu.openState) {
+                        launcherContent.activeContextMenu.hide();
+                        return;
+                    }
                     if (launcherContent.editMode) {
                         launcherContent.closeEditMode();
                         event.accepted = true;

@@ -123,6 +123,14 @@ public:
         connectedVpn = id;
         return true;
     }
+    bool disconnectVpn(const std::string& id, std::string*) override {
+        connectedVpn = id;
+        return true;
+    }
+    bool deleteVpn(const std::string& id, std::string*) override {
+        connectedVpn = id;
+        return true;
+    }
     bool startHotspot(const std::string&, const std::string&, const std::string&, std::string*) override {
         hotspotRunning = true;
         return true;
@@ -236,6 +244,70 @@ TEST(NetworkManagerTest, DeduplicatesSsidsAndResolvesPreference) {
     EXPECT_TRUE(yyjson_is_arr(yyjson_obj_get(stRes, "savedWifiNetworks")));
 }
 
+TEST(NetworkManagerTest, AcceptsVpnIdentifiersUsedByQmlAndRejectsEmptyTargets) {
+    auto backend = std::make_unique<FakeNetworkBackend>();
+    auto* fake = backend.get();
+    dms::network::NetworkManager manager(std::move(backend));
+    QTemporaryDir dir;
+    dms::ipc::IpcServer server;
+    manager.registerIpc(server);
+    const auto path = dir.path() + "/vpn.sock";
+    ASSERT_TRUE(server.listen(path.toStdString()));
+    QLocalSocket client;
+    client.connectToServer(path);
+    ASSERT_TRUE(client.waitForConnected(2000));
+    for (const auto* method : {"connect", "disconnect", "delete"}) {
+        for (const auto* key : {"uuidOrName", "uuid", "name"}) {
+            const auto request = QString("{\"id\":1,\"method\":\"network.vpn.%1\",\"params\":{\"%2\":\"test-vpn\"}}\n").arg(method, key);
+            client.write(request.toUtf8());
+            client.flush();
+            ASSERT_TRUE(QTest::qWaitFor([&] { return client.canReadLine(); }, 2000));
+            auto reply = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+            EXPECT_EQ(yyjson_obj_get(reply.root(), "error"), nullptr);
+            EXPECT_EQ(fake->connectedVpn, "test-vpn");
+        }
+        fake->connectedVpn.clear();
+        client.write(QString("{\"id\":2,\"method\":\"network.vpn.%1\",\"params\":{}}\n").arg(method).toUtf8());
+        client.flush();
+        ASSERT_TRUE(QTest::qWaitFor([&] { return client.canReadLine(); }, 2000));
+        auto reply = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+        EXPECT_NE(yyjson_obj_get(reply.root(), "error"), nullptr);
+        EXPECT_TRUE(fake->connectedVpn.empty());
+    }
+}
+
+TEST(NetworkManagerTest, VpnListsReturnArraysConsumedByQml) {
+    for (bool populated : {false, true}) {
+        auto backend = std::make_unique<FakeNetworkBackend>();
+        if (populated) {
+            backend->state.vpnProfiles.push_back({.name = "Example", .uuid = "vpn-1", .type = "vpn", .serviceType = "", .autoconnect = false});
+            backend->state.vpnActive.push_back({.name = "Example", .uuid = "vpn-1", .device = "tun0", .state = "activated", .type = "vpn", .serviceType = ""});
+        }
+        dms::network::NetworkManager manager(std::move(backend));
+        QTemporaryDir dir;
+        dms::ipc::IpcServer server;
+        manager.registerIpc(server);
+        const auto path = dir.path() + "/vpn-lists.sock";
+        ASSERT_TRUE(server.listen(path.toStdString()));
+        QLocalSocket client;
+        client.connectToServer(path);
+        ASSERT_TRUE(client.waitForConnected(2000));
+        for (const auto* method : {"profiles", "active", "plugins"}) {
+            client.write(QString("{\"id\":1,\"method\":\"network.vpn.%1\"}\n").arg(method).toUtf8());
+            client.flush();
+            ASSERT_TRUE(QTest::qWaitFor([&] { return client.canReadLine(); }, 2000));
+            auto reply = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+            auto* result = yyjson_obj_get(reply.root(), "result");
+            ASSERT_TRUE(yyjson_is_arr(result)) << method;
+            const bool hasEntry = populated && std::string_view(method) != "plugins";
+            EXPECT_EQ(yyjson_arr_size(result), hasEntry ? 1U : 0U) << method;
+            if (hasEntry) {
+                EXPECT_EQ(dms::ipc::json::getStr(yyjson_arr_get(result, 0), "uuid"), "vpn-1");
+            }
+        }
+    }
+}
+
 TEST(TrayRecoveryTest, ExcludesCoreServicesAndBuildsCandidatePaths) {
     EXPECT_TRUE(dms::trayrecovery::TrayRecoveryManager::isExcludedService("org.freedesktop.Notifications"));
     EXPECT_TRUE(dms::trayrecovery::TrayRecoveryManager::isExcludedService("org.kde.StatusNotifierWatcher"));
@@ -245,6 +317,175 @@ TEST(TrayRecoveryTest, ExcludesCoreServicesAndBuildsCandidatePaths) {
     ASSERT_EQ(paths.size(), 2U);
     EXPECT_EQ(paths[0], "/StatusNotifierItem");
     EXPECT_EQ(paths[1], "/org/ayatana/NotificationItem/App");
+}
+
+class FakeAccessoryBatterySource final : public dms::bluez::sony::IAccessoryBatterySource {
+public:
+    std::vector<dms::bluez::sony::SonyDeviceTarget> synced;
+    std::map<std::string, dms::bluez::sony::SonyBatteryState> readings;
+
+    void syncDevices(const std::vector<dms::bluez::sony::SonyDeviceTarget>& devices) override {
+        synced = devices;
+    }
+
+    [[nodiscard]] std::optional<dms::bluez::sony::SonyBatteryState> readingFor(
+        const std::string& address) const override {
+        const auto it = readings.find(address);
+        if (it == readings.end()) {
+            return std::nullopt;
+        }
+        return it->second;
+    }
+
+    void pushReading(const std::string& address, dms::bluez::sony::SonyBatteryState state) {
+        readings[address] = std::move(state);
+        emit batteryChanged();
+    }
+};
+
+TEST(SonyMdrProtocolTest, EncodesDecodesFramesAndRejectsCorruptChecksum) {
+    using namespace dms::bluez::sony;
+    const SonyFrame src{
+        .frameType = kFrameTypeDataMdr,
+        .sequence = 1,
+        .payload = {kV2BatteryGet, 0x09, kStartMarker, kEndMarker, kEscapeMarker},
+    };
+    const auto packet = encodeFrame(src);
+    ASSERT_GE(packet.size(), 9U);
+    EXPECT_EQ(packet.front(), kStartMarker);
+    EXPECT_EQ(packet.back(), kEndMarker);
+
+    const auto bounds = findFrameBounds(packet);
+    ASSERT_TRUE(bounds.has_value());
+    const auto decoded = decodeFrameBody(
+        std::span<const uint8_t>(packet).subspan(bounds->first + 1, bounds->second - bounds->first - 1));
+    ASSERT_TRUE(decoded.has_value());
+    EXPECT_EQ(*decoded, src);
+
+    auto corrupted = packet;
+    corrupted[corrupted.size() - 2] ^= 0x55;
+    const auto badBounds = findFrameBounds(corrupted);
+    ASSERT_TRUE(badBounds.has_value());
+    EXPECT_FALSE(decodeFrameBody(
+                     std::span<const uint8_t>(corrupted).subspan(
+                         badBounds->first + 1, badBounds->second - badBounds->first - 1))
+                     .has_value());
+}
+
+TEST(SonyMdrProtocolTest, ParsesV1AndV2BatteryWithoutDowngradingTws) {
+    using namespace dms::bluez::sony;
+
+    SonyBatteryState tws;
+    const uint8_t v2Lr[] = {0x25, 0x09, 80, 0, 90, 1};
+    ASSERT_TRUE(parseBatteryNotification(v2Lr, tws));
+    EXPECT_EQ(tws.deviceType, "tws");
+    EXPECT_EQ(tws.left, 80);
+    EXPECT_FALSE(tws.leftCharging);
+    EXPECT_EQ(tws.right, 90);
+    EXPECT_TRUE(tws.rightCharging);
+    EXPECT_EQ(tws.main, 80);
+
+    const uint8_t v2Case[] = {0x23, 0x0A, 87, 0, 0x1E};
+    ASSERT_TRUE(parseBatteryNotification(v2Case, tws));
+    EXPECT_EQ(tws.caseLevel, 87);
+    EXPECT_FALSE(tws.caseCharging);
+
+    // System-level notification must not overwrite TWS type or min(L, R) main level.
+    const uint8_t v2Sys[] = {0x25, 0x00, 85, 0};
+    ASSERT_TRUE(parseBatteryNotification(v2Sys, tws));
+    EXPECT_EQ(tws.deviceType, "tws");
+    EXPECT_EQ(tws.main, 80);
+
+    // Legacy V1 over-ear echo sets "single".
+    SonyBatteryState singleV1;
+    const uint8_t v1Echo[] = {0x11, 0x01, 70, 1, 0, 0};
+    ASSERT_TRUE(parseBatteryNotification(v1Echo, singleV1));
+    EXPECT_EQ(singleV1.deviceType, "single");
+    EXPECT_EQ(singleV1.main, 70);
+    EXPECT_TRUE(singleV1.mainCharging);
+}
+
+TEST(SonyMdrProtocolTest, ParsesSdpRfcommChannelAndDeviceMatching) {
+    using namespace dms::bluez::sony;
+
+    uint8_t bdaddr[6]{};
+    ASSERT_TRUE(parseMacAddress("11:22:33:44:55:66", bdaddr));
+    EXPECT_EQ(bdaddr[0], 0x66);
+    EXPECT_EQ(bdaddr[5], 0x11);
+    EXPECT_FALSE(parseMacAddress("bad-mac", bdaddr));
+
+    const auto req = buildSdpSearchAttrRequest(0x0007, kServiceUuidV2, {});
+    ASSERT_GE(req.size(), 5U);
+    EXPECT_EQ(req[0], 0x06);
+
+    // Minimal valid SDP ServiceSearchAttributeResponse containing RFCOMM UUID (0x0003) + channel 9.
+    const std::vector<uint8_t> attrList = {0x35, 0x07, 0x35, 0x05, 0x19, 0x00, 0x03, 0x08, 0x09};
+    std::vector<uint8_t> rsp = {0x07, 0x00, 0x07, 0x00, static_cast<uint8_t>(2 + attrList.size() + 1), 0x00, static_cast<uint8_t>(attrList.size())};
+    rsp.insert(rsp.end(), attrList.begin(), attrList.end());
+    rsp.push_back(0x00);
+
+    uint8_t ch = 0;
+    std::vector<uint8_t> cont;
+    ASSERT_TRUE(parseSdpSearchAttrResponse(rsp, 0x0007, ch, cont));
+    EXPECT_EQ(ch, 9);
+    EXPECT_TRUE(cont.empty());
+
+    const std::vector<std::string> sonyUuids = {"956c7b26-d49a-4ba8-b03f-b17d393cb6e2"};
+    EXPECT_TRUE(matchesSonyAudioDevice("Unknown", 0x240404, "audio-headphones", sonyUuids));
+    EXPECT_FALSE(matchesSonyAudioDevice("Logitech MX Master", 0x002580, "input-mouse", {}));
+}
+
+TEST(BluezManagerTest, MergesAccessoryBatteryReadingsAndPublishesOverIpc) {
+    auto backend = std::make_unique<FakeBluezBackend>();
+    backend->state.devices[1].name = "WF-1000XM4";
+    backend->state.devices[1].alias = "WF-1000XM4";
+    backend->state.devices[1].deviceClass = 0x240404;
+    backend->state.devices[1].icon = "audio-headphones";
+
+    auto acc = std::make_unique<FakeAccessoryBatterySource>();
+    auto* rawAcc = acc.get();
+
+    dms::bluez::BluezManager mgr(std::move(backend), std::move(acc));
+    ASSERT_EQ(rawAcc->synced.size(), 1U);
+    EXPECT_EQ(rawAcc->synced[0].address, "11:22:33:44:55:66");
+
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const std::string sockPath = (dir.path() + "/bt-acc.sock").toStdString();
+    dms::ipc::IpcServer server;
+    mgr.registerIpc(server);
+    ASSERT_TRUE(server.listen(sockPath));
+
+    QLocalSocket client;
+    client.connectToServer(QString::fromStdString(sockPath));
+    ASSERT_TRUE(client.waitForConnected(2000));
+
+    dms::bluez::sony::SonyBatteryState reading;
+    reading.deviceType = "tws";
+    reading.left = 75;
+    reading.right = 80;
+    reading.rightCharging = true;
+    reading.caseLevel = 92;
+    reading.main = 75;
+    rawAcc->pushReading("11:22:33:44:55:66", reading);
+
+    client.write(R"({"id":1,"method":"bluetooth.getState"})" "\n");
+    client.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&]() { return client.canReadLine(); }, 2000));
+    auto doc = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+    auto* result = yyjson_obj_get(doc.root(), "result");
+    auto* connected = yyjson_obj_get(result, "connectedDevices");
+    ASSERT_TRUE(yyjson_is_arr(connected));
+    ASSERT_EQ(yyjson_arr_size(connected), 1U);
+    auto* dev = yyjson_arr_get(connected, 0);
+    EXPECT_EQ(dms::ipc::json::getInt(dev, "battery"), 75);
+    auto* accessory = yyjson_obj_get(dev, "accessory");
+    ASSERT_NE(accessory, nullptr);
+    EXPECT_EQ(dms::ipc::json::getStr(accessory, "deviceType"), "tws");
+    EXPECT_EQ(dms::ipc::json::getInt(accessory, "left"), 75);
+    EXPECT_EQ(dms::ipc::json::getInt(accessory, "right"), 80);
+    EXPECT_EQ(dms::ipc::json::getBool(accessory, "rightCharging"), true);
+    EXPECT_EQ(dms::ipc::json::getInt(accessory, "case"), 92);
 }
 
 }  // namespace

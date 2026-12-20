@@ -26,6 +26,7 @@ SettingsCard {
     expanded: false
 
     SettingsToggleRow {
+        settingKey: "displayNiriDisabled"
         text: I18n.tr("Disable output")
         enabled: checked || (!root.leaseRequested && DisplayConfigState.canDisableOutput())
         description: (!checked && !DisplayConfigState.canDisableOutput()) ? (Object.keys(DisplayConfigState.outputs).length <= 1 ? I18n.tr("Cannot disable the only output") : I18n.tr("At least one output must remain enabled")) : ""
@@ -34,6 +35,7 @@ SettingsCard {
     }
 
     SettingsToggleRow {
+        settingKey: "displayNiriFocusAtStartup"
         text: I18n.tr("Focus at startup")
         enabled: !root.isDisabled
         checked: DisplayConfigState.getNiriSetting(root.outputData, root.outputName, "focusAtStartup", false)
@@ -68,6 +70,7 @@ SettingsCard {
     }
 
     SettingsDropdownRow {
+        settingKey: "displayNiriHotCorners"
         text: I18n.tr("Hot corners")
         enabled: !root.isDisabled
         currentValue: {
@@ -129,6 +132,7 @@ SettingsCard {
     }
 
     SettingsRow {
+        settingKey: "displayNiriLayout"
         title: I18n.tr("Layout overrides")
         enabled: !root.isDisabled
 
@@ -249,6 +253,7 @@ SettingsCard {
     }
 
     SettingsToggleRow {
+        settingKey: "displayNiriCenterColumn"
         text: I18n.tr("Center single column")
         enabled: !root.isDisabled
         property var layoutData: DisplayConfigState.getNiriSetting(root.outputData, root.outputName, "layout", null)

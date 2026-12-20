@@ -25,7 +25,7 @@ Singleton {
     id: root
     readonly property var log: Log.scoped("SettingsData")
 
-    readonly property int settingsConfigVersion: 49
+    readonly property int settingsConfigVersion: 50
 
     enum Position {
         Top,
@@ -393,6 +393,17 @@ Singleton {
     property string wallpaperFillMode: Spec.SPEC.wallpaperFillMode.def
     property bool blurredWallpaperLayer: Spec.SPEC.blurredWallpaperLayer.def
     property bool blurWallpaperOnOverview: Spec.SPEC.blurWallpaperOnOverview.def
+    property bool wallpaperGlowEnabled: Spec.SPEC.wallpaperGlowEnabled.def
+    property string wallpaperGlowMode: Spec.SPEC.wallpaperGlowMode.def
+    property int wallpaperGlowStrength: Spec.SPEC.wallpaperGlowStrength.def
+    property int wallpaperGlowBloom: Spec.SPEC.wallpaperGlowBloom.def
+    property int wallpaperGlowThreshold: Spec.SPEC.wallpaperGlowThreshold.def
+    property string wallpaperGlowColor: Spec.SPEC.wallpaperGlowColor.def
+    property string wallpaperGlowColors: Spec.SPEC.wallpaperGlowColors.def
+    property string wallpaperGlowIdle: Spec.SPEC.wallpaperGlowIdle.def
+    property int wallpaperGlowSpeed: Spec.SPEC.wallpaperGlowSpeed.def
+    property int wallpaperGlowFps: Spec.SPEC.wallpaperGlowFps.def
+    property int wallpaperGlowSensitivity: Spec.SPEC.wallpaperGlowSensitivity.def
     property bool wallpaperDepthOcclusion: Spec.SPEC.wallpaperDepthOcclusion.def
     property string wallpaperDepthModel: Spec.SPEC.wallpaperDepthModel.def
     property bool wallpaperDepthSpatial: Spec.SPEC.wallpaperDepthSpatial.def
@@ -725,20 +736,18 @@ Singleton {
     property bool iconFolderRecolor: Spec.SPEC.iconFolderRecolor.def
     property string iconAppStyle: Spec.SPEC.iconAppStyle.def
     property string iconShape: Spec.SPEC.iconShape.def
-    property bool iconGradient: Spec.SPEC.iconGradient.def
+    property string iconFinish: Spec.SPEC.iconFinish.def
+    property int iconFinishStrength: Spec.SPEC.iconFinishStrength.def
     property string iconTileColor: Spec.SPEC.iconTileColor.def
     property string iconColorSource: Spec.SPEC.iconColorSource.def
     property string iconTileStyle: Spec.SPEC.iconTileStyle.def
-    property int iconTileTone: Spec.SPEC.iconTileTone.def
-    property int iconOwnTone: Spec.SPEC.iconOwnTone.def
     property string iconFileStyle: Spec.SPEC.iconFileStyle.def
-    readonly property string iconStyle: IconFolders.style(iconAppStyle, iconShape, iconGradient, {
+    readonly property string iconStyle: IconFolders.style(iconAppStyle, iconShape, iconFinish, {
         "color": iconTileColor,
         "source": iconColorSource,
         "style": iconTileStyle,
-        "tone": iconTileTone,
-        "ownTone": iconOwnTone,
-        "files": iconFileStyle
+        "files": iconFileStyle,
+        "strength": iconFinishStrength
     })
     readonly property var iconStyleRunArgs: IconFolders.runArgs(iconTheme, iconStyle)
     readonly property string iconTheme: resolveIconTheme()
@@ -860,6 +869,8 @@ Singleton {
     property int batteryChargeLimitNotificationType: Spec.SPEC.batteryChargeLimitNotificationType.def
     property int batteryLowNotificationType: Spec.SPEC.batteryLowNotificationType.def
     property int batteryCriticalNotificationType: Spec.SPEC.batteryCriticalNotificationType.def
+    property string batteryPopoutStyle: Spec.SPEC.batteryPopoutStyle.def
+    property string batteryPopoutPowerStyle: Spec.SPEC.batteryPopoutPowerStyle.def
     property bool batteryAutoPowerSaver: Spec.SPEC.batteryAutoPowerSaver.def
     property bool lowerDisplayRefreshRateOnBattery: Spec.SPEC.lowerDisplayRefreshRateOnBattery.def
     property bool lockBeforeSuspend: Spec.SPEC.lockBeforeSuspend.def
@@ -1293,6 +1304,7 @@ Singleton {
     property bool osdVolumeEnabled: Spec.SPEC.osdVolumeEnabled.def
     property bool osdMediaVolumeEnabled: Spec.SPEC.osdMediaVolumeEnabled.def
     property bool osdMediaPlaybackEnabled: Spec.SPEC.osdMediaPlaybackEnabled.def
+    property bool osdBreakReminderEnabled: Spec.SPEC.osdBreakReminderEnabled.def
     property bool osdBrightnessEnabled: Spec.SPEC.osdBrightnessEnabled.def
     property bool osdIdleInhibitorEnabled: Spec.SPEC.osdIdleInhibitorEnabled.def
     property bool osdDoNotDisturbEnabled: Spec.SPEC.osdDoNotDisturbEnabled.def
@@ -1306,6 +1318,9 @@ Singleton {
     property bool osdAirplaneModeEnabled: Spec.SPEC.osdAirplaneModeEnabled.def
     property bool osdPowerProfileEnabled: Spec.SPEC.osdPowerProfileEnabled.def
     property bool osdAudioOutputEnabled: Spec.SPEC.osdAudioOutputEnabled.def
+    property bool osdBluetoothConnectEnabled: Spec.SPEC.osdBluetoothConnectEnabled.def
+    property bool bluetoothConnectAudioOnly: Spec.SPEC.bluetoothConnectAudioOnly.def
+    property bool bluetoothConnectSoundEnabled: Spec.SPEC.bluetoothConnectSoundEnabled.def
     property bool osdWorkspaceEnabled: Spec.SPEC.osdWorkspaceEnabled.def
 
     property bool powerActionConfirm: Spec.SPEC.powerActionConfirm.def
@@ -1459,8 +1474,17 @@ Singleton {
             greeterWidgetInstances: "gw_"
         })
 
-    function createDesktopWidgetInstance(widgetType, name, config, listKey = "desktopWidgetInstances") {
+    function createDesktopWidgetInstance(widgetType, name, config, listKey = "desktopWidgetInstances", screen = null) {
         const lockScreen = listKey !== "desktopWidgetInstances";
+        const targetScreen = lockScreen ? null : (screen ?? CompositorService.getFocusedScreen() ?? ShellLayout.realScreens[0] ?? null);
+        const screenScoped = !!targetScreen?.name;
+        const modelIndex = screenScoped ? getScreenModelIndex(targetScreen) : -1;
+        const screenConfig = screenScoped ? {
+            displayPreferences: [Object.assign({
+                name: targetScreen.name,
+                model: targetScreen.model || ""
+            }, modelIndex >= 0 ? { modelIndex } : {})]
+        } : {};
         const instance = {
             id: widgetInstanceIdPrefixes[listKey] + Date.now() + "_" + Math.random().toString(36).substr(2, 9),
             widgetType: widgetType,
@@ -1468,8 +1492,10 @@ Singleton {
             enabled: true,
             config: Object.assign(lockScreen ? {
                 syncPositionAcrossScreens: true
-            } : {}, config || {})
+            } : {}, config || {}, screenConfig)
         };
+        if (screenScoped)
+            instance.screenName = targetScreen.name;
         const instances = JSON.parse(JSON.stringify(root[listKey] || []));
         instances.push(instance);
         root[listKey] = instances;
@@ -1510,7 +1536,8 @@ Singleton {
         const source = getDesktopWidgetInstance(instanceId);
         if (!source)
             return null;
-        const instance = createDesktopWidgetInstance(source.widgetType, source.name + " (Copy)", JSON.parse(JSON.stringify(source.config || {})), widgetInstanceListKey(instanceId));
+        const sourceScreen = source.screenName ? (ShellLayout.realScreens.find(screen => screen.name === source.screenName) ?? { name: source.screenName, model: source.config?.displayPreferences?.[0]?.model ?? "" }) : null;
+        const instance = createDesktopWidgetInstance(source.widgetType, source.name + " (Copy)", JSON.parse(JSON.stringify(source.config || {})), widgetInstanceListKey(instanceId), sourceScreen);
         if (!source.enabled)
             updateDesktopWidgetInstance(instance.id, {
                 enabled: false
@@ -1826,7 +1853,7 @@ Singleton {
             const out = (output || "").trim();
             // A folder overlay was never the system theme, and it is about to be removed.
             const restored = IconFolders.baseName(out.startsWith("restore:") ? out.substring(8) : "");
-            const theme = restored || IconFolders.baseName(out);
+            const theme = restored || IconFolders.baseName(root._portalIconTheme() || out);
             if (theme)
                 root.systemDefaultIconTheme = theme;
             root.updateGtkIconTheme();
@@ -1850,17 +1877,37 @@ Singleton {
             return;
         if (!SessionData.lastAppliedIconTheme)
             return;
+        if (_portalIconTheme()) {
+            followSystemIconTheme(_portalIconTheme());
+            return;
+        }
         const script = GSettings.getCmd("org.gnome.desktop.interface", "icon-theme");
 
-        Proc.runCommand("iconThemeDriftCheck", ["sh", "-c", script], (output, exitCode) => {
-            const platform = (output || "").trim();
-            if (!platform)
-                return;
-            if (IconFolders.isOwn(platform, SessionData.lastAppliedIconTheme, [root.iconThemeDark, root.iconThemeLight]))
-                return;
-            root.setIconThemeUnmanaged();
-            ToastService.showWarning(I18n.tr("Icon theme changed outside DMS; switched to System Default", "shown when an external tool overrides the icon theme DMS applied"));
-        });
+        Proc.runCommand("iconThemeDriftCheck", ["sh", "-c", script], output => root.followSystemIconTheme((output || "").trim()));
+    }
+
+    // The theme the portal serves, "" when it serves none.
+    function _portalIconTheme() {
+        return typeof PortalService !== "undefined" ? PortalService.systemIconTheme : "";
+    }
+
+    // A theme set outside DMS takes over from the one DMS applied.
+    function _releaseDriftedIconTheme(platform) {
+        if (!platform || resolveIconTheme() === "System Default" || !SessionData.lastAppliedIconTheme)
+            return false;
+        if (IconFolders.isOwn(platform, SessionData.lastAppliedIconTheme, [iconThemeDark, iconThemeLight]))
+            return false;
+        setIconThemeUnmanaged();
+        ToastService.showWarning(I18n.tr("Icon theme changed outside DMS; switched to System Default", "shown when an external tool overrides the icon theme DMS applied"));
+        return true;
+    }
+
+    function followSystemIconTheme(platform) {
+        if (resolveIconTheme() !== "System Default" && !_releaseDriftedIconTheme(platform))
+            return;
+        const theme = IconFolders.baseName(platform);
+        if (theme)
+            systemDefaultIconTheme = theme;
     }
 
     Connections {
@@ -1934,7 +1981,7 @@ Singleton {
             return;
         }
         const applied = resolveAppliedIconTheme();
-        // The portal write in _writeGtkIconTheme lands before its script, so back up first.
+        // The platform theme is saved before _writeGtkIconTheme replaces it.
         const backup = IconFolders.backupScript(_shellQuote(_iconThemeBackup), GSettings.getCmd("org.gnome.desktop.interface", "icon-theme"), _shellQuote(picked));
         Proc.runCommand("backupIconTheme", ["sh", "-c", backup], () => root._writeGtkIconTheme(applied));
     }
@@ -1944,9 +1991,8 @@ Singleton {
             return;
         SessionData.lastAppliedIconTheme = gtkThemeName;
         SessionData.saveSettings();
-        if (typeof DMSService !== "undefined" && DMSService.apiVersion >= 3 && typeof PortalService !== "undefined") {
-            PortalService.setSystemIconTheme(gtkThemeName);
-        }
+        // The core is the one GSettings writer when it runs, so it can tell its echoes from outside changes.
+        const viaCore = typeof DMSService !== "undefined" && DMSService.apiVersion >= 3 && typeof PortalService !== "undefined" && PortalService.setSystemIconTheme(gtkThemeName);
 
         const configScript = `mkdir -p ${_configDir}/gtk-3.0 ${_configDir}/gtk-4.0
 
@@ -1968,7 +2014,7 @@ Singleton {
         fi
         done
 
-        ${GSettings.setCmd("org.gnome.desktop.interface", "icon-theme", gtkThemeName)} || true`;
+        ${viaCore ? "" : GSettings.setCmd("org.gnome.desktop.interface", "icon-theme", gtkThemeName) + " || true"}`;
 
         Quickshell.execDetached(["sh", "-lc", configScript]);
     }
@@ -2654,23 +2700,25 @@ Singleton {
         const iconPaths = dataDirs.map(d => d + "/icons").concat([homeDir + "/.icons"]);
         const pathsArg = iconPaths.join(" ");
 
+        const sampleDefault = _portalIconTheme() ? "" : `echo "SYSDEFAULT:$(${GSettings.getCmd("org.gnome.desktop.interface", "icon-theme")})"`;
         const script = `
-            echo "SYSDEFAULT:$(${GSettings.getCmd("org.gnome.desktop.interface", "icon-theme")})"
+            ${sampleDefault}
             {
                 for dir in ${pathsArg}; do
-                    [ -d "$dir" ] || continue
-                    for theme in "$dir"/*/; do
-                        [ -d "$theme" ] || continue
-                        basename "$theme"
-                    done
+                    [ -d "$dir" ] && set -- "$@" "$dir"/*/index.theme
                 done
+                # Cursor-only themes have no icon directories.
+                [ $# -gt 0 ] && grep -ls '^Directories[[:space:]]*=[[:space:]]*[^[:space:]]' "$@" | sed 's|/index.theme$||; s|.*/||'
                 ${IconFolders.shListSelf()}
             } | grep -v '^icons$' | grep -v '^default$' | grep -v '^hicolor$' | grep -v '^locolor$' | sort -u
         `;
 
         Proc.runCommand("detectIconThemes", ["sh", "-c", script], (output, exitCode) => {
             const found = IconFolders.parseThemeList(output);
-            if (found.systemDefault !== null)
+            const portal = root._portalIconTheme();
+            if (portal)
+                systemDefaultIconTheme = IconFolders.baseName(portal);
+            else if (found.systemDefault !== null)
                 systemDefaultIconTheme = found.systemDefault;
             availableIconThemes = found.themes;
         });
@@ -4277,6 +4325,31 @@ Singleton {
     function getPluginSettingsForPlugin(pluginId) {
         const settings = pluginSettings[pluginId];
         return settings ? JSON.parse(JSON.stringify(settings)) : {};
+    }
+
+    function hasPluginSettings(pluginId) {
+        const settings = pluginSettings[pluginId];
+        if (!settings)
+            return false;
+        return Object.keys(settings).some(key => key !== "enabled" && key !== "variants");
+    }
+
+    function clearPluginSettings(pluginId) {
+        if (!hasPluginSettings(pluginId))
+            return false;
+        const updated = JSON.parse(JSON.stringify(pluginSettings));
+        const kept = {};
+        for (const key of ["enabled", "variants"]) {
+            if (key in updated[pluginId])
+                kept[key] = updated[pluginId][key];
+        }
+        if (Object.keys(kept).length > 0)
+            updated[pluginId] = kept;
+        else
+            delete updated[pluginId];
+        pluginSettings = updated;
+        savePluginSettings();
+        return true;
     }
 
     function removeDisplayProfile(compositor, profileId) {

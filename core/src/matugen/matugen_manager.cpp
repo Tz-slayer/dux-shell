@@ -6,6 +6,7 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDir>
+#include <QDebug>
 #include <QFile>
 #include <QFileInfo>
 #include <QMetaObject>
@@ -686,6 +687,11 @@ Options parseMatugenOptions(yyjson_val* params) {
     opts.iconTileTone = static_cast<int>(ipc::json::getInt(params, "iconTileTone").value_or(-1));
     opts.iconOwnTone = static_cast<int>(ipc::json::getInt(params, "iconOwnTone").value_or(-1));
     opts.iconFileStyle = std::string(ipc::json::getStr(params, "iconFileStyle").value_or("standard"));
+    opts.iconNoHighlight = ipc::json::getBool(params, "iconNoHighlight").value_or(false);
+    opts.iconOwnTile = std::string(ipc::json::getStr(params, "iconOwnTile").value_or("theme"));
+    opts.iconNoInitials = ipc::json::getBool(params, "iconNoInitials").value_or(false);
+    opts.iconShadow = ipc::json::getBool(params, "iconShadow").value_or(false);
+    opts.iconFinishStrength = ipc::json::getInt(params, "iconFinishStrength").value_or(-1);
     return opts;
 }
 
@@ -946,9 +952,15 @@ void refreshDesktopIntegrations(const Options& opts, const std::string& primaryD
         ifOpts.tileTone = opts.iconTileTone;
         ifOpts.ownTone = opts.iconOwnTone;
         ifOpts.fileStyle = opts.iconFileStyle;
+        ifOpts.noHighlight = opts.iconNoHighlight;
+        ifOpts.ownTile = opts.iconOwnTile;
+        ifOpts.noInitials = opts.iconNoInitials;
+        ifOpts.shadow = opts.iconShadow;
+        ifOpts.finishStrength = opts.iconFinishStrength;
         iconfolders::ApplyState st;
         std::string ifErr;
-        iconfolders::runIconFolders(ifOpts, false, st, ifErr);
+        if (!iconfolders::runIconFolders(ifOpts, false, st, ifErr))
+            qWarning().noquote() << "Icon theme generation failed:" << QString::fromStdString(ifErr);
     }
     if (!shouldSkipTemplate(opts.skipTemplates, "fcitx5") && commandExists("fcitx5")) {
         QDBusMessage msg = QDBusMessage::createMethodCall(

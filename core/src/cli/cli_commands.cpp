@@ -1000,6 +1000,11 @@ int runMatugenCli(const std::string& sock, const std::vector<std::string>& args,
             else if (key == "tile-tone") { try { ifOpts.tileTone = std::stoi(nextVal()); } catch (...) {} }
             else if (key == "own-tone") { try { ifOpts.ownTone = std::stoi(nextVal()); } catch (...) {} }
             else if (key == "file-style") ifOpts.fileStyle = nextVal();
+            else if (key == "no-highlight") ifOpts.noHighlight = boolVal();
+            else if (key == "own-tile") ifOpts.ownTile = nextVal();
+            else if (key == "no-initials") ifOpts.noInitials = boolVal();
+            else if (key == "shadow") ifOpts.shadow = boolVal();
+            else if (key == "finish-strength") { try { ifOpts.finishStrength = std::stoi(nextVal()); } catch (...) {} }
         });
         std::string verr;
         if (!iconfolders::validateFileStyle(ifOpts.fileStyle, verr) ||
@@ -1064,6 +1069,11 @@ int runMatugenCli(const std::string& sock, const std::vector<std::string>& args,
             else if (key == "icon-tile-tone") { try { opts.iconTileTone = std::stoi(nextVal()); } catch (...) {} }
             else if (key == "icon-own-tone") { try { opts.iconOwnTone = std::stoi(nextVal()); } catch (...) {} }
             else if (key == "icon-file-style") opts.iconFileStyle = nextVal();
+            else if (key == "icon-no-highlight") opts.iconNoHighlight = boolVal();
+            else if (key == "icon-own-tile") opts.iconOwnTile = nextVal();
+            else if (key == "icon-no-initials") opts.iconNoInitials = boolVal();
+            else if (key == "icon-shadow") opts.iconShadow = boolVal();
+            else if (key == "icon-finish-strength") { try { opts.iconFinishStrength = std::stoi(nextVal()); } catch (...) {} }
             else if (key == "wait") wait = boolVal();
             else if (key == "timeout") {
                 const std::string tv = nextVal();
@@ -1108,6 +1118,11 @@ int runMatugenCli(const std::string& sock, const std::vector<std::string>& args,
             pdoc.addInt(obj, "iconTileTone", opts.iconTileTone);
             pdoc.addInt(obj, "iconOwnTone", opts.iconOwnTone);
             pdoc.addStr(obj, "iconFileStyle", opts.iconFileStyle);
+            pdoc.addBool(obj, "iconNoHighlight", opts.iconNoHighlight);
+            pdoc.addStr(obj, "iconOwnTile", opts.iconOwnTile);
+            pdoc.addBool(obj, "iconNoInitials", opts.iconNoInitials);
+            pdoc.addBool(obj, "iconShadow", opts.iconShadow);
+            pdoc.addInt(obj, "iconFinishStrength", opts.iconFinishStrength);
             pdoc.addBool(obj, "wait", wait);
 
             size_t len = 0;

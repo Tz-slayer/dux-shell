@@ -13,7 +13,7 @@ Item {
     property var parentModal: null
 
     readonly property bool perMonitor: SessionData.perMonitorWallpaper
-    readonly property string selectedScreen: SettingsUiState.selectedWallpaperScreen || firstScreenName()
+    readonly property string selectedScreen: SettingsUiState.selectedWallpaperScreen || SettingsUiState.firstScreenName()
     readonly property var monitorSettings: {
         SessionData.monitorCyclingSettings;
         return SessionData.getMonitorCyclingSettings(selectedScreen);
@@ -37,37 +37,6 @@ Item {
 
     readonly property var intervalValues: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 300, 900, 1800, 3600, 5400, 7200, 10800, 14400, 21600, 28800, 43200]
     readonly property var intervalOptions: intervalValues.map(seconds => I18n.duration(seconds))
-
-    function firstScreenName() {
-        const screens = Quickshell.screens;
-        return screens.length > 0 ? screens[0].name : "";
-    }
-
-    function screenNames() {
-        const names = [];
-        const screens = Quickshell.screens;
-        for (let i = 0; i < screens.length; i++)
-            names.push(SettingsData.getScreenDisplayName(screens[i]));
-        return names;
-    }
-
-    function screenForDisplayName(value) {
-        const screens = Quickshell.screens;
-        for (let i = 0; i < screens.length; i++) {
-            if (SettingsData.getScreenDisplayName(screens[i]) === value)
-                return screens[i].name;
-        }
-        return "";
-    }
-
-    function displayNameForScreen(name) {
-        const screens = Quickshell.screens;
-        for (let i = 0; i < screens.length; i++) {
-            if (screens[i].name === name)
-                return SettingsData.getScreenDisplayName(screens[i]);
-        }
-        return I18n.tr("No displays");
-    }
 
     function setEnabled(value) {
         if (perMonitor) {
@@ -152,9 +121,9 @@ Item {
                     tags: ["monitor", "display", "screen"]
                     visible: root.perMonitor
                     text: I18n.tr("Display")
-                    currentValue: root.displayNameForScreen(root.selectedScreen)
-                    options: root.screenNames()
-                    onValueChanged: value => SettingsUiState.selectedWallpaperScreen = root.screenForDisplayName(value)
+                    currentValue: SettingsUiState.displayNameForScreen(root.selectedScreen)
+                    options: SettingsUiState.screenDisplayNames()
+                    onValueChanged: value => SettingsUiState.selectedWallpaperScreen = SettingsUiState.screenNameForDisplayName(value)
                 }
 
                 SettingsRow {
@@ -202,16 +171,18 @@ Item {
                     settingKey: "wallpaperCyclingFolder"
                     title: I18n.tr("Folder")
                     subtitle: root.folderPath || I18n.tr("Use desktop wallpaper")
+                    clickable: true
+                    onClicked: {
+                        folderBrowserLoader.active = true;
+                        if (folderBrowserLoader.item)
+                            folderBrowserLoader.item.open();
+                    }
 
-                    DButton {
-                        text: I18n.tr("Browse")
-                        horizontalPadding: Theme.spacingL
+                    DIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        onClicked: {
-                            folderBrowserLoader.active = true;
-                            if (folderBrowserLoader.item)
-                                folderBrowserLoader.item.open();
-                        }
+                        name: "folder_open"
+                        size: Theme.iconSize
+                        color: Theme.surfaceVariantText
                     }
                 }
 

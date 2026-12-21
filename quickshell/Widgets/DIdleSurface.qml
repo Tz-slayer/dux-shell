@@ -26,9 +26,10 @@ PanelWindow {
     readonly property real bandX: bounded ? renderBounds.x : bandOriginX
     readonly property real bandY: bounded ? renderBounds.y : band === "bottom" ? screenHeight - bandExtent : band === "row" ? Math.round((screenHeight - bandExtent) / 2) : 0
     property string _registeredName: ""
+    property bool _hasInputOnly: false
     // Without render control an inputOnly window still renders, on its own thread and buffers.
     // Hyprland shows a resized layer's old geometry for a frame.
-    readonly property bool boundsSupported: "inputOnly" in root && Quickshell.renderControl === true && !CompositorService.isHyprland
+    readonly property bool boundsSupported: _hasInputOnly && Quickshell.renderControl === true && !CompositorService.isHyprland
 
     property bool _mapped: true
     // Lags active by a turn when bounded on demand, so the surface maps at its bounds and not the band.
@@ -102,6 +103,7 @@ PanelWindow {
     }
     onRequestedBoundsChanged: growBounds()
     Component.onCompleted: {
+        _hasInputOnly = "inputOnly" in root;
         fitBounds();
         _shown = active;
         _register();

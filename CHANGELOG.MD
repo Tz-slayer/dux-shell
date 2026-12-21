@@ -71,16 +71,20 @@ in this one block and nowhere else.
   widget sizes and minimum widths. The input-method service accepts both C++
   and upstream list responses for installed methods and addons. Regenerated
   the settings search index.
-- The C++ IPC remains at v46. The firewall UI is capability-gated; upstream
-  firewall, Hyprland app global shortcuts, Dux app plugin installation,
-  non-region screenshot annotation, and the new browser/Discord theme options
-  still require backend ports. Go-only release automation and packaging
-  paths were outside the verification.
-- Validation: the root build with the renamed runtime, native modules, 75 C++
-  tests, 39 lock tests, 41 Qt tests, shell and shared QML logic tests, and changed
-  shaders passed. Full and per-file qmllint still report static warnings, so
-  the nested visual check was not run. The live desktop still uses the prior
-  source tree. Logs: `~/.local/state/dux-upstream-20261221-verify/`.
+- Ported the remaining `v2.2`/`v2.3-beta` C++ backend additions (`kApiVersion = 47`):
+  `firewall` (`firewalld`/`ufw`), Hyprland app global shortcuts, `wlr-output-power`
+  DPMS CLI, `autostart` CLI, app plugin installation in `RegistryManager`,
+  non-region screenshot annotation/trimming, browser/Discord theme generation,
+  wired IPv4/IPv6 and dual-band network info, staged `rpm-ostree` update checks,
+  and `dux-icons` discovery without a standalone generator binary. Fixed the
+  `DIdleSurface.qml` `boundsSupported` binding loop by probing `inputOnly` once
+  in `Component.onCompleted`.
+- Validation: root build (`make`), native modules (`make native`), 91 C++ tests
+  (`make -C core test`), 39 lock tests, 41 Qt tests, JS logic suite (`make test-qml`),
+  `test_spine_runtime`, and nested niri seat startup/settings IPC/screenshots
+  passed with API v47 and zero `DIdleSurface` or `SubsurfaceWindow` errors.
+  `make lint-qml` still reports pre-existing/upstream static warnings. The live
+  desktop remains on its prior source tree.
 - Working-tree integration of `82c5ef530..763ed5844` (97 upstream commits,
   through 2026-12-07), with the existing uncommitted wallpaper glow, Spine,
   audio analysis and desktop widget changes retained. No commit or deployment.

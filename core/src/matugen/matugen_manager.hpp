@@ -30,6 +30,7 @@ struct Options {
     std::string sourceMode = "dominant";
     std::string seedColor;
     std::string spec = "2021";
+    std::string surfaceTint;
     std::string stockColors;
     std::string skipTemplates;
     std::string terminalPalette;
@@ -38,6 +39,8 @@ struct Options {
     bool colorsOnly = false;
     bool colorsJsonOnly = false;
     bool syncModeWithPortal = false;
+    bool chromiumPolicy = false;
+    bool browserProfiles = false;
     bool terminalsAlwaysDark = false;
     bool iconFolders = false;
     std::string iconAppStyle = "color";

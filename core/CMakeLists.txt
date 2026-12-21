@@ -61,6 +61,7 @@ endfunction()
 
 set(WL_PROTOCOL_SRCS)
 dms_add_wl_protocol(WL_PROTOCOL_SRCS "wlr-output-management-unstable-v1.xml" "wlr-output-management-unstable-v1")
+dms_add_wl_protocol(WL_PROTOCOL_SRCS "wlr-output-power-management-unstable-v1.xml" "wlr-output-power-management-unstable-v1")
 dms_add_wl_protocol(WL_PROTOCOL_SRCS "wlr-gamma-control-unstable-v1.xml" "wlr-gamma-control-unstable-v1")
 dms_add_wl_protocol(WL_PROTOCOL_SRCS "ext-data-control-v1.xml" "ext-data-control-v1")
 dms_add_wl_protocol(WL_PROTOCOL_SRCS "wlr-screencopy-unstable-v1.xml" "wlr-screencopy-unstable-v1")
@@ -88,6 +89,7 @@ add_library(dms_backend_lib STATIC
     src/evdev/evdev_manager.cpp
     src/rfkill/rfkill_manager.cpp
     src/globalshortcuts/globalshortcuts_manager.cpp
+    src/globalshortcuts/hyprland_shortcuts.cpp
     src/loginctl/login1_client.hpp
     src/loginctl/login1_dbus_client.cpp
     src/loginctl/loginctl_manager.cpp
@@ -96,6 +98,7 @@ add_library(dms_backend_lib STATIC
     src/drives/drives_manager.cpp
     src/wayland/wl_shared_context.cpp
     src/wayland/gamma_manager.cpp
+    src/wayland/output_power.cpp
     src/wlroutput/wlroutput_manager.cpp
     src/clipboard/clipboard_manager.cpp
     src/clipboard/clipboard_writer.cpp
@@ -117,8 +120,13 @@ add_library(dms_backend_lib STATIC
     src/matugen/matugen_color.cpp
     src/matugen/material_scheme.cpp
     src/matugen/matugen_manager.cpp
+    src/matugen/browser_themes.cpp
     src/dbus/dbus_manager.cpp
     src/files/files_manager.cpp
+    src/firewall/firewall_manager.cpp
+    src/firewall/firewall_rules.cpp
+    src/firewall/firewalld_backend.cpp
+    src/firewall/ufw_backend.cpp
     src/plugins/registry_manager.cpp
     src/cups/cups_manager.cpp
     src/lyrics/lyrics_manager.hpp
@@ -133,6 +141,7 @@ add_library(dms_backend_lib STATIC
     src/screenshot/screenshot_wayland.cpp
     src/screenshot/screenshot_runner.cpp
     src/cli/cli_commands.cpp
+    src/cli/autostart_commands.cpp
     src/cli/config_commands.cpp
     src/cli/profile_commands.cpp
     src/iconfolders/iconfolders.cpp

@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -98,6 +99,7 @@ public:
 
     static std::vector<UpdatePackage> parseCheckupdatesOutput(std::string_view output);
     static std::vector<UpdatePackage> parseFlatpakOutput(std::string_view output);
+    static std::optional<std::vector<UpdatePackage>> parseOstreeStatus(std::string_view output);
 
 private:
     QProcess* activeProc_ = nullptr;

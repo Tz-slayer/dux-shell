@@ -10,6 +10,8 @@
 #include <QDBusMetaType>
 #include <QDBusReply>
 #include <QDBusVariant>
+#include <QHash>
+#include <QHostAddress>
 #include <QUuid>
 
 #include <algorithm>
@@ -31,6 +33,7 @@ constexpr const char* kNmWiredIface = "org.freedesktop.NetworkManager.Device.Wir
 constexpr const char* kNmWifiIface = "org.freedesktop.NetworkManager.Device.Wireless";
 constexpr const char* kNmApIface = "org.freedesktop.NetworkManager.AccessPoint";
 constexpr const char* kNmIp4Iface = "org.freedesktop.NetworkManager.IP4Config";
+constexpr const char* kNmIp6Iface = "org.freedesktop.NetworkManager.IP6Config";
 constexpr const char* kNmActiveIface = "org.freedesktop.NetworkManager.Connection.Active";
 constexpr const char* kNmSettingsPath = "/org/freedesktop/NetworkManager/Settings";
 constexpr const char* kNmSettingsIface = "org.freedesktop.NetworkManager.Settings";
@@ -89,6 +92,48 @@ std::string extractFirstIp4(QDBusConnection& bus, const QString& ip4Path) {
     }
     arr.endArray();
     return out;
+}
+
+WiredIpInfo readWiredIpInfo(QDBusConnection& bus, const QVariant& object, bool ipv6) {
+    const auto path = object.value<QDBusObjectPath>().path();
+    if (path.isEmpty() || path == QLatin1String("/")) return {};
+    const auto props = getAllProps(bus, path, ipv6 ? kNmIp6Iface : kNmIp4Iface);
+    WiredIpInfo result;
+    result.gateway = props.value(QStringLiteral("Gateway")).toString().toStdString();
+    for (const auto& address : qdbus_cast<QList<QVariantMap>>(props.value(QStringLiteral("AddressData")))) {
+        const auto ip = address.value(QStringLiteral("address")).toString();
+        if (QHostAddress(ip).isNull()) continue;
+        bool valid = false;
+        const auto prefix = address.value(QStringLiteral("prefix")).toUInt(&valid);
+        if (valid && prefix <= (ipv6 ? 128U : 32U)) {
+            result.addresses.push_back(ip.toStdString() + "/" + std::to_string(prefix));
+        }
+    }
+
+    QStringList dns;
+    for (const auto& nameserver : qdbus_cast<QList<QVariantMap>>(props.value(QStringLiteral("NameserverData")))) {
+        const auto ip = nameserver.value(QStringLiteral("address")).toString();
+        if (!QHostAddress(ip).isNull()) dns.push_back(ip);
+    }
+    if (ipv6 && dns.empty()) {
+        for (const auto& nameserver : qdbus_cast<QList<QByteArray>>(props.value(QStringLiteral("Nameservers")))) {
+            if (nameserver.size() != 16) continue;
+            const auto* packed = reinterpret_cast<const quint8*>(nameserver.constData());
+            dns.push_back(QHostAddress(packed).toString());
+        }
+    }
+    result.dns = dns.join(QStringLiteral("; ")).toStdString();
+    return result;
+}
+
+void serializeWiredIpInfo(ipc::JsonMutDoc& doc, yyjson_mut_val* parent, const char* key, const WiredIpInfo& info) {
+    auto* object = doc.newObj();
+    auto* addresses = doc.newArr();
+    for (const auto& address : info.addresses) doc.arrAddStr(addresses, address);
+    doc.addVal(object, "ips", addresses);
+    doc.addStr(object, "gateway", info.gateway);
+    doc.addStr(object, "dns", info.dns);
+    doc.addVal(parent, key, object);
 }
 
 uint32_t freqToChannel(uint32_t mhz) noexcept {
@@ -203,6 +248,14 @@ NetworkState NetworkManagerDbusBackend::fetchState() {
                     savedSsids[ssid] = true;
                     savedAutoconnect[ssid] = conn.value("autoconnect", true).toBool();
                 }
+            } else if (cType == "802-3-ethernet" && conn.value("controller").toString().isEmpty() &&
+                       conn.value("master").toString().isEmpty()) {
+                st.wiredConnections.push_back(WiredConnection{
+                    .path = cp.path().toStdString(),
+                    .id = conn.value("id").toString().toStdString(),
+                    .uuid = conn.value("uuid").toString().toStdString(),
+                    .device = {},
+                });
             } else if (cType == "vpn" || cType == "wireguard") {
                 VPNProfile vp;
                 vp.name = conn.value("id").toString().toStdString();
@@ -217,12 +270,16 @@ NetworkState NetworkManagerDbusBackend::fetchState() {
 
     // Active connections (VPNs + primary connection)
     const QString primaryPath = nmProps.value("PrimaryConnection").value<QDBusObjectPath>().path();
-    const auto activePaths = nmProps.value("ActiveConnections").value<QList<QDBusObjectPath>>();
+    const auto activePaths = qdbus_cast<QList<QDBusObjectPath>>(nmProps.value("ActiveConnections"));
+    QHash<QString, std::string> ethernetByActivePath;
     for (const auto& ap : activePaths) {
         const QVariantMap actProps = getAllProps(bus, ap.path(), kNmActiveIface);
         const std::string actType = actProps.value("Type").toString().toStdString();
         if (ap.path() == primaryPath && !actType.empty()) {
             st.primaryConnection = actProps.value("Id").toString().toStdString();
+        }
+        if (actType == "802-3-ethernet") {
+            ethernetByActivePath.insert(ap.path(), actProps.value("Uuid").toString().toStdString());
         }
         if (actType == "vpn" || actType == "wireguard") {
             VPNActive va;
@@ -241,7 +298,7 @@ NetworkState NetworkManagerDbusBackend::fetchState() {
         return st;
     }
 
-    auto readAp = [&](const QString& apPathStr, const QString& activeApPath, const std::string& devName, bool devConnected) -> std::optional<WiFiNetwork> {
+    auto readAp = [&](const QString& apPathStr, const QString& activeApPath, const std::string& devName, bool devConnected, uint32_t deviceRate) -> std::optional<WiFiNetwork> {
         const QVariantMap apProps = getAllProps(bus, apPathStr, kNmApIface);
         const QByteArray ssidRaw = apProps.value("Ssid").toByteArray();
         if (ssidRaw.isEmpty()) {
@@ -253,7 +310,7 @@ NetworkState NetworkManagerDbusBackend::fetchState() {
         net.signal = static_cast<uint8_t>(apProps.value("Strength").toUInt());
         net.frequency = apProps.value("Frequency").toUInt();
         net.channel = freqToChannel(net.frequency);
-        net.rate = apProps.value("MaxBitrate").toUInt();
+        net.rate = apProps.value("MaxBitrate").toUInt() / 1000;
         const uint32_t flags = apProps.value("Flags").toUInt();
         const uint32_t wpa = apProps.value("WpaFlags").toUInt();
         const uint32_t rsn = apProps.value("RsnFlags").toUInt();
@@ -264,6 +321,7 @@ NetworkState NetworkManagerDbusBackend::fetchState() {
             net.autoconnect = acIt->second;
         }
         net.connected = (apPathStr == activeApPath && devConnected);
+        if (net.connected && deviceRate > 0) net.rate = deviceRate / 1000;
         net.device = devName;
         return net;
     };
@@ -287,16 +345,30 @@ NetworkState NetworkManagerDbusBackend::fetchState() {
             ed.ip = ip4;
             ed.speed = wProps.value("Speed").toUInt();
             ed.driver = dProps.value("Driver").toString().toStdString();
-            if (ed.connected) {
+            const QString active = dProps.value("ActiveConnection").value<QDBusObjectPath>().path();
+            ed.connectionUuid = ethernetByActivePath.value(active);
+            const auto availableProfiles = qdbus_cast<QList<QDBusObjectPath>>(dProps.value("AvailableConnections"));
+            for (auto& profile : st.wiredConnections) {
+                if (ed.connected && profile.uuid == ed.connectionUuid && !profile.uuid.empty()) {
+                    profile.device = ed.name;
+                    profile.active = true;
+                }
+                if (availableProfiles.contains(QDBusObjectPath(QString::fromStdString(profile.path)))) {
+                    ed.profileUuids.push_back(profile.uuid);
+                }
+            }
+            if (ed.connected && (st.ethernetDevice.empty() || active == primaryPath)) {
                 st.ethernetConnected = true;
                 st.ethernetDevice = ed.name;
                 st.ethernetIP = ed.ip;
+                st.ethernetConnectionUuid = ed.connectionUuid;
             }
             st.ethernetDevices.push_back(std::move(ed));
         } else if (devType == kNmDeviceWifi) {
             const std::string ip4 = extractFirstIp4(bus, dProps.value("Ip4Config").value<QDBusObjectPath>().path());
             const QVariantMap wfProps = getAllProps(bus, dp.path(), kNmWifiIface);
             const QString activeApPath = wfProps.value("ActiveAccessPoint").value<QDBusObjectPath>().path();
+            const auto deviceRate = wfProps.value("Bitrate").toUInt();
 
             WiFiDevice wd;
             wd.name = ifaceName;
@@ -310,7 +382,7 @@ NetworkState NetworkManagerDbusBackend::fetchState() {
             bool matchedActiveAp = false;
             if (aps.isValid()) {
                 for (const auto& apPath : aps.value()) {
-                    auto net = readAp(apPath.path(), activeApPath, wd.name, wd.connected);
+                    auto net = readAp(apPath.path(), activeApPath, wd.name, wd.connected, deviceRate);
                     if (!net.has_value()) {
                         continue;
                     }
@@ -324,7 +396,7 @@ NetworkState NetworkManagerDbusBackend::fetchState() {
                 }
             }
             if (!matchedActiveAp && wd.connected && !activeApPath.isEmpty() && activeApPath != QLatin1String("/")) {
-                if (auto net = readAp(activeApPath, activeApPath, wd.name, true)) {
+                if (auto net = readAp(activeApPath, activeApPath, wd.name, true, deviceRate)) {
                     wd.ssid = net->ssid;
                     wd.bssid = net->bssid;
                     wd.signal = net->signal;
@@ -586,6 +658,64 @@ bool NetworkManagerDbusBackend::setWifiAutoconnect(const std::string& ssid, bool
     return false;
 }
 
+std::optional<WiredNetworkInfo> NetworkManagerDbusBackend::wiredInfo(std::string_view uuid) {
+    auto bus = QDBusConnection::systemBus();
+    const auto props = getAllProps(bus, QString::fromLatin1(kNmPath), kNmIface);
+    const auto wantedUuid = QString::fromUtf8(uuid.data(), static_cast<qsizetype>(uuid.size()));
+    for (const auto& active : qdbus_cast<QList<QDBusObjectPath>>(props.value(QStringLiteral("ActiveConnections")))) {
+        const auto connection = getAllProps(bus, active.path(), kNmActiveIface);
+        if (connection.value(QStringLiteral("Uuid")).toString() != wantedUuid ||
+            connection.value(QStringLiteral("Type")).toString() != QLatin1String("802-3-ethernet")) continue;
+        for (const auto& device : qdbus_cast<QList<QDBusObjectPath>>(connection.value(QStringLiteral("Devices")))) {
+            const auto dev = getAllProps(bus, device.path(), kNmDevIface);
+            if (dev.value(QStringLiteral("DeviceType")).toUInt() != kNmDeviceEthernet ||
+                dev.value(QStringLiteral("State")).toUInt() != kNmDeviceStateActivated) continue;
+            const auto wired = getAllProps(bus, device.path(), kNmWiredIface);
+            return WiredNetworkInfo{
+                .iface = dev.value(QStringLiteral("Interface")).toString().toStdString(),
+                .driver = dev.value(QStringLiteral("Driver")).toString().toStdString(),
+                .hwAddress = wired.value(QStringLiteral("HwAddress")).toString().toStdString(),
+                .speed = wired.value(QStringLiteral("Speed")).toUInt(),
+                .ipv4 = readWiredIpInfo(bus, connection.value(QStringLiteral("Ip4Config")), false),
+                .ipv6 = readWiredIpInfo(bus, connection.value(QStringLiteral("Ip6Config")), true),
+            };
+        }
+    }
+    return std::nullopt;
+}
+
+bool NetworkManagerDbusBackend::activateWiredProfile(
+    const std::string& uuid, const std::string& deviceName, std::string* errOut) {
+    auto bus = QDBusConnection::systemBus();
+    const QString devPath = deviceName.empty() ? QStringLiteral("/") : findDevicePathByIface(bus, kNmDeviceEthernet, deviceName);
+    if (!deviceName.empty() && devPath == QLatin1String("/")) {
+        if (errOut) *errOut = "ethernet device not found";
+        return false;
+    }
+    QDBusInterface settings(kNmDest, kNmSettingsPath, kNmSettingsIface, bus);
+    const QDBusReply<QDBusObjectPath> profile = settings.call(QStringLiteral("GetConnectionByUuid"), QString::fromStdString(uuid));
+    if (!profile.isValid()) {
+        if (errOut) *errOut = profile.error().message().toStdString();
+        return false;
+    }
+    QDBusInterface profileIface(kNmDest, profile.value().path(), kNmConnIface, bus);
+    const QDBusReply<NmSettingsDict> properties = profileIface.call(QStringLiteral("GetSettings"));
+    if (!properties.isValid() || properties.value().value("connection").value("type").toString() != QLatin1String("802-3-ethernet")) {
+        if (errOut) *errOut = "ethernet profile not found";
+        return false;
+    }
+    QDBusInterface network(kNmDest, kNmPath, kNmIface, bus);
+    const QDBusReply<QDBusObjectPath> reply = network.call(QStringLiteral("ActivateConnection"),
+        QVariant::fromValue(profile.value()),
+        QVariant::fromValue(QDBusObjectPath(devPath)),
+        QVariant::fromValue(QDBusObjectPath(QStringLiteral("/"))));
+    if (!reply.isValid()) {
+        if (errOut) *errOut = reply.error().message().toStdString();
+        return false;
+    }
+    return true;
+}
+
 bool NetworkManagerDbusBackend::connectEthernet(const std::string& deviceName, std::string* errOut) {
     auto bus = QDBusConnection::systemBus();
     const QString devPath = findDevicePathByIface(bus, kNmDeviceEthernet, deviceName);
@@ -766,14 +896,39 @@ NetworkManager::NetworkManager(std::unique_ptr<INetworkBackend> backend, QObject
 void NetworkManager::normalizeState(NetworkState& st, const std::string& preference) {
     st.preference = preference;
 
-    // Deduplicate WiFi networks across BSSIDs by strongest signal / connected status.
+    auto preferLink = [&st](const WiFiNetwork& candidate, const WiFiNetwork& current) {
+        if (candidate.connected != current.connected) return candidate.connected;
+        if (candidate.connected) {
+            const auto primary = [&st](const WiFiNetwork& network) {
+                return network.device == st.wifiDevice && network.bssid == st.wifiBSSID;
+            };
+            return primary(candidate) && !primary(current);
+        }
+        return candidate.signal > current.signal;
+    };
+    const auto sortLinks = [](const WiFiNetwork& a, const WiFiNetwork& b) {
+        if (a.connected != b.connected) return a.connected;
+        if (a.signal != b.signal) return a.signal > b.signal;
+        return a.ssid < b.ssid;
+    };
     std::unordered_map<std::string, WiFiNetwork> dedup;
-    for (const auto& wd : st.wifiDevices) {
-        for (const auto& net : wd.networks) {
-            auto it = dedup.find(net.ssid);
-            if (it == dedup.end() || (!it->second.connected && (net.connected || net.signal > it->second.signal))) {
-                dedup[net.ssid] = net;
+    for (auto& wd : st.wifiDevices) {
+        std::unordered_map<std::string, size_t> positions;
+        std::vector<WiFiNetwork> links;
+        links.reserve(wd.networks.size());
+        for (auto& net : wd.networks) {
+            const auto [position, inserted] = positions.try_emplace(net.ssid, links.size());
+            if (inserted) {
+                links.push_back(std::move(net));
+            } else if (preferLink(net, links[position->second])) {
+                links[position->second] = std::move(net);
             }
+        }
+        std::ranges::sort(links, sortLinks);
+        wd.networks = std::move(links);
+        for (const auto& net : wd.networks) {
+            const auto [position, inserted] = dedup.try_emplace(net.ssid, net);
+            if (!inserted && preferLink(net, position->second)) position->second = net;
         }
     }
     st.wifiNetworks.clear();
@@ -781,12 +936,7 @@ void NetworkManager::normalizeState(NetworkState& st, const std::string& prefere
     for (const auto& [_, n] : dedup) {
         st.wifiNetworks.push_back(n);
     }
-    std::sort(st.wifiNetworks.begin(), st.wifiNetworks.end(), [](const WiFiNetwork& a, const WiFiNetwork& b) {
-        if (a.connected != b.connected) {
-            return a.connected > b.connected;
-        }
-        return a.signal > b.signal;
-    });
+    std::ranges::sort(st.wifiNetworks, sortLinks);
 
     for (auto& saved : st.savedWifiNetworks) {
         if (auto it = dedup.find(saved.ssid); it != dedup.end()) {
@@ -942,6 +1092,7 @@ void NetworkManager::serializeState(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, c
     doc.addStr(obj, "ethernetIP", st.ethernetIP);
     doc.addStr(obj, "ethernetDevice", st.ethernetDevice);
     doc.addBool(obj, "ethernetConnected", st.ethernetConnected);
+    doc.addStr(obj, "ethernetConnectionUuid", st.ethernetConnectionUuid);
 
     yyjson_mut_val* ethArr = doc.newArr();
     for (const auto& ed : st.ethernetDevices) {
@@ -959,9 +1110,26 @@ void NetworkManager::serializeState(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, c
         if (!ed.driver.empty()) {
             doc.addStr(item, "driver", ed.driver);
         }
+        if (!ed.connectionUuid.empty()) doc.addStr(item, "connectionUuid", ed.connectionUuid);
+        auto* profiles = doc.newArr();
+        for (const auto& uuid : ed.profileUuids) doc.arrAddStr(profiles, uuid);
+        doc.addVal(item, "profileUuids", profiles);
         doc.arrAddVal(ethArr, item);
     }
     doc.addVal(obj, "ethernetDevices", ethArr);
+
+    auto* wiredProfiles = doc.newArr();
+    for (const auto& profile : st.wiredConnections) {
+        auto* item = doc.newObj();
+        doc.addStr(item, "path", profile.path);
+        doc.addStr(item, "id", profile.id);
+        doc.addStr(item, "uuid", profile.uuid);
+        doc.addStr(item, "type", "802-3-ethernet");
+        doc.addBool(item, "isActive", profile.active);
+        if (!profile.device.empty()) doc.addStr(item, "device", profile.device);
+        doc.arrAddVal(wiredProfiles, item);
+    }
+    doc.addVal(obj, "wiredConnections", wiredProfiles);
 
     doc.addStr(obj, "wifiIP", st.wifiIP);
     doc.addStr(obj, "wifiDevice", st.wifiDevice);
@@ -1062,6 +1230,30 @@ void NetworkManager::registerIpc(ipc::IpcServer& server) {
             conn.respondWith(req.id, [&st](ipc::JsonMutDoc& doc) {
                 yyjson_mut_val* obj = doc.newObj();
                 serializeState(doc, obj, st);
+                return obj;
+            });
+            return;
+        }
+        if (req.method == "network.ethernet.info") {
+            const auto uuid = ipc::json::getStr(req.params, "uuid");
+            if (!uuid || uuid->empty()) {
+                conn.respondError(req.id, "uuid is required");
+                return;
+            }
+            const auto info = backend_->wiredInfo(*uuid);
+            if (!info) {
+                conn.respondError(req.id, "no active ethernet device found for connection");
+                return;
+            }
+            conn.respondWith(req.id, [&info, uuid](ipc::JsonMutDoc& doc) {
+                auto* obj = doc.newObj();
+                doc.addStr(obj, "uuid", *uuid);
+                doc.addStr(obj, "iface", info->iface);
+                doc.addStr(obj, "driver", info->driver);
+                doc.addStr(obj, "hwAddr", info->hwAddress);
+                doc.addStr(obj, "speed", std::to_string(info->speed));
+                serializeWiredIpInfo(doc, obj, "IPv4s", info->ipv4);
+                serializeWiredIpInfo(doc, obj, "IPv6s", info->ipv6);
                 return obj;
             });
             return;
@@ -1170,6 +1362,15 @@ void NetworkManager::registerIpc(ipc::IpcServer& server) {
         } else if (req.method == "network.ethernet.connect") {
             const std::string dev(ipc::json::getStr(req.params, "device").value_or(getState().ethernetDevice));
             ok = backend_->connectEthernet(dev, &err);
+            if (ok) refreshState();
+        } else if (req.method == "network.ethernet.connect.config") {
+            const auto uuid = ipc::json::getStr(req.params, "uuid");
+            if (!uuid || uuid->empty()) {
+                conn.respondError(req.id, "uuid is required");
+                return;
+            }
+            const auto dev = ipc::json::getStr(req.params, "device").value_or("");
+            ok = backend_->activateWiredProfile(std::string(*uuid), std::string(dev), &err);
             if (ok) refreshState();
         } else if (req.method == "network.ethernet.disconnect") {
             const auto dev = ipc::json::getStr(req.params, "device");

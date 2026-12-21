@@ -13,6 +13,7 @@
 #include "evdev/evdev_manager.hpp"
 #include "fcitx5/fcitx5_manager.hpp"
 #include "files/files_manager.hpp"
+#include "firewall/firewall_manager.hpp"
 #include "freedesktop/freedesktop_manager.hpp"
 #include "globalshortcuts/globalshortcuts_manager.hpp"
 #include "ipc/ipc_server.hpp"
@@ -89,6 +90,7 @@ private:
     std::unique_ptr<drives::DrivesManager> drives_;
     std::unique_ptr<dbus::DbusManager> dbus_;
     std::unique_ptr<files::FilesManager> files_;
+    std::unique_ptr<firewall::FirewallManager> firewall_;
     std::unique_ptr<plugins::RegistryManager> registries_;
     std::unique_ptr<cups::CupsManager> cups_;
     std::unique_ptr<lyrics::LyricsManager> lyrics_;

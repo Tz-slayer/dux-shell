@@ -123,6 +123,27 @@ TEST(LyricsManagerTest, LrcParsingSidecarAndCacheVsNetworkLookup) {
     EXPECT_EQ(rawFetcher->calls, 1);
 }
 
+TEST(SysupdateManagerTest, OstreeIgnoresAnAlreadyStagedUpdate) {
+    using Runner = dms::sysupdate::LinuxSysupdateRunner;
+    const auto pending = Runner::parseOstreeStatus(R"({
+        "deployments":[{"version":"41.1","booted":true}],
+        "cached-update":{"version":"41.2","origin":"fedora"}
+    })");
+    ASSERT_TRUE(pending);
+    ASSERT_EQ(pending->size(), 1U);
+    EXPECT_EQ(pending->front().fromVersion, "41.1");
+    EXPECT_EQ(pending->front().toVersion, "41.2");
+
+    for (const auto* status : {
+             R"({"deployments":[{"version":"41.1","booted":true},{"version":"41.2","staged":true}],"cached-update":{"version":"41.2"}})",
+             R"({"deployments":[{"version":"41.1","booted":true}],"cached-update":{"version":"41.2","deployment":"checksum"}})"}) {
+        const auto updates = Runner::parseOstreeStatus(status);
+        ASSERT_TRUE(updates);
+        EXPECT_TRUE(updates->empty());
+    }
+    EXPECT_FALSE(Runner::parseOstreeStatus("not JSON"));
+}
+
 TEST(SysupdateManagerTest, StateMachineParsersPersistenceAndIpc) {
     const auto pkgs = dms::sysupdate::LinuxSysupdateRunner::parseCheckupdatesOutput(
         "linux 6.12.1-1 -> 6.12.2-1\nmesa 24.3.0-1 -> 24.3.1-1\n");

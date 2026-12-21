@@ -532,7 +532,7 @@ bool handleExtendedNetworkRequest(ipc::ConnWriter& conn, const ipc::Request& req
         return true;
     }
 
-    if (req.method == "network.ethernet.info" || req.method == "network.info") {
+    if (req.method == "network.info") {
         const std::string dev(ipc::json::getStr(req.params, "device")
                                   .value_or(manager.getState().ethernetDevice));
         QStringList args{QStringLiteral("-t"), QStringLiteral("device"), QStringLiteral("show")};
@@ -543,23 +543,6 @@ bool handleExtendedNetworkRequest(ipc::ConnWriter& conn, const ipc::Request& req
             return true;
         }
         respondKvObj(conn, req.id, parseNmcliKeyValues(out));
-        return true;
-    }
-
-    if (req.method == "network.ethernet.connect.config") {
-        const std::string dev(ipc::json::getStr(req.params, "device").value_or(""));
-        std::string err;
-        if (!manager.getState().ethernetDevice.empty() || !dev.empty()) {
-            std::string out;
-            if (!runCmd(QStringLiteral("nmcli"),
-                        {QStringLiteral("device"), QStringLiteral("connect"),
-                         QString::fromStdString(dev.empty() ? manager.getState().ethernetDevice : dev)},
-                        {}, out, err)) {
-                conn.respondError(req.id, err);
-                return true;
-            }
-        }
-        conn.respondSuccess(req.id);
         return true;
     }
 

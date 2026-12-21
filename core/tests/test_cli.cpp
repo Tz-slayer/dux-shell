@@ -256,6 +256,36 @@ TEST(CliCommandsTest, QuickshellIpcTargetDiscoveryAndDisplayScoping) {
     EXPECT_EQ(*seatPid, 202);
 }
 
+TEST(CliCommandsTest, ScreenshotFinishTrimsFractionalScalePadding) {
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const auto filePath = dir.filePath("capture.ppm");
+    dms::screenshot::ImageBuffer source{.width = 3, .height = 2,
+        .rgba = {1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255,
+                 10, 11, 12, 255, 13, 14, 15, 255, 16, 17, 18, 255}};
+    std::string writeError;
+    ASSERT_TRUE(dms::screenshot::writeImageToFile(
+        source, filePath.toStdString(), dms::screenshot::Format::Ppm, 90, writeError)) << writeError;
+
+    std::ostringstream output, errors;
+    EXPECT_EQ(dms::cli::dispatchSubcommand(
+        {"screenshot", "finish", "confirm", filePath.toStdString(), "--size=2,2", "--format=ppm", "--stdout"},
+        {}, output, errors), std::optional<int>{0}) << errors.str();
+    const std::string expected = "P6\n2 2\n255\n" + std::string("\x01\x02\x03\x04\x05\x06\x0a\x0b\x0c\x0d\x0e\x0f", 12);
+    EXPECT_EQ(output.str(), expected);
+    EXPECT_FALSE(QFile::exists(filePath));
+}
+
+TEST(CliCommandsTest, ScreenshotFinishRejectsInvalidTrimBeforeReadingCapture) {
+    for (const auto* size : {"0,1", "-1,2", "1", "2,2,2", "2px,3"}) {
+        dms::screenshot::ScreenshotOptions opts;
+        std::string error;
+        EXPECT_FALSE(dms::screenshot::parseScreenshotArgs(
+            {"screenshot", "finish", "confirm", "capture.ppm", std::string("--size=") + size}, opts, error));
+        EXPECT_NE(error.find("width,height"), std::string::npos);
+    }
+}
+
 TEST(CliCommandsTest, ScreenshotArgsPixelsAndState) {
     dms::screenshot::ScreenshotOptions opts;
     std::string err;
@@ -388,6 +418,50 @@ struct EnvGuard {
         }
     }
 };
+
+TEST(CliCommandsTest, AutostartEntriesRespectXdgPrecedenceAndKeepLiteralArguments) {
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    ASSERT_TRUE(QDir(dir.path()).mkpath("user/autostart"));
+    ASSERT_TRUE(QDir(dir.path()).mkpath("system/autostart"));
+    const auto write = [&](const QString& path, const QByteArray& content) {
+        QFile file(dir.filePath(path));
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        ASSERT_EQ(file.write(content), content.size());
+    };
+    write("system/autostart/disabled.desktop", "[Desktop Entry]\nType=Application\nExec=/bin/true\n");
+    write("user/autostart/disabled.desktop", "[Desktop Entry]\nHidden=true\n");
+    write("system/autostart/other.desktop", "[Desktop Entry]\nType=Application\nOnlyShowIn=KDE;\nExec=/bin/true\n");
+    write("system/autostart/wrong-tryexec.desktop", "[Desktop Entry]\nType=Application\nTryExec=/no/such/bin\nExec=/bin/true\n");
+    write("system/autostart/run.desktop",
+          "[Desktop Entry]\nType=Application\nName=Test\\sApp\nPath=/tmp\nOnlyShowIn=niri;\n"
+          "Exec=/bin/echo 'one word' %U 100%% '$(literal)'\n"
+          "[Desktop Action Other]\nExec=/bin/false\n");
+
+    EnvGuard configHome("XDG_CONFIG_HOME");
+    EnvGuard configDirs("XDG_CONFIG_DIRS");
+    EnvGuard desktop("XDG_CURRENT_DESKTOP");
+    qputenv("XDG_CONFIG_HOME", dir.filePath("user").toUtf8());
+    qputenv("XDG_CONFIG_DIRS", dir.filePath("system").toUtf8());
+    qputenv("XDG_CURRENT_DESKTOP", "niri");
+
+    std::ostringstream output, errors;
+    ASSERT_EQ(dms::cli::dispatchSubcommand({"autostart", "entries", "--json"}, {}, output, errors),
+              std::optional<int>{0}) << errors.str();
+    const auto json = dms::ipc::JsonDoc::parse(output.str());
+    ASSERT_TRUE(json.valid());
+    ASSERT_EQ(yyjson_arr_size(json.root()), 1U);
+    auto* entry = yyjson_arr_get(json.root(), 0);
+    EXPECT_EQ(dms::ipc::json::getStr(entry, "id"), "run");
+    EXPECT_EQ(dms::ipc::json::getStr(entry, "name"), "Test App");
+    EXPECT_EQ(dms::ipc::json::getStr(entry, "workingDirectory"), "/tmp");
+    const auto* argv = yyjson_obj_get(entry, "command");
+    ASSERT_EQ(yyjson_arr_size(argv), 4U);
+    EXPECT_STREQ(yyjson_get_str(yyjson_arr_get(argv, 1)), "one word");
+    EXPECT_STREQ(yyjson_get_str(yyjson_arr_get(argv, 2)), "100%");
+    EXPECT_STREQ(yyjson_get_str(yyjson_arr_get(argv, 3)), "$(literal)");
+}
+
 
 TEST(CliCommandsTest, PrepareShellEnvironmentSetsDefaultLaunchPrefixForSession) {
     EnvGuard pathGuard("PATH");
@@ -571,4 +645,50 @@ TEST(IconFoldersTest, ReadsDistinctNominalCursorSizesAndLeavesHyprcursorContinuo
     EXPECT_EQ(find(dms::iconfolders::listCursors({})), (std::vector<int>{24, 48}));
     ASSERT_TRUE(QDir().mkpath(theme + "/hyprcursors"));
     EXPECT_TRUE(find(dms::iconfolders::listCursors({})).empty());
+}
+
+TEST(IconFoldersTest, UsesUserLocalGeneratorOrKeepsExistingDuxTheme) {
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QByteArray home = dir.path().toUtf8();
+    const auto cleanupEnv = [](const char* key, const QByteArray& previous) {
+        if (previous.isNull()) qunsetenv(key); else qputenv(key, previous);
+    };
+    struct Restore {
+        QByteArray home = qgetenv("HOME"), data = qgetenv("XDG_DATA_HOME"), path = qgetenv("PATH");
+        void (*restore)(const char*, const QByteArray&);
+        ~Restore() {
+            restore("HOME", home);
+            restore("XDG_DATA_HOME", data);
+            restore("PATH", path);
+        }
+    } restore{.restore = cleanupEnv};
+    qputenv("HOME", home);
+    qputenv("XDG_DATA_HOME", home);
+    qputenv("PATH", home + "/no-path");
+    const auto generatorDir = dir.filePath(".local/bin");
+    ASSERT_TRUE(QDir().mkpath(generatorDir));
+    QFile generator(generatorDir + "/dux-icons");
+    ASSERT_TRUE(generator.open(QIODevice::WriteOnly));
+    generator.close();
+    ASSERT_TRUE(generator.setPermissions(QFileDevice::ReadOwner | QFileDevice::ExeOwner));
+    dms::iconfolders::Options options;
+    options.iconTheme = "dux-icons";
+    options.stateDir = home.toStdString();
+    ASSERT_TRUE(dms::iconfolders::probeTheme(options).supported);
+    ASSERT_TRUE(generator.remove());
+
+    const std::filesystem::path root(home.toStdString());
+    const auto theme = root / "icons" / "dux-icons-dms-ababacab";
+    std::filesystem::create_directories(theme);
+    std::ofstream(theme / "index.theme") << "[Icon Theme]\nName=Dux Icons\n";
+    std::ofstream(root / "icon-folders.json") <<
+        R"({"base":"dux-icons","applied":"dux-icons-dms-ababacab","key":"previous","bare":true})";
+    EXPECT_EQ(dms::iconfolders::probeTheme(options).code, "self-colored");
+    dms::iconfolders::ApplyState result;
+    std::string error;
+    ASSERT_TRUE(dms::iconfolders::runIconFolders(options, false, result, error)) << error;
+    EXPECT_EQ(result.dir, theme.string());
+    EXPECT_EQ(result.applied, "dux-icons-dms-ababacab");
+    EXPECT_TRUE(result.bare);
 }

@@ -5,11 +5,13 @@
 
 #include <QProcess>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
 #include <chrono>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -196,7 +198,7 @@ void applyScreenshotSettings(ScreenshotOptions& opts) {
             opts.noConfirm = !(*cr);
         }
     }
-    if (!opts.explicitFlags.annotate) {
+    if (opts.mode == Mode::Region && !opts.explicitFlags.annotate) {
         if (auto ann = ipc::json::getBool(root, "screenshotAnnotate")) {
             opts.annotate = *ann;
         }
@@ -260,6 +262,7 @@ std::string formatExtension(Format fmt) {
 
 bool parseScreenshotArgs(const std::vector<std::string>& args, ScreenshotOptions& opts, std::string& errOut) {
     bool modeSet = false;
+    bool trimRequested = false;
     for (size_t i = 1; i < args.size(); ++i) {
         const std::string& a = args[i];
         auto needNext = [&](const std::string& flag, std::string& valOut) -> bool {
@@ -382,6 +385,23 @@ bool parseScreenshotArgs(const std::vector<std::string>& args, ScreenshotOptions
             opts.explicitFlags.interval = true;
             continue;
         }
+        if (a == "--size" || a.starts_with("--size=")) {
+            std::string value;
+            if (!needNext("--size", value)) return false;
+            const auto comma = value.find(',');
+            const auto parseDimension = [](std::string_view input, int& dimension) {
+                const auto [end, error] = std::from_chars(input.data(), input.data() + input.size(), dimension);
+                return error == std::errc{} && end == input.data() + input.size() && dimension > 0;
+            };
+            if (comma == std::string::npos ||
+                !parseDimension(std::string_view(value).substr(0, comma), opts.finishWidth) ||
+                !parseDimension(std::string_view(value).substr(comma + 1), opts.finishHeight)) {
+                errOut = "--size requires positive width,height";
+                return false;
+            }
+            trimRequested = true;
+            continue;
+        }
         if (a == "--seat" || a.starts_with("--seat=")) {
             std::string ignored;
             if (!needNext("--seat", ignored)) return false;
@@ -434,6 +454,10 @@ bool parseScreenshotArgs(const std::vector<std::string>& args, ScreenshotOptions
         return false;
     }
 
+    if (trimRequested && opts.mode != Mode::Finish) {
+        errOut = "--size is only supported by screenshot finish";
+        return false;
+    }
     if (opts.mode == Mode::Finish && (opts.finishMode.empty() || opts.finishPath.empty())) {
         errOut = "finish requires <confirm|copy|save> <capture.ppm>";
         return false;
@@ -612,9 +636,12 @@ bool captureNiriWindowImage(bool showPointer, ImageBuffer& out, std::string& err
         return false;
     }
 
-    const fs::path tempPath = fs::path(runtimeDir()) / ("dms-window-" + std::to_string(::getpid()) + ".png");
-    std::error_code ec;
-    fs::remove(tempPath, ec);
+    const QTemporaryDir scratch(QString::fromStdString(runtimeDir()) + QStringLiteral("/dms-window-XXXXXX"));
+    if (!scratch.isValid()) {
+        errOut = scratch.errorString().toStdString();
+        return false;
+    }
+    const std::string tempPath = scratch.filePath(QStringLiteral("capture.png")).toStdString();
 
     const int evFd = connectUnixSocket(niriSock, 5000);
     if (evFd < 0) {
@@ -641,7 +668,7 @@ bool captureNiriWindowImage(bool showPointer, ImageBuffer& out, std::string& err
     yyjson_mut_obj_add_null(reqDoc.raw(), swObj, "id");
     reqDoc.addBool(swObj, "write_to_disk", true);
     reqDoc.addBool(swObj, "show_pointer", showPointer);
-    reqDoc.addStr(swObj, "path", tempPath.string());
+    reqDoc.addStr(swObj, "path", tempPath);
 
     std::string replyLine;
     const bool sentOk = writeAll(reqFd, reqDoc.toNdjson()) && readLineFromFd(reqFd, replyLine);
@@ -669,7 +696,7 @@ bool captureNiriWindowImage(bool showPointer, ImageBuffer& out, std::string& err
             continue;
         }
         yyjson_val* sc = yyjson_obj_get(evDoc.root(), "ScreenshotCaptured");
-        if (sc != nullptr && ipc::json::getStr(sc, "path").value_or("") == tempPath.string()) {
+        if (sc != nullptr && ipc::json::getStr(sc, "path").value_or("") == tempPath) {
             captured = true;
             break;
         }
@@ -677,14 +704,11 @@ bool captureNiriWindowImage(bool showPointer, ImageBuffer& out, std::string& err
     ::close(evFd);
 
     if (!captured) {
-        fs::remove(tempPath, ec);
         errOut = "niri event stream closed before ScreenshotCaptured";
         return false;
     }
 
-    const bool decoded = decodePngFile(tempPath.string(), out, errOut);
-    fs::remove(tempPath, ec);
-    return decoded;
+    return decodePngFile(tempPath, out, errOut);
 }
 
 std::optional<HyprWindowGeom> getHyprlandActiveWindow() {

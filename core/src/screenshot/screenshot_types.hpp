@@ -97,6 +97,8 @@ struct ScreenshotOptions {
 
     std::string finishMode;
     std::string finishPath;
+    int finishWidth = 0;
+    int finishHeight = 0;
 
     struct ExplicitFlags {
         bool dir = false;

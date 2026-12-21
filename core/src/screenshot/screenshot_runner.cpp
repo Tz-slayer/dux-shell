@@ -8,9 +8,14 @@
 #include "screenshot/screenshot_types.hpp"
 #include "screenshot/screenshot_wayland.hpp"
 
+#include <QDir>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QTemporaryFile>
 
+#include <algorithm>
+#include <cerrno>
+#include <csignal>
 #include <cstdlib>
 #include <filesystem>
 #include <optional>
@@ -38,7 +43,7 @@ void printHelp(std::ostream& out) {
            "  --no-file           Don't save to file\n"
            "  --no-notify         Don't show desktop notification\n"
            "  --no-confirm        Capture immediately on mouse release\n"
-           "  --annotate          Region mode: draw on the selected region before saving\n"
+           "  --annotate          Draw on the capture before saving (except scroll)\n"
            "  --reset             Clear saved last region before selecting\n"
            "  --stdout            Write encoded image bytes to stdout\n"
            "  --json              Print capture metadata as JSON\n"
@@ -89,16 +94,31 @@ void startSilentDetached(const QString& program, const QStringList& arguments) {
     proc.startDetached();
 }
 
-bool callShellScreenshotIpc(const QString& fn, const QStringList& extraArgs, bool detached, std::string* stdoutOut, std::string& errOut) {
+std::string executableDirectory() {
+    std::error_code ec;
+    const auto selfExe = fs::read_symlink("/proc/self/exe", ec);
+    return (!ec && selfExe.has_parent_path()) ? selfExe.parent_path().string() : ".";
+}
+
+std::optional<pid_t> screenshotUiPid() {
+    const char* display = std::getenv("WAYLAND_DISPLAY");
+    if (display == nullptr || *display == '\0') {
+        return std::nullopt;
+    }
+    const char* shellDir = std::getenv("DMS_SHELL_DIR");
+    return cli::discoverQuickshellUiPid(
+        runtimeDir(), display, launcher::resolveShellDir(shellDir != nullptr ? shellDir : "", executableDirectory()));
+}
+
+bool callShellScreenshotIpc(const QString& fn, const QStringList& extraArgs, bool detached,
+                            std::string* stdoutOut, std::string& errOut,
+                            std::optional<pid_t> uiPid = std::nullopt) {
     std::error_code ec;
     const fs::path selfExe = fs::read_symlink("/proc/self/exe", ec);
     const std::string exeDir = (!ec && selfExe.has_parent_path()) ? selfExe.parent_path().string() : ".";
-    const char* disp = std::getenv("WAYLAND_DISPLAY");
-    const char* envShellDir = std::getenv("DMS_SHELL_DIR");
-    const std::string expectedShellDir =
-        launcher::resolveShellDir(envShellDir != nullptr ? envShellDir : "", exeDir);
-    const auto uiPid = cli::discoverQuickshellUiPid(
-        runtimeDir(), disp != nullptr ? disp : "", expectedShellDir);
+    if (!uiPid.has_value()) {
+        uiPid = screenshotUiPid();
+    }
     if (!uiPid.has_value()) {
         errOut = "DMS shell is not running";
         return false;
@@ -153,7 +173,8 @@ void notifyShellScreenshotMode(bool begin) {
     callShellScreenshotIpc(begin ? QStringLiteral("begin") : QStringLiteral("end"), {}, true, nullptr, ignored);
 }
 
-bool openDrawOverlay(const ScreenshotOptions& opts, std::string& errOut) {
+bool openDrawOverlay(const ScreenshotOptions& opts, std::string& errOut, const QString& image = {},
+                     int width = 0, int height = 0, std::optional<pid_t> uiPid = std::nullopt) {
     std::string outputDir = !opts.outputDir.empty() ? opts.outputDir : getDefaultOutputDir();
     std::error_code ec;
     const fs::path absDir = fs::absolute(fs::path(outputDir), ec);
@@ -165,6 +186,9 @@ bool openDrawOverlay(const ScreenshotOptions& opts, std::string& errOut) {
     ipc::JsonMutDoc doc;
     yyjson_mut_val* root = doc.setRootObj();
     doc.addBool(root, "cursor", opts.cursor);
+    if (!image.isEmpty()) {
+        doc.addStr(root, "image", image.toStdString());
+    }
     yyjson_mut_val* finish = doc.newArr();
     doc.arrAddStr(finish, "--format=" + formatExtension(opts.format));
     doc.arrAddStr(finish, "--quality=" + std::to_string(opts.quality));
@@ -174,17 +198,71 @@ bool openDrawOverlay(const ScreenshotOptions& opts, std::string& errOut) {
     doc.arrAddStr(finish, std::string("--no-clipboard=") + boolStr(!opts.clipboard));
     doc.arrAddStr(finish, std::string("--clipboard-file=") + boolStr(opts.clipboardFile));
     doc.arrAddStr(finish, std::string("--no-notify=") + boolStr(!opts.notify));
+    if (!image.isEmpty()) {
+        doc.arrAddStr(finish, "--size=" + std::to_string(width) + "," + std::to_string(height));
+    }
     doc.addVal(root, "finish", finish);
 
     std::string res;
-    if (!callShellScreenshotIpc(QStringLiteral("draw"), {QString::fromStdString(doc.toNdjson())}, false, &res, errOut)) {
+    const auto function = image.isEmpty() ? QStringLiteral("draw") : QStringLiteral("drawImage");
+    if (!callShellScreenshotIpc(function, {QString::fromStdString(doc.toNdjson())}, false, &res, errOut, uiPid)) {
         return false;
     }
-    if (res == "DRAW_BUSY" || res == "DRAW_OPENED") {
+    if (res == "DRAW_OPENED" || (image.isEmpty() && res == "DRAW_BUSY")) {
         return true;
     }
     errOut = "shell could not open the draw overlay: " + res;
     return false;
+}
+
+bool wantsEditor(const ScreenshotOptions& opts) {
+    return opts.annotate && !opts.toStdout && !opts.geometryOnly && !opts.json && (opts.saveFile || opts.clipboard);
+}
+
+void removeOrphanedEditorImages(const QDir& dir) {
+    const auto entries = dir.entryList({QStringLiteral("dms-annotate-*-*.ppm")},
+                                       QDir::Files | QDir::NoSymLinks);
+    for (const auto& name : entries) {
+        bool valid = false;
+        const int pid = name.section(u'-', 2, 2).toInt(&valid);
+        if (valid && pid > 0 && ::kill(pid, 0) == -1 && errno == ESRCH) {
+            QFile::remove(dir.filePath(name));
+        }
+    }
+}
+
+bool editCapture(const ScreenshotOptions& opts, const ImageBuffer& image, std::string& error) {
+    constexpr int maxSide = 16000;
+    constexpr int64_t maxPixels = 64000000;
+    if (!image.valid() || std::max(image.width, image.height) > maxSide ||
+        static_cast<int64_t>(image.width) * image.height > maxPixels) {
+        error = "capture is too large to edit or contains invalid pixels";
+        return false;
+    }
+
+    const auto uiPid = screenshotUiPid();
+    if (!uiPid) {
+        error = "DMS shell is not running on this display";
+        return false;
+    }
+    const QDir dir(QString::fromStdString(runtimeDir()));
+    removeOrphanedEditorImages(dir);
+    QTemporaryFile file(dir.filePath(QStringLiteral("dms-annotate-%1-XXXXXX.ppm").arg(*uiPid)));
+    std::vector<uint8_t> encoded;
+    if (!encodeImageBytes(image, Format::Ppm, opts.quality, encoded, error)) {
+        return false;
+    }
+    const auto size = static_cast<qint64>(encoded.size());
+    if (!file.open() || file.write(reinterpret_cast<const char*>(encoded.data()), size) != size || !file.flush()) {
+        error = file.errorString().toStdString();
+        return false;
+    }
+    file.close();
+    if (!openDrawOverlay(opts, error, file.fileName(), image.width, image.height, uiPid)) {
+        return false;
+    }
+    file.setAutoRemove(false);
+    return true;
 }
 
 struct ShellScreenshotGuard {
@@ -358,17 +436,19 @@ int runScreenshotCommand(const std::vector<std::string>& args, std::ostream& out
             err << "Error reading the capture: " << ppmErr << "\n";
             return 1;
         }
+        if (opts.finishWidth > 0 && (opts.finishWidth < img.width || opts.finishHeight < img.height)) {
+            img = cropImage(img, 0, 0, opts.finishWidth, opts.finishHeight);
+        }
+        const Region bounds{0, 0, img.width, img.height, {}};
         CapturedFrame frame{
             .image = std::move(img),
-            .region = Region{0, 0, img.width, img.height, {}},
+            .region = bounds,
             .scale = 1.0,
         };
         return deliverScreenshot(opts, frame, out, err);
     }
 
-    if (opts.mode == Mode::Draw ||
-        (opts.mode == Mode::Region && opts.annotate && !opts.toStdout && !opts.geometryOnly && !opts.json &&
-         (opts.saveFile || opts.clipboard))) {
+    if (opts.mode == Mode::Draw || (opts.mode == Mode::Region && wantsEditor(opts))) {
         if (opts.toStdout || opts.geometryOnly || opts.json) {
             err << "Error: draw does not support --stdout, --geometry or --json\n";
             return 1;
@@ -529,6 +609,13 @@ int runScreenshotCommand(const std::vector<std::string>& args, std::ostream& out
         return 1;
     }
 
+    if (opts.mode != Mode::Region && opts.mode != Mode::Scroll && wantsEditor(opts)) {
+        std::string editorError;
+        if (editCapture(opts, result->image, editorError)) {
+            return 0;
+        }
+        err << "Could not open screenshot editor, saving the plain capture: " << editorError << "\n";
+    }
     return deliverScreenshot(opts, *result, out, err);
 }
 

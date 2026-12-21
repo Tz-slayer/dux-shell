@@ -302,6 +302,7 @@ struct WaylandCaptureSession::Impl {
     bool selConfirmed = false;
     bool selNoConfirm = false;
     bool selDragging = false;
+    std::optional<uint32_t> pendingConfirmKey;
     double cursorGlobalX = 0.0;
     double cursorGlobalY = 0.0;
     double anchorX = 0.0;
@@ -591,10 +592,24 @@ const wl_keyboard_listener kKeyboardListener = {
             }
         }
     },
-    .leave = [](void*, wl_keyboard*, uint32_t, wl_surface*) {},
+    .leave = [](void* data, wl_keyboard*, uint32_t, wl_surface*) {
+        static_cast<WaylandCaptureSession::Impl*>(data)->pendingConfirmKey.reset();
+    },
     .key = [](void* data, wl_keyboard*, uint32_t, uint32_t, uint32_t key, uint32_t state) {
-        if (state != WL_KEYBOARD_KEY_STATE_PRESSED) return;
         auto* impl = static_cast<WaylandCaptureSession::Impl*>(data);
+        if (state == WL_KEYBOARD_KEY_STATE_RELEASED) {
+            if (impl->pendingConfirmKey != key) return;
+            impl->pendingConfirmKey.reset();
+            if (impl->currentSel.isEmpty() && impl->activeOverlay != nullptr) {
+                impl->currentSel = impl->activeOverlay->cap->bounds;
+            }
+            if (!impl->currentSel.isEmpty()) {
+                impl->selConfirmed = true;
+                impl->selRunning = false;
+            }
+            return;
+        }
+        if (state != WL_KEYBOARD_KEY_STATE_PRESSED) return;
 
         xkb_keysym_t sym = XKB_KEY_NoSymbol;
         if (impl->xkbState != nullptr) {
@@ -606,18 +621,14 @@ const wl_keyboard_listener kKeyboardListener = {
              key == KEY_ENTER || key == KEY_KPENTER || key == KEY_SPACE);
 
         if (isEsc) {
+            impl->pendingConfirmKey.reset();
             impl->selCancelled = true;
             impl->selRunning = false;
             return;
         }
-        if (isConfirm) {
-            if (impl->currentSel.isEmpty() && impl->activeOverlay != nullptr) {
-                impl->currentSel = impl->activeOverlay->cap->bounds;
-            }
-            if (!impl->currentSel.isEmpty()) {
-                impl->selConfirmed = true;
-                impl->selRunning = false;
-            }
+        if (isConfirm && !impl->pendingConfirmKey &&
+            (!impl->currentSel.isEmpty() || impl->activeOverlay != nullptr)) {
+            impl->pendingConfirmKey = key;
         }
     },
     .modifiers = [](void* data, wl_keyboard*, uint32_t, uint32_t modsDep, uint32_t modsLat, uint32_t modsLocked,
@@ -1060,6 +1071,7 @@ InteractiveOutcome WaylandCaptureSession::selectAndCaptureRegion(
     impl_->selRunning = true;
     impl_->selCancelled = false;
     impl_->selConfirmed = false;
+    impl_->pendingConfirmKey.reset();
     impl_->selNoConfirm = opts.noConfirm;
     impl_->selDragging = false;
     impl_->currentSel = (initialSelection.has_value() && !initialSelection->isEmpty()) ? *initialSelection : Region{};

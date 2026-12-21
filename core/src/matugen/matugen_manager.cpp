@@ -2,6 +2,7 @@
 
 #include "iconfolders/iconfolders.hpp"
 #include "matugen/matugen_color.hpp"
+#include "matugen/browser_themes.hpp"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -425,7 +426,7 @@ struct TemplateDef {
     std::initializer_list<const char*> flatpaks;
     std::initializer_list<const char*> cfgDirs;
     const char* configFile;
-    const char* flatpakCfgPath;
+    const char* flatpakCfgDir;
     TemplateKind kind;
     bool runUnconditionally;
     const char* requiredEnv;
@@ -439,11 +440,13 @@ constexpr TemplateDef kTemplates[] = {
     {"qt5ct", {"qt5ct"}, {}, {}, "qt5ct.toml", nullptr, TemplateKind::Normal, false, nullptr},
     {"qt6ct", {"qt6ct"}, {}, {}, "qt6ct.toml", nullptr, TemplateKind::Normal, false, nullptr},
     {"fcitx5", {"fcitx5"}, {}, {"fcitx5"}, "fcitx5.toml", nullptr, TemplateKind::Normal, false, nullptr},
-    {"firefox", {"firefox"}, {}, {}, "firefox.toml", nullptr, TemplateKind::Normal, false, nullptr},
+    {"firefox", {"firefox", "librewolf", "floorp", "waterfox"}, {"org.mozilla.firefox", "io.gitlab.librewolf-community", "one.ablaze.floorp", "net.waterfox.waterfox"}, {}, "firefox.toml", nullptr, TemplateKind::Normal, false, nullptr},
     {"pywalfox", {"pywalfox"}, {}, {}, "pywalfox.toml", nullptr, TemplateKind::Normal, false, nullptr},
     {"zenbrowser", {"zen", "zen-browser", "zen-beta", "zen-twilight"}, {"app.zen_browser.zen"}, {}, "zenbrowser.toml", nullptr, TemplateKind::Normal, false, nullptr},
-    {"vesktop", {"vesktop"}, {"dev.vencord.Vesktop"}, {"vesktop"}, "vesktop.toml", "dev.vencord.Vesktop/config", TemplateKind::Normal, false, nullptr},
-    {"vencord", {"discord", "Discord", "discord-canary", "DiscordCanary"}, {"com.discordapp.Discord", "com.discordapp.DiscordCanary"}, {"Vencord"}, "vencord.toml", nullptr, TemplateKind::Normal, false, nullptr},
+    {"vesktop", {"vesktop"}, {"dev.vencord.Vesktop"}, {"vesktop"}, "vesktop.toml", "config", TemplateKind::Normal, false, nullptr},
+    {"vencord", {"discord", "Discord", "discord-canary", "DiscordCanary"}, {"com.discordapp.Discord", "com.discordapp.DiscordCanary"}, {"Vencord"}, "vencord.toml", "config", TemplateKind::Normal, false, nullptr},
+    {"equicord", {}, {"com.discordapp.Discord", "com.discordapp.DiscordCanary"}, {"Equicord"}, "equicord.toml", "config", TemplateKind::Normal, false, nullptr},
+    {"betterdiscord", {}, {"com.discordapp.Discord", "com.discordapp.DiscordCanary"}, {"BetterDiscord"}, "betterdiscord.toml", "config", TemplateKind::Normal, false, nullptr},
     {"equibop", {"equibop"}, {}, {"equibop"}, "equibop.toml", nullptr, TemplateKind::Normal, false, nullptr},
     {"ghostty", {"ghostty"}, {}, {}, "ghostty.toml", nullptr, TemplateKind::Terminal, false, nullptr},
     {"kitty", {"kitty"}, {}, {}, "kitty.toml", nullptr, TemplateKind::Terminal, false, nullptr},
@@ -466,6 +469,23 @@ bool templateSessionActive(const TemplateDef& t) {
     return fs::exists(sock, ec);
 }
 
+std::vector<std::string> flatpakTemplatePaths(const TemplateDef& definition) {
+    std::vector<std::string> paths;
+    if (definition.flatpakCfgDir == nullptr) return paths;
+    const fs::path appBase = fs::path(envOrDefault("HOME", "/tmp")) / ".var/app";
+    for (const char* id : definition.flatpaks) {
+        const fs::path path = fs::path(id) / definition.flatpakCfgDir;
+        for (const char* cfgDir : definition.cfgDirs) {
+            std::error_code ec;
+            if (fs::is_directory(appBase / path / cfgDir, ec)) {
+                paths.push_back(path.string());
+                break;
+            }
+        }
+    }
+    return paths;
+}
+
 bool templateDetected(const TemplateDef& t) {
     if (t.runUnconditionally) return true;
     if (t.kind == TemplateKind::VSCode) {
@@ -482,8 +502,8 @@ bool templateDetected(const TemplateDef& t) {
     if (t.kind == TemplateKind::Emacs) {
         return anyCommandExists(t.cmds) && !emacsConfigDir().empty();
     }
-    return (anyCommandExists(t.cmds) || anyFlatpakExists(t.flatpaks) || configDirExists(t.cfgDirs)) &&
-           templateSessionActive(t);
+    const bool flatpak = t.flatpakCfgDir != nullptr ? !flatpakTemplatePaths(t).empty() : anyFlatpakExists(t.flatpaks);
+    return (anyCommandExists(t.cmds) || flatpak || configDirExists(t.cfgDirs)) && templateSessionActive(t);
 }
 
 std::string applyTerminalTemplateTweaks(std::string_view name, std::string content, const Options& opts) {
@@ -586,7 +606,9 @@ std::string buildMergedTomlConfig(const Options& opts, const std::string& stagin
                 while (std::getline(iss, line)) {
                     if (line.starts_with("[templates.") && line.ends_with("]")) {
                         line.pop_back();
-                        line += "-flatpak]";
+                        std::string app = flatpakPath.substr(0, flatpakPath.find('/'));
+                        std::replace(app.begin(), app.end(), '.', '-');
+                        line += "-flatpak-" + app + "]";
                     }
                     out += line + "\n";
                 }
@@ -613,9 +635,11 @@ std::string buildMergedTomlConfig(const Options& opts, const std::string& stagin
             cfg += substituteConfigVars(std::move(raw), opts.shellDir) + "\n";
         };
 
-        appendToml({});
-        if (t.flatpakCfgPath != nullptr && anyFlatpakExists(t.flatpaks)) {
-            appendToml(t.flatpakCfgPath);
+        if (t.flatpakCfgDir == nullptr || anyCommandExists(t.cmds) || configDirExists(t.cfgDirs)) {
+            appendToml({});
+        }
+        for (const auto& flatpakPath : flatpakTemplatePaths(t)) {
+            appendToml(flatpakPath);
         }
     }
 
@@ -651,7 +675,7 @@ std::string buildExtractCacheKey(const Options& opts) {
         oss << mtime << ':' << fsize;
     }
     oss << '|' << opts.mode << '|' << opts.matugenType << '|' << opts.contrast << '|' << opts.sourceMode << '|'
-        << opts.seedColor << '|' << opts.spec << '|' << opts.stockColors;
+        << opts.seedColor << '|' << opts.spec << '|' << opts.surfaceTint << '|' << opts.stockColors;
     return oss.str();
 }
 
@@ -669,6 +693,7 @@ Options parseMatugenOptions(yyjson_val* params) {
     opts.sourceMode = std::string(ipc::json::getStr(params, "sourceMode").value_or("dominant"));
     opts.seedColor = std::string(ipc::json::getStr(params, "seedColor").value_or(""));
     opts.spec = std::string(ipc::json::getStr(params, "spec").value_or("2021"));
+    opts.surfaceTint = std::string(ipc::json::getStr(params, "surfaceTint").value_or(""));
     opts.stockColors = std::string(ipc::json::getStr(params, "stockColors").value_or(""));
     opts.skipTemplates = std::string(ipc::json::getStr(params, "skipTemplates").value_or(""));
     opts.terminalPalette = std::string(ipc::json::getStr(params, "terminalPalette").value_or(""));
@@ -676,6 +701,8 @@ Options parseMatugenOptions(yyjson_val* params) {
     opts.runUserTemplates = ipc::json::getBool(params, "runUserTemplates").value_or(true);
     opts.colorsOnly = ipc::json::getBool(params, "colorsOnly").value_or(false);
     opts.syncModeWithPortal = ipc::json::getBool(params, "syncModeWithPortal").value_or(false);
+    opts.chromiumPolicy = ipc::json::getBool(params, "chromiumPolicy").value_or(false);
+    opts.browserProfiles = ipc::json::getBool(params, "browserProfiles").value_or(false);
     opts.terminalsAlwaysDark = ipc::json::getBool(params, "terminalsAlwaysDark").value_or(false);
     opts.iconFolders = ipc::json::getBool(params, "iconFolders").value_or(false);
     opts.iconAppStyle = std::string(ipc::json::getStr(params, "iconAppStyle").value_or("color"));
@@ -1150,6 +1177,7 @@ bool MatugenManager::runBuild(const Options& inOpts, BuildResult* resultOut, std
 
     std::string primaryDark, primaryLight, surfaceDark, surfaceLight, containerDark, containerLight;
     std::string secondaryDark, secondaryLight;
+    std::string browserSurface;
     std::string importJson;
     QStringList baseMatugenArgs;
 
@@ -1187,6 +1215,7 @@ bool MatugenManager::runBuild(const Options& inOpts, BuildResult* resultOut, std
         surfaceLight = extractNestedColor(opts.stockColors, "surface", "light");
         containerDark = extractNestedColor(opts.stockColors, "primary_container", "dark");
         containerLight = extractNestedColor(opts.stockColors, "primary_container", "light");
+        browserSurface = extractNestedColor(opts.stockColors, "surface_container", opts.mode.c_str());
         if (primaryDark.empty()) {
             if (errOut) *errOut = "failed to extract primary dark from stock colors";
             return false;
@@ -1233,7 +1262,7 @@ bool MatugenManager::runBuild(const Options& inOpts, BuildResult* resultOut, std
         std::string specColors;
         if (specSupportsScheme(opts.spec, opts.matugenType)) {
             std::string seedHex = (opts.kind == "hex") ? opts.value : extractMatugenColor(matJSON, "source_color", "dark");
-            auto specRes = generateSpecColorsJson(seedHex, opts.matugenType, opts.contrast, opts.mode == "light", opts.spec, errOut);
+            auto specRes = generateSpecColorsJson(seedHex, opts.matugenType, opts.contrast, opts.mode == "light", opts.spec, errOut, opts.surfaceTint);
             if (!specRes.has_value()) {
                 return false;
             }
@@ -1252,6 +1281,7 @@ bool MatugenManager::runBuild(const Options& inOpts, BuildResult* resultOut, std
         surfaceLight = pickRole("surface", "light");
         containerDark = pickRole("primary_container", "dark");
         containerLight = pickRole("primary_container", "light");
+        browserSurface = pickRole("surface_container", opts.mode.c_str());
 
         if (primaryDark.empty()) {
             if (errOut) *errOut = "failed to extract primary color from matugen output";
@@ -1350,6 +1380,13 @@ bool MatugenManager::runBuild(const Options& inOpts, BuildResult* resultOut, std
             if (changed) {
                 refreshDesktopIntegrations(opts, primaryDark, primaryLight);
             }
+            if (!syncGeckoThemes(envOrDefault("HOME", ""), opts.stateDir, xdgConfigHome(), opts.browserProfiles,
+                    !shouldSkipTemplate(opts.skipTemplates, "firefox"), !shouldSkipTemplate(opts.skipTemplates, "zenbrowser"))) {
+                qWarning() << "failed to synchronize Gecko browser themes";
+            }
+
+            flockGuard.reset();
+            syncChromiumTheme(opts.stateDir, opts.chromiumPolicy, browserSurface);
         }
     }
 

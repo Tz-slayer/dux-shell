@@ -3,6 +3,7 @@
 #include "ipc/ipc_server.hpp"
 
 #include <QObject>
+#include <QThreadPool>
 
 #include <string>
 #include <vector>
@@ -22,7 +23,15 @@ struct PluginMeta {
     std::string author;
     std::string description;
     std::string repo;
+    std::string repoPath;
+    std::string app;
+    std::string localSource;
+    std::string category;
+    std::string screenshot;
+    std::string requiresDms;
     std::vector<std::string> capabilities;
+    bool firstParty = false;
+    bool featured = false;
     bool installed = false;
     bool systemInstalled = false;
     bool hasUpdate = false;
@@ -38,7 +47,7 @@ struct ThemeMeta {
     bool installed = false;
 };
 
-/// Manages registries.json, DankMaterialShell plugins, and DankMaterialShell themes.
+/// Manages the shared plugin registry and each Dux application’s plugin directory.
 class RegistryManager : public QObject {
     Q_OBJECT
 
@@ -58,8 +67,8 @@ public:
 
     [[nodiscard]] std::vector<PluginMeta> listInstalledPlugins() const;
     [[nodiscard]] std::vector<PluginMeta> listAvailablePlugins() const;
-    bool installPlugin(const std::string& idOrRepo, std::string* errOut = nullptr);
-    bool uninstallPlugin(const std::string& id, std::string* errOut = nullptr);
+    bool installPlugin(const std::string& idOrRepo, std::string* errOut = nullptr, bool* external = nullptr);
+    bool uninstallPlugin(const std::string& id, std::string* errOut = nullptr, bool* external = nullptr);
 
     [[nodiscard]] std::vector<ThemeMeta> listInstalledThemes() const;
     [[nodiscard]] std::vector<ThemeMeta> listAvailableThemes() const;
@@ -75,12 +84,16 @@ private:
     [[nodiscard]] std::string cacheRegistryDir() const;
 
     bool saveRegistries(const std::vector<RegistrySource>& list, std::string* errOut) const;
-    std::vector<PluginMeta> scanPluginsInDir(const std::string& dir, bool isSystem) const;
+    std::vector<PluginMeta> scanPluginsInDir(
+        const std::string& dir, bool isSystem, bool registry = false, std::string_view app = {}) const;
+    std::vector<PluginMeta> listRegistryPlugins() const;
     std::vector<ThemeMeta> scanThemesInDir(const std::string& dir, bool installed) const;
 
     std::string configHome_;
     std::string cacheHome_;
     std::string systemPluginsDir_;
+    QThreadPool workers_;
+    size_t pendingWork_ = 0;
 };
 
 }  // namespace dms::plugins

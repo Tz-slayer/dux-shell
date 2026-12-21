@@ -20,6 +20,8 @@ if(DMS_BUILD_TESTS)
         test_depthscape.cpp
         test_wallpaper_glow.cpp
         test_cli.cpp
+        test_hyprland_shortcuts.cpp
+        test_firewall.cpp
     )
 
     target_link_libraries(dms_cpp_tests

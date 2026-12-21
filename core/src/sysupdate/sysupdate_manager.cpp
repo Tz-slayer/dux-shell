@@ -1,6 +1,7 @@
 #include "sysupdate/sysupdate_manager.hpp"
 
 #include <QDateTime>
+#include <QFileInfo>
 #include <QSaveFile>
 #include <QStandardPaths>
 
@@ -19,6 +20,7 @@ namespace {
 constexpr int kDefaultIntervalSec = 24 * 60 * 60;
 constexpr int kMinIntervalSec = 5 * 60;
 constexpr size_t kRecentLogCap = 200;
+constexpr int kOstreeUpdateAvailable = 77;
 
 std::string resolveStateDir() {
     if (const char* xdg = std::getenv("XDG_STATE_HOME"); xdg != nullptr && xdg[0] != '\0') {
@@ -32,6 +34,10 @@ std::string resolveStateDir() {
 
 bool commandExists(const char* name) {
     return !QStandardPaths::findExecutable(QString::fromLatin1(name)).isEmpty();
+}
+
+bool ostreeBooted() {
+    return QFileInfo::exists(QStringLiteral("/run/ostree-booted")) && commandExists("rpm-ostree");
 }
 
 void readOsRelease(std::string& idOut, std::string& prettyOut) {
@@ -65,7 +71,9 @@ LinuxSysupdateRunner::LinuxSysupdateRunner(QObject* parent) : QObject(parent) {}
 
 std::vector<BackendInfo> LinuxSysupdateRunner::detectBackends() const {
     std::vector<BackendInfo> out;
-    if (commandExists("checkupdates")) {
+    if (ostreeBooted()) {
+        out.push_back({"rpm-ostree", "rpm-ostree", "ostree", true, true});
+    } else if (commandExists("checkupdates")) {
         out.push_back({"pacman", "Pacman", "system", true, true});
     } else if (commandExists("dnf")) {
         out.push_back({"dnf", "DNF", "system", true, true});
@@ -130,18 +138,46 @@ std::vector<UpdatePackage> LinuxSysupdateRunner::parseFlatpakOutput(std::string_
     return out;
 }
 
+std::optional<std::vector<UpdatePackage>> LinuxSysupdateRunner::parseOstreeStatus(std::string_view output) {
+    const auto doc = ipc::JsonDoc::parse(output);
+    if (!doc.valid() || !yyjson_is_obj(doc.root())) return std::nullopt;
+    std::vector<UpdatePackage> result;
+    auto* cached = yyjson_obj_get(doc.root(), "cached-update");
+    const auto version = ipc::json::getStr(cached, "version").value_or("");
+    if (version.empty() || !ipc::json::getStr(cached, "deployment").value_or("").empty()) return result;
+
+    std::string_view booted;
+    size_t i, count;
+    yyjson_val* deployment;
+    yyjson_arr_foreach(yyjson_obj_get(doc.root(), "deployments"), i, count, deployment) {
+        const auto installed = ipc::json::getStr(deployment, "version").value_or("");
+        if (ipc::json::getBool(deployment, "staged").value_or(false) && installed == version) return result;
+        if (ipc::json::getBool(deployment, "booted").value_or(false)) booted = installed;
+    }
+    if (booted != version) {
+        result.push_back({std::string(ipc::json::getStr(cached, "origin").value_or("system")),
+                          "ostree", "rpm-ostree", std::string(booted), std::string(version), 0, true});
+    }
+    return result;
+}
+
 void LinuxSysupdateRunner::runCheck(bool, CheckCallback done) {
     canceled_ = false;
-    std::string cmd;
+    QString program;
     QStringList args;
-    std::string kind;
-    if (commandExists("checkupdates")) {
-        cmd = "checkupdates";
-        kind = "pacman";
+    enum class Check { Pacman, Flatpak, OstreeRefresh, OstreeStatus };
+    Check kind;
+    if (ostreeBooted()) {
+        program = "rpm-ostree";
+        args = {"upgrade", "--check"};
+        kind = Check::OstreeRefresh;
+    } else if (commandExists("checkupdates")) {
+        program = "checkupdates";
+        kind = Check::Pacman;
     } else if (commandExists("flatpak")) {
-        cmd = "flatpak";
-        args = {QStringLiteral("remote-ls"), QStringLiteral("--updates"), QStringLiteral("--columns=application,version")};
-        kind = "flatpak";
+        program = "flatpak";
+        args = {"remote-ls", "--updates", "--columns=application,version"};
+        kind = Check::Flatpak;
     } else {
         done({}, {"no-backend", "no supported update checker found", {}});
         return;
@@ -149,38 +185,49 @@ void LinuxSysupdateRunner::runCheck(bool, CheckCallback done) {
 
     auto* proc = new QProcess(this);
     activeProc_ = proc;
-    QObject::connect(proc, &QProcess::finished, this,
-                     [this, proc, kind, cb = std::move(done)](int exitCode, QProcess::ExitStatus) mutable {
-                         if (activeProc_ == proc) {
-                             activeProc_ = nullptr;
-                         }
-                         const QByteArray stdoutData = proc->readAllStandardOutput();
-                         const QByteArray stderrData = proc->readAllStandardError();
-                         proc->deleteLater();
-                         if (canceled_) {
-                             cb({}, {"cancelled", "operation cancelled", {}});
-                             return;
-                         }
-                         // checkupdates exits 2 when 0 updates are available.
-                         if (kind == "pacman") {
-                             if (exitCode == 2) {
-                                 cb({}, {});
-                                 return;
-                             }
-                             if (exitCode != 0) {
-                                 cb({}, {"backend-failed", stderrData.toStdString(), {}});
-                                 return;
-                             }
-                             cb(parseCheckupdatesOutput(stdoutData.toStdString()), {});
-                             return;
-                         }
-                         if (exitCode != 0) {
-                             cb({}, {"backend-failed", stderrData.toStdString(), {}});
-                             return;
-                         }
-                         cb(parseFlatpakOutput(stdoutData.toStdString()), {});
-                     });
-    proc->start(QString::fromStdString(cmd), args);
+    const auto finish = [this, proc, done = std::move(done)](std::vector<UpdatePackage> packages, ErrorInfo error) {
+        if (activeProc_ != proc) return;
+        activeProc_ = nullptr;
+        proc->deleteLater();
+        done(std::move(packages), std::move(error));
+    };
+    connect(proc, &QProcess::errorOccurred, this, [proc, finish](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) finish({}, {"backend-failed", proc->errorString().toStdString(), {}});
+    });
+    connect(proc, &QProcess::finished, this, [this, proc, kind, finish](int exitCode, QProcess::ExitStatus status) mutable {
+        if (canceled_) {
+            finish({}, {"cancelled", "operation cancelled", {}});
+            return;
+        }
+        const auto stdoutData = proc->readAllStandardOutput();
+        const auto stderrData = proc->readAllStandardError();
+        if (status == QProcess::NormalExit) {
+            if (kind == Check::Pacman && exitCode == 2) {
+                finish({}, {});
+                return;
+            }
+            if (kind == Check::OstreeRefresh && (exitCode == 0 || exitCode == kOstreeUpdateAvailable)) {
+                kind = Check::OstreeStatus;
+                proc->start("rpm-ostree", {"status", "--json"});
+                return;
+            }
+            if (exitCode == 0 && kind == Check::OstreeStatus) {
+                if (auto packages = parseOstreeStatus(stdoutData.toStdString())) {
+                    finish(std::move(*packages), {});
+                } else {
+                    finish({}, {"backend-failed", "invalid rpm-ostree status response", {}});
+                }
+                return;
+            }
+            if (exitCode == 0 && (kind == Check::Pacman || kind == Check::Flatpak)) {
+                finish(kind == Check::Pacman ? parseCheckupdatesOutput(stdoutData.toStdString())
+                                             : parseFlatpakOutput(stdoutData.toStdString()), {});
+                return;
+            }
+        }
+        finish({}, {"backend-failed", stderrData.toStdString(), {}});
+    });
+    proc->start(program, args);
 }
 
 void LinuxSysupdateRunner::runUpgrade(const UpgradeOptions& opts, LogCallback onLog, UpgradeCallback done) {

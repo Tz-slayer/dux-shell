@@ -9,8 +9,10 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <shared_mutex>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace dms::network {
@@ -53,6 +55,31 @@ struct EthernetDevice {
     std::string ip;
     uint32_t speed = 0;
     std::string driver;
+    std::string connectionUuid;
+    std::vector<std::string> profileUuids;
+};
+
+struct WiredIpInfo {
+    std::vector<std::string> addresses;
+    std::string gateway;
+    std::string dns;
+};
+
+struct WiredNetworkInfo {
+    std::string iface;
+    std::string driver;
+    std::string hwAddress;
+    uint32_t speed = 0;
+    WiredIpInfo ipv4;
+    WiredIpInfo ipv6;
+};
+
+struct WiredConnection {
+    std::string path;
+    std::string id;
+    std::string uuid;
+    std::string device;
+    bool active = false;
 };
 
 struct VPNProfile {
@@ -81,6 +108,8 @@ struct NetworkState {
     std::string ethernetDevice;
     bool ethernetConnected = false;
     std::vector<EthernetDevice> ethernetDevices;
+    std::string ethernetConnectionUuid;
+    std::vector<WiredConnection> wiredConnections;
     std::string wifiIP;
     std::string wifiDevice;
     std::string wifiDevicePath;
@@ -144,11 +173,16 @@ public:
         }
         return false;
     }
+    [[nodiscard]] virtual std::optional<WiredNetworkInfo> wiredInfo(std::string_view) { return std::nullopt; }
     virtual bool connectEthernet(const std::string& deviceName, std::string* errOut = nullptr) {
         (void)deviceName;
         if (errOut != nullptr) {
             *errOut = "ethernet connect unsupported by backend";
         }
+        return false;
+    }
+    virtual bool activateWiredProfile(const std::string&, const std::string&, std::string* errOut) {
+        if (errOut) *errOut = "ethernet profiles unsupported by backend";
         return false;
     }
     virtual bool connectVpn(const std::string& uuidOrName, std::string* errOut = nullptr) {
@@ -208,7 +242,9 @@ public:
     bool connectWifi(const WifiConnectParams& p, std::string* errOut = nullptr) override;
     bool forgetWifi(const std::string& ssid, std::string* errOut = nullptr) override;
     bool setWifiAutoconnect(const std::string& ssid, bool autoconnect, std::string* errOut = nullptr) override;
+    [[nodiscard]] std::optional<WiredNetworkInfo> wiredInfo(std::string_view uuid) override;
     bool connectEthernet(const std::string& deviceName, std::string* errOut = nullptr) override;
+    bool activateWiredProfile(const std::string& uuid, const std::string& deviceName, std::string* errOut) override;
     bool connectVpn(const std::string& uuidOrName, std::string* errOut = nullptr) override;
     bool disconnectVpn(const std::string& uuidOrName, std::string* errOut = nullptr) override;
     bool deleteVpn(const std::string& uuidOrName, std::string* errOut = nullptr) override;

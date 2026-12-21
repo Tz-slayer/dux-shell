@@ -115,6 +115,10 @@ int main(int argc, char* argv[]) {
     QCoreApplication::setApplicationName(QStringLiteral("dms"));
     QCoreApplication::setApplicationVersion(QStringLiteral("0.5.0-cpp"));
 
+    if (argc >= 2 && std::string_view(argv[1]) == "firewall-helper") {
+        return argc == 2 ? dms::firewall::runUfwHelper() : 2;
+    }
+
     const bool isRunMode = (argc >= 2 && std::string_view(argv[1]) == "run");
     std::string sockOverride;
     std::string shellDir;
@@ -133,7 +137,7 @@ int main(int argc, char* argv[]) {
                 std::fprintf(
                     stdout,
                     "Usage: dms [-s|--socket <path>] <command> [args...]\n"
-                    "Commands: serve | run | qs | version | ping | call | completion | config | brightness | clipboard | notify | qr | dank16 | matugen | randr | dpms | doctor | ipc | backup | kill | restart | systemd | open | trash | plugins | themes | color | screenshot | keybinds | windowrules | greeter | update\n");
+                    "Commands: serve | run | qs | version | ping | call | completion | config | autostart | brightness | clipboard | notify | qr | dank16 | matugen | randr | dpms | doctor | ipc | backup | kill | restart | systemd | open | trash | plugins | themes | color | screenshot | keybinds | windowrules | greeter | update\n");
                 return 0;
             }
             if (arg == "-v" || arg == "--version") {

@@ -1567,7 +1567,17 @@ std::optional<std::string> generateSpecColorsJson(
     double contrast,
     bool lightMode,
     std::string_view spec,
-    std::string* errOut) {
+    std::string* errOut,
+    std::string_view surfaceTint) {
+    double tint = 1.0;
+    if (surfaceTint == "off") tint = 0.0;
+    else if (surfaceTint == "low") tint = 0.5;
+    else if (surfaceTint == "high") tint = 2.0;
+    else if (!surfaceTint.empty() && surfaceTint != "default") {
+        if (errOut) *errOut = "invalid surface tint";
+        return std::nullopt;
+    }
+    if (spec != "dms") tint = 1.0;
     const auto variant = parseSchemeVariant(schemeType);
     if (!variant.has_value()) {
         if (errOut) *errOut = "scheme is not supported by the in-process generator";
@@ -1604,7 +1614,18 @@ std::optional<std::string> generateSpecColorsJson(
         std::unordered_map<std::string, std::string> out;
         for (const DynamicColor* dc : reg.colorList(s.version)) {
             if (dc == nullptr) continue;
-            out.emplace(dc->name, argbToHex(dc->getArgb(s)));
+            uint32_t argb = dc->getArgb(s);
+            if (tint != 1.0) {
+                const TonalPalette palette = dc->palette(s);
+                const auto matches = [&](const TonalPalette& neutral) {
+                    return palette.hue == neutral.hue && palette.chroma == neutral.chroma;
+                };
+                if (matches(s.neutralPalette) || matches(s.neutralVariantPalette)) {
+                    const auto color = argbToHct(argb);
+                    argb = hctToArgb(color.hue, color.chroma * tint, color.tone);
+                }
+            }
+            out.emplace(dc->name, argbToHex(argb));
         }
         out["source_color"] = *normSeed;
         return out;

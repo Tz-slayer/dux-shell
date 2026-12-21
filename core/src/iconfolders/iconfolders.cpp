@@ -4,6 +4,8 @@
 
 #include <QBuffer>
 #include <QCryptographicHash>
+#include <QCoreApplication>
+#include <QDir>
 #include <QImage>
 #include <QProcess>
 #include <QStandardPaths>
@@ -51,6 +53,41 @@ bool isOverlayName(std::string_view name) {
         if (!std::isxdigit(static_cast<unsigned char>(name[i]))) return false;
     }
     return true;
+}
+
+QString findDuxIconsExecutable() {
+    const auto name = QStringLiteral("dux-icons");
+    const auto executable = QStandardPaths::findExecutable(name);
+    if (!executable.isEmpty()) return executable;
+    const auto sibling = QCoreApplication::applicationDirPath() + '/' + name;
+    const QFileInfo besideDms(sibling);
+    if (besideDms.isFile() && besideDms.isExecutable()) return sibling;
+    const auto userLocal = QDir::homePath() + QStringLiteral("/.local/bin/") + name;
+    const QFileInfo userTool(userLocal);
+    if (userTool.isFile() && userTool.isExecutable()) return userLocal;
+    return {};
+}
+
+std::optional<ApplyState> lastBuiltDuxIcons(const fs::path& stateDir, const fs::path& iconsDir) {
+    if (stateDir.empty()) return std::nullopt;
+    std::ifstream stream(stateDir / "icon-folders.json");
+    if (!stream.is_open()) return std::nullopt;
+    auto doc = ipc::JsonDoc::parse(std::string(std::istreambuf_iterator<char>(stream), {}));
+    if (!doc.valid() || ipc::json::getStr(doc.root(), "base") != "dux-icons") return std::nullopt;
+    const auto applied = ipc::json::getStr(doc.root(), "applied").value_or("");
+    if (!applied.starts_with("dux-icons-dms-") || !isOverlayName(applied) || applied.size() != 22) return std::nullopt;
+    const auto dir = iconsDir / applied;
+    std::error_code ec;
+    if (!fs::is_regular_file(dir / "index.theme", ec)) return std::nullopt;
+    return ApplyState{
+        .base = "dux-icons",
+        .applied = std::string(applied),
+        .inputs = std::string(ipc::json::getStr(doc.root(), "inputs").value_or("")),
+        .dir = dir.string(),
+        .icons = {},
+        .bare = ipc::json::getBool(doc.root(), "bare").value_or(false),
+        .key = std::string(ipc::json::getStr(doc.root(), "key").value_or("")),
+    };
 }
 
 std::string stripOverlaySuffix(std::string name) {
@@ -602,8 +639,9 @@ ProbeResult probeTheme(const Options& opts) {
         return {false, "system-default", "No icon theme is selected"};
     }
     if (base == "dux-icons") {
-        const QString gen = QStandardPaths::findExecutable(QStringLiteral("dux-icons"));
-        if (gen.isEmpty()) {
+        const auto generator = findDuxIconsExecutable();
+        if (generator.isEmpty()) {
+            if (lastBuiltDuxIcons(opts.stateDir, defaultIconsDir())) return {true, "self-colored", {}};
             return {false, "no-generator", "The dux-icons command is not installed"};
         }
         return {true, "self-built", {}};
@@ -656,6 +694,16 @@ bool runIconFolders(const Options& opts, bool clearAll, ApplyState& stateOut, st
         return true;
     }
 
+    const auto generator = base == "dux-icons" ? findDuxIconsExecutable() : QString{};
+    if (base == "dux-icons" && generator.isEmpty()) {
+        if (auto installed = lastBuiltDuxIcons(opts.stateDir, iconsDir)) {
+            stateOut = std::move(*installed);
+            return true;
+        }
+        errOut = "Dux Icons generation requires the dux-icons executable";
+        return false;
+    }
+
     // Load primary/secondary colors from dms-colors.json
     const fs::path colorsPath = fs::path(opts.stateDir) / "dms-colors.json";
     std::ifstream cin(colorsPath);
@@ -681,11 +729,6 @@ bool runIconFolders(const Options& opts, bool clearAll, ApplyState& stateOut, st
     const std::string glyph(ipc::json::getStr(modeObj, "on_primary_container").value_or("#cdd6f4"));
 
     if (base == "dux-icons") {
-        const auto generator = QStandardPaths::findExecutable(QStringLiteral("dux-icons"));
-        if (generator.isEmpty()) {
-            errOut = "Dux Icons generation requires the dux-icons executable";
-            return false;
-        }
         if (!validateAppStyle(opts.appStyle, errOut) || !validateFileStyle(opts.fileStyle, errOut)) return false;
         if (opts.ownTile != "auto" && opts.ownTile != "deep" && opts.ownTile != "theme") {
             errOut = "own-tile must be auto, deep or theme";

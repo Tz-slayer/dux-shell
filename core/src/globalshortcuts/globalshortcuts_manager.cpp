@@ -1,4 +1,5 @@
 #include "globalshortcuts/globalshortcuts_manager.hpp"
+#include "globalshortcuts/hyprland_shortcuts.hpp"
 
 #include <QDBusArgument>
 #include <QDBusInterface>
@@ -119,7 +120,7 @@ std::vector<Shortcut> decodeRequestedShortcuts(const QDBusArgument& arg) {
             }
         }
         for (const QString& accel : accels) {
-            const std::string t = GlobalShortcutsManager::triggerFromGnomeAccelerator(accel.toStdString());
+            const std::string t = triggerFromPortalAccelerator(accel.toStdString());
             if (!t.empty()) {
                 sc.triggers.push_back(t);
             }
@@ -258,6 +259,7 @@ GlobalShortcutsManager::GlobalShortcutsManager(
 }
 
 GlobalShortcutsManager::~GlobalShortcutsManager() {
+    hyprland_.reset();
     auto session = QDBusConnection::sessionBus();
     if (provider_ && session.isConnected()) {
         session.unregisterObject(QString::fromLatin1(kProviderPath));
@@ -277,6 +279,13 @@ GlobalShortcutsManager::~GlobalShortcutsManager() {
 void GlobalShortcutsManager::startDbusProvider() {
     auto session = QDBusConnection::sessionBus();
     if (!compositorGrabsAccelerators(session)) {
+        if (!qEnvironmentVariableIsEmpty("HYPRLAND_INSTANCE_SIGNATURE")) {
+            auto provider = std::make_unique<HyprlandShortcuts>(*this);
+            if (provider->start()) {
+                hyprland_ = std::move(provider);
+                available_ = true;
+            }
+        }
         return;
     }
     provider_ = std::make_unique<GnomeProviderDbus>(*this);
@@ -366,7 +375,7 @@ std::string GlobalShortcutsManager::triggerFromGnomeAccelerator(std::string_view
         if (tag == "control" || tag == "ctrl" || tag == "ctl" || tag == "primary") parts.emplace_back("Ctrl");
         else if (tag == "shift" || tag == "shft") parts.emplace_back("Shift");
         else if (tag == "alt" || tag == "mod1") parts.emplace_back("Alt");
-        else if (tag == "super" || tag == "mod4" || tag == "meta") parts.emplace_back("Super");
+        else if (tag == "super" || tag == "mod4" || tag == "meta" || tag == "logo") parts.emplace_back("Super");
         rest = rest.substr(end + 1);
     }
     if (rest.empty()) {
@@ -563,6 +572,40 @@ void GlobalShortcutsManager::beginPromptBind(
     publish();
 }
 
+void GlobalShortcutsManager::offerHyprlandBindings(
+    const std::string& appId, const std::vector<Shortcut>& requested) {
+    {
+        std::lock_guard lock(mu_);
+        const auto pending = std::ranges::find_if(pending_, [&](const PendingPrompt& prompt) {
+            return !prompt.hasDbus && prompt.prompt.appId == appId;
+        });
+        auto offer = pending == pending_.end() ? shortcutsLocked(appId) : pending->prompt.shortcuts;
+        const auto savedCount = offer.size();
+        for (auto shortcut : requested) {
+            if (std::ranges::find(offer, shortcut.id, &Shortcut::id) != offer.end()) continue;
+            shortcut.preferred = shortcut.triggers;
+            offer.push_back(std::move(shortcut));
+        }
+        if (offer.size() == savedCount) return;
+        if (pending != pending_.end()) {
+            pending->prompt.shortcuts = std::move(offer);
+        } else {
+            constexpr size_t maxPendingPrompts = 64;
+            if (pending_.size() >= maxPendingPrompts) return;
+            pending_.push_back(PendingPrompt{
+                .prompt = Prompt{
+                    .token = std::to_string(++lastToken_),
+                    .kind = "bind",
+                    .appId = appId,
+                    .shortcuts = std::move(offer),
+                },
+                .replyTarget = {},
+            });
+        }
+    }
+    publish();
+}
+
 void GlobalShortcutsManager::beginPromptConfigure(
     const std::string& appId, const QDBusMessage& msg, const QDBusConnection& conn) {
     {
@@ -603,9 +646,10 @@ bool GlobalShortcutsManager::setTriggers(
             return false;
         }
         it->triggers = cleanTriggers(triggers);
-        setShortcutsLocked(appId, shortcuts);
-        saveStoreLocked();
         updated = App{.id = appId, .shortcuts = std::move(shortcuts)};
+        if (hyprland_ && !hyprland_->rebind(updated, errOut)) return false;
+        setShortcutsLocked(appId, updated.shortcuts);
+        saveStoreLocked();
     }
     publish();
     notifyRebinder(updated);
@@ -620,6 +664,7 @@ bool GlobalShortcutsManager::removeApp(const std::string& appId, std::string* er
             if (errOut != nullptr) *errOut = "app has no global shortcuts";
             return false;
         }
+        if (hyprland_ && !hyprland_->rebind(App{.id = appId, .shortcuts = {}}, errOut)) return false;
         apps_.erase(apps_.begin() + idx);
         saveStoreLocked();
     }
@@ -638,16 +683,16 @@ bool GlobalShortcutsManager::submit(const std::string& token, const std::vector<
             if (errOut != nullptr) *errOut = "unknown or expired prompt";
             return false;
         }
-        item = std::move(*it);
-        pending_.erase(it);
-
-        shortcuts = item.prompt.shortcuts;
+        shortcuts = it->prompt.shortcuts;
         for (auto& sc : shortcuts) {
             auto eit = std::find_if(edits.begin(), edits.end(), [&](const TriggerEdit& e) { return e.id == sc.id; });
             if (eit != edits.end()) {
                 sc.triggers = cleanTriggers(eit->triggers);
             }
         }
+        if (hyprland_ && !hyprland_->rebind(App{.id = it->prompt.appId, .shortcuts = shortcuts}, errOut)) return false;
+        item = std::move(*it);
+        pending_.erase(it);
         setShortcutsLocked(item.prompt.appId, shortcuts);
         saveStoreLocked();
     }
@@ -674,13 +719,15 @@ bool GlobalShortcutsManager::cancel(const std::string& token, std::string* errOu
         item.dbusConn.send(item.replyTarget.createErrorReply(
             QStringLiteral("org.freedesktop.DBus.Error.AccessDenied"),
             QStringLiteral("global shortcuts request denied")));
+    } else if (hyprland_) {
+        hyprland_->dismissed(QString::fromStdString(item.prompt.appId));
     }
     publish();
     return true;
 }
 
 void GlobalShortcutsManager::notifyRebinder(const App& app) {
-    if (!available_) {
+    if (!provider_) {
         return;
     }
     auto session = QDBusConnection::sessionBus();

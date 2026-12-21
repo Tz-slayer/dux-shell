@@ -1,3 +1,4 @@
+#include "matugen/browser_themes.hpp"
 #include "cli/cli_commands.hpp"
 #include "ipc/ipc_server.hpp"
 #include "ipc/json_codec.hpp"
@@ -521,3 +522,68 @@ TEST(MatugenSpecTest, MatchesGoMaterialSpecReference) {
 }
 
 }  // namespace
+
+
+TEST(MatugenSpecTest, SurfaceTintChangesOnlyDuxNeutralRoles) {
+    auto role = [](std::string_view spec, std::string_view tint, const char* name) {
+        auto json = dms::matugen::generateSpecColorsJson("#1c7ecc", "scheme-vibrant", 0.0, false, spec, nullptr, tint);
+        EXPECT_TRUE(json.has_value());
+        if (!json) return std::string{};
+        auto doc = dms::ipc::JsonDoc::parse(*json);
+        return std::string(dms::ipc::json::getStr(
+            yyjson_obj_get(yyjson_obj_get(doc.root(), name), "dark"), "color").value_or(""));
+    };
+    const auto untinted = dms::matugen::parseHexArgb(role("dms", "off", "surface"));
+    ASSERT_TRUE(untinted);
+    EXPECT_EQ((*untinted >> 16) & 0xff, (*untinted >> 8) & 0xff);
+    EXPECT_EQ((*untinted >> 8) & 0xff, *untinted & 0xff);
+    EXPECT_NE(role("dms", "off", "surface"), role("dms", "high", "surface"));
+    EXPECT_EQ(role("dms", "off", "primary"), role("dms", "high", "primary"));
+    EXPECT_EQ(role("2025", "off", "surface"), role("2025", "high", "surface"));
+    EXPECT_FALSE(dms::matugen::generateSpecColorsJson(
+        "#1c7ecc", "scheme-vibrant", 0.0, false, "dms", nullptr, "invalid"));
+}
+
+TEST(MatugenBrowserThemesTest, AppliesAndRestoresOnlyManagedStylesheets) {
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const std::filesystem::path home(dir.path().toStdString());
+    const auto config = home / "config";
+    const auto state = home / "state";
+    const auto firefox = home / ".mozilla" / "firefox";
+    const auto zen = home / ".zen";
+    for (const auto& path : {config / "dms", state, firefox / "default" / "chrome", zen / "default" / "chrome"}) {
+        std::filesystem::create_directories(path);
+    }
+    for (const auto& root : {firefox, zen}) {
+        std::ofstream(root / "profiles.ini") << "[Profile0]\nIsRelative=1\nPath=default\n";
+    }
+    const auto foxColors = firefox / "default" / "chrome" / "theme-material-blue.css";
+    const auto zenChrome = zen / "default" / "chrome" / "userChrome.css";
+    std::ofstream(foxColors) << "original";
+    std::ofstream(zenChrome) << "@charset \"utf-8\";\nuser CSS\n";
+    std::ofstream(config / "dms" / "firefox.css") << "generated colors";
+    std::ofstream(config / "dms" / "zen.css") << "generated Zen CSS";
+    const auto read = [](const std::filesystem::path& file) {
+        std::ifstream stream(file);
+        return std::string(std::istreambuf_iterator<char>(stream), {});
+    };
+
+    EXPECT_TRUE(dms::matugen::syncGeckoThemes(home, state, config, false, true, true));
+    ASSERT_TRUE(dms::matugen::syncGeckoThemes(home, state, config, true, true, true));
+    EXPECT_EQ(read(foxColors), "generated colors");
+    EXPECT_EQ(read(zenChrome), "@charset \"utf-8\";\n@import \"dms-zen.css\"; /* DMS */\nuser CSS\n");
+    ASSERT_TRUE(dms::matugen::syncGeckoThemes(home, state, config, true, true, true));
+    ASSERT_TRUE(dms::matugen::syncGeckoThemes(home, state, config, false, true, true));
+    EXPECT_EQ(read(foxColors), "original");
+    EXPECT_EQ(read(zenChrome), "@charset \"utf-8\";\nuser CSS\n");
+    EXPECT_FALSE(std::filesystem::exists(zenChrome.parent_path() / "dms-zen.css"));
+}
+
+TEST(MatugenBrowserThemesTest, BrowserPolicyRejectsInvalidArgumentsBeforeSystemWrites) {
+    std::string error;
+    EXPECT_FALSE(dms::matugen::runBrowserPolicyCommand({"set", "aabbcc", "../unsupported"}, &error));
+    EXPECT_EQ(error, "unknown browser policy target");
+    EXPECT_FALSE(dms::matugen::runBrowserPolicyCommand({"set", "#bad;cmd", "chromium"}, &error));
+    EXPECT_EQ(error, "invalid browser theme color");
+}

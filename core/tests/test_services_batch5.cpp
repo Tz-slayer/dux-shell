@@ -286,7 +286,7 @@ TEST(RegistryManagerTest, PathSafetyRegistriesPluginsAndThemes) {
     EXPECT_NE(yyjson_obj_get(addReg.root(), "result"), nullptr);
 
     auto listReg = callIpc(client, R"({"id":2,"method":"registries.list"})");
-    EXPECT_EQ(yyjson_arr_size(yyjson_obj_get(listReg.root(), "result")), 1U);
+    EXPECT_EQ(yyjson_arr_size(yyjson_obj_get(listReg.root(), "result")), 2U);
 
     // Search + install + listInstalled + uninstall plugin
     auto searchPlug = callIpc(client, R"({"id":3,"method":"plugins.search","params":{"query":"weather"}})");
@@ -296,6 +296,7 @@ TEST(RegistryManagerTest, PathSafetyRegistriesPluginsAndThemes) {
 
     auto instPlug = callIpc(client, R"({"id":4,"method":"plugins.install","params":{"name":"weather-bar"}})");
     EXPECT_NE(yyjson_obj_get(instPlug.root(), "result"), nullptr);
+    EXPECT_TRUE(fs::is_regular_file(cfg / "dms" / "plugins" / "weather-bar" / "plugin.json"));
 
     auto listInst = callIpc(client, R"({"id":5,"method":"plugins.listInstalled"})");
     ASSERT_EQ(yyjson_arr_size(yyjson_obj_get(listInst.root(), "result")), 1U);
@@ -311,6 +312,67 @@ TEST(RegistryManagerTest, PathSafetyRegistriesPluginsAndThemes) {
     EXPECT_NE(yyjson_obj_get(instTheme.root(), "result"), nullptr);
     auto listThemes = callIpc(client, R"({"id":9,"method":"themes.listInstalled"})");
     ASSERT_EQ(yyjson_arr_size(yyjson_obj_get(listThemes.root(), "result")), 1U);
+}
+
+TEST(RegistryManagerTest, RoutesDuxEditPluginsOutsideShellPluginDirectory) {
+    QTemporaryDir temp;
+    ASSERT_TRUE(temp.isValid());
+    const fs::path root(temp.path().toStdString());
+    const fs::path cfg = root / "config";
+    const fs::path cache = root / "cache";
+    const fs::path registry = cache / "dms" / "registries" / "test-registry";
+    const fs::path plugin = registry / "edit" / "plugins" / "formatter";
+    fs::create_directories(plugin);
+    std::ofstream(plugin / "plugin.json") << R"({"id":"formatter","name":"Formatter","repo":"https://github.com/duxlabs-dev/format-plugin"})";
+
+    const fs::path shellOnly = registry / "plugins" / "shell-plugin";
+    fs::create_directories(shellOnly);
+    std::ofstream(shellOnly / "plugin.json")
+        << R"({"id":"shell-plugin","name":"Shell Plugin","capabilities":["dux-edit","bar"]})";
+
+    const fs::path invalid = registry / "edit" / "plugins" / "invalid";
+    fs::create_directories(invalid);
+    std::ofstream(invalid / "plugin.json") << R"({"id":"../outside","name":"Invalid"})";
+
+    dms::plugins::RegistryManager manager(cfg.string(), cache.string(), (root / "system").string());
+    dms::ipc::IpcServer server;
+    manager.registerIpc(server);
+    const QString socket = temp.filePath("registry.sock");
+    ASSERT_TRUE(server.listen(socket.toStdString()));
+    QLocalSocket client;
+    client.connectToServer(socket);
+    ASSERT_TRUE(client.waitForConnected(2000));
+
+    auto listed = callIpc(client, R"({"id":1,"method":"plugins.search","params":{"query":"Formatter"}})");
+    auto* result = yyjson_obj_get(listed.root(), "result");
+    ASSERT_EQ(yyjson_arr_size(result), 1U);
+    EXPECT_EQ(dms::ipc::json::getStr(yyjson_obj_get(yyjson_arr_get(result, 0), "app"), "id"), "dux-edit");
+    EXPECT_EQ(dms::ipc::json::getBool(yyjson_arr_get(result, 0), "firstParty"), true);
+
+    auto install = callIpc(client, R"({"id":2,"method":"plugins.install","params":{"name":"formatter"}})");
+    EXPECT_EQ(dms::ipc::json::getBool(yyjson_obj_get(install.root(), "result"), "external"), true);
+    const fs::path installed = cfg / "dux" / "edit" / "plugins" / "formatter";
+    EXPECT_TRUE(fs::is_regular_file(installed / "plugin.json"));
+    EXPECT_FALSE(fs::exists(cfg / "dms" / "plugins" / "formatter"));
+    std::ofstream(plugin / "plugin.json") << R"({"id":"formatter","name":"Formatter","version":"2"})";
+
+    auto update = callIpc(client, R"({"id":3,"method":"plugins.update","params":{"name":"formatter"}})");
+    EXPECT_EQ(dms::ipc::json::getBool(yyjson_obj_get(update.root(), "result"), "external"), true);
+    auto installedList = callIpc(client, R"({"id":4,"method":"plugins.listInstalled"})");
+    result = yyjson_obj_get(installedList.root(), "result");
+    ASSERT_EQ(yyjson_arr_size(result), 1U);
+    EXPECT_EQ(dms::ipc::json::getStr(yyjson_arr_get(result, 0), "version"), "2");
+
+    auto uninstall = callIpc(client, R"({"id":5,"method":"plugins.uninstall","params":{"name":"formatter"}})");
+    EXPECT_EQ(dms::ipc::json::getBool(yyjson_obj_get(uninstall.root(), "result"), "external"), true);
+    EXPECT_FALSE(fs::exists(installed));
+
+    auto fakeApp = callIpc(client, R"({"id":6,"method":"plugins.search","params":{"query":"Shell Plugin"}})");
+    result = yyjson_obj_get(fakeApp.root(), "result");
+    ASSERT_EQ(yyjson_arr_size(result), 1U);
+    EXPECT_EQ(yyjson_obj_get(yyjson_arr_get(result, 0), "app"), nullptr);
+    auto malformed = callIpc(client, R"({"id":7,"method":"plugins.search","params":{"query":"Invalid"}})");
+    EXPECT_EQ(yyjson_arr_size(yyjson_obj_get(malformed.root(), "result")), 0U);
 }
 
 TEST(CupsManagerTest, PrintersJobsOperationsAndErrorHandling) {

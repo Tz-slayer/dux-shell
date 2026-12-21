@@ -102,6 +102,9 @@ BackendRuntime::BackendRuntime(std::string cliVersion, QObject* parent)
     files_ = std::make_unique<files::FilesManager>();
     files_->registerIpc(server_);
 
+    firewall_ = std::make_unique<firewall::FirewallManager>();
+    firewall_->registerIpc(server_);
+
     registries_ = std::make_unique<plugins::RegistryManager>();
     registries_->registerIpc(server_);
 

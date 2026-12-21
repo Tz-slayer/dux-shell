@@ -79,16 +79,35 @@ public:
         s.wifiSSID = "HomeNet";
         s.ethernetConnected = true;
         s.ethernetDevice = "eth0";
+        s.ethernetConnectionUuid = "active-ethernet";
+        dms::network::EthernetDevice eth{};
+        eth.name = "eth0";
+        eth.connectionUuid = "active-ethernet";
+        s.ethernetDevices.push_back(std::move(eth));
+        dms::network::WiredConnection saved{};
+        saved.uuid = "active-ethernet";
+        saved.device = "eth0";
+        saved.active = true;
+        s.wiredConnections.push_back(std::move(saved));
         dms::network::WiFiDevice wd;
         wd.name = "wlan0";
         wd.connected = true;
         dms::network::WiFiNetwork n1;
         n1.ssid = "HomeNet";
         n1.signal = 40;
+        n1.bssid = "11:22:33:44:55:66";
+        n1.frequency = 2412;
+        n1.channel = 1;
+        n1.rate = 144;
+        n1.secured = true;
         n1.connected = true;
         dms::network::WiFiNetwork n2;
         n2.ssid = "HomeNet";
         n2.signal = 85;
+        n2.bssid = "11:22:33:44:55:99";
+        n2.frequency = 5180;
+        n2.channel = 36;
+        n2.rate = 866;
         n2.connected = false;
         dms::network::WiFiNetwork n3;
         n3.ssid = "CafeWiFi";
@@ -107,6 +126,20 @@ public:
     bool requestWifiScan(const std::string&, std::string*) override { return true; }
     bool disconnectDevice(const std::string&, std::string*) override { return true; }
     bool deactivateAllVpns(std::string*) override { return true; }
+    [[nodiscard]] std::optional<dms::network::WiredNetworkInfo> wiredInfo(std::string_view uuid) override {
+        if (uuid != "wired-usb") return std::nullopt;
+        dms::network::WiredNetworkInfo info{};
+        info.iface = "enp0s20u1";
+        info.ipv4.addresses.push_back("192.0.2.5/24");
+        return info;
+    }
+    bool activateWiredProfile(const std::string& uuid, const std::string& device, std::string*) override {
+        wiredProfileUuid = uuid;
+        wiredProfileDevice = device;
+        return true;
+    }
+    std::string wiredProfileUuid;
+    std::string wiredProfileDevice;
     std::string connectedSsid;
     std::string forgottenSsid;
     std::string connectedVpn;
@@ -191,6 +224,13 @@ TEST(NetworkManagerTest, DeduplicatesSsidsAndResolvesPreference) {
     ASSERT_EQ(st.wifiNetworks.size(), 2U);
     EXPECT_EQ(st.wifiNetworks[0].ssid, "HomeNet");
     EXPECT_TRUE(st.wifiNetworks[0].connected);
+    ASSERT_EQ(st.wifiDevices[0].networks.size(), 2U);
+    const auto& connected = st.wifiDevices[0].networks[0];
+    EXPECT_EQ(connected.bssid, "11:22:33:44:55:66");
+    EXPECT_EQ(connected.frequency, 2412U);
+    EXPECT_EQ(connected.channel, 1U);
+    EXPECT_EQ(connected.rate, 144U);
+    EXPECT_TRUE(connected.secured);
 
     std::string err;
     EXPECT_FALSE(mgr.setPreference("invalid", &err));
@@ -242,6 +282,53 @@ TEST(NetworkManagerTest, DeduplicatesSsidsAndResolvesPreference) {
     EXPECT_EQ(dms::ipc::json::getBool(stRes, "wifiConnected"), true);
     EXPECT_EQ(dms::ipc::json::getStr(stRes, "wifiSSID"), "HomeNet");
     EXPECT_TRUE(yyjson_is_arr(yyjson_obj_get(stRes, "savedWifiNetworks")));
+    EXPECT_EQ(dms::ipc::json::getStr(stRes, "ethernetConnectionUuid"), "active-ethernet");
+    auto* device = yyjson_arr_get(yyjson_obj_get(stRes, "ethernetDevices"), 0);
+    EXPECT_EQ(dms::ipc::json::getStr(device, "connectionUuid"), "active-ethernet");
+    auto* profile = yyjson_arr_get(yyjson_obj_get(stRes, "wiredConnections"), 0);
+    EXPECT_EQ(dms::ipc::json::getStr(profile, "uuid"), "active-ethernet");
+    EXPECT_EQ(dms::ipc::json::getBool(profile, "isActive"), true);
+}
+
+TEST(NetworkManagerTest, WiredDetailsUseConnectionUuidAndReturnEmptyAddressArrays) {
+    auto backend = std::make_unique<FakeNetworkBackend>();
+    auto* fake = backend.get();
+    dms::network::NetworkManager manager(std::move(backend));
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString socket = dir.filePath("wired.sock");
+    dms::ipc::IpcServer server;
+    manager.registerIpc(server);
+    ASSERT_TRUE(server.listen(socket.toStdString()));
+    QLocalSocket client;
+    client.connectToServer(socket);
+    ASSERT_TRUE(client.waitForConnected(2000));
+
+    client.write(R"({"id":1,"method":"network.ethernet.info","params":{"uuid":"wired-usb"}})" "\n");
+    client.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return client.canReadLine(); }, 2000));
+    const auto reply = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+    auto* result = yyjson_obj_get(reply.root(), "result");
+    ASSERT_NE(result, nullptr);
+    EXPECT_EQ(dms::ipc::json::getStr(result, "uuid"), "wired-usb");
+    EXPECT_EQ(dms::ipc::json::getStr(result, "iface"), "enp0s20u1");
+    auto* ips = yyjson_obj_get(yyjson_obj_get(result, "IPv6s"), "ips");
+    EXPECT_TRUE(yyjson_is_arr(ips));
+    EXPECT_EQ(yyjson_arr_size(ips), 0U);
+
+    client.write(R"({"id":2,"method":"network.ethernet.info","params":{"uuid":"inactive"}})" "\n");
+    client.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return client.canReadLine(); }, 2000));
+    const auto inactive = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+    EXPECT_TRUE(dms::ipc::json::getStr(inactive.root(), "error").has_value());
+
+    client.write(R"({"id":3,"method":"network.ethernet.connect.config","params":{"uuid":"wired-usb","device":"enp0s20u1"}})" "\n");
+    client.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return client.canReadLine(); }, 2000));
+    const auto connected = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+    EXPECT_FALSE(dms::ipc::json::getStr(connected.root(), "error").has_value());
+    EXPECT_EQ(fake->wiredProfileUuid, "wired-usb");
+    EXPECT_EQ(fake->wiredProfileDevice, "enp0s20u1");
 }
 
 TEST(NetworkManagerTest, AcceptsVpnIdentifiersUsedByQmlAndRejectsEmptyTargets) {

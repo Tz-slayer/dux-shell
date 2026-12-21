@@ -1,19 +1,25 @@
 #include "cli/cli_commands.hpp"
 
 #include "brightness/sysfs_backend.hpp"
+#include "cli/autostart_commands.hpp"
 #include "cli/config_commands.hpp"
 #include "cli/profile_commands.hpp"
 #include "files/files_manager.hpp"
 #include "iconfolders/iconfolders.hpp"
 #include "ipc/json_codec.hpp"
 #include "launcher/qtbase_runner.hpp"
+#include "matugen/browser_themes.hpp"
 #include "matugen/matugen_manager.hpp"
 #include "plugins/registry_manager.hpp"
 #include "screenshot/screenshot_runner.hpp"
-#include "wlroutput/wlroutput_manager.hpp"
+#include "wayland/output_power.hpp"
 
 #include <QDBusInterface>
 #include <QDBusMessage>
+#include <QDBusObjectPath>
+#include <QDBusReply>
+#include <QDir>
+#include <QTemporaryFile>
 #include <QEventLoop>
 #include <QLocalSocket>
 #include <QProcess>
@@ -877,6 +883,34 @@ Palette16 generateDank16(const std::string& primaryHex, bool lightTheme) {
     return p;
 }
 
+std::string secretServiceStatus() {
+    const auto bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) return "unable to verify";
+    const QString service = QStringLiteral("org.freedesktop.secrets");
+    auto query = QDBusMessage::createMethodCall(
+        QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"),
+        QStringLiteral("org.freedesktop.DBus"), QStringLiteral("NameHasOwner"));
+    query.setArguments({service});
+    const QDBusReply<bool> owner = bus.call(query, QDBus::Block, 1500);
+    if (!owner.isValid()) return "unavailable";
+    if (!owner.value()) {
+        query = QDBusMessage::createMethodCall(
+            QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"),
+            QStringLiteral("org.freedesktop.DBus"), QStringLiteral("ListActivatableNames"));
+        const QDBusReply<QStringList> available = bus.call(query, QDBus::Block, 1500);
+        if (!available.isValid()) return "unavailable";
+        return available.value().contains(service) ? "installed, not running" : "no Secret Service";
+    }
+    query = QDBusMessage::createMethodCall(
+        service, QStringLiteral("/org/freedesktop/secrets"), QStringLiteral("org.freedesktop.Secret.Service"),
+        QStringLiteral("ReadAlias"));
+    query.setArguments({QStringLiteral("default")});
+    query.setAutoStartService(false);
+    const QDBusReply<QDBusObjectPath> collection = bus.call(query, QDBus::Block, 1500);
+    if (!collection.isValid()) return "unavailable";
+    return collection.value().path() == QStringLiteral("/") ? "no default keyring" : "available";
+}
+
 int runDoctor(bool jsonOutput, std::ostream& out) {
     const bool hasWayland = std::getenv("WAYLAND_DISPLAY") != nullptr && std::getenv("WAYLAND_DISPLAY")[0] != '\0';
     const bool hasDbus = std::getenv("DBUS_SESSION_BUS_ADDRESS") != nullptr;
@@ -884,6 +918,7 @@ int runDoctor(bool jsonOutput, std::ostream& out) {
     const bool hasQtBase = launcher::qtBaseLibraryAvailable({});
     const std::string sock = discoverSocketPath();
     const bool sockAlive = isLiveSocket(sock);
+    const auto keyring = secretServiceStatus();
 
     if (jsonOutput) {
         ipc::JsonMutDoc doc;
@@ -892,6 +927,7 @@ int runDoctor(bool jsonOutput, std::ostream& out) {
         doc.addBool(root, "wayland", hasWayland);
         doc.addBool(root, "dbusSession", hasDbus);
         doc.addBool(root, "quickshellInPath", hasQs);
+        doc.addStr(root, "secretService", keyring);
         doc.addBool(root, "libduxQtRuntime", hasQtBase);
         doc.addBool(root, "daemonConnected", sockAlive);
         doc.addStr(root, "socketPath", sock);
@@ -901,6 +937,7 @@ int runDoctor(bool jsonOutput, std::ostream& out) {
             << "  Qt6 Runtime:      " << qVersion() << "\n"
             << "  WAYLAND_DISPLAY:  " << (hasWayland ? "ok" : "unset") << "\n"
             << "  DBUS Session:     " << (hasDbus ? "ok" : "unset") << "\n"
+            << "  Keyring:          " << keyring << "\n"
             << "  Quickshell (qs):  " << (hasQs ? "found" : "missing") << "\n"
             << "  dux-qt-runtime:   " << (hasQtBase ? "found" : "missing") << "\n"
             << "  DMS Socket:       " << (sockAlive ? sock : "offline") << "\n";
@@ -1049,6 +1086,9 @@ int runMatugenCli(const std::string& sock, const std::vector<std::string>& args,
             else if (key == "run-user-templates") opts.runUserTemplates = boolVal();
             else if (key == "stock-colors") opts.stockColors = nextVal();
             else if (key == "sync-mode-with-portal") opts.syncModeWithPortal = boolVal();
+            else if (key == "chromium-policy") opts.chromiumPolicy = boolVal();
+            else if (key == "browser-profiles") opts.browserProfiles = boolVal();
+            else if (key == "surface-tint") opts.surfaceTint = nextVal();
             else if (key == "terminals-always-dark") opts.terminalsAlwaysDark = boolVal();
             else if (key == "terminal-opacity") {
                 try { opts.terminalOpacity = std::stoi(nextVal()); } catch (...) {}
@@ -1107,6 +1147,9 @@ int runMatugenCli(const std::string& sock, const std::vector<std::string>& args,
             pdoc.addBool(obj, "runUserTemplates", opts.runUserTemplates);
             pdoc.addBool(obj, "colorsOnly", opts.colorsOnly);
             pdoc.addBool(obj, "syncModeWithPortal", opts.syncModeWithPortal);
+            pdoc.addBool(obj, "chromiumPolicy", opts.chromiumPolicy);
+            pdoc.addBool(obj, "browserProfiles", opts.browserProfiles);
+            pdoc.addStr(obj, "surfaceTint", opts.surfaceTint);
             pdoc.addBool(obj, "terminalsAlwaysDark", opts.terminalsAlwaysDark);
             pdoc.addBool(obj, "iconFolders", opts.iconFolders);
             pdoc.addStr(obj, "iconAppStyle", opts.iconAppStyle);
@@ -1187,20 +1230,20 @@ std::optional<int> dispatchSubcommand(
         const std::string shell = args.size() >= 2 ? args[1] : "bash";
         if (shell == "bash") {
             out << "_dms_complete() {\n"
-                   "  local cmds=\"serve run version ping call config brightness clipboard notify qr dank16 matugen randr dpms doctor ipc backup kill restart open trash plugins themes color screenshot keybinds windowrules systemd greeter update completion\"\n"
+                   "  local cmds=\"serve run version ping call config autostart brightness clipboard notify qr dank16 matugen randr dpms doctor ipc backup kill restart open trash plugins themes color screenshot keybinds windowrules systemd greeter update completion\"\n"
                    "  COMPREPLY=($(compgen -W \"$cmds\" -- \"${COMP_WORDS[1]}\"))\n"
                    "}\ncomplete -F _dms_complete dms\n";
             return 0;
         }
         if (shell == "zsh") {
             out << "#compdef dms\n_dms() {\n"
-                   "  local -a cmds=(serve run version ping call config brightness clipboard notify qr dank16 matugen randr dpms doctor ipc backup kill restart open trash plugins themes color screenshot keybinds windowrules systemd greeter update completion)\n"
+                   "  local -a cmds=(serve run version ping call config autostart brightness clipboard notify qr dank16 matugen randr dpms doctor ipc backup kill restart open trash plugins themes color screenshot keybinds windowrules systemd greeter update completion)\n"
                    "  _describe 'command' cmds\n"
                    "}\n_dms \"$@\"\n";
             return 0;
         }
         if (shell == "fish") {
-            out << "complete -c dms -f -a 'serve run version ping call config brightness clipboard notify qr dank16 matugen randr dpms doctor ipc backup kill restart open trash plugins themes color screenshot keybinds windowrules systemd greeter update completion'\n";
+            out << "complete -c dms -f -a 'serve run version ping call config autostart brightness clipboard notify qr dank16 matugen randr dpms doctor ipc backup kill restart open trash plugins themes color screenshot keybinds windowrules systemd greeter update completion'\n";
             return 0;
         }
         err << "Unsupported shell: " << shell << "\n";
@@ -1298,8 +1341,21 @@ std::optional<int> dispatchSubcommand(
         return 0;
     }
 
+    if (cmd == "browser-policy") {
+        std::string error;
+        if (!matugen::runBrowserPolicyCommand({args.begin() + 1, args.end()}, &error)) {
+            err << error << '\n';
+            return 1;
+        }
+        return 0;
+    }
+
     if (cmd == "matugen") {
         return runMatugenCli(sock, args, out, err);
+    }
+
+    if (cmd == "autostart") {
+        return runAutostartCommand(args, out, err);
     }
 
     if (cmd == "doctor") {
@@ -1323,32 +1379,7 @@ std::optional<int> dispatchSubcommand(
     }
 
     if (cmd == "dpms") {
-        const std::string sub = args.size() >= 2 ? args[1] : "list";
-        if (sub == "list") {
-            std::string resp, e;
-            const int rc = callSocket(sock, "wlroutput.getState", {}, resp, &e);
-            if (rc != 0) {
-                err << "dms-backend: " << e << "\n";
-                return rc;
-            }
-            out << resp;
-            return 0;
-        }
-        if ((sub == "on" || sub == "off") && args.size() >= 3) {
-            const bool enabled = (sub == "on");
-            std::string resp, e;
-            const std::string params = std::string(R"({"output":")") + args[2] + R"(","enabled":)" +
-                                       (enabled ? "true" : "false") + "}";
-            const int rc = callSocket(sock, "wlroutput.apply", params, resp, &e);
-            if (rc != 0) {
-                err << "dms-backend: " << e << "\n";
-                return rc;
-            }
-            out << resp;
-            return 0;
-        }
-        err << "Usage: dms-backend dpms <list|on <output>|off <output>>\n";
-        return 2;
+        return wayland::runOutputPowerCommand(args, out, err);
     }
 
     if (cmd == "ipc") {
@@ -1774,20 +1805,34 @@ std::optional<int> dispatchSubcommand(
     }
 
     if (cmd == "backup") {
-        const char* cfg = std::getenv("XDG_CONFIG_HOME");
-        const char* home = std::getenv("HOME");
-        const std::string cfgDir = (cfg && cfg[0]) ? std::string(cfg) + "/dms"
-                                                  : (std::string(home ? home : "/tmp") + "/.config/dms");
-        const std::string dest = args.size() >= 3 ? args[2] : "/tmp/dms-backup.tar.gz";
-        QProcess tar;
-        tar.start(QStringLiteral("tar"),
-                  {QStringLiteral("-czf"), QString::fromStdString(dest),
-                   QStringLiteral("-C"), QString::fromStdString(cfgDir), QStringLiteral(".")});
-        if (!tar.waitForFinished(10000) || tar.exitCode() != 0) {
-            err << "backup failed: " << tar.readAllStandardError().toStdString() << "\n";
+        const auto cfgHome = qEnvironmentVariable("XDG_CONFIG_HOME", QDir::home().filePath(".config"));
+        const auto source = QDir(cfgHome).filePath("dms");
+        const auto explicitPath = args.size() >= 3 ? QString::fromStdString(args[2]) : QString{};
+        const QDir directory(explicitPath.isEmpty() ? QDir::tempPath() : QFileInfo(explicitPath).absolutePath());
+        QTemporaryFile archive(directory.filePath("dms-backup-XXXXXX.tar.gz"));
+        if (!archive.open()) {
+            err << "backup failed: " << archive.errorString().toStdString() << '\n';
             return 1;
         }
-        out << dest << "\n";
+        archive.close();
+        QProcess tar;
+        tar.start("tar", {"-czf", archive.fileName(), "-C", source, "."});
+        if (!tar.waitForFinished(10000) || tar.exitStatus() != QProcess::NormalExit || tar.exitCode() != 0) {
+            err << "backup failed: " << tar.readAllStandardError().toStdString() << '\n';
+            return 1;
+        }
+        if (explicitPath.isEmpty()) {
+            archive.setAutoRemove(false);
+            out << archive.fileName().toStdString() << '\n';
+            return 0;
+        }
+        std::error_code renameError;
+        fs::rename(archive.fileName().toStdString(), explicitPath.toStdString(), renameError);
+        if (renameError) {
+            err << "backup failed: " << renameError.message() << '\n';
+            return 1;
+        }
+        out << explicitPath.toStdString() << '\n';
         return 0;
     }
 

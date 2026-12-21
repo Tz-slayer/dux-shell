@@ -50,6 +50,7 @@ struct TriggerEdit {
 };
 
 class GlobalShortcutsManager;
+class HyprlandShortcuts;
 
 class GnomeProviderDbus final : public QDBusVirtualObject {
     Q_OBJECT
@@ -65,7 +66,7 @@ private:
     GlobalShortcutsManager& mgr_;
 };
 
-/// Manages org.gnome.Settings.GlobalShortcutsProvider prompts, persistence, and globalshortcuts.* IPC.
+/// Manages compositor shortcuts, approval prompts, and globalshortcuts.* IPC.
 class GlobalShortcutsManager : public QObject {
     Q_OBJECT
 
@@ -95,6 +96,10 @@ public:
     static void serializeState(ipc::JsonMutDoc& doc, yyjson_mut_val* obj, const State& st);
 
 private:
+    friend class HyprlandShortcuts;
+
+    void offerHyprlandBindings(const std::string& appId, const std::vector<Shortcut>& requested);
+
     struct PendingPrompt {
         Prompt prompt;
         QDBusMessage replyTarget;
@@ -118,6 +123,7 @@ private:
     std::vector<PendingPrompt> pending_;
     uint64_t lastToken_ = 0;
     std::unique_ptr<GnomeProviderDbus> provider_;
+    std::unique_ptr<HyprlandShortcuts> hyprland_;
     ipc::IpcServer* ipcServer_ = nullptr;
 };
 

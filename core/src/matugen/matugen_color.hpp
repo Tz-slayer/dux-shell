@@ -97,7 +97,8 @@ std::optional<std::string> generateSpecColorsJson(
     double contrast,
     bool lightMode,
     std::string_view spec,
-    std::string* errOut = nullptr);
+    std::string* errOut = nullptr,
+    std::string_view surfaceTint = {});
 
 /// Maps a hex primary color to the nearest GNOME/Adwaita accent-color name.
 std::string closestAdwaitaAccent(std::string_view primaryHex);

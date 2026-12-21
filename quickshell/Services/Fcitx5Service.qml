@@ -12,11 +12,13 @@ Singleton {
 
     // No D-Bus event to check for IME changes, so use the system tray item to check
     readonly property var fcitxItem: findItem(SystemTray.items.values)
-    readonly property bool capable: DMSService.isConnected && DMSService.capabilities.includes("fcitx5")
+    readonly property bool capable: DMSService.isConnected && (DMSService.capabilities?.includes("fcitx5") ?? false)
     readonly property bool available: fcitxItem !== null
-    readonly property bool configurable: capable && DMSService.capabilities.includes("fcitx5.running")
+    readonly property bool configurable: capable && (DMSService.capabilities?.includes("fcitx5.running") ?? false)
     property string currentIM: ""
     readonly property string currentIMLabel: displayName(fcitxItem ? fcitxItem.tooltipTitle : "", currentIM)
+    readonly property string currentIMShort: shortName(currentIM)
+    readonly property string currentIMIcon: TrayMenuManager.iconSourceFor(fcitxItem)
     readonly property string trayIdentity: trayIdentityOf(fcitxItem)
 
     onTrayIdentityChanged: {
@@ -59,13 +61,28 @@ Singleton {
         return separator > 0 ? title.slice(separator + 3) : title;
     }
 
+    // "keyboard-us-intl" -> "us-intl"; non-keyboard IMs keep their name
+    function shortName(rawName) {
+        const name = String(rawName ?? "");
+        return name.startsWith("keyboard-") ? name.slice(9) : name;
+    }
+
     function request(method, params, callback, quiet) {
         DMSService.sendRequest("fcitx5." + method, params, response => {
             const error = response?.error ?? "";
             if (error && !quiet)
                 ToastService.showError(error);
-            if (callback)
-                callback(response?.result ?? null, error);
+            if (!callback)
+                return;
+
+            let result = response?.result ?? null;
+            if (Array.isArray(result)) {
+                if (method === "availableIMs")
+                    result = { inputMethods: result };
+                else if (method === "getAddons")
+                    result = { addons: result };
+            }
+            callback(result, error);
         });
     }
 

@@ -513,7 +513,7 @@ Singleton {
             {
                 const tabIndex = parseInt(parts[1]);
                 const section = parts.slice(2).join(":");
-                SettingsSearchService.navigateToSection(section);
+                SettingsSearchService.navigateToSection(section, true);
                 PopoutService.openSettingsWithTabIndex(tabIndex);
                 return true;
             }
@@ -539,7 +539,7 @@ Singleton {
 
     function executePowerLauncherAction(action) {
         if (action === "lock") {
-            IdleService.lockRequested();
+            IdleService.interactiveLockRequested();
             return true;
         }
         return SessionService.executePowerAction(action);

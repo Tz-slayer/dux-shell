@@ -146,6 +146,11 @@ bool Fcitx5DbusClient::switchGroup(const std::string& name, std::string* errOut)
            QDBusMessage::ReplyMessage;
 }
 
+bool Fcitx5DbusClient::setCurrentIM(const std::string& name, std::string* errOut) {
+    return callController("SetCurrentIM", {QString::fromStdString(name)}, errOut).type() ==
+           QDBusMessage::ReplyMessage;
+}
+
 bool Fcitx5DbusClient::availableIMs(std::vector<InputMethod>& out, std::string* errOut) {
     const QDBusMessage reply = callController("AvailableInputMethods", {}, errOut);
     if (reply.arguments().isEmpty()) {
@@ -462,6 +467,22 @@ void Fcitx5Manager::registerIpc(ipc::IpcServer& server) {
                 return;
             }
             if (!client_->removeGroup(std::string(*name), &err)) {
+                conn.respondError(req.id, err);
+                return;
+            }
+            conn.respondSuccess(req.id);
+            return;
+        }
+        if (req.method == "fcitx5.setCurrentIM" || req.method == "fcitx5.switchGroup") {
+            const auto name = ipc::json::getStr(req.params, "name");
+            if (!name.has_value() || name->empty()) {
+                conn.respondError(req.id, "name is required");
+                return;
+            }
+            const bool switched = req.method == "fcitx5.setCurrentIM"
+                                      ? client_->setCurrentIM(std::string(*name), &err)
+                                      : client_->switchGroup(std::string(*name), &err);
+            if (!switched) {
                 conn.respondError(req.id, err);
                 return;
             }

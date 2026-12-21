@@ -143,7 +143,8 @@ Item {
             return;
         }
         panel = "";
-        lyricsOpen = false;
+        if (!(Window.window?.visible ?? false))
+            lyricsOpen = false;
     }
 
     function cycleFocus(backwards) {

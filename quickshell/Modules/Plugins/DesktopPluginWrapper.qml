@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.Common
 import qs.Services
 import "DesktopOverviewEffects.js" as OverviewEffects
+import qs.Widgets
 
 Item {
     id: root
@@ -48,6 +49,15 @@ Item {
     // content, present a transparent frame, then unmap.
     readonly property bool contentShowing: widgetEnabled && content.activeComponent !== null && !overviewHidden
     property bool surfaceLingering: false
+    property bool awaitingFrame: false
+
+    function settlePendingFrame() {
+        if (!awaitingFrame)
+            return;
+        awaitingFrame = false;
+        DesktopWidgetRegistry.pendingRestores = Math.max(0, DesktopWidgetRegistry.pendingRestores - 1);
+    }
+
     readonly property bool elevatedForOverview: (root.overviewActive || (!root.allowedInOverview && root.contentShowing)) && (root.showOnOverview || root.showOnOverviewOnly)
     readonly property bool useSubsurfaceHost: BackgroundLayerHost.supported && configuredLayer === "background" && !elevatedForOverview
     readonly property var activeWindow: useSubsurfaceHost ? subsurfaceLoader.item : panelWindowLoader.item
@@ -117,6 +127,7 @@ Item {
     }
 
     Component.onDestruction: {
+        settlePendingFrame();
         if (surfaceKey)
             BackgroundLayerHost.unregisterSurface(surfaceKey);
         if (metricsKey)
@@ -168,8 +179,13 @@ Item {
         if (contentShowing) {
             lingerTimer.stop();
             surfaceLingering = false;
+            if (DesktopWidgetRegistry.restoring && !awaitingFrame && !frameGate.ready) {
+                awaitingFrame = true;
+                DesktopWidgetRegistry.pendingRestores += 1;
+            }
             return;
         }
+        settlePendingFrame();
         surfaceLingering = true;
         lingerTimer.restart();
     }
@@ -351,6 +367,15 @@ Item {
                 property real seedX: root.shaderSeedX
                 property real seedY: root.shaderSeedY
                 fragmentShader: root.overviewEffect.shader ? Qt.resolvedUrl("../../Shaders/qsb/" + root.overviewEffect.shader) : ""
+            }
+        }
+
+        SurfaceFrameGate {
+            id: frameGate
+            surfaceVisible: root.contentShowing
+            onReadyChanged: {
+                if (ready)
+                    root.settlePendingFrame();
             }
         }
     }

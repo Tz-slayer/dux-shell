@@ -12,9 +12,11 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <string_view>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <utility>
 
 namespace fs = std::filesystem;
 
@@ -22,12 +24,21 @@ namespace dms::launcher {
 
 namespace {
 
-using DqbMainFn = int (*)(int, char**);
+using RuntimeMainFn = int (*)(int, char**);
 
 std::string resolveExeDir() {
     std::error_code ec;
     const fs::path selfExe = fs::read_symlink("/proc/self/exe", ec);
     return (!ec && selfExe.has_parent_path()) ? selfExe.parent_path().string() : ".";
+}
+
+std::string shellDirFromArgs(int argc, char** argv) {
+    for (int i = 1; i < argc; ++i) {
+        const std::string_view arg = argv[i];
+        if ((arg == "-p" || arg == "--path") && i + 1 < argc)
+            return argv[i + 1];
+    }
+    return {};
 }
 
 struct ShellLaunchFlags {
@@ -187,29 +198,61 @@ void prepareShellEnvironment(const LaunchOptions& opts, const std::string& resol
     }
 }
 
+namespace {
+
+// The runtime was renamed dux-qt-base -> dux-qt-runtime in 2.2. Each location is tried with both names, so a
+// custom build in /usr/local/lib that still carries the old name keeps overriding a distro package in /usr/lib.
+constexpr std::pair<const char*, const char*> kRuntimeLibs[] = {
+    {"libdux-qt-runtime.so.0", "dux-qt-runtime"},
+    {"libdux-qt-base.so.0", "dux-qt-base"},
+};
+
+std::vector<fs::path> runtimeCandidates(const fs::path& exe, std::pair<const char*, const char*> lib, bool siblingAllowed) {
+    std::vector<fs::path> candidates = {
+        exe / lib.first,
+        exe / ".." / "build" / lib.second / "src" / lib.first,
+    };
+    if (siblingAllowed)
+        candidates.push_back(exe / ".." / "lib" / lib.first);
+    candidates.push_back(fs::path("/usr/local/lib") / lib.first);
+    candidates.push_back(fs::path("/usr/lib") / lib.first);
+    candidates.push_back(fs::path("/usr/lib64") / lib.first);
+    return candidates;
+}
+
+}  // namespace
+
 std::string findQtBaseLibrary(const std::string& exeDir) {
     std::error_code ec;
-    const fs::path siblingLib = fs::path(exeDir) / ".." / "lib" / "libdux-qt-base.so.0";
-    std::vector<fs::path> candidates = {
-        fs::path(exeDir) / "libdux-qt-base.so.0",
-        fs::path(exeDir) / ".." / "build" / "dux-qt-base" / "src" / "libdux-qt-base.so.0",
-    };
+    const fs::path exe(exeDir);
     // Let /usr/local/lib overrides beat the distro /usr/lib package when running from /usr/bin.
-    if (!exeDir.empty() && fs::weakly_canonical(fs::path(exeDir) / ".." / "lib", ec) != "/usr/lib") {
-        candidates.push_back(siblingLib);
-    }
-    candidates.push_back("/usr/local/lib/libdux-qt-base.so.0");
-    candidates.push_back("/usr/lib/libdux-qt-base.so.0");
-    candidates.push_back("/usr/lib64/libdux-qt-base.so.0");
-    for (const auto& p : candidates) {
-        if (fs::exists(p, ec)) {
-            return p.string();
+    const bool siblingAllowed = !exeDir.empty() && fs::weakly_canonical(exe / ".." / "lib", ec) != "/usr/lib";
+    std::vector<std::vector<fs::path>> byName;
+    for (const auto& lib : kRuntimeLibs)
+        byName.push_back(runtimeCandidates(exe, lib, siblingAllowed));
+    for (size_t i = 0; i < byName[0].size(); ++i) {
+        for (const auto& candidates : byName) {
+            if (fs::exists(candidates[i], ec))
+                return candidates[i].string();
         }
     }
-    return "libdux-qt-base.so.0";
+    return kRuntimeLibs[0].first;
+}
+
+bool qtBaseLibraryAvailable(const std::string& exeDir) {
+    std::error_code ec;
+    return fs::exists(findQtBaseLibrary(exeDir), ec);
+}
+
+void prepareQsEnvironment(int argc, char** argv) {
+    const std::string exeDir = resolveExeDir();
+    const std::string shellDir = shellDirFromArgs(argc, argv);
+    // `qs tooling` writes the lint import paths from the environment, so the shell's own dirs go on it first.
+    injectQmlImportPath(shellDir.empty() ? resolveShellDir({}, exeDir) : shellDir, exeDir);
 }
 
 int runEmbeddedQtBase(int argc, char** argv) {
+    prepareQsEnvironment(argc, argv);
     const std::string exeDir = resolveExeDir();
     const std::string libPath = findQtBaseLibrary(exeDir);
     void* handle = ::dlopen(libPath.c_str(), RTLD_LAZY | RTLD_LOCAL);
@@ -218,9 +261,12 @@ int runEmbeddedQtBase(int argc, char** argv) {
         return 1;
     }
 
-    auto* dqbMain = reinterpret_cast<DqbMainFn>(::dlsym(handle, "dqb_main"));
-    if (dqbMain == nullptr) {
-        std::fprintf(stderr, "dms: missing dqb_main symbol in %s\n", libPath.c_str());
+    // dqr_main replaced dqb_main when the runtime was renamed; a pre-rename library still exports the old symbol.
+    auto* runtimeMain = reinterpret_cast<RuntimeMainFn>(::dlsym(handle, "dqr_main"));
+    if (runtimeMain == nullptr)
+        runtimeMain = reinterpret_cast<RuntimeMainFn>(::dlsym(handle, "dqb_main"));
+    if (runtimeMain == nullptr) {
+        std::fprintf(stderr, "dms: missing dqr_main symbol in %s\n", libPath.c_str());
         ::dlclose(handle);
         return 1;
     }
@@ -233,7 +279,7 @@ int runEmbeddedQtBase(int argc, char** argv) {
     }
     args.push_back(nullptr);
 
-    const int rc = dqbMain(static_cast<int>(args.size() - 1), args.data());
+    const int rc = runtimeMain(static_cast<int>(args.size() - 1), args.data());
     ::dlclose(handle);
     return rc;
 }

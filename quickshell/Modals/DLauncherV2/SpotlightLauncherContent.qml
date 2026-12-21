@@ -8,6 +8,7 @@ import qs.Widgets
 import qs.DCommon.Widgets
 import qs.Modals.DLauncherV2.Components
 import "../../Common/LauncherKeybinds.js" as LauncherKeybinds
+import "LiveSections.js" as Live
 
 FocusScope {
     id: root
@@ -33,6 +34,7 @@ FocusScope {
     property string editAppId: ""
 
     readonly property bool _hasQuery: root.showResultsWithoutQuery || searchInput.text.length > 0 || searchInput.preeditText.length > 0 || root.controller.searchMode === "dmenu" || !!root.controller.activeFolderId
+    readonly property bool _showsResults: _hasQuery || root.controller.sections.length > 0 && root.controller.sections.every(s => Live.isLive(s.id))
     readonly property real _searchBarH: LauncherMetrics.pillHeight
     readonly property real _searchAreaH: _searchBarH
     readonly property alias searchAreaHeight: root._searchAreaH
@@ -45,7 +47,7 @@ FocusScope {
     readonly property real _maxResultsH: root.maxResultsHeight > 0 ? root.maxResultsHeight : Math.max(0, Math.min(_rowsHeightBudget + resultsBottomInset, (parentModal?.screenHeight ?? Theme.mediumBreakpoint) - (parentModal?.modalY ?? 0) - LauncherMetrics.pillHeight - actionPanel.height - Theme.spacingL))
     readonly property real _resultsContentH: resultsList.contentHeight > 0 ? _resultsTopGap + resultsList.contentHeight + resultsBottomInset : _statusH
     // The popup needs space beyond the underlying result rows.
-    readonly property real _resultsH: !_hasQuery ? 0 : root.controller.activeFolderId ? _maxResultsH : Math.min(_resultsContentH, _resultsTopGap + resultsList.fittedHeight + resultsBottomInset)
+    readonly property real _resultsH: !_showsResults ? 0 : root.controller.activeFolderId ? _maxResultsH : Math.min(_resultsContentH, _resultsTopGap + resultsList.fittedHeight + resultsBottomInset)
     readonly property real _frameClipRadius: Math.max(0, (parentModal?.frameBottomRadius ?? 0) - resultsInset)
     readonly property real _editAvailableH: maxResultsHeight > 0 ? maxResultsHeight + _searchAreaH : Math.max(LauncherMetrics.maxResultsHeight, (parentModal?.screenHeight ?? Theme.mediumBreakpoint) - (parentModal?.modalY ?? 0) - Theme.spacingL)
     readonly property real _editH: Math.min(editLoader.implicitHeight, _editAvailableH)
@@ -72,6 +74,7 @@ FocusScope {
             return;
         }
         root.controller.reset();
+        root.controller.showLiveSections();
     }
 
     function _applySearchFieldText() {
@@ -149,6 +152,11 @@ FocusScope {
             }
         }
 
+        if (!actionPanel.expanded && resultsList.handleExpandedKey(event)) {
+            event.accepted = true;
+            return;
+        }
+
         const launcherAction = LauncherKeybinds.actionForEvent(event, SettingsData.launcherKeybinds);
         if (launcherAction) {
             actionPanel.hide();
@@ -177,7 +185,7 @@ FocusScope {
                 event.accepted = true;
                 return;
             }
-            if (root.controller.clearPluginFilter()) {
+            if (root.controller.collapseExpanded() || root.controller.clearPluginFilter()) {
                 event.accepted = true;
                 return;
             }
@@ -289,8 +297,11 @@ FocusScope {
                     root.controller.pasteSelected();
             } else if (actionPanel.expanded && actionPanel.selectedActionIndex > 0) {
                 actionPanel.executeSelectedAction();
+            } else if (root.controller.searchMode === "dmenu" && hasCtrl) {
+                if (!root.controller.acceptDmenuCustomText())
+                    root.controller.executeSelected(hasCtrl);
             } else {
-                root.controller.executeSelected(!!(event.modifiers & Qt.ControlModifier));
+                root.controller.executeSelected(hasCtrl);
             }
             event.accepted = true;
             return;
@@ -318,6 +329,7 @@ FocusScope {
                 active: root.parentModal ? (root.parentModal.spotlightOpen || root.parentModal.isClosing) : true
                 viewModeContext: "spotlight"
                 forceLinearNavigation: false
+                liveOnly: !root.showResultsWithoutQuery
             }
         }
     }
@@ -362,7 +374,7 @@ FocusScope {
 
         function onItemExecuted() {
             root.parentModal?.hide();
-            CompositorService.closeNiriOverviewOnWindowFocus();
+            CompositorService.closeOverviewOnWindowFocus();
         }
         function onModeChanged(mode, userInitiated) {
             if (!userInitiated || !SettingsData.rememberLastMode)
@@ -447,8 +459,7 @@ FocusScope {
         anchors.left: parent.left
         anchors.right: parent.right
         z: 1
-
-        visible: !root.editMode && root._hasQuery && !(Theme.focusRingWidth > 0 && searchInput.getActiveFocus())
+        visible: !root.editMode && root._showsResults && !(Theme.focusRingWidth > 0 && searchInput.getActiveFocus())
     }
 
     ClippingRectangle {

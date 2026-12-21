@@ -59,7 +59,10 @@ PanelWindow {
         id: keyScope
         anchors.fill: parent
         focus: true
-        Keys.onEscapePressed: root.skip()
+        Keys.onEscapePressed: {
+            if (SettingsData.wellbeingBreakAllowSkip || BreakReminderService.previewing)
+                root.skip();
+        }
 
         Column {
             anchors.centerIn: parent
@@ -92,10 +95,12 @@ PanelWindow {
             }
 
             Row {
+                visible: SettingsData.wellbeingBreakAllowSnooze || SettingsData.wellbeingBreakAllowSkip
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Theme.spacingS
 
                 DButton {
+                    visible: SettingsData.wellbeingBreakAllowSnooze
                     variant: "tonal"
                     iconName: "snooze"
                     text: I18n.tr("Snooze", "break reminder action, delay the break by a few minutes")
@@ -103,6 +108,7 @@ PanelWindow {
                 }
 
                 DButton {
+                    visible: SettingsData.wellbeingBreakAllowSkip
                     variant: "tonal"
                     iconName: "skip_next"
                     text: I18n.tr("Skip")

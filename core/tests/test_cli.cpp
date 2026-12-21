@@ -16,6 +16,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <optional>
 #include <sstream>
@@ -73,6 +74,54 @@ TEST(CliCommandsTest, DoctorAndLiveSocketPingCallAndRandr) {
     auto docJson = dms::ipc::JsonDoc::parse(docOut.str());
     ASSERT_TRUE(docJson.valid());
     EXPECT_NE(yyjson_obj_get(docJson.root(), "qtVersion"), nullptr);
+    EXPECT_NE(yyjson_obj_get(docJson.root(), "libduxQtRuntime"), nullptr);
+}
+
+TEST(CliCommandsTest, RuntimeLoaderTriesEachLocationWithTheRenamedLibraryThenTheOldOne) {
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const std::string exe = dir.filePath("bin").toStdString();
+    ASSERT_TRUE(QDir().mkpath(QString::fromStdString(exe)));
+    ASSERT_TRUE(QDir().mkpath(dir.filePath("lib")));
+
+    const auto resolved = [](const std::string& exe) {
+        return std::filesystem::path(dms::launcher::findQtBaseLibrary(exe)).lexically_normal().string();
+    };
+
+    QFile oldInLib(dir.filePath("lib/libdux-qt-base.so.0"));
+    ASSERT_TRUE(oldInLib.open(QIODevice::WriteOnly));
+    oldInLib.close();
+    EXPECT_EQ(resolved(exe), oldInLib.fileName().toStdString());
+
+    QFile renamed(dir.filePath("bin/libdux-qt-runtime.so.0"));
+    ASSERT_TRUE(renamed.open(QIODevice::WriteOnly));
+    renamed.close();
+    EXPECT_EQ(resolved(exe), renamed.fileName().toStdString());
+    EXPECT_TRUE(dms::launcher::qtBaseLibraryAvailable(exe));
+
+    ASSERT_TRUE(QFile::remove(renamed.fileName()));
+    QFile old(dir.filePath("bin/libdux-qt-base.so.0"));
+    ASSERT_TRUE(old.open(QIODevice::WriteOnly));
+    old.close();
+    EXPECT_EQ(resolved(exe), old.fileName().toStdString());
+}
+
+TEST(CliCommandsTest, QsEnvironmentPutsTheGivenShellDirBeforeTheInheritedImportPath) {
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    ASSERT_TRUE(QDir().mkpath(dir.filePath("native")));
+    const std::string shell = dir.path().toStdString();
+    std::vector<char> shellArg(shell.begin(), shell.end());
+    shellArg.push_back('\0');
+    char name[] = "qs";
+    char flag[] = "--path";
+    char inherited[] = "/inherited";
+    char* argv[] = {name, flag, shellArg.data(), nullptr};
+    ::setenv("QML_IMPORT_PATH", inherited, 1);
+
+    dms::launcher::prepareQsEnvironment(3, argv);
+
+    EXPECT_EQ(std::string(std::getenv("QML_IMPORT_PATH")), shell + ':' + dir.filePath("native").toStdString() + ":/inherited");
 }
 
 TEST(CliCommandsTest, CompletionsColorKeybindsWindowrulesAndInstaller) {

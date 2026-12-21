@@ -58,6 +58,29 @@ in this one block and nowhere else.
   Logs, screenshots and comparison data: ~/.local/state/dux-popout-20261208/.
 
 ## Upstream merges
+- 2026-12-21: merged `763ed5844..e8b7204a3` (209 upstream commits) from
+  `upstream/master`, which reports `v2.3-beta`. Reused the resolved v2.2.1
+  integration and the saved Dec 8 working-tree merge. Master adds the system
+  monitor rate width fix and disables the v2.2 release banner.
+- Retained the C++ backend, desktop widget layers and persisted geometry,
+  timed lyrics, wallpaper/Spine modules, shared 3D clock and spinner, blur
+  settling, and Wayland subsurfaces. Moved the runtime submodule and build
+  target to `dux-qt-runtime`; the C++ launcher still accepts the previous
+  library name. The two submodule gitlinks include local custom commits.
+- Preserved upstream lock-clock auto placement and restored persisted
+  widget sizes and minimum widths. The input-method service accepts both C++
+  and upstream list responses for installed methods and addons. Regenerated
+  the settings search index.
+- The C++ IPC remains at v46. The firewall UI is capability-gated; upstream
+  firewall, Hyprland app global shortcuts, Dux app plugin installation,
+  non-region screenshot annotation, and the new browser/Discord theme options
+  still require backend ports. Go-only release automation and packaging
+  paths were outside the verification.
+- Validation: the root build with the renamed runtime, native modules, 75 C++
+  tests, 39 lock tests, 41 Qt tests, shell and shared QML logic tests, and changed
+  shaders passed. Full and per-file qmllint still report static warnings, so
+  the nested visual check was not run. The live desktop still uses the prior
+  source tree. Logs: `~/.local/state/dux-upstream-20261221-verify/`.
 - Working-tree integration of `82c5ef530..763ed5844` (97 upstream commits,
   through 2026-12-07), with the existing uncommitted wallpaper glow, Spine,
   audio analysis and desktop widget changes retained. No commit or deployment.

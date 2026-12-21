@@ -235,7 +235,8 @@ Item {
                 anchors.rightMargin: inlineActions.visible ? Theme.spacingS : 0
                 rightAccessoryWidth: filterButton.width + Theme.spacingS
                 placeholderText: I18n.tr("Search", "search field placeholder") + "…"
-                focus: true
+                enabled: !modal.popout || !modal.clipboardUnavailable
+                focus: enabled
                 ignoreTabKeys: true
                 keyForwardTargets: [modal.modalFocusScope]
 
@@ -256,7 +257,8 @@ Item {
 
                 Component.onCompleted: {
                     Qt.callLater(function () {
-                        forceActiveFocus();
+                        if (enabled)
+                            forceActiveFocus();
                     });
                 }
             }
@@ -267,6 +269,7 @@ Item {
                 anchors.right: searchField.right
                 anchors.rightMargin: Theme.spacingS
                 anchors.verticalCenter: parent.verticalCenter
+                enabled: searchField.enabled
                 iconName: "filter_list"
                 iconColor: modal.activeFilter !== "all" ? Theme.primary : Theme.surfaceText
                 backgroundColor: modal.activeFilter !== "all" ? Theme.primarySelected : Theme.withAlpha(Theme.primarySelected, 0)
@@ -370,7 +373,13 @@ Item {
             }
 
             StyledText {
-                text: !clipboardContent.modal.clipboardAvailable ? I18n.tr("Connecting to clipboard service...") : clipboardContent.modal.activeTab === "saved" ? I18n.tr("No saved clipboard entries") : I18n.tr("No recent clipboard entries found")
+                text: {
+                    if (ClipboardService.clipboardUnavailable)
+                        return I18n.tr("Unavailable");
+                    if (!clipboardContent.modal.clipboardAvailable)
+                        return I18n.tr("Connecting to clipboard service...");
+                    return clipboardContent.modal.activeTab === "saved" ? I18n.tr("No saved clipboard entries") : I18n.tr("No recent clipboard entries found");
+                }
                 anchors.centerIn: parent
                 font.pixelSize: Theme.fontSizeMedium
                 color: Theme.surfaceVariantText

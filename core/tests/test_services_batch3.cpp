@@ -55,6 +55,10 @@ public:
         nameOut = curIm;
         return true;
     }
+    bool setCurrentIM(const std::string& name, std::string*) override {
+        curIm = name;
+        return true;
+    }
     bool getGroups(std::vector<std::string>& groupsOut, std::string& currentOut, std::string*) override {
         groupsOut = groups;
         currentOut = curGroup;
@@ -193,6 +197,13 @@ TEST(Fcitx5ManagerTest, RenamesGroupSafelyAndServesIpc) {
     auto addons = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
     auto* addon = yyjson_arr_get(yyjson_obj_get(addons.root(), "result"), 0);
     EXPECT_EQ(dms::ipc::json::getBool(addon, "loaded"), true);
+
+    client.write(R"({"id":4,"method":"fcitx5.setCurrentIM","params":{"name":"rime"}})" "\n");
+    client.flush();
+    ASSERT_TRUE(QTest::qWaitFor([&]() { return client.canReadLine(); }, 2000));
+    auto switched = dms::ipc::JsonDoc::parse(client.readLine().toStdString());
+    EXPECT_FALSE(dms::ipc::json::getStr(switched.root(), "error").has_value());
+    EXPECT_EQ(raw->curIm, "rime");
 }
 
 TEST(WellbeingThemeWallpaperTest, TracksCreditsLimitsThemeScheduleAndWallpaperScan) {

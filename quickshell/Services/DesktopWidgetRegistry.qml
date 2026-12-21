@@ -15,6 +15,9 @@ Singleton {
     property var registeredWidgetsList: []
     property bool editing: false
     property string editingScreen: ""
+    property bool restoring: false
+    property int pendingRestores: 0
+    property var readyEditorScreens: ({})
     property string libraryScreen: ""
     property string optionsScreen: ""
     property string optionsInstanceId: ""
@@ -23,10 +26,19 @@ Singleton {
 
     signal registryChanged
 
+    function finishEditing() {
+        restoring = true;
+        editing = false;
+        Qt.callLater(() => {
+            restoring = false;
+        });
+    }
+
     onEditingChanged: {
         if (editing)
             return;
         editingScreen = "";
+        readyEditorScreens = ({});
         libraryScreen = "";
         optionsScreen = "";
         optionsInstanceId = "";

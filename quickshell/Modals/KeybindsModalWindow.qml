@@ -57,9 +57,9 @@ DFloatingWindow {
 
             DActionButton {
                 iconName: "close_fullscreen"
-                buttonSize: Theme.buttonHeightXXS
+                buttonSize: Theme.buttonHeightXS
                 iconSize: Theme.iconSizeSmall
-                iconColor: Theme.surfaceText
+                iconColor: Theme.onSurfaceVariant
                 tooltipText: I18n.tr("Dock window")
                 onClicked: win.floatingToggleRequested()
             }

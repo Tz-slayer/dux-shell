@@ -53,6 +53,7 @@ public:
     virtual bool addGroup(const std::string& name, std::string* errOut = nullptr) = 0;
     virtual bool removeGroup(const std::string& name, std::string* errOut = nullptr) = 0;
     virtual bool switchGroup(const std::string& name, std::string* errOut = nullptr) = 0;
+    virtual bool setCurrentIM(const std::string& name, std::string* errOut = nullptr) = 0;
     virtual bool availableIMs(std::vector<InputMethod>& out, std::string* errOut = nullptr) = 0;
     virtual bool getAddons(std::vector<Addon>& out, std::string* errOut = nullptr) = 0;
     virtual bool setAddonEnabled(const std::string& name, bool enabled, std::string* errOut = nullptr) = 0;
@@ -67,6 +68,7 @@ public:
     bool addGroup(const std::string& name, std::string* errOut = nullptr) override;
     bool removeGroup(const std::string& name, std::string* errOut = nullptr) override;
     bool switchGroup(const std::string& name, std::string* errOut = nullptr) override;
+    bool setCurrentIM(const std::string& name, std::string* errOut = nullptr) override;
     bool availableIMs(std::vector<InputMethod>& out, std::string* errOut = nullptr) override;
     bool getAddons(std::vector<Addon>& out, std::string* errOut = nullptr) override;
     bool setAddonEnabled(const std::string& name, bool enabled, std::string* errOut = nullptr) override;

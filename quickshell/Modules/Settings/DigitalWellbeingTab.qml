@@ -5,7 +5,7 @@ import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
 import qs.Modules.Settings.Widgets
-import qs.Modules.ControlCenter.Widgets
+import qs.Widgets
 import qs.Modules.DDash.Wellbeing
 import "../DDash/Wellbeing/Wellbeing.js" as Wellbeing
 
@@ -97,7 +97,7 @@ Column {
                             radius: Theme.cornerRadiusS
                             color: appsRow.rowColor
 
-                            CcAppIcon {
+                            AppIcon {
                                 anchors.centerIn: parent
                                 appId: parent.modelData.appId
                                 iconSize: Theme.iconSizeLarge
@@ -114,10 +114,9 @@ Column {
                     sourceComponent: SettingsGroup {
                         slotColor: SettingsMetrics.controlColor
 
-                        SettingsRow {
+                        SettingsEmptyRow {
                             visible: appsRow.apps.length === 0
-                            title: I18n.tr("Nothing tracked yet", "empty state of the screen time app list")
-                            titleColor: Theme.surfaceVariantText
+                            text: I18n.tr("Nothing tracked yet", "empty state of the screen time app list")
                         }
 
                         Repeater {
@@ -134,7 +133,7 @@ Column {
                                 trailingBadge: WellbeingService.formatDuration(modelData.seconds)
                                 trailingBadgeColor: overLimit ? Theme.error : supportingContentColor
 
-                                leading: CcAppIcon {
+                                leading: AppIcon {
                                     appId: appRow.modelData.appId
                                     iconSize: Theme.iconSizeLarge
                                 }

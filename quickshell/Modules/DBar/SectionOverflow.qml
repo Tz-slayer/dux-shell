@@ -103,7 +103,7 @@ Item {
                     anchors.centerIn: parent
                     name: OverflowLayout.expanderIcon(root.sectionContext.axis?.edge, root.open)
                     size: Theme.iconSizeSmall
-                    color: Theme.widgetTextColor
+                    color: Theme.widgetIconColor
                 }
             }
         }

@@ -157,7 +157,7 @@ Item {
             return activity === root.collapsingActivity ? root.expandedFadeFor(activity, root.morphProgress, root.expandedFade) : 0;
         const incomingFade = root.expandedFadeFor(activity, root.morphProgress, root.expandedFade);
         const outgoingFade = root.expandedFadeFor(root.outgoingActivity, root.outgoingMorph, root.outgoingExpandedFade);
-        const incoming = root.renderedActivity === activity ? root.activityFade * incomingFade : 0;
+        const incoming = (root.expanded || root.outgoingActivity === "") && root.renderedActivity === activity ? root.activityFade * incomingFade : 0;
         const outgoing = root.outgoingActivity === activity ? (1 - root.activityFade) * outgoingFade : 0;
         return Math.max(incoming, outgoing);
     }
@@ -388,7 +388,7 @@ Item {
         id: mediaExpandedLoader
 
         activity: "media"
-        active: root.mediaSurfaceActive && (root.mediaExpandedTouched || root.expanded || root.expandedFade > 0)
+        active: root.mediaSurfaceActive && (root.mediaExpandedTouched || root.expanded || (root.expandedFade > 0 && (root.outgoingActivity === "media" || root.outgoingActivity === "")))
         asynchronous: !(root.expanded || root.expandedFade > 0)
         sourceComponent: root.mediaExpandedComponent
     }

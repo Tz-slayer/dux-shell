@@ -5,14 +5,14 @@ SHELL_SRC=../quickshell
 EMBED_DIR=build/shellembed/dist
 CMAKE_BUILD=build
 CMAKE_BUILD_ASAN=build-asan
-QTBASE ?= 0
-QTBASE_SRC ?= ../dux-qt-base
-QTBASE_BUILD ?= build/dux-qt-base
-QTBASE_LIB = $(QTBASE_BUILD)/src/libdux-qt-base.so.0
+QTRUNTIME ?= $(or $(QTBASE),0)
+QTRUNTIME_SRC ?= ../dux-qt-runtime
+QTRUNTIME_BUILD ?= build/dux-qt-runtime
+QTRUNTIME_LIB = $(QTRUNTIME_BUILD)/src/libdux-qt-runtime.so.0
 PREFIX ?= /usr/local
 INSTALL_DIR=$(DESTDIR)$(PREFIX)/bin
 
-.PHONY: all build dev build-distro duxinstall build-all sync-shell qtbase clean-qtbase test test-asan bench clean install install-duxinstall uninstall help
+.PHONY: all build dev build-distro duxinstall build-all sync-shell qtruntime clean-qtruntime test test-asan bench clean install install-duxinstall uninstall help
 
 all: build
 
@@ -30,27 +30,27 @@ sync-shell:
 	@rm -f $(EMBED_DIR)/translations/*.py $(EMBED_DIR)/translations/WORKFLOW.md
 	@cd $(EMBED_DIR) && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16 > .dankrev
 
-ifeq ($(QTBASE),0)
-QTBASE_DEP =
+ifeq ($(QTRUNTIME),0)
+QTRUNTIME_DEP =
 else
-QTBASE_DEP = qtbase
+QTRUNTIME_DEP = qtruntime
 endif
 
-qtbase:
-	@test -f $(QTBASE_SRC)/CMakeLists.txt || { echo "dux-qt-base missing: run git submodule update --init"; exit 1; }
-	@cmake -S $(QTBASE_SRC) -B $(QTBASE_BUILD) -GNinja -DCMAKE_BUILD_TYPE=Release \
-		-DDISTRIBUTOR=$(BINARY_NAME)-source -DGIT_REVISION=$$(git -C $(QTBASE_SRC) rev-parse --short=8 HEAD 2>/dev/null || echo unknown)
-	@cmake --build $(QTBASE_BUILD)
+qtruntime:
+	@test -f $(QTRUNTIME_SRC)/CMakeLists.txt || { echo "dux-qt-runtime missing: run git submodule update --init"; exit 1; }
+	@cmake -S $(QTRUNTIME_SRC) -B $(QTRUNTIME_BUILD) -GNinja -DCMAKE_BUILD_TYPE=Release \
+		-DDISTRIBUTOR=$(BINARY_NAME)-source -DGIT_REVISION=$$(git -C $(QTRUNTIME_SRC) rev-parse --short=8 HEAD 2>/dev/null || echo unknown)
+	@cmake --build $(QTRUNTIME_BUILD)
 	@mkdir -p $(BUILD_DIR)
-	@strip --strip-unneeded -o $(BUILD_DIR)/libdux-qt-base.so.0 $(QTBASE_LIB)
+	@strip --strip-unneeded -o $(BUILD_DIR)/libdux-qt-runtime.so.0 $(QTRUNTIME_LIB)
 
-clean-qtbase:
-	@rm -rf $(QTBASE_BUILD) $(BUILD_DIR)/libdux-qt-base.so.0
+clean-qtruntime:
+	@rm -rf $(QTRUNTIME_BUILD) $(BUILD_DIR)/libdux-qt-runtime.so.0
 
 $(CMAKE_BUILD)/build.ninja: CMakeLists.txt tests/CMakeLists.txt
 	@cmake -S . -B $(CMAKE_BUILD) -GNinja -DCMAKE_BUILD_TYPE=Release
 
-build: $(CMAKE_BUILD)/build.ninja $(QTBASE_DEP)
+build: $(CMAKE_BUILD)/build.ninja $(QTRUNTIME_DEP)
 	@echo "Building $(BINARY_NAME) (C++20)..."
 	@cmake --build $(CMAKE_BUILD) --target $(BINARY_NAME)
 	@mkdir -p $(BUILD_DIR)
@@ -96,4 +96,4 @@ uninstall:
 	@rm -f $(INSTALL_DIR)/$(BINARY_NAME) $(INSTALL_DIR)/$(BINARY_NAME_INSTALL)
 
 help:
-	@echo "C++20 DMS Core Targets: build, duxinstall, build-all, test, test-asan, bench, qtbase, clean, install"
+	@echo "C++20 DMS Core Targets: build, duxinstall, build-all, test, test-asan, bench, qtruntime, clean, install"

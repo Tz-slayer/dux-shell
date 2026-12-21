@@ -28,8 +28,6 @@ DIdleSurface {
     }
 
     kind: "osd"
-    // Maps per show, so it stacks above overlay surfaces mapped since the last one.
-    keepMapped: false
     active: hostCount > 0
     maskItem: activeHost?.maskItem ?? null
 

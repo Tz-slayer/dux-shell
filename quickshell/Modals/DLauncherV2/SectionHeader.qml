@@ -46,6 +46,7 @@ Item {
     ]
 
     signal viewModeToggled
+    signal rightClicked(real sceneX, real sceneY)
 
     width: parent?.width ?? Theme.fieldDefaultWidth
     height: LauncherMetrics.sectionHeight
@@ -194,5 +195,10 @@ Item {
                 return;
             root.controller.toggleSection(root.section.id);
         }
+    }
+
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: eventPoint => root.rightClicked(eventPoint.scenePosition.x, eventPoint.scenePosition.y)
     }
 }

@@ -98,4 +98,17 @@ Item {
         anchors.fill: parent
         anchors.margins: root.padding + Theme.layerOutlineWidth
     }
+
+    Item {
+        anchors.fill: parent
+        z: 1000
+
+        TapHandler {
+            acceptedButtons: Qt.BackButton
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            gesturePolicy: TapHandler.WithinBounds
+            enabled: root.panelOpen
+            onTapped: root.player.panel = ""
+        }
+    }
 }

@@ -13,6 +13,8 @@ Item {
     property string statusText: ""
     property color statusColor: Theme.surfaceVariantText
     property bool shown: false
+    // The panel's opacity binding settles to 0 on creation, which must not count as a dismissal.
+    property bool _presented: false
     property real panelWidth: CcMetrics.dialogWidth
     property vector4d cornerRadii: Qt.vector4d(Theme.windowRadius, Theme.windowRadius, Theme.windowRadius, Theme.windowRadius)
     property Item backdrop: null
@@ -26,6 +28,11 @@ Item {
     anchors.fill: parent
     visible: shown || panel.opacity > 0
     z: CcMetrics.overlayZ
+
+    onShownChanged: {
+        if (shown)
+            _presented = true;
+    }
 
     function present() {
         contentFlickable.contentY = 0;
@@ -93,8 +100,9 @@ Item {
         scale: root.shown ? 1 : CcMetrics.popupEnterScale
 
         onOpacityChanged: {
-            if (opacity > 0 || root.shown)
+            if (opacity > 0 || root.shown || !root._presented)
                 return;
+            root._presented = false;
             root.dismissed();
         }
 

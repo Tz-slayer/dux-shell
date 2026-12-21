@@ -25,8 +25,8 @@ Item {
     readonly property bool interacting: editChrome.item?.interacting ?? false
     readonly property var contrastColors: content.item?.contrastColors ?? []
     readonly property real bottomOverflow: content.item?.bottomOverflow ?? 0
-    readonly property bool hasSavedPosition: geometry.hasSavedPosition
-    readonly property bool automaticPlacement: lockScreen && widgetType === "desktopClock" && (instanceData?.config?.autoPosition ?? true) && !hasSavedPosition
+    readonly property bool hasSavedPosition: widgetGeometry.hasSavedPosition
+    readonly property bool automaticPlacement: lockScreen && widgetType === "desktopClock" && (instanceData?.config?.autoPosition ?? true)
     readonly property bool dragging: editChrome.item?.dragging ?? false
     readonly property real chromeOutset: editChrome.item?.chromeOutset ?? 0
     readonly property bool supportsSpatialQuad: root.liveHosted ? (root.liveMetrics?.supportsSpatialQuad ?? false) : content.contentSupportsSpatialQuad
@@ -49,10 +49,10 @@ Item {
             Qt.callLater(() => hostLayer.placeIfPending(root));
     }
 
-    x: geometry.widgetX
-    y: geometry.widgetY
-    width: geometry.widgetWidth
-    height: geometry.widgetHeight
+    x: widgetGeometry.widgetX
+    y: widgetGeometry.widgetY
+    width: widgetGeometry.widgetWidth
+    height: widgetGeometry.widgetHeight
     activeFocusOnTab: editMode
     Accessible.name: instanceData?.name || I18n.tr("Widget", "fallback accessible name for an unnamed plugin widget")
     Accessible.role: Accessible.Button
@@ -151,7 +151,7 @@ Item {
     }
 
     function guideFor(value, guides) {
-        const threshold = geometry.gridEnabled ? geometry.gridSize : Theme.spacingXL;
+        const threshold = widgetGeometry.gridEnabled ? widgetGeometry.gridSize : Theme.spacingXL;
         let best;
         let bestDistance = threshold;
         for (const guide of guides) {
@@ -165,9 +165,9 @@ Item {
     }
 
     function guidedPosition(startX, startY, dx, dy) {
-        const rawX = Math.max(0, Math.min(startX + dx, geometry.screenWidth - width));
-        const rawY = Math.max(0, Math.min(startY + dy, geometry.screenHeight - height));
-        const snapped = geometry.dragMoveTo(startX, startY, dx, dy);
+        const rawX = Math.max(0, Math.min(startX + dx, widgetGeometry.screenWidth - width));
+        const rawY = Math.max(0, Math.min(startY + dy, widgetGeometry.screenHeight - height));
+        const snapped = widgetGeometry.dragMoveTo(startX, startY, dx, dy);
         const centerX = (hostLayer.width - width) / 2;
         const centerY = (hostLayer.height - height) / 2;
         const guidesX = [centerX, 0, hostLayer.width - width];
@@ -184,7 +184,7 @@ Item {
     }
 
     function pinPosition() {
-        geometry.savePosition(geometry.widgetX, geometry.widgetY);
+        widgetGeometry.savePosition(widgetGeometry.widgetX, widgetGeometry.widgetY);
         SettingsData.updateDesktopWidgetInstanceConfig(instanceId, {
             autoPosition: false
         });
@@ -195,7 +195,7 @@ Item {
             SessionData.resetDesktopWidgetInstanceGeometry(instanceId, ["x", "y"]);
             return;
         }
-        geometry.savePosition(finalX, finalY);
+        widgetGeometry.savePosition(finalX, finalY);
         if (lockScreen && widgetType === "desktopClock" && (instanceData?.config?.autoPosition ?? true))
             SettingsData.updateDesktopWidgetInstanceConfig(instanceId, {
                 autoPosition: false
@@ -203,11 +203,12 @@ Item {
     }
 
     DesktopWidgetGeometry {
-        id: geometry
+        id: widgetGeometry
         instanceId: root.instanceId
         instanceData: root.instanceData
         screen: root.screen
         lockScreen: root.lockScreen
+        ignoreSavedPosition: root.automaticPlacement
         minWidth: root.liveHosted ? (root.liveMetrics?.minWidth ?? 100) : content.contentMinWidth
         minHeight: root.liveHosted ? (root.liveMetrics?.minHeight ?? 100) : content.contentMinHeight
         forceSquare: root.liveHosted ? (root.liveMetrics?.forceSquare ?? false) : content.contentForceSquare
@@ -227,7 +228,7 @@ Item {
         instanceId: root.instanceId
         instanceData: root.instanceData
         screen: root.screen
-        geometry: geometry
+        geometry: widgetGeometry
         lockScreen: root.lockScreen
         lockHost: root.lockHost
         editMode: root.editMode
@@ -309,10 +310,10 @@ Item {
                     root.forceActiveFocus();
                     moved = false;
                     startPos = mapToItem(root.parent, mouse.x, mouse.y);
-                    startX = geometry.widgetX;
-                    startY = geometry.widgetY;
-                    geometry.dragOverrideX = startX;
-                    geometry.dragOverrideY = startY;
+                    startX = widgetGeometry.widgetX;
+                    startY = widgetGeometry.widgetY;
+                    widgetGeometry.dragOverrideX = startX;
+                    widgetGeometry.dragOverrideY = startY;
                 }
 
                 onPositionChanged: mouse => {
@@ -323,8 +324,8 @@ Item {
                         return;
                     moved = true;
                     const next = root.guidedPosition(startX, startY, current.x - startPos.x, current.y - startPos.y);
-                    geometry.dragOverrideX = next.x;
-                    geometry.dragOverrideY = next.y;
+                    widgetGeometry.dragOverrideX = next.x;
+                    widgetGeometry.dragOverrideY = next.y;
                     if (root.liveHosted)
                         DesktopWidgetRegistry.setLiveGeometryOverride(root.instanceId, {
                             x: next.x,
@@ -333,11 +334,11 @@ Item {
                 }
 
                 onReleased: {
-                    const finalX = geometry.dragOverrideX;
-                    const finalY = geometry.dragOverrideY;
+                    const finalX = widgetGeometry.dragOverrideX;
+                    const finalY = widgetGeometry.dragOverrideY;
                     if (moved)
                         root.commitPosition(finalX, finalY);
-                    geometry.clearDragOverrides();
+                    widgetGeometry.clearDragOverrides();
                     if (root.liveHosted)
                         DesktopWidgetRegistry.clearLiveGeometryOverride(root.instanceId);
                     root.snappedCenterX = false;
@@ -345,7 +346,7 @@ Item {
                 }
 
                 onCanceled: {
-                    geometry.clearDragOverrides();
+                    widgetGeometry.clearDragOverrides();
                     if (root.liveHosted)
                         DesktopWidgetRegistry.clearLiveGeometryOverride(root.instanceId);
                     root.snappedCenterX = false;
@@ -364,6 +365,7 @@ Item {
                 anchors.margins: -parent.chromeOutset
                 visible: root.selected
                 cornerRadius: Theme.cornerRadius
+                iconSize: Theme.iconSize
                 dragging: dragArea.pressed
                 removable: root.removable
                 hasOptions: true
@@ -371,7 +373,7 @@ Item {
                 hasSpatial: root.supportsSpatialQuad
                 spatialActive: root.spatialEditActive
                 sizeText: Math.round(root.width) + "×" + Math.round(root.height)
-                snapped: geometry.squareSnapped
+                snapped: widgetGeometry.squareSnapped
                 onRemoveRequested: root.removeRequested()
                 onOptionsRequested: root.optionsRequested()
                 onSpatialToggled: {
@@ -383,43 +385,43 @@ Item {
                 // The chrome moves with the widget, so pointer deltas are taken in the layer's frame.
                 onResizeStarted: (px, py) => {
                     startPos = chrome.mapToItem(root.hostLayer, px, py);
-                    startWidth = geometry.widgetWidth;
-                    startHeight = geometry.widgetHeight;
-                    geometry.dragOverrideW = startWidth;
-                    geometry.dragOverrideH = startHeight;
+                    startWidth = widgetGeometry.widgetWidth;
+                    startHeight = widgetGeometry.widgetHeight;
+                    widgetGeometry.dragOverrideW = startWidth;
+                    widgetGeometry.dragOverrideH = startHeight;
                     if (root.keepsCornerOnResize) {
-                        geometry.dragOverrideX = geometry.widgetX;
-                        geometry.dragOverrideY = geometry.widgetY;
+                        widgetGeometry.dragOverrideX = widgetGeometry.widgetX;
+                        widgetGeometry.dragOverrideY = widgetGeometry.widgetY;
                     }
                     resizing = true;
                 }
                 onResizeMoved: (px, py, modifiers) => {
                     const current = chrome.mapToItem(root.hostLayer, px, py);
-                    const next = geometry.dragResizeTo(startWidth, startHeight, current.x - startPos.x, current.y - startPos.y, !!(modifiers & Qt.ShiftModifier));
-                    geometry.dragOverrideW = next.width;
-                    geometry.dragOverrideH = next.height;
+                    const next = widgetGeometry.dragResizeTo(startWidth, startHeight, current.x - startPos.x, current.y - startPos.y, !!(modifiers & Qt.ShiftModifier));
+                    widgetGeometry.dragOverrideW = next.width;
+                    widgetGeometry.dragOverrideH = next.height;
                     if (root.liveHosted)
                         DesktopWidgetRegistry.setLiveGeometryOverride(root.instanceId, {
-                            x: geometry.widgetX,
-                            y: geometry.widgetY,
+                            x: widgetGeometry.widgetX,
+                            y: widgetGeometry.widgetY,
                             w: next.width,
                             h: next.height
                         });
                 }
                 onResizeEnded: {
-                    geometry.saveSize(geometry.dragOverrideW, geometry.dragOverrideH);
+                    widgetGeometry.saveSize(widgetGeometry.dragOverrideW, widgetGeometry.dragOverrideH);
                     if (root.automaticPlacement)
                         root.pinPosition();
                     else if (root.keepsCornerOnResize)
-                        geometry.savePosition(geometry.widgetX, geometry.widgetY);
+                        widgetGeometry.savePosition(widgetGeometry.widgetX, widgetGeometry.widgetY);
                     resizing = false;
                     if (root.liveHosted)
                         DesktopWidgetRegistry.clearLiveGeometryOverride(root.instanceId);
-                    geometry.clearDragOverrides();
+                    widgetGeometry.clearDragOverrides();
                 }
                 onResizeCanceled: {
                     resizing = false;
-                    geometry.clearDragOverrides();
+                    widgetGeometry.clearDragOverrides();
                     if (root.liveHosted)
                         DesktopWidgetRegistry.clearLiveGeometryOverride(root.instanceId);
                 }

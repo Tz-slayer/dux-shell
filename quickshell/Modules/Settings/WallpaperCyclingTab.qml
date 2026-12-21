@@ -13,7 +13,7 @@ Item {
     property var parentModal: null
 
     readonly property bool perMonitor: SessionData.perMonitorWallpaper
-    readonly property string selectedScreen: SettingsUiState.selectedWallpaperScreen || SettingsUiState.firstScreenName()
+    readonly property string selectedScreen: SettingsUiState.wallpaperScreenName
     readonly property var monitorSettings: {
         SessionData.monitorCyclingSettings;
         return SessionData.getMonitorCyclingSettings(selectedScreen);

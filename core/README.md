@@ -4,7 +4,7 @@ Incremental C++20 backend refactoring of `core/`, designed around **Scheme A** (
 
 ## Tech Stack & Design Decisions (Referencing Noctalia)
 
-While [Noctalia](https://github.com/noctalia-dev/noctalia) dropped Qt entirely in favor of pure C++23 + Meson + `sdbus-c++` + `wayland-client` + `nlohmann_json`, DMS runs `quickshell/` on Qt 6 (`dux-qt-base` or upstream `qs`). Scheme A keeps the daemon strictly headless (`Qt6Core`/`Network`/`DBus` only — zero `Qt6Gui`/`Qml`) while borrowing Noctalia's performance practices:
+While [Noctalia](https://github.com/noctalia-dev/noctalia) dropped Qt entirely in favor of pure C++23 + Meson + `sdbus-c++` + `wayland-client` + `nlohmann_json`, DMS runs `quickshell/` on Qt 6 (`dux-qt-runtime` or upstream `qs`). Scheme A keeps the daemon strictly headless (`Qt6Core`/`Network`/`DBus` only — zero `Qt6Gui`/`Qml`) while borrowing Noctalia's performance practices:
 
 - **Zero-GC, event-driven daemon**: single `QCoreApplication` event loop + `QSocketNotifier` on non-blocking file descriptors (`wl_display`, `libevdev`, `inotify`, Wayland clipboard pipes) instead of per-device polling goroutines.
 - **Fast JSON wire path (`yyjson`)**: avoids `QJsonDocument` UTF-16 conversion and DOM heap churn on large IPC payloads (`dgop`, `clipboard`, `network`, subscriptions).
@@ -12,7 +12,7 @@ While [Noctalia](https://github.com/noctalia-dev/noctalia) dropped Qt entirely i
 - **Single-serialization broadcast & backpressure**: `IpcServer::publishEvent` serializes an event once per tick across N subscribers and caps writes beyond `maxWriteBacklogBytes` so stalled clients cannot leak memory in a 24/7 session.
 - **Lowered-priority `/proc` sampling**: `dgop::LowPrioWorker` pins `/proc` reads (`open` + stack buffers + `std::from_chars`) to a `nice(+10)` worker thread.
 - **SQLite3 WAL persistence**: `clipboard` and `wellbeing` use SQLite3 WAL with prepared statements instead of full-file JSON rewrites.
-- **Process separation for `run`**: `dms-backend run` supervises `dms-backend serve` via `PR_SET_PDEATHSIG` while loading `libdux-qt-base.so.0` (`dqb_main`) or `--qs-child` on the main thread, keeping `Qt6Gui`/`Qt6Qml` out of the backend daemon.
+- **Process separation for `run`**: `dms-backend run` supervises `dms-backend serve` via `PR_SET_PDEATHSIG` while loading `libdux-qt-runtime.so.0` (`dqb_main`) or `--qs-child` on the main thread, keeping `Qt6Gui`/`Qt6Qml` out of the backend daemon.
 
 ## Current Module Parity
 
@@ -46,7 +46,7 @@ While [Noctalia](https://github.com/noctalia-dev/noctalia) dropped Qt entirely i
 | `cups` (`getPrinters`, `getJobs`, `pausePrinter`, `resumePrinter`, `cancelJob`, `purgeJobs`, `acceptJobs`, `rejectJobs`, `printTestPage`) | Implemented | Direct `libcups` IPP operations + `"cups"` subscription |
 | `lyrics` (`lyrics.get`) | Implemented | `[mm:ss.xx]` LRC parser, local `.lrc` sidecar + JSON cache, async `lrclib.net` |
 | `sysupdate` (`getState`, `refresh`, `upgrade`, `cancel`, `acquire`, `release`, `releases`, `repoStatus`, `setInterval`) | Implemented | Distro update runner (`checkupdates`/`flatpak`/etc.), hold-gated scheduler |
-| `launcher` / CLI (`serve`, `debug-srv`, `run`, `version`, `ping`, `call`, `completion`, `brightness`, `clipboard`, `notify`, `qr`, `dank16`, `randr`, `dpms`, `doctor`, `ipc`, `backup`, `kill`, `restart`, `systemd`, `open`, `trash`, `plugins`, `themes`, `color`, `screenshot`, `keybinds`, `windowrules`, `greeter`, `update`) | Implemented | `dlopen("libdux-qt-base.so.0")` -> `dqb_main`, `libqrencode`, Base16, diagnostics |
+| `launcher` / CLI (`serve`, `debug-srv`, `run`, `version`, `ping`, `call`, `completion`, `brightness`, `clipboard`, `notify`, `qr`, `dank16`, `randr`, `dpms`, `doctor`, `ipc`, `backup`, `kill`, `restart`, `systemd`, `open`, `trash`, `plugins`, `themes`, `color`, `screenshot`, `keybinds`, `windowrules`, `greeter`, `update`) | Implemented | `dlopen("libdux-qt-runtime.so.0")` -> `dqb_main`, `libqrencode`, Base16, diagnostics |
 | `trayrecovery` (`TrayRecoveryManager`) | Implemented | `org.kde.StatusNotifierWatcher` recovery on owner change & sleep/wake |
 | `duxinstall` (`duxinstall` binary) | Implemented | Distro detection, headless CLI flags, interactive terminal selection |
 

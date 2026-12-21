@@ -51,6 +51,8 @@ Singleton {
     property var switchUserModalLoader: null
     property var durationPopout: null
     property var durationPopoutLoader: null
+    property var inputMethodPopout: null
+    property var inputMethodPopoutLoader: null
     property var processListModal: null
     property var processListModalLoader: null
     property var keybindsModal: null
@@ -105,6 +107,32 @@ Singleton {
                 unload();
         }
     }
+
+    // Keybinds and IPC can arrive before DMSShell registers its loaders.
+    property var _waitingForLoader: ({})
+
+    function _withLoader(loaderName, action) {
+        if (root[loaderName]) {
+            action();
+            return;
+        }
+        _waitingForLoader[loaderName] = action;
+    }
+
+    function _loaderRegistered(loaderName) {
+        const action = _waitingForLoader[loaderName];
+        if (!action || !root[loaderName])
+            return;
+        delete _waitingForLoader[loaderName];
+        action();
+    }
+
+    onSettingsModalLoaderChanged: _loaderRegistered("settingsModalLoader")
+    onSpotlightBarModalLoaderChanged: _loaderRegistered("spotlightBarModalLoader")
+    onPowerProfileModalLoaderChanged: _loaderRegistered("powerProfileModalLoader")
+    onSystemUpdateModalLoaderChanged: _loaderRegistered("systemUpdateModalLoader")
+    onProcessListModalLoaderChanged: _loaderRegistered("processListModalLoader")
+    onNotepadPopoutLoaderChanged: _loaderRegistered("notepadPopoutLoader")
 
     readonly property var _deferredUnloaders: ({
             "settings": () => unloadSettingsNow()
@@ -599,11 +627,15 @@ Singleton {
                 return;
             }
             settingsModal.show();
-        } else if (settingsModalLoader) {
+        } else {
             _settingsWantsOpen = true;
             _settingsWantsToggle = false;
-            settingsModalLoader.activeAsync = true;
+            _loadSettings();
         }
+    }
+
+    function _loadSettings() {
+        _withLoader("settingsModalLoader", () => settingsModalLoader.activeAsync = true);
     }
 
     property var _settingsReturnOrigin: null
@@ -643,12 +675,10 @@ Singleton {
             settingsModal.showWithTabName(tabName);
             return;
         }
-        if (settingsModalLoader) {
-            _settingsPendingTab = tabName;
-            _settingsWantsOpen = true;
-            _settingsWantsToggle = false;
-            settingsModalLoader.activeAsync = true;
-        }
+        _settingsPendingTab = tabName;
+        _settingsWantsOpen = true;
+        _settingsWantsToggle = false;
+        _loadSettings();
     }
 
     function openConnectionEditor(uuid: string, title: string) {
@@ -667,16 +697,13 @@ Singleton {
             settingsModal.showWithTab(tabIndex);
             return;
         }
-        if (settingsModalLoader) {
-            _settingsPendingTabIndex = tabIndex;
-            _settingsWantsOpen = true;
-            _settingsWantsToggle = false;
-            settingsModalLoader.activeAsync = true;
-        }
+        _settingsPendingTabIndex = tabIndex;
+        _settingsWantsOpen = true;
+        _settingsWantsToggle = false;
+        _loadSettings();
     }
 
-    // Without that widget in any bar there are no options to open, so land on the page that adds one.
-    // The origin (a widget registration context) picks the clicked instance when a surface holds several.
+    // origin picks the clicked instance when a surface holds several.
     function openBarWidgetSettings(widgetId, barId, origin) {
         const inBars = !barId && SettingsData.locateBarWidget(widgetId, barId);
         const dock = SettingsData.getDockConfig(barId) ?? (!barId && !inBars ? SettingsData.dockConfigs.find(config => (config.widgets ?? []).some(entry => entry.widgetId === widgetId)) ?? null : null);
@@ -714,6 +741,11 @@ Singleton {
     }
 
     function closeSettings() {
+        delete _waitingForLoader["settingsModalLoader"];
+        _settingsWantsOpen = false;
+        _settingsWantsToggle = false;
+        _settingsPendingTab = "";
+        _settingsPendingTabIndex = -1;
         settingsModal?.hide();
     }
 
@@ -721,10 +753,10 @@ Singleton {
         cancelSettingsUnload();
         if (settingsModal) {
             settingsModal.toggle();
-        } else if (settingsModalLoader) {
+        } else {
             _settingsWantsToggle = true;
             _settingsWantsOpen = false;
-            settingsModalLoader.activeAsync = true;
+            _loadSettings();
         }
     }
 
@@ -735,12 +767,10 @@ Singleton {
             settingsModal.toggle();
             return;
         }
-        if (settingsModalLoader) {
-            _settingsPendingTab = tabName;
-            _settingsWantsToggle = true;
-            _settingsWantsOpen = false;
-            settingsModalLoader.activeAsync = true;
-        }
+        _settingsPendingTab = tabName;
+        _settingsWantsToggle = true;
+        _settingsWantsOpen = false;
+        _loadSettings();
     }
 
     function focusOrToggleSettings() {
@@ -900,6 +930,16 @@ Singleton {
         return toggle ? dankIslandRouter.toggleLauncher(query, mode, shared.screen, shared.barId) : dankIslandRouter.openLauncher(query, mode, shared.screen, shared.barId);
     }
 
+    function _loadDankLauncherV2() {
+        if (dankLauncherV2ModalLoader)
+            dankLauncherV2ModalLoader.active = true;
+    }
+
+    onDankLauncherV2ModalLoaderChanged: {
+        if (_dankLauncherV2WantsOpen || _dankLauncherV2WantsToggle)
+            _loadDankLauncherV2();
+    }
+
     function openDankLauncherV2(triggerUsesOverlayLayer, edgeHoverManaged) {
         if (_routeSharedLauncher("", "", false))
             return;
@@ -907,10 +947,10 @@ Singleton {
         _setDankLauncherV2EdgeHoverManaged(edgeHoverManaged);
         if (dankLauncherV2Modal) {
             dankLauncherV2Modal.show();
-        } else if (dankLauncherV2ModalLoader) {
+        } else {
             _dankLauncherV2WantsOpen = true;
             _dankLauncherV2WantsToggle = false;
-            dankLauncherV2ModalLoader.active = true;
+            _loadDankLauncherV2();
         }
     }
 
@@ -920,11 +960,11 @@ Singleton {
         _setDankLauncherV2TriggerUsesOverlayLayer(triggerUsesOverlayLayer);
         if (dankLauncherV2Modal) {
             dankLauncherV2Modal.showWithQuery(query);
-        } else if (dankLauncherV2ModalLoader) {
+        } else {
             _dankLauncherV2PendingQuery = query;
             _dankLauncherV2WantsOpen = true;
             _dankLauncherV2WantsToggle = false;
-            dankLauncherV2ModalLoader.active = true;
+            _loadDankLauncherV2();
         }
     }
 
@@ -934,15 +974,19 @@ Singleton {
         _setDankLauncherV2TriggerUsesOverlayLayer(triggerUsesOverlayLayer);
         if (dankLauncherV2Modal) {
             dankLauncherV2Modal.showWithMode(mode);
-        } else if (dankLauncherV2ModalLoader) {
+        } else {
             _dankLauncherV2PendingMode = mode;
             _dankLauncherV2WantsOpen = true;
             _dankLauncherV2WantsToggle = false;
-            dankLauncherV2ModalLoader.active = true;
+            _loadDankLauncherV2();
         }
     }
 
     function closeDankLauncherV2() {
+        _dankLauncherV2WantsOpen = false;
+        _dankLauncherV2WantsToggle = false;
+        _dankLauncherV2PendingQuery = "";
+        _dankLauncherV2PendingMode = "";
         closeIslandActivity("launcher");
         dankLauncherV2Modal?.hide();
     }
@@ -960,10 +1004,10 @@ Singleton {
         _setDankLauncherV2TriggerUsesOverlayLayer(triggerUsesOverlayLayer);
         if (dankLauncherV2Modal) {
             dankLauncherV2Modal.toggle();
-        } else if (dankLauncherV2ModalLoader) {
+        } else {
             _dankLauncherV2WantsToggle = true;
             _dankLauncherV2WantsOpen = false;
-            dankLauncherV2ModalLoader.active = true;
+            _loadDankLauncherV2();
         }
     }
 
@@ -973,11 +1017,11 @@ Singleton {
         _setDankLauncherV2TriggerUsesOverlayLayer(triggerUsesOverlayLayer);
         if (dankLauncherV2Modal) {
             dankLauncherV2Modal.toggleWithMode(mode);
-        } else if (dankLauncherV2ModalLoader) {
+        } else {
             _dankLauncherV2PendingMode = mode;
             _dankLauncherV2WantsToggle = true;
             _dankLauncherV2WantsOpen = false;
-            dankLauncherV2ModalLoader.active = true;
+            _loadDankLauncherV2();
         }
     }
 
@@ -987,11 +1031,11 @@ Singleton {
         _setDankLauncherV2TriggerUsesOverlayLayer(triggerUsesOverlayLayer);
         if (dankLauncherV2Modal) {
             dankLauncherV2Modal.toggleWithQuery(query);
-        } else if (dankLauncherV2ModalLoader) {
+        } else {
             _dankLauncherV2PendingQuery = query;
             _dankLauncherV2WantsOpen = true;
             _dankLauncherV2WantsToggle = false;
-            dankLauncherV2ModalLoader.active = true;
+            _loadDankLauncherV2();
         }
     }
 
@@ -1032,68 +1076,73 @@ Singleton {
     function openSpotlightBar() {
         if (spotlightBarModal) {
             spotlightBarModal.show();
-        } else if (spotlightBarModalLoader) {
+        } else {
             _spotlightBarWantsOpen = true;
             _spotlightBarWantsToggle = false;
-            spotlightBarModalLoader.active = true;
+            _withLoader("spotlightBarModalLoader", () => spotlightBarModalLoader.active = true);
         }
     }
 
     function openSpotlightBarWithQuery(query: string) {
         if (spotlightBarModal) {
             spotlightBarModal.showWithQuery(query);
-        } else if (spotlightBarModalLoader) {
+        } else {
             _spotlightBarPendingQuery = query;
             _spotlightBarWantsOpen = true;
             _spotlightBarWantsToggle = false;
-            spotlightBarModalLoader.active = true;
+            _withLoader("spotlightBarModalLoader", () => spotlightBarModalLoader.active = true);
         }
     }
 
     function openSpotlightBarWithMode(mode: string) {
         if (spotlightBarModal) {
             spotlightBarModal.showWithMode(mode);
-        } else if (spotlightBarModalLoader) {
+        } else {
             _spotlightBarPendingMode = mode;
             _spotlightBarWantsOpen = true;
             _spotlightBarWantsToggle = false;
-            spotlightBarModalLoader.active = true;
+            _withLoader("spotlightBarModalLoader", () => spotlightBarModalLoader.active = true);
         }
     }
 
     function closeSpotlightBar() {
+        delete _waitingForLoader["spotlightBarModalLoader"];
+        _spotlightBarWantsOpen = false;
+        _spotlightBarWantsToggle = false;
+        _spotlightBarPendingQuery = "";
+        _spotlightBarPendingMode = "";
         spotlightBarModal?.hide();
     }
 
     function toggleSpotlightBar() {
         if (spotlightBarModal) {
             spotlightBarModal.toggle();
-        } else if (spotlightBarModalLoader) {
+        } else {
             _spotlightBarWantsToggle = true;
             _spotlightBarWantsOpen = false;
-            spotlightBarModalLoader.active = true;
+            _withLoader("spotlightBarModalLoader", () => spotlightBarModalLoader.active = true);
         }
     }
 
     function toggleSpotlightBarWithMode(mode: string) {
         if (spotlightBarModal) {
             spotlightBarModal.toggleWithMode(mode);
-        } else if (spotlightBarModalLoader) {
+        } else {
             _spotlightBarPendingMode = mode;
             _spotlightBarWantsToggle = true;
             _spotlightBarWantsOpen = false;
-            spotlightBarModalLoader.active = true;
+            _withLoader("spotlightBarModalLoader", () => spotlightBarModalLoader.active = true);
         }
     }
 
     function toggleSpotlightBarWithQuery(query: string) {
         if (spotlightBarModal) {
             spotlightBarModal.toggleWithQuery(query);
-        } else if (spotlightBarModalLoader) {
+        } else {
             _spotlightBarPendingQuery = query;
             _spotlightBarWantsOpen = true;
             _spotlightBarWantsToggle = false;
-            spotlightBarModalLoader.active = true;
+            _withLoader("spotlightBarModalLoader", () => spotlightBarModalLoader.active = true);
         }
     }
 
@@ -1174,13 +1223,16 @@ Singleton {
     function openPowerProfileModal() {
         if (powerProfileModal) {
             powerProfileModal.openCentered();
-        } else if (powerProfileModalLoader) {
-            powerProfileModalLoader.active = true;
-            Qt.callLater(() => powerProfileModal?.openCentered());
+        } else {
+            _withLoader("powerProfileModalLoader", () => {
+                powerProfileModalLoader.active = true;
+                Qt.callLater(() => powerProfileModal?.openCentered());
+            });
         }
     }
 
     function closePowerProfileModal() {
+        delete _waitingForLoader["powerProfileModalLoader"];
         powerProfileModal?.close();
     }
 
@@ -1191,31 +1243,39 @@ Singleton {
             } else {
                 powerProfileModal.openCentered();
             }
-        } else if (powerProfileModalLoader) {
-            powerProfileModalLoader.active = true;
-            Qt.callLater(() => {
-                if (powerProfileModal) {
-                    if (powerProfileModal.shouldBeVisible) {
-                        powerProfileModal.close();
-                    } else {
-                        powerProfileModal.openCentered();
+        } else {
+            _withLoader("powerProfileModalLoader", () => {
+                powerProfileModalLoader.active = true;
+                Qt.callLater(() => {
+                    if (powerProfileModal) {
+                        if (powerProfileModal.shouldBeVisible) {
+                            powerProfileModal.close();
+                        } else {
+                            powerProfileModal.openCentered();
+                        }
                     }
-                }
+                });
             });
         }
     }
 
     function showProcessListModal(target) {
         const open = () => target ? processListModal?.showPage(target) : processListModal?.show();
-        if (!processListModal && processListModalLoader)
-            processListModalLoader.active = true;
-        if (processListModal)
+        if (processListModal) {
             open();
-        else
-            Qt.callLater(open);
+            return;
+        }
+        _withLoader("processListModalLoader", () => {
+            processListModalLoader.active = true;
+            if (processListModal)
+                open();
+            else
+                Qt.callLater(open);
+        });
     }
 
     function hideProcessListModal() {
+        delete _waitingForLoader["processListModalLoader"];
         processListModal?.hide();
     }
 
@@ -1240,9 +1300,11 @@ Singleton {
     function showSystemUpdateModal() {
         if (systemUpdateModal) {
             systemUpdateModal.show();
-        } else if (systemUpdateModalLoader) {
-            systemUpdateModalLoader.active = true;
-            Qt.callLater(() => systemUpdateModal?.show());
+        } else {
+            _withLoader("systemUpdateModalLoader", () => {
+                systemUpdateModalLoader.active = true;
+                Qt.callLater(() => systemUpdateModal?.show());
+            });
         }
     }
 
@@ -1256,9 +1318,11 @@ Singleton {
     function toggleProcessListModal() {
         if (processListModal) {
             processListModal.toggle();
-        } else if (processListModalLoader) {
-            processListModalLoader.active = true;
-            Qt.callLater(() => processListModal?.show());
+        } else {
+            _withLoader("processListModalLoader", () => {
+                processListModalLoader.active = true;
+                Qt.callLater(() => processListModal?.show());
+            });
         }
     }
 
@@ -1280,6 +1344,10 @@ Singleton {
 
     function unloadDurationPopout() {
         _scheduleUnload("duration");
+    }
+
+    function unloadInputMethodPopout() {
+        _scheduleUnload("inputMethod");
     }
 
     function ensureBluetoothPairingModal() {
@@ -1365,16 +1433,38 @@ Singleton {
         return notepadSlideouts[0];
     }
 
-    // Remembered presentation wins over the configured default until the user
-    // changes the default in settings (handled below).
+    function slideoutClearance(screen, edge) {
+        const screenName = screen?.name ?? "";
+        if (!screenName || !notepadSlideouts)
+            return 0;
+        for (let i = 0; i < notepadSlideouts.length; i++) {
+            const s = notepadSlideouts[i];
+            if (!s || !s.isVisible || s.modelData?.name !== screenName || s.slideEdge !== edge)
+                continue;
+            return s.frameInsetEdge + s.alignedEdgeGap + s.alignedWidth;
+        }
+        return 0;
+    }
+
+    // The remembered mode wins until the user changes the default in settings.
     readonly property string notepadResolvedMode: SessionData.notepadLastMode || SettingsData.notepadDefaultMode
 
     function openNotepadSlideout() {
         SessionData.setNotepadLastMode("slideout");
         notepadPopout?.hide();
-        if (notepadSlideouts.length > 0) {
+        if (notepadSlideouts.length > 0)
             notepadSlideoutForFocusedScreen()?.show();
-        }
+        else
+            _notepadSlideoutWantsOpen = true;
+    }
+
+    property bool _notepadSlideoutWantsOpen: false
+
+    onNotepadSlideoutsChanged: {
+        if (!_notepadSlideoutWantsOpen || notepadSlideouts.length === 0)
+            return;
+        _notepadSlideoutWantsOpen = false;
+        notepadSlideoutForFocusedScreen()?.show();
     }
 
     // Keep the notepad in a single presentation for default modes
@@ -1408,6 +1498,10 @@ Singleton {
     }
 
     function closeNotepad() {
+        _notepadSlideoutWantsOpen = false;
+        delete _waitingForLoader["notepadPopoutLoader"];
+        _notepadPopoutWantsOpen = false;
+        _notepadPendingOpenFilePath = "";
         if (notepadResolvedMode === "popout") {
             notepadPopout?.hide();
             return;
@@ -1422,9 +1516,10 @@ Singleton {
             toggleNotepadPopout();
             return;
         }
-        if (notepadSlideouts.length > 0) {
+        if (notepadSlideouts.length > 0)
             notepadSlideoutForFocusedScreen()?.toggle();
-        }
+        else
+            _notepadSlideoutWantsOpen = true;
     }
 
     property var notepadPopout: null
@@ -1437,9 +1532,9 @@ Singleton {
         closeNotepadSlideouts();
         if (notepadPopout) {
             notepadPopout.show();
-        } else if (notepadPopoutLoader) {
+        } else {
             _notepadPopoutWantsOpen = true;
-            notepadPopoutLoader.active = true;
+            _withLoader("notepadPopoutLoader", () => notepadPopoutLoader.active = true);
         }
     }
 
@@ -1448,10 +1543,10 @@ Singleton {
         if (notepadPopout) {
             notepadPopout.show();
             notepadPopout.notepad?.openExternalFile(path);
-        } else if (notepadPopoutLoader) {
+        } else {
             _notepadPendingOpenFilePath = path;
             _notepadPopoutWantsOpen = true;
-            notepadPopoutLoader.active = true;
+            _withLoader("notepadPopoutLoader", () => notepadPopoutLoader.active = true);
         }
     }
 

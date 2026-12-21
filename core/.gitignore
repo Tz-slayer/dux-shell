@@ -2,4 +2,4 @@ build/
 build-*/
 bin/dms
 bin/duxinstall
-bin/libdux-qt-base.so.0
+bin/libdux-qt-runtime.so.0

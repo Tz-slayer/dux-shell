@@ -6,8 +6,9 @@ import qs.DCommon.Widgets
 
 BasePill {
     id: root
-    property color idleColor: Theme.widgetTextColor
-    property color inhibitColor: Theme.primary
+
+    property color idleColor: Theme.widgetIconColor
+    property color inhibitColor: Theme.widgetActiveIconColor
 
     content: Component {
         Item {

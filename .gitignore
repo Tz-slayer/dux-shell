@@ -117,7 +117,7 @@ core/duxinstall
 core/internal/shellembed/dist
 # Native QML module build artifacts
 quickshell/native/**/*.so
-core/internal/qtbaseembed/lib
+core/internal/qtruntimeembed/lib
 
-# in-tree dux-qt-base cmake build
+# in-tree dux-qt-runtime cmake build
 core/build/

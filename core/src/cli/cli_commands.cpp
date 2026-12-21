@@ -881,7 +881,7 @@ int runDoctor(bool jsonOutput, std::ostream& out) {
     const bool hasWayland = std::getenv("WAYLAND_DISPLAY") != nullptr && std::getenv("WAYLAND_DISPLAY")[0] != '\0';
     const bool hasDbus = std::getenv("DBUS_SESSION_BUS_ADDRESS") != nullptr;
     const bool hasQs = !QStandardPaths::findExecutable(QStringLiteral("qs")).isEmpty();
-    const bool hasQtBase = !launcher::findQtBaseLibrary({}).empty();
+    const bool hasQtBase = launcher::qtBaseLibraryAvailable({});
     const std::string sock = discoverSocketPath();
     const bool sockAlive = isLiveSocket(sock);
 
@@ -892,7 +892,7 @@ int runDoctor(bool jsonOutput, std::ostream& out) {
         doc.addBool(root, "wayland", hasWayland);
         doc.addBool(root, "dbusSession", hasDbus);
         doc.addBool(root, "quickshellInPath", hasQs);
-        doc.addBool(root, "libduxQtBase", hasQtBase);
+        doc.addBool(root, "libduxQtRuntime", hasQtBase);
         doc.addBool(root, "daemonConnected", sockAlive);
         doc.addStr(root, "socketPath", sock);
         out << doc.toNdjson();
@@ -902,7 +902,7 @@ int runDoctor(bool jsonOutput, std::ostream& out) {
             << "  WAYLAND_DISPLAY:  " << (hasWayland ? "ok" : "unset") << "\n"
             << "  DBUS Session:     " << (hasDbus ? "ok" : "unset") << "\n"
             << "  Quickshell (qs):  " << (hasQs ? "found" : "missing") << "\n"
-            << "  libdux-qt-base:   " << (hasQtBase ? "found" : "missing") << "\n"
+            << "  dux-qt-runtime:   " << (hasQtBase ? "found" : "missing") << "\n"
             << "  DMS Socket:       " << (sockAlive ? sock : "offline") << "\n";
     }
     return 0;

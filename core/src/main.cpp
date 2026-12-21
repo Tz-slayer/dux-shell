@@ -103,7 +103,7 @@ int main(int argc, char* argv[]) {
     // Prevent client disconnects mid-write from terminating the 24/7 backend or supervisor.
     std::signal(SIGPIPE, SIG_IGN);
 
-    // Handle `qs` and `sysmon-helper` before constructing QCoreApplication so dqb_main or NDJSON pipe owns the loop cleanly.
+    // Handle `qs` and `sysmon-helper` before constructing QCoreApplication so the runtime entry point or NDJSON pipe owns the loop cleanly.
     if (argc >= 2 && std::string_view(argv[1]) == "qs") {
         return dms::launcher::runEmbeddedQtBase(argc - 1, argv + 1);
     }

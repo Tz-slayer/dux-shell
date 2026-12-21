@@ -1400,6 +1400,8 @@ QtObject {
     // The bar's open hover popout owns the pointer inside its safe zone until it stops on the pill or leaves the zone.
     property var inHoverSafeZone: (gx, gy) => false
     property bool safeZoneHeld: false
+    property real _safeZoneX: NaN
+    property real _safeZoneY: NaN
     signal safeZoneLeft
 
     function releaseSafeZone() {
@@ -1411,7 +1413,11 @@ QtObject {
         if (!safeZoneHeld || !pointerInside)
             return;
         if (inHoverSafeZone(gx, gy)) {
-            hoverOpenTimer.restart();
+            const resting = hoverOpenTimer.running && gx === _safeZoneX && gy === _safeZoneY;
+            _safeZoneX = gx;
+            _safeZoneY = gy;
+            if (!resting)
+                hoverOpenTimer.restart();
             return;
         }
         releaseSafeZone();
@@ -1436,6 +1442,8 @@ QtObject {
             return;
         }
         hoverCloseTimer.stop();
+        _safeZoneX = gx;
+        _safeZoneY = gy;
         if (safeZoneHeld || (hoverExpandEnabled && !expanded && !slotHovered))
             hoverOpenTimer.restart();
     }

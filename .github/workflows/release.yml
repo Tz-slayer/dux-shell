@@ -44,13 +44,24 @@ jobs:
   build-core:
     needs: [verify-version]
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { goos: linux, arch: amd64 }
+          - { goos: linux, arch: arm64 }
+          - { goos: freebsd, arch: amd64 }
+          - { goos: freebsd, arch: arm64 }
+
     defaults:
       run:
         working-directory: core
 
     env:
       TAG: ${{ inputs.tag }}
-      ASSET: amd64
+      # linux assets keep their historical arch-only names
+      ASSET: ${{ matrix.goos == 'linux' && matrix.arch || format('{0}-{1}', matrix.goos, matrix.arch) }}
+      # purego's fake cgo needs this to compile without cgo on freebsd
+      GOFLAGS: ${{ matrix.goos == 'freebsd' && '-gcflags=github.com/ebitengine/purego/internal/fakecgo=-std' || '' }}
 
     steps:
       - name: Checkout
@@ -60,49 +71,108 @@ jobs:
           fetch-depth: 0
           submodules: recursive
 
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake ninja-build pkg-config \
-            qt6-base-dev qt6-base-private-dev libyyjson-dev libevdev-dev \
-            libudev-dev libsystemd-dev libwayland-dev wayland-scanner \
-            libsqlite3-dev libcups2-dev libqrencode-dev libgtest-dev
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: ./core/go.mod
+          cache-dependency-path: core/go.sum
 
-      - name: Run C++20 tests
-        run: make test
+      - name: Format check
+        if: matrix.goos == 'linux'
+        run: |
+          if [ "$(gofmt -s -l . | wc -l)" -gt 0 ]; then
+            echo "The following files are not formatted:"
+            gofmt -s -l .
+            exit 1
+          fi
+
+      - name: Run tests
+        if: matrix.goos == 'linux'
+        run: go test -v ./...
 
       - name: Build duxinstall (${{ env.ASSET }})
+        if: matrix.goos == 'linux'
+        env:
+          GOOS: ${{ matrix.goos }}
+          CGO_ENABLED: 0
+          GOARCH: ${{ matrix.arch }}
         run: |
           set -eux
-          make duxinstall
-          cp bin/duxinstall duxinstall-${{ env.ASSET }}
+          cd cmd/duxinstall
+          go build -trimpath -ldflags "-s -w -X main.Version=${TAG}" \
+            -o ../../duxinstall-${{ env.ASSET }}
+          cd ../..
           gzip -9 -k duxinstall-${{ env.ASSET }}
           sha256sum duxinstall-${{ env.ASSET }}.gz > duxinstall-${{ env.ASSET }}.gz.sha256
 
+      - name: Sync embedded shell
+        run: make sync-shell
+
       - name: Build dms (${{ env.ASSET }})
+        env:
+          GOOS: ${{ matrix.goos }}
+          CGO_ENABLED: 0
+          GOARCH: ${{ matrix.arch }}
         run: |
           set -eux
-          make build
-          cp bin/dms dms-${{ env.ASSET }}
+          cd cmd/dms
+          go build -trimpath -tags withshell -ldflags "-s -w -X main.Version=${TAG}" \
+            -o ../../dms-${{ env.ASSET }}
+          cd ../..
           gzip -9 -k dms-${{ env.ASSET }}
           sha256sum dms-${{ env.ASSET }}.gz > dms-${{ env.ASSET }}.gz.sha256
 
       - name: Generate shell completions
+        if: matrix.goos == 'linux' && matrix.arch == 'amd64'
         run: |
           set -eux
-          chmod +x dms-${{ env.ASSET }}
-          ./dms-${{ env.ASSET }} completion bash > completion.bash
-          ./dms-${{ env.ASSET }} completion fish > completion.fish
-          ./dms-${{ env.ASSET }} completion zsh > completion.zsh
+          chmod +x dms-amd64
+          ./dms-amd64 completion bash > completion.bash
+          ./dms-amd64 completion fish > completion.fish
+          ./dms-amd64 completion zsh > completion.zsh
 
       - name: Build dms-distropkg (${{ env.ASSET }})
+        env:
+          GOOS: ${{ matrix.goos }}
+          CGO_ENABLED: 0
+          GOARCH: ${{ matrix.arch }}
         run: |
           set -eux
-          cp bin/dms dms-distropkg-${{ env.ASSET }}
+          cd cmd/dms
+          go build -trimpath -tags 'distro_binary withshell' -ldflags "-s -w -X main.Version=${TAG}" \
+            -o ../../dms-distropkg-${{ env.ASSET }}
+          cd ../..
           gzip -9 -k dms-distropkg-${{ env.ASSET }}
           sha256sum dms-distropkg-${{ env.ASSET }}.gz > dms-distropkg-${{ env.ASSET }}.gz.sha256
 
+      - name: Upload artifacts (${{ env.ASSET }})
+        if: matrix.goos == 'linux' && matrix.arch == 'arm64'
+        uses: actions/upload-artifact@v5
+        with:
+          name: core-assets-${{ env.ASSET }}
+          path: |
+            core/duxinstall-${{ env.ASSET }}.gz
+            core/duxinstall-${{ env.ASSET }}.gz.sha256
+            core/dms-${{ env.ASSET }}.gz
+            core/dms-${{ env.ASSET }}.gz.sha256
+            core/dms-distropkg-${{ env.ASSET }}.gz
+            core/dms-distropkg-${{ env.ASSET }}.gz.sha256
+          if-no-files-found: error
+
+      - name: Upload artifacts (${{ env.ASSET }}, no installer)
+        if: matrix.goos != 'linux'
+        uses: actions/upload-artifact@v5
+        with:
+          name: core-assets-${{ env.ASSET }}
+          path: |
+            core/dms-${{ env.ASSET }}.gz
+            core/dms-${{ env.ASSET }}.gz.sha256
+            core/dms-distropkg-${{ env.ASSET }}.gz
+            core/dms-distropkg-${{ env.ASSET }}.gz.sha256
+          if-no-files-found: error
+
       - name: Upload artifacts with completions
+        if: matrix.goos == 'linux' && matrix.arch == 'amd64'
         uses: actions/upload-artifact@v5
         with:
           name: core-assets-${{ env.ASSET }}

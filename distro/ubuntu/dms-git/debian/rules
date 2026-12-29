@@ -21,8 +21,32 @@ override_dh_installsystemd:
 	dh_installsystemd --name=dms
 
 override_dh_auto_build:
+	# Create Go cache directories (sbuild sets HOME to non-existent path)
+	mkdir -p $(HOME) $(GOCACHE) $(GOMODCACHE)
+
+	# Git source is already included in source package (cloned by ppa-build.sh)
+	# Launchpad build environment has no internet access
 	test -d dms-git-repo || (echo "ERROR: dms-git-repo directory not found!" && exit 1)
-	cd dms-git-repo/core && $(MAKE) build-distro
+
+	# Bundled Go (dms-git-repo/go$$VER.linux-{amd64,arm64}.tar.gz), staged by ppa-build.sh
+	$(eval DEB_HOST_ARCH := $(shell dpkg-architecture -qDEB_HOST_ARCH))
+	GO_TARBALL=$$(ls "$(CURDIR)"/dms-git-repo/go[0-9]*.linux-$(DEB_HOST_ARCH).tar.gz 2>/dev/null | head -n1); \
+	test -f "$$GO_TARBALL" || (echo "ERROR: Missing bundled Go toolchain for $(DEB_HOST_ARCH)" && exit 1); \
+	rm -rf "$(CURDIR)/go-bootstrap" "$(CURDIR)/.go-toolchain"; \
+	mkdir -p "$(CURDIR)/go-bootstrap"; \
+	tar -xzf "$$GO_TARBALL" -C "$(CURDIR)/go-bootstrap"; \
+	mv "$(CURDIR)/go-bootstrap/go" "$(CURDIR)/.go-toolchain"; \
+	export PATH="$(CURDIR)/.go-toolchain/bin:$$PATH"; \
+	export GOROOT="$(CURDIR)/.go-toolchain"; \
+	go version; \
+	if [ -f dms-git-repo/.dms-version ]; then \
+		. dms-git-repo/.dms-version; \
+		echo "Building with VERSION=$$VERSION COMMIT=$$COMMIT ARCH=$(DEB_HOST_ARCH)"; \
+		cd dms-git-repo/core && $(MAKE) GOFLAGS="-mod=vendor" build-distro VERSION="$$VERSION" COMMIT="$$COMMIT"; \
+	else \
+		echo "Warning: .dms-version not found, building without version info"; \
+		cd dms-git-repo/core && $(MAKE) GOFLAGS="-mod=vendor" build-distro; \
+	fi
 	cp dms-git-repo/core/bin/dms dms
 	chmod +x dms
 

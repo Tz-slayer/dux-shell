@@ -6,7 +6,7 @@ Work on `custom` only. Upstream's sections below stay untouched, so a merge conf
 in this one block and nowhere else.
 
 ## Features
-- core: replaced the entire Go backend (`core/cmd`, `core/internal`, `core/pkg`, `go.mod`, `go.sum`) with a C++20 implementation (`Qt6Core`/`Qt6Network`/`Qt6DBus` + `yyjson` + `sqlite3` + `wayland-client` + CMake/Ninja/CTest) producing `core/bin/dms` and `core/bin/duxinstall`; `dms run` keeps `BackendRuntime` in `MAINPID` for `systemd` `Type=notify` (`NotifyAccess=main`), forks `dms qs` for QML, and installs shared `libdux-qt-base.so.0` when built with `QTBASE=1`.
+- core: restored upstream Go backend (`e8b7204a3` base; full C++20 snapshot archived on `cpp-backend`) with custom features ported to Go: `qtruntimeembed` local `/usr/local/lib/libdux-qt-runtime.so.0` override (`SubsurfaceWindow`), `wallpaper.glowMask` edge glow mask/cache, `depthscape` engine/spatial IPC (`depthscape.*`, `depthscape.spatial`), `lyrics` DuxMusic observation client (`duxmusic.go`) + `lyrics.choices`/`lyrics.choose`, `configprofile` `desktopLyrics` widget registration, and Niri floating/fullscreen + Hyprland `SnapTargets` in `dms screenshot`.
 - wallpaper: native depth and spatial effects were removed in `709d4cae9`;
   these effects are intended to be maintained as a plugin.
 - wallpaper: 43 transitions beyond upstream's 7 - skwd ports, nine of them native

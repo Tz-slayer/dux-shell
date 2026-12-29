@@ -5,7 +5,7 @@ import { loadScript } from "./qml-script.mjs";
 
 const Anim = loadScript(new URL("../Common/CompositorAnimations.js", import.meta.url));
 const plain = value => JSON.parse(JSON.stringify(value));
-const embedded = name => readFileSync(new URL(`../../core/assets/embedded/${name}`, import.meta.url), "utf8");
+const embedded = name => readFileSync(new URL(`../../core/internal/config/embedded/${name}`, import.meta.url), "utf8");
 
 test("the shell's default animations match the files core deploys", () => {
     const Spec = loadScript(new URL("../Common/settings/SettingsSpec.js", import.meta.url));

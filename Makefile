@@ -67,6 +67,7 @@ spine:
 native: spatial3d sandtransition spine
 
 .PHONY: spatial3d sandtransition spine native
+
 lint-qml:
 	@./quickshell/scripts/qmllint-entrypoints.sh
 
@@ -74,7 +75,7 @@ lint-qml:
 test-qml:
 	QMLTESTRUNNER="$(QMLTESTRUNNER)" python3 quickshell/tests/run-qml.py
 
-.PHONY: update-common update-qtruntime
+.PHONY: update-common update-qtruntime update-go
 update-common:
 	git submodule update --remote --merge dux-qml-common
 	nix --extra-experimental-features 'nix-command flakes' flake update dank-qml-common
@@ -82,6 +83,13 @@ update-common:
 update-qtruntime:
 	git submodule update --remote --merge dux-qt-runtime
 	nix --extra-experimental-features 'nix-command flakes' flake update dux-qt-runtime
+
+DUX_GO_MODULES ?= dux-icons dux-go
+
+# GOWORK=off so a local go.work never leaks checkout paths into go.mod/go.sum.
+update-go:
+	cd core && GOWORK=off GOPROXY=direct go get $(addprefix github.com/duxlabs-dev/,$(addsuffix @master,$(DUX_GO_MODULES)))
+	cd core && GOWORK=off go mod tidy
 
 # Installation targets
 install-bin:

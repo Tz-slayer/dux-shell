@@ -1,5 +1,0 @@
-build/
-build-*/
-bin/dms
-bin/duxinstall
-bin/libdux-qt-runtime.so.0

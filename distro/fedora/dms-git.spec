@@ -15,6 +15,7 @@ printf '0.0.git.%s.%s\n' \
     "$(git rev-parse --short=8 HEAD)"
 }}}
 %global pkg_summary Dux Modular Shell - Material 3 inspired shell for Wayland compositors
+%global go_toolchain_version 1.27.3
 
 Name:           dms
 Epoch:          2
@@ -26,16 +27,14 @@ License:        MIT
 URL:            https://github.com/duxlabs-dev/dux-shell
 VCS:            {{{ git_repo_vcs }}}
 Source0:        {{{ git_repo_pack }}}
+Source1:        https://go.dev/dl/go%{go_toolchain_version}.linux-amd64.tar.gz
+Source2:        https://go.dev/dl/go%{go_toolchain_version}.linux-arm64.tar.gz
 # git_repo_pack archives skip submodule content, so pack dux-qml-common separately
 Source3:        {{{ git_pack path=$GIT_ROOT/dux-qml-common dir_name=dux-qml-common source_name=dux-qml-common.tar.gz }}}
 
-BuildRequires:  cmake
-BuildRequires:  gcc-c++
 BuildRequires:  git-core
 BuildRequires:  gzip
 BuildRequires:  make
-BuildRequires:  ninja-build
-BuildRequires:  pkgconfig
 BuildRequires:  systemd-rpm-macros
 
 # Core requirements
@@ -81,8 +80,34 @@ tar -xzf %{SOURCE3}
 test -e quickshell/DCommon/Widgets/DIcon.qml || { echo "DCommon missing after submodule unpack"; exit 1; }
 
 %build
+# Build DMS CLI from source (core/subdirectory)
+VERSION="%{version}"
+COMMIT=$(echo "%{version}" | grep -oP '[a-f0-9]{7,}' | head -n1 || echo "unknown")
+
+# Use pinned bundled Go toolchain (deterministic across chroots)
+case "%{_arch}" in
+  x86_64)
+    GO_TARBALL="%{_sourcedir}/go%{go_toolchain_version}.linux-amd64.tar.gz"
+    ;;
+  aarch64)
+    GO_TARBALL="%{_sourcedir}/go%{go_toolchain_version}.linux-arm64.tar.gz"
+    ;;
+  *)
+    echo "Unsupported architecture for bundled Go: %{_arch}"
+    exit 1
+    ;;
+esac
+
+rm -rf .go
+tar -xzf "$GO_TARBALL"
+mv go .go
+export GOROOT="$PWD/.go"
+export PATH="$GOROOT/bin:$PATH"
+export GOTOOLCHAIN=local
+go version
+
 cd core
-make build-distro
+make build-distro VERSION="$VERSION" COMMIT="$COMMIT"
 
 %install
 install -Dm755 core/bin/dms %{buildroot}%{_bindir}/dms

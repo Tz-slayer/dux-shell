@@ -1,4 +1,5 @@
 %global debug_package %{nil}
+%global go_toolchain_version 1.27.3
 
 Name:           dms-git
 Version:        1.4.0+git2528.d336866f
@@ -9,12 +10,10 @@ Summary:        Dux Modular Shell - Material 3 inspired shell (git nightly)
 License:        MIT
 URL:            https://github.com/duxlabs-dev/dux-shell
 Source0:        dms-git-source.tar.gz
+Source1:        go%{go_toolchain_version}.linux-amd64.tar.gz
+Source2:        go%{go_toolchain_version}.linux-arm64.tar.gz
 
-BuildRequires:  cmake
-BuildRequires:  gcc-c++
 BuildRequires:  git-core
-BuildRequires:  ninja
-BuildRequires:  pkg-config
 BuildRequires:  systemd-rpm-macros
 
 Requires:       accountsservice
@@ -44,9 +43,55 @@ and fixes. The Quickshell UI is embedded in the dms binary.
 %prep
 %setup -q -n dms-git-source
 
+# Verify vendored Go dependencies exist (vendored by obs-upload.sh before packaging)
+# OBS build environment has no network access
+test -d core/vendor || (echo "ERROR: Go vendor directory missing!" && exit 1)
+
 %build
+# Bundled Go toolchain
+case "%{_arch}" in
+  x86_64)
+    GO_TARBALL="%{_sourcedir}/go%{go_toolchain_version}.linux-amd64.tar.gz"
+    ;;
+  aarch64)
+    GO_TARBALL="%{_sourcedir}/go%{go_toolchain_version}.linux-arm64.tar.gz"
+    ;;
+  *)
+    echo "Unsupported architecture for bundled Go: %{_arch}"
+    exit 1
+    ;;
+esac
+
+rm -rf "%{_builddir}/go-bootstrap" "%{_builddir}/.go-toolchain"
+mkdir -p "%{_builddir}/go-bootstrap"
+tar -xzf "$GO_TARBALL" -C "%{_builddir}/go-bootstrap"
+mv "%{_builddir}/go-bootstrap/go" "%{_builddir}/.go-toolchain"
+
+export GOROOT="%{_builddir}/.go-toolchain"
+export PATH="$GOROOT/bin:$PATH"
+
+# Create Go cache directories (OBS build env may have restricted HOME)
+export HOME=%{_builddir}/go-home
+export GOCACHE=%{_builddir}/go-cache
+export GOMODCACHE=%{_builddir}/go-mod
+mkdir -p $HOME $GOCACHE $GOMODCACHE
+
+# OBS has no network access, so use local toolchain only
+export GOTOOLCHAIN=local
+
+go version
+
+# Pin go.mod and vendor/modules.txt to the bundled Go toolchain version
+sed -i "s/^go [0-9]\+\.[0-9]\+\(\.[0-9]*\)\?$/go %{go_toolchain_version}/" core/go.mod
+sed -i "s/^\(## explicit; go \)[0-9]\+\.[0-9]\+\(\.[0-9]*\)\?$/\1%{go_toolchain_version}/" core/vendor/modules.txt
+
+# Extract version info for embedding in binary
+VERSION="%{version}"
+COMMIT=$(echo "%{version}" | grep -oP '(?<=git)[0-9]+\.[a-f0-9]+' | cut -d. -f2 | head -c8 || echo "unknown")
+
+# Build dms-cli from source using vendored dependencies
 cd core
-make build-distro
+make GOFLAGS="-mod=vendor" build-distro VERSION="$VERSION" COMMIT="$COMMIT"
 mv bin/dms ../dms
 cd ..
 chmod +x dms

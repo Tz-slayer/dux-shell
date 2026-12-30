@@ -132,6 +132,24 @@ Item {
                     modified: checked !== MediaOptions.defaults.lyrics
                     onToggled: checked => DashRegistry.setOption("media", "lyrics", checked)
                 }
+
+                SettingsToggleRow {
+                    settingKey: "mediaLyricsReuseDuxMusic"
+                    tags: ["dux music", "local", "lyrics", "ttml", "ruby"]
+                    text: I18n.tr("Reuse Dux Music lyrics service")
+                    description: I18n.tr("Read aggregated word-timed, ruby, translation and romanization lyrics directly from Dux Music when active")
+                    checked: SettingsData.mediaLyricsReuseDuxMusic
+                    onToggled: checked => SettingsData.set("mediaLyricsReuseDuxMusic", checked)
+                }
+
+                SettingsToggleRow {
+                    settingKey: "mediaLyricsOnlineSearch"
+                    tags: ["online", "search", "lyrics", "lrclib"]
+                    text: I18n.tr("Online lyrics search")
+                    description: I18n.tr("Search online providers when local lyrics or Dux Music are unavailable")
+                    checked: SettingsData.mediaLyricsOnlineSearch
+                    onToggled: checked => SettingsData.set("mediaLyricsOnlineSearch", checked)
+                }
             }
         }
 

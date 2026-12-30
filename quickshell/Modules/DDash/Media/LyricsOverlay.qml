@@ -117,6 +117,20 @@ FocusScope {
         requestFollow(false);
     }
 
+    Connections {
+        target: root.controller
+        function onShowTranslationChanged() {
+            root.heightCache = {};
+            root.settleRows();
+            root.requestFollow(false);
+        }
+        function onShowPronunciationChanged() {
+            root.heightCache = {};
+            root.settleRows();
+            root.requestFollow(false);
+        }
+    }
+
     LyricsSubscription {
         active: root.visible && (root.player?.live ?? true) && !root.lyrics
     }
@@ -200,12 +214,16 @@ FocusScope {
         }
     }
 
+    function visiblePartsFor(parts) {
+        return parts.filter(part => !part.secondaryRole || (part.secondaryRole === "translation" ? controller.showTranslation : controller.showPronunciation));
+    }
+
     // The same sum a row makes of its height, so a line without a row is placed exactly.
     function itemHeight(index) {
         const item = items[index];
         if (!item)
             return 0;
-        const layouts = item.kind === "line" ? LyricsModel.partLayouts(item.group.parts, transcript.width, leadFontMetrics, backgroundFontMetrics, Theme.spacingXS) : [];
+        const layouts = item.kind === "line" ? LyricsModel.partLayouts(visiblePartsFor(item.group.parts), transcript.width, leadFontMetrics, backgroundFontMetrics, Theme.spacingXS, rubyFontMetrics) : [];
         return LyricsModel.rowHeight(item, layouts, breakSize, Theme.spacingS, Theme.spacingXS);
     }
 
@@ -325,6 +343,12 @@ FocusScope {
     LineMeasure {
         id: backgroundFontMetrics
         font.pixelSize: Math.round(root.leadFontSize * Theme.fontSizeLarge / Theme.fontSizeXLarge)
+        font.weight: Theme.fontWeightMedium
+    }
+
+    LineMeasure {
+        id: rubyFontMetrics
+        font.pixelSize: Math.max(10, Math.round(root.leadFontSize * 0.44))
         font.weight: Theme.fontWeightMedium
     }
 
@@ -487,6 +511,7 @@ FocusScope {
                     leadMetrics: leadFontMetrics
                     breakSize: root.breakSize
                     backgroundMetrics: backgroundFontMetrics
+                    rubyMetrics: rubyFontMetrics
                     onActivated: {
                         root.resume();
                         if (line.item.kind === "break")
@@ -518,20 +543,24 @@ FocusScope {
             onClicked: root.resume()
         }
 
-        DActionButton {
+        DIconButton {
             id: displayButton
             objectName: "lyricsDisplayOptions"
             anchors.left: parent.left
             anchors.bottom: parent.bottom
             anchors.leftMargin: Theme.spacingM
             anchors.bottomMargin: Theme.spacingM
-            buttonSize: Theme.buttonHeightXS
             visible: root.ready && root.hasSecondaryLyrics
-            opacity: displayHover.hovered || activeFocus ? 1 : 0
+            opacity: displayHover.hovered || visualFocus || displayMenu.visible ? 1 : 0
+            buttonSize: Theme.buttonHeightXS
+            iconSize: Theme.iconSizeSmall
+            variant: "tonal"
             iconName: "translate"
-            backgroundColor: root.controller.showTranslation || root.controller.showPronunciation ? MediaAccentService.accentContainer : Theme.chipSurface
-            iconColor: root.controller.showTranslation || root.controller.showPronunciation ? MediaAccentService.onAccentContainer : Theme.onSurface
+            containerColor: MediaAccentService.accentContainer
+            contentColor: MediaAccentService.onAccentContainer
+            focusRingColor: MediaAccentService.focusRing
             tooltipText: I18n.tr("Lyrics display options")
+            tooltipSide: "top"
             Accessible.name: tooltipText
 
             Behavior on opacity {

@@ -22,7 +22,8 @@ QtObject {
     readonly property bool available: DMSService.capabilities.includes("lyrics")
     readonly property bool canSeekLines: synced && (player?.canSeek ?? false) && duration > 0
     readonly property string fileUrl: url.startsWith("file://") ? url : ""
-    readonly property string trackKey: track ? JSON.stringify([track.key, track.title, track.artist, track.album, fileUrl, MediaOptions.enabledLyricsProviders]) : ""
+    readonly property bool isDuxMusic: busName.toLowerCase().includes("dux-music") || (track?.key ?? "").toString().toLowerCase().includes("dux-music") || (track?.identity ?? "").toLowerCase() === "dux music"
+    readonly property string trackKey: track ? JSON.stringify([track.key, track.title, track.artist, track.album, fileUrl, MediaOptions.enabledLyricsProviders, SettingsData.mediaLyricsReuseDuxMusic, SettingsData.mediaLyricsOnlineSearch]) : ""
     readonly property int duration: Math.round(track?.length ?? 0)
     readonly property real position: player?.position ?? 0
     readonly property string busName: player?.dbusName ?? ""
@@ -126,6 +127,7 @@ QtObject {
         probe = null;
         updatePlaybackClock();
     }
+
     Component.onDestruction: {
         cancel();
         stopClock();
@@ -303,8 +305,12 @@ QtObject {
 
     function askChoices(allowNetwork) {
         const token = choicesSerial;
+        const onlineAllowed = SettingsData.mediaLyricsOnlineSearch === true;
         const params = Object.assign({
-            "allowNetwork": allowNetwork
+            "allowNetwork": allowNetwork && onlineAllowed,
+            "preferDuxMusic": SettingsData.mediaLyricsReuseDuxMusic,
+            "isDuxMusicPlayer": isDuxMusic,
+            "allowOnlineSearch": onlineAllowed
         }, requestedQuery);
         choicesRequest = backend.sendRequest("lyrics.choices", params, response => root.receiveChoices(token, response, allowNetwork), DashMetrics.mediaLyricsRequestTimeout) ?? null;
     }
@@ -330,8 +336,12 @@ QtObject {
 
     function choose(source) {
         const key = requestedKey;
+        const onlineAllowed = SettingsData.mediaLyricsOnlineSearch === true;
         const params = Object.assign({
-            "source": source
+            "source": source,
+            "preferDuxMusic": SettingsData.mediaLyricsReuseDuxMusic,
+            "isDuxMusicPlayer": isDuxMusic,
+            "allowOnlineSearch": onlineAllowed
         }, requestedQuery);
         chosen = source;
         backend.sendRequest("lyrics.choose", params, response => root.applyChoice(key, response), DashMetrics.mediaLyricsRequestTimeout);
@@ -351,21 +361,33 @@ QtObject {
 
     function lookup(query, allowNetwork, refreshing) {
         const token = serial;
-        const networkQuery = !allowNetwork && query.providers.length > 0 ? query : null;
+        const reuseDux = isDuxMusic && SettingsData.mediaLyricsReuseDuxMusic;
+        const onlineAllowed = SettingsData.mediaLyricsOnlineSearch === true;
+        const networkQuery = !allowNetwork && onlineAllowed && !reuseDux && query.providers.length > 0 ? query : null;
+        const fallbackIfDuxDisconnected = !allowNetwork && onlineAllowed && reuseDux && query.providers.length > 0 ? query : null;
         const params = Object.assign({
-            "allowNetwork": allowNetwork
+            "allowNetwork": allowNetwork && onlineAllowed,
+            "preferDuxMusic": SettingsData.mediaLyricsReuseDuxMusic,
+            "isDuxMusicPlayer": isDuxMusic,
+            "allowOnlineSearch": onlineAllowed
         }, query);
-        requestId = backend.sendRequest("lyrics.get", params, response => root.receive(token, response, refreshing, networkQuery), DashMetrics.mediaLyricsRequestTimeout) ?? null;
+        requestId = backend.sendRequest("lyrics.get", params, response => root.receive(token, response, refreshing, networkQuery, fallbackIfDuxDisconnected), DashMetrics.mediaLyricsRequestTimeout) ?? null;
     }
 
-    function receive(token, response, refreshing, networkQuery) {
+    function receive(token, response, refreshing, networkQuery, fallbackIfDuxDisconnected) {
         if (token !== serial || !enabled)
             return;
         requestId = null;
         const result = response.error ? null : response.result;
+        if (result?.duxMusicPending === true) {
+            if (!refreshing)
+                state = "loading";
+            return;
+        }
+        const retryOnline = networkQuery ?? (fallbackIfDuxDisconnected && result?.duxMusicConnected !== true ? fallbackIfDuxDisconnected : null);
         const found = !!result?.found && (result.instrumental || (result.synced ?? []).length > 0 || (result.plain ?? "").trim() !== "");
-        if (networkQuery) {
-            lookup(networkQuery, true, refreshing || found);
+        if (retryOnline) {
+            lookup(retryOnline, true, refreshing || found);
             if (!found)
                 return;
         }
@@ -422,7 +444,8 @@ QtObject {
                     voice: typeof line.voice === "string" ? line.voice : "",
                     secondaryRole: LyricsModel.secondaryRole(line),
                     background: line.background === true,
-                    group: Number.isInteger(line.group) && line.group > 0 ? line.group : 0
+                    group: Number.isInteger(line.group) && line.group > 0 ? line.group : 0,
+                    readings: Array.isArray(line.readings) ? line.readings : []
                 })).sort((a, b) => a.t - b.t);
         const singers = [...new Set(parts.filter(part => !part.secondaryRole && part.voice && !part.background && voices[part.voice]?.type !== "group").map(part => part.voice))];
         const nextStarts = new Map();
@@ -726,5 +749,15 @@ QtObject {
     property Timer requestDelay: Timer {
         interval: DashMetrics.mediaLyricsLoadingDelay
         onTriggered: root.request()
+    }
+
+    property Connections duxMusicConnections: Connections {
+        target: DMSService
+        function onLyricsStateUpdate() {
+            if (!root.enabled || !root.isDuxMusic || !SettingsData.mediaLyricsReuseDuxMusic)
+                return;
+            root.refreshPending = root.holdsSong();
+            root.request();
+        }
     }
 }

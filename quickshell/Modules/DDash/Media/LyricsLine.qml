@@ -23,6 +23,7 @@ Item {
     property real leadFontSize: Theme.fontSizeXLarge
     property Item leadMetrics: null
     property Item backgroundMetrics: null
+    property Item rubyMetrics: null
     property real breakSize: Theme.iconSizeLarge
     property real shift: 0
     // A line that playback moves on from keeps its highlight a moment before it dims.
@@ -56,14 +57,26 @@ Item {
             layouts = [];
             return;
         }
-        layouts = LyricsModel.partLayouts(item.group.parts, width, leadMetrics, backgroundMetrics, Theme.spacingXS);
+        const visibleParts = item.group.parts.filter(part => !part.secondaryRole || (part.secondaryRole === "translation" ? root.controller.showTranslation : root.controller.showPronunciation));
+        layouts = LyricsModel.partLayouts(visibleParts, width, leadMetrics, backgroundMetrics, Theme.spacingXS, rubyMetrics);
     }
 
     onWidthChanged: relayout()
     onItemChanged: relayout()
     onLeadFontChanged: relayout()
     onBackgroundFontChanged: relayout()
+    onRubyMetricsChanged: relayout()
     Component.onCompleted: relayout()
+
+    Connections {
+        target: root.controller
+        function onShowTranslationChanged() {
+            root.relayout();
+        }
+        function onShowPronunciationChanged() {
+            root.relayout();
+        }
+    }
 
     // The push starts from where the line was, so the view can snap and the lines catch up.
     function push(delta, delay) {
@@ -305,8 +318,9 @@ Item {
 
                 StyledText {
                     id: glyphs
+                    y: lyricsPart.layout.rubyHeight
                     width: row.width
-                    height: row.height
+                    height: lyricsPart.layout.textHeight
                     text: row.modelData.text
                     font: lyricsPart.layout.font
                     // Only the coverage reaches the shader, the colour is applied there.
@@ -323,7 +337,10 @@ Item {
                 }
 
                 ShaderEffect {
-                    anchors.fill: parent
+                    x: 0
+                    y: lyricsPart.layout.rubyHeight
+                    width: row.width
+                    height: lyricsPart.layout.textHeight
                     property var source: glyphSource
                     property color restColor: row.restColor
                     property color fillColor: lyricsPart.fillColor
@@ -343,6 +360,33 @@ Item {
                         enabled: root.animationsEnabled
                         ColorAnimation {
                             duration: root.moveDuration
+                        }
+                    }
+                }
+
+                Repeater {
+                    model: row.modelData.rubies ?? []
+
+                    StyledText {
+                        required property var modelData
+                        readonly property bool rubyLit: lyricsPart.timed ? root.shownClock >= modelData.t : lyricsPart.lit
+
+                        x: modelData.x
+                        y: 0
+                        height: lyricsPart.layout.rubyHeight
+                        verticalAlignment: Text.AlignBottom
+                        text: modelData.text
+                        font: lyricsPart.layout.rubyFont
+                        color: rubyLit ? lyricsPart.fillColor : row.restColor
+                        wrapMode: Text.NoWrap
+                        elide: Text.ElideNone
+                        Accessible.ignored: true
+
+                        Behavior on color {
+                            enabled: root.animationsEnabled
+                            ColorAnimation {
+                                duration: root.moveDuration
+                            }
                         }
                     }
                 }

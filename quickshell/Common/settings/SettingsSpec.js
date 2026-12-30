@@ -913,6 +913,12 @@ var LOCAL_SPEC = {
     mediaExcludePlayers: {
         def: []
     },
+    mediaLyricsReuseDuxMusic: {
+        def: true
+    },
+    mediaLyricsOnlineSearch: {
+        def: true
+    },
     mediaLyricsProviders: {
         def: [
             {

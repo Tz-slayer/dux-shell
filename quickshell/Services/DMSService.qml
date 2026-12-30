@@ -84,6 +84,7 @@ Singleton {
     signal wellbeingStateUpdate(var data)
     signal globalShortcutsStateUpdate(var data)
     signal filesEvent(var data)
+    signal lyricsStateUpdate(var data)
 
     property bool capsLockState: false
     property bool numLockState: false
@@ -95,7 +96,7 @@ Singleton {
     property bool screensaverInhibited: false
     property var screensaverInhibitors: []
 
-    property var activeSubscriptions: ["network", "network.credentials", "loginctl", "freedesktop", "freedesktop.screensaver", "gamma", "wallpaper", "depthscape", "bluetooth", "bluetooth.pairing", "brightness", "wlroutput", "evdev", "rfkill", "browser", "dbus", "globalshortcuts"]
+    property var activeSubscriptions: ["network", "network.credentials", "loginctl", "freedesktop", "freedesktop.screensaver", "gamma", "wallpaper", "depthscape", "bluetooth", "bluetooth.pairing", "brightness", "wlroutput", "evdev", "rfkill", "browser", "dbus", "globalshortcuts", "lyrics"]
     property var connectionCapabilities: null
 
     Component.onCompleted: {
@@ -398,6 +399,8 @@ Singleton {
             globalShortcutsStateUpdate(data);
         } else if (service === "files") {
             filesEvent(data);
+        } else if (service === "lyrics") {
+            lyricsStateUpdate(data);
         }
     }
 

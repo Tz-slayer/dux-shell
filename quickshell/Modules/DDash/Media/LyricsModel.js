@@ -84,21 +84,99 @@ function cueSpans(part) {
     return spans;
 }
 
+function toArray(list) {
+    if (!list || typeof list.length !== "number" || list.length <= 0)
+        return [];
+    if (Array.isArray(list))
+        return list;
+    const out = [];
+    for (let i = 0; i < list.length; i++)
+        out.push(list[i]);
+    return out;
+}
+
 // Character ranges of the rows the text wraps into. Text without spaces breaks between cues, and
 // a token wider than a row breaks between characters.
-function layoutRows(text, spans, maxWidth, measure) {
+function tokenRanges(text, spans, readings) {
     const tokens = [];
     if (/\s/.test(text.trim())) {
         const pattern = /\S+/g;
         let match;
         while ((match = pattern.exec(text)) !== null)
             tokens.push([match.index, match.index + match[0].length]);
-    } else if (spans.length > 0) {
+        return tokens;
+    }
+    if (spans.length > 0) {
         for (const span of spans)
             tokens.push([span.start, span.end]);
-    } else {
-        tokens.push([0, text.length]);
+        return tokens;
     }
+    const readingList = toArray(readings);
+    if (readingList.length > 0) {
+        const sorted = readingList.slice().sort((a, b) => a.from - b.from);
+        let pos = 0;
+        for (const r of sorted) {
+            const rf = Math.max(pos, Math.min(text.length, r.from));
+            const rt = Math.max(rf, Math.min(text.length, r.to));
+            if (rf > pos)
+                tokens.push([pos, rf]);
+            if (rt > rf)
+                tokens.push([rf, rt]);
+            pos = rt;
+        }
+        if (pos < text.length)
+            tokens.push([pos, text.length]);
+        if (tokens.length > 0)
+            return tokens;
+    }
+    tokens.push([0, text.length]);
+    return tokens;
+}
+
+function rowRubies(text, range, spans, readings, measure, rubyMeasure, defaultT) {
+    const readingList = toArray(readings);
+    if (readingList.length === 0 || typeof rubyMeasure !== "function")
+        return [];
+    const rubies = [];
+    const sorted = readingList.slice().sort((a, b) => a.from - b.from);
+    for (const r of sorted) {
+        if (!r || typeof r.x !== "string" || !r.x)
+            continue;
+        const rf = Math.max(r.from, range.start);
+        const rt = Math.min(r.to, range.end);
+        if (rf >= rt)
+            continue;
+        const x0 = measure(text.slice(range.start, rf));
+        const x1 = measure(text.slice(range.start, rt));
+        const rw = rubyMeasure(r.x);
+        const center = (x0 + x1) * 0.5;
+        let t = defaultT;
+        const rwWords = toArray(r.w);
+        if (rwWords.length > 0 && Number.isFinite(rwWords[0].t)) {
+            t = rwWords[0].t;
+        } else {
+            const span = spans.find(s => s.end > rf && s.start < rt);
+            if (span && Number.isFinite(span.t))
+                t = span.t;
+        }
+        let x = Math.round(center - rw * 0.5);
+        if (rubies.length > 0) {
+            const prev = rubies[rubies.length - 1];
+            if (x < prev.x + prev.width + 2)
+                x = Math.ceil(prev.x + prev.width + 2);
+        }
+        rubies.push({
+            text: r.x,
+            x,
+            width: rw,
+            t
+        });
+    }
+    return rubies;
+}
+
+function layoutRows(text, spans, maxWidth, measure, readings, rubyMeasure, defaultT) {
+    const tokens = tokenRanges(text, spans, readings);
     const rows = [];
     let row = null;
     for (const [start, end] of tokens) {
@@ -133,7 +211,8 @@ function layoutRows(text, spans, maxWidth, measure) {
         return {
             text: rowText,
             width: measure(rowText),
-            segments: rowSegments(text, range, spans, measure)
+            segments: rowSegments(text, range, spans, measure),
+            rubies: rowRubies(text, range, spans, readings, measure, rubyMeasure, defaultT)
         };
     });
 }
@@ -158,17 +237,25 @@ function rowSegments(text, range, spans, measure) {
     return segments;
 }
 
-function partLayouts(parts, width, lead, background, gap) {
+function partLayouts(parts, width, lead, background, gap, rubyMetrics) {
     let y = 0;
+    const rubyMeasure = rubyMetrics ? text => rubyMetrics.advanceWidth(text) : null;
     return parts.map(part => {
         const metrics = part.background ? background : lead;
-        const rows = layoutRows(part.x || "\u00a0", cueSpans(part), width, text => metrics.advanceWidth(text));
-        const rowHeight = Math.ceil(metrics.lineHeight);
+        const readings = !part.secondaryRole ? toArray(part.readings) : [];
+        const rows = layoutRows(part.x || "\u00a0", cueSpans(part), width, text => metrics.advanceWidth(text), readings, rubyMeasure, part.t ?? 0);
+        const hasRubies = rows.some(r => r.rubies && r.rubies.length > 0);
+        const textHeight = Math.ceil(metrics.lineHeight);
+        const rubyHeight = hasRubies && rubyMetrics ? Math.ceil(rubyMetrics.lineHeight + 2) : 0;
+        const rowHeight = textHeight + rubyHeight;
         const layout = {
             part,
             rows,
+            textHeight,
+            rubyHeight,
             rowHeight,
             font: metrics.font,
+            rubyFont: rubyMetrics ? rubyMetrics.font : metrics.font,
             y
         };
         y += rows.length * rowHeight + gap;

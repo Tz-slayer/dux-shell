@@ -3,6 +3,7 @@ import test from "node:test";
 import { loadScript } from "./qml-script.mjs";
 
 const model = loadScript(new URL("../Services/LyricsModel.js", import.meta.url));
+const viewModel = loadScript(new URL("../Modules/DDash/Media/LyricsModel.js", import.meta.url));
 const desktopModel = loadScript(new URL("../Modules/BuiltinDesktopPlugins/DesktopLyricsModel.js", import.meta.url));
 
 test("normalizes translation and pronunciation without mutating the provider line", () => {
@@ -95,4 +96,51 @@ test("notes restart only after position clock is trusted", () => {
     assert.equal(model.shouldNoteRestart(true, 0, 45, 20000, 5, 0.05, 1500), true);
     assert.equal(model.shouldNoteRestart(true, 0, 1.6, 1200, 5, 0.05, 1500), false);
     assert.equal(model.shouldNoteRestart(true, 6.0, 45, 20000, 5, 0.05, 1500), false);
+});
+
+test("lays out ruby readings above base kanji rows without colliding", () => {
+    const fakeLead = {
+        font: {},
+        lineHeight: 24,
+        advanceWidth: text => text.length * 20
+    };
+    const fakeRuby = {
+        font: {},
+        lineHeight: 10,
+        advanceWidth: text => text.length * 8
+    };
+    const layouts = viewModel.partLayouts([{
+        t: 1,
+        e: 4,
+        x: "今日光",
+        w: [],
+        secondaryRole: "",
+        background: false,
+        readings: [
+            { from: 0, to: 2, x: "きょう", w: [{ t: 1.0, e: 2.0, x: "きょう" }] },
+            { from: 2, to: 3, x: "ひかり", w: [{ t: 2.0, e: 3.0, x: "ひかり" }] }
+        ]
+    }], 200, fakeLead, fakeLead, 4, fakeRuby);
+
+    assert.equal(layouts.length, 1);
+    assert.equal(layouts[0].rubyHeight, 12);
+    assert.equal(layouts[0].rows[0].rubies.length, 2);
+    assert.equal(layouts[0].rows[0].rubies[0].text, "きょう");
+    assert.equal(layouts[0].rows[0].rubies[1].text, "ひかり");
+    assert.ok(layouts[0].rows[0].rubies[1].x >= layouts[0].rows[0].rubies[0].x + layouts[0].rows[0].rubies[0].width);
+
+    // QML ListView modelData wraps nested arrays as array-like objects where Array.isArray() is false.
+    const qmlWrappedReadings = { 0: { from: 0, to: 1, x: "ぼく", w: { 0: { t: 2.0 }, length: 1 } }, length: 1 };
+    const wrappedLayouts = viewModel.partLayouts([{
+        t: 1,
+        e: 4,
+        x: "僕だけ",
+        w: [],
+        secondaryRole: "",
+        background: false,
+        readings: qmlWrappedReadings
+    }], 200, fakeLead, fakeLead, 4, fakeRuby);
+    assert.equal(wrappedLayouts[0].rows[0].rubies.length, 1);
+    assert.equal(wrappedLayouts[0].rows[0].rubies[0].text, "ぼく");
+    assert.equal(wrappedLayouts[0].rows[0].rubies[0].t, 2.0);
 });

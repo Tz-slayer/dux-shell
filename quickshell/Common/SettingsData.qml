@@ -518,6 +518,8 @@ Singleton {
     property int audioWheelScrollAmount: Spec.SPEC.audioWheelScrollAmount.def
     property bool bluetoothMprisEnabled: Spec.SPEC.bluetoothMprisEnabled.def
     property var mediaExcludePlayers: Spec.SPEC.mediaExcludePlayers.def
+    property bool mediaLyricsReuseDuxMusic: Spec.SPEC.mediaLyricsReuseDuxMusic.def
+    property bool mediaLyricsOnlineSearch: Spec.SPEC.mediaLyricsOnlineSearch.def
     property var mediaLyricsProviders: Spec.SPEC.mediaLyricsProviders.def
     property var appIdSubstitutions: Spec.SPEC.appIdSubstitutions.def
     property string centeringMode: Spec.SPEC.centeringMode.def

@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Shapes
 import qs.Common
 import qs.Services
 import qs.Widgets
@@ -11,7 +10,6 @@ Item {
     required property var hostLayer
     property var lockHost: null
     property bool editMode: false
-    property string neighborRole: ""
     property real selectionFrameGap: 0
 
     readonly property string instanceId: instanceData?.id ?? ""
@@ -260,37 +258,7 @@ Item {
                 color: "transparent"
                 border.width: Theme.outlineWidth
                 border.color: dragArea.containsMouse ? Theme.withAlpha(Theme.primary, 0.7) : Theme.withAlpha(Theme.outline, 0.35)
-                visible: root.liveHosted && !root.selected && root.neighborRole === ""
-            }
-
-            Loader {
-                id: neighborOutline
-                anchors.fill: parent
-                active: root.editMode && !root.selected && root.neighborRole !== ""
-
-                sourceComponent: Shape {
-                    id: neighborShape
-                    preferredRendererType: Shape.CurveRenderer
-
-                    ShapePath {
-                        strokeColor: {
-                            const base = root.neighborRole === "above" ? Theme.info : Theme.warning;
-                            return dragArea.containsMouse ? base : Theme.withAlpha(base, 0.85);
-                        }
-                        strokeWidth: Theme.outlineWidthFocused
-                        strokeStyle: ShapePath.DashLine
-                        dashPattern: [6, 4]
-                        fillColor: "transparent"
-
-                        PathRectangle {
-                            x: Theme.outlineWidthFocused / 2
-                            y: Theme.outlineWidthFocused / 2
-                            width: Math.max(0, neighborShape.width - Theme.outlineWidthFocused)
-                            height: Math.max(0, neighborShape.height - Theme.outlineWidthFocused)
-                            radius: Math.max(0, Theme.cornerRadius - Theme.outlineWidthFocused / 2)
-                        }
-                    }
-                }
+                visible: root.liveHosted && !root.selected
             }
 
             MouseArea {

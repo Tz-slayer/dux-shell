@@ -12,6 +12,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 function registry() {
     const context = vm.createContext({
         editingScreen: "", libraryScreen: "", optionsScreen: "", optionsInstanceId: "",
+        selectedScreen: "", selectedInstanceId: "",
         liveGeometryOverrides: {},
     });
     let editing = false;
@@ -57,10 +58,15 @@ test("global entry resets a previous screen scope and exit clears editing state"
     state.startEditing(null, false);
     assert.deepEqual(plain(state.screensForEditing(screens)), screens);
     state.editOptions(screens[0], "widget-1");
+    state.setSelectedWidget("DP-1", "widget-1");
+    assert.equal(state.selectedScreen, "DP-1");
+    assert.equal(state.selectedInstanceId, "widget-1");
     state.editing = false;
     assert.deepEqual(plain(state.screensForEditing(screens)), []);
     assert.equal(state.editingScreen, "");
     assert.equal(state.optionsScreen, "");
     assert.equal(state.optionsInstanceId, "");
+    assert.equal(state.selectedScreen, "");
+    assert.equal(state.selectedInstanceId, "");
     assert.equal(state.isEditingScreen(screens[0]), false);
 });

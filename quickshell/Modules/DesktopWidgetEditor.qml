@@ -3,12 +3,11 @@ import Quickshell
 import Quickshell.Wayland
 import qs.Common
 import qs.Services
-import qs.Widgets
 import qs.Modules.Plugins
 
 Scope {
     Variants {
-        model: DesktopWidgetRegistry.editing ? DesktopWidgetRegistry.screensForEditing(ShellLayout.realScreens) : (DesktopWidgetRegistry.restoring || DesktopWidgetRegistry.pendingRestores > 0 ? ShellLayout.realScreens : [])
+        model: DesktopWidgetRegistry.editing ? DesktopWidgetRegistry.screensForEditing(ShellLayout.realScreens) : []
 
         PanelWindow {
             id: editorWindow
@@ -56,20 +55,6 @@ Scope {
                     visible: DesktopWidgetRegistry.editing
                     color: Theme.backdropColor
                     opacity: Theme.scrimAlpha * 0.25
-                }
-
-                SurfaceFrameGate {
-                    surfaceVisible: DesktopWidgetRegistry.editing
-                    onReadyChanged: {
-                        if (!ready)
-                            return;
-                        const screenName = editorWindow.screen?.name ?? "";
-                        if (screenName && !DesktopWidgetRegistry.readyEditorScreens[screenName]) {
-                            const next = Object.assign({}, DesktopWidgetRegistry.readyEditorScreens);
-                            next[screenName] = true;
-                            DesktopWidgetRegistry.readyEditorScreens = next;
-                        }
-                    }
                 }
 
                 WidgetEditLayer {

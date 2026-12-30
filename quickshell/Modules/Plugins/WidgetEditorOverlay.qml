@@ -45,8 +45,13 @@ FocusScope {
     signal finished
 
     onSelectedInstanceIdChanged: {
-        if (selectedInstanceId !== optionsInstanceId)
+        if (selectedInstanceId !== optionsInstanceId) {
+            if (!lockScreen && DesktopWidgetRegistry.optionsInstanceId === optionsInstanceId) {
+                DesktopWidgetRegistry.optionsScreen = "";
+                DesktopWidgetRegistry.optionsInstanceId = "";
+            }
             optionsInstanceId = "";
+        }
     }
 
     function closeLibrary() {
@@ -67,6 +72,10 @@ FocusScope {
 
     function closeOptions() {
         const target = optionsTarget;
+        if (!lockScreen && DesktopWidgetRegistry.optionsInstanceId === optionsInstanceId) {
+            DesktopWidgetRegistry.optionsScreen = "";
+            DesktopWidgetRegistry.optionsInstanceId = "";
+        }
         optionsInstanceId = "";
         target?.forceActiveFocus();
     }
@@ -191,8 +200,6 @@ FocusScope {
         visible: fabBar.shown
         gridEnabled: root.editLayer.gridEnabled
         gridSize: root.editLayer.gridSize
-        instanceId: root.editLayer.selectedInstanceId
-        screen: root.editLayer.screen
         onToggleGridRequested: root.editLayer.toggleGrid()
         onStepGridRequested: delta => root.editLayer.stepGrid(delta)
     }

@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.Common
-import qs.Services
 import qs.Widgets
 import qs.DCommon.Widgets
 
@@ -10,34 +9,9 @@ Item {
     id: root
     required property bool gridEnabled
     required property int gridSize
-    property string instanceId: ""
-    property var screen: null
 
     signal toggleGridRequested
     signal stepGridRequested(int delta)
-
-    readonly property var instanceData: {
-        void SettingsData.desktopWidgetInstances;
-        void SettingsData.lockScreenWidgetInstances;
-        void SettingsData.greeterWidgetInstances;
-        return instanceId !== "" ? SettingsData.getDesktopWidgetInstance(instanceId) : null;
-    }
-    readonly property var widgetDef: instanceData ? DesktopWidgetRegistry.getWidget(instanceData.widgetType ?? "") : null
-    readonly property string selectedWidgetIcon: widgetDef?.icon ?? "widgets"
-    readonly property string selectedWidgetName: instanceData?.name || widgetDef?.name || ""
-    readonly property var zInfo: {
-        void SettingsData.desktopWidgetInstances;
-        void SettingsData.desktopBackgroundStackOrder;
-        void SettingsData.lockScreenWidgetInstances;
-        void SettingsData.greeterWidgetInstances;
-        void BackgroundLayerHost.surfaceRevision;
-        return instanceId !== "" ? DesktopWidgetRegistry.getZOrderInfo(instanceId, screen) : null;
-    }
-    readonly property bool canMoveUp: zInfo?.canMoveUp ?? false
-    readonly property bool canMoveDown: zInfo?.canMoveDown ?? false
-    readonly property string aboveName: zInfo?.aboveName ?? ""
-    readonly property string belowName: zInfo?.belowName ?? ""
-    readonly property bool hasContext: contextItems.length > 0
 
     readonly property var canvasItems: [
         {
@@ -66,28 +40,6 @@ Item {
             incTip: I18n.tr("Grid", "Grid") + " +10px"
         }
     ]
-    readonly property var contextItems: zInfo === null ? [] : [
-        {
-            id: "orderDown",
-            kind: "action",
-            icon: "arrow_downward",
-            key: "C",
-            active: root.canMoveDown,
-            enabled: root.canMoveDown,
-            accentColor: Theme.warning,
-            tip: root.belowName ? I18n.tr("Move down (%1)", "z-order action: move widget one step backward below %1").arg(root.belowName) : I18n.tr("Move down", "z-order action: move widget one step backward")
-        },
-        {
-            id: "orderUp",
-            kind: "action",
-            icon: "arrow_upward",
-            key: "V",
-            active: root.canMoveUp,
-            enabled: root.canMoveUp,
-            accentColor: Theme.info,
-            tip: root.aboveName ? I18n.tr("Move up (%1)", "z-order action: move widget one step forward above %1").arg(root.aboveName) : I18n.tr("Move up", "z-order action: move widget one step forward")
-        }
-    ]
 
     function triggerTool(toolId) {
         switch (toolId) {
@@ -99,12 +51,6 @@ Item {
             break;
         case "gridInc":
             root.stepGridRequested(10);
-            break;
-        case "orderDown":
-            DesktopWidgetRegistry.moveWidgetZOrder(root.instanceId, "down", root.screen);
-            break;
-        case "orderUp":
-            DesktopWidgetRegistry.moveWidgetZOrder(root.instanceId, "up", root.screen);
             break;
         }
     }
@@ -258,63 +204,6 @@ Item {
             id: canvasRow
             anchors.centerIn: parent
             items: root.canvasItems
-        }
-    }
-
-    Rectangle {
-        id: contextPill
-
-        readonly property real idealX: I18n.isRtl ? canvasPill.x - width - Theme.spacingM : canvasPill.x + canvasPill.width + Theme.spacingM
-
-        visible: root.hasContext
-        x: Math.max(Theme.spacingL, Math.min(root.width - Theme.spacingL - width, idealX))
-        anchors.verticalCenter: parent.verticalCenter
-        width: contextRow.implicitWidth + Theme.spacingS * 2
-        height: root.height
-        radius: Theme.cornerRadius
-        color: Theme.cardSurface
-        border.width: Theme.outlineWidth
-        border.color: Theme.withAlpha(Theme.primary, 0.45)
-
-        Row {
-            id: contextRow
-            anchors.centerIn: parent
-            height: parent.height
-            spacing: Theme.spacingS
-
-            Rectangle {
-                id: targetBadge
-                anchors.verticalCenter: parent.verticalCenter
-                width: Theme.iconSizeSmall + Theme.spacingS
-                height: Theme.iconSizeSmall + Theme.spacingS
-                radius: Math.max(Theme.cornerRadiusXS, contextPill.radius - Theme.spacingXXS)
-                color: Theme.withAlpha(Theme.primary, 0.14)
-
-                DIcon {
-                    anchors.centerIn: parent
-                    name: root.selectedWidgetIcon
-                    size: Theme.iconSizeSmall
-                    color: Theme.primary
-                }
-
-                StateLayer {
-                    disabled: true
-                    tooltipText: root.selectedWidgetName !== "" ? root.selectedWidgetName : null
-                    tooltipSide: "top"
-                }
-            }
-
-            Rectangle {
-                width: Theme.dividerWidth
-                height: Theme.iconSizeSmall
-                color: Theme.withAlpha(Theme.primary, 0.28)
-                anchors.verticalCenter: parent.verticalCenter
-            }
-
-            ToolSection {
-                items: root.contextItems
-                itemSpacing: Theme.spacingS
-            }
         }
     }
 }

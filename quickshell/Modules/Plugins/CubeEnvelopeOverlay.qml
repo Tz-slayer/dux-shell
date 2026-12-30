@@ -14,6 +14,7 @@ Item {
     required property string instanceId
     required property var envelope
     property bool dragging: false
+    readonly property bool cornerDragging: dragging
     property var _lastCand: null
 
     signal envelopeEdited(var nextEnvelope)

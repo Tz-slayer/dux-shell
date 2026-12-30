@@ -22,16 +22,14 @@ FocusScope {
     property string selectedInstanceId: ""
     property real selectionFrameGap: 0
     readonly property bool liveDesktopMode: editMode && !lockScreen && !greeter && !preview
-    readonly property var selectedZInfo: {
-        void SettingsData.desktopWidgetInstances;
-        void SettingsData.desktopBackgroundStackOrder;
-        void SettingsData.lockScreenWidgetInstances;
-        void SettingsData.greeterWidgetInstances;
-        void BackgroundLayerHost.surfaceRevision;
-        return (editMode && selectedInstanceId !== "") ? DesktopWidgetRegistry.getZOrderInfo(selectedInstanceId, screen) : null;
+    onSelectedInstanceIdChanged: {
+        if (liveDesktopMode)
+            DesktopWidgetRegistry.setSelectedWidget(screenName, selectedInstanceId);
     }
-    readonly property string selectedAboveId: selectedZInfo?.aboveId ?? ""
-    readonly property string selectedBelowId: selectedZInfo?.belowId ?? ""
+    onLiveDesktopModeChanged: {
+        if (liveDesktopMode)
+            DesktopWidgetRegistry.setSelectedWidget(screenName, selectedInstanceId);
+    }
     property int _itemRevision: 0
     function shows(type) {
         return shownTypes.length === 0 || shownTypes.indexOf(type) >= 0;
@@ -128,18 +126,6 @@ FocusScope {
         case Qt.Key_X:
             stepGrid(10);
             return true;
-        case Qt.Key_C:
-            if (selectedInstanceId !== "") {
-                DesktopWidgetRegistry.moveWidgetZOrder(selectedInstanceId, "down", screen);
-                return true;
-            }
-            return false;
-        case Qt.Key_V:
-            if (selectedInstanceId !== "") {
-                DesktopWidgetRegistry.moveWidgetZOrder(selectedInstanceId, "up", screen);
-                return true;
-            }
-            return false;
         }
         return false;
     }
@@ -393,7 +379,6 @@ FocusScope {
             selectionFrameGap: root.selectionFrameGap
             lockHost: root.lockHost
             editMode: root.editMode
-            neighborRole: liveInstanceData.id === root.selectedAboveId ? "above" : (liveInstanceData.id === root.selectedBelowId ? "below" : "")
             visible: liveInstanceData.enabled !== false
                 && DesktopWidgetRegistry.showsInstanceOnScreen(liveInstanceData, root.screen)
                 && (!root.liveDesktopMode || !overviewOnly || CompositorService.inOverview || root.selectedInstanceId === liveInstanceData.id)

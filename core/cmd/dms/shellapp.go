@@ -158,10 +158,58 @@ func runtimeSwitchEnv(settings []byte) []string {
 // creating it, which overflows the 4 MiB default and breaks early handlers (#4175).
 const qmlJSStackSize = 16 << 20
 
-func dmsExtraEnv(string) []string {
+// Native QML extension modules (Dux.Spine, Depthscape.Spatial3D, Depthscape.SandTransition)
+// live under <shellDir>/native rather than the Qt system QML dir.
+func isExistingDir(path string) bool {
+	if path == "" {
+		return false
+	}
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
+func qmlImportPathEnv(shellDir, exePath, existing string) string {
+	var paths []string
+	seen := make(map[string]struct{})
+	add := func(path string) {
+		if path == "" {
+			return
+		}
+		cleaned := filepath.Clean(path)
+		if _, ok := seen[cleaned]; ok {
+			return
+		}
+		seen[cleaned] = struct{}{}
+		paths = append(paths, cleaned)
+	}
+	addDir := func(path string) {
+		if isExistingDir(path) {
+			add(path)
+		}
+	}
+
+	if shellDir != "" {
+		addDir(shellDir)
+		addDir(filepath.Join(shellDir, "native", "Depthscape", "SandTransition"))
+		addDir(filepath.Join(shellDir, "native"))
+	}
+	if exePath != "" {
+		addDir(filepath.Join(filepath.Dir(exePath), "sandtransition"))
+	}
+	for _, entry := range filepath.SplitList(existing) {
+		add(entry)
+	}
+	return strings.Join(paths, string(os.PathListSeparator))
+}
+
+func dmsExtraEnv(shellDir string) []string {
 	var env []string
-	if selfPath, err := os.Executable(); err == nil {
+	selfPath, err := os.Executable()
+	if err == nil {
 		env = append(env, "DMS_EXECUTABLE="+selfPath)
+	}
+	if qmlImportPath := qmlImportPathEnv(shellDir, selfPath, os.Getenv("QML_IMPORT_PATH")); qmlImportPath != "" {
+		env = append(env, "QML_IMPORT_PATH="+qmlImportPath)
 	}
 	settings := shellSettings()
 	if os.Getenv("QSG_USE_SIMPLE_ANIMATION_DRIVER") == "" && wantsSimpleAnimationDriver(settings) {

@@ -35,3 +35,38 @@ func TestMergedSettingsAppliesConfigD(t *testing.T) {
 		}
 	}
 }
+
+func TestQMLImportPathEnvIncludesNativeAndPreservesExisting(t *testing.T) {
+	root := t.TempDir()
+	shellDir := filepath.Join(root, "quickshell")
+	nativeDir := filepath.Join(shellDir, "native")
+	sandDir := filepath.Join(nativeDir, "Depthscape", "SandTransition")
+	exeDir := filepath.Join(root, "bin")
+	exeSandDir := filepath.Join(exeDir, "sandtransition")
+
+	for _, dir := range []string{shellDir, nativeDir, sandDir, exeSandDir} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got := qmlImportPathEnv(shellDir, filepath.Join(exeDir, "dms"), "/custom/kage/qml:"+nativeDir)
+	want := shellDir + ":" + sandDir + ":" + nativeDir + ":" + exeSandDir + ":/custom/kage/qml"
+	if got != want {
+		t.Fatalf("qmlImportPathEnv() = %q, want %q", got, want)
+	}
+}
+
+func TestQMLImportPathEnvSkipsMissingDirs(t *testing.T) {
+	root := t.TempDir()
+	shellDir := filepath.Join(root, "quickshell")
+	if err := os.MkdirAll(shellDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	got := qmlImportPathEnv(shellDir, filepath.Join(root, "bin", "dms"), "/custom/kage/qml")
+	want := shellDir + ":/custom/kage/qml"
+	if got != want {
+		t.Fatalf("qmlImportPathEnv() = %q, want %q", got, want)
+	}
+}

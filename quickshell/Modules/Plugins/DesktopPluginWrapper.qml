@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.Common
 import qs.Services
 import "DesktopOverviewEffects.js" as OverviewEffects
+import "../../Common/SpatialTransform.js" as SpatialTransform
 
 Item {
     id: root
@@ -84,6 +85,16 @@ Item {
         };
     }
 
+    readonly property bool hostSpatialManaged: content.contentSupports2dSpatial && !content.contentSpatialSelfManaged && content.contentSpatialActiveMode !== "3d"
+    readonly property var liveSpatialQuadOverride: (instanceId && DesktopWidgetRegistry.liveGeometryOverrides?.[instanceId]?.spatialQuad)
+        ? DesktopWidgetRegistry.liveGeometryOverrides[instanceId].spatialQuad
+        : null
+    readonly property var hostSpatialState: hostSpatialManaged
+        ? SpatialTransform.resolveHostQuad(instanceData?.config, geometry.widgetWidth, geometry.widgetHeight, liveSpatialQuadOverride)
+        : ({ active: false, quad: SpatialTransform.defaultQuad(), source: "disabled" })
+    readonly property bool hostSpatialShaderActive: hostSpatialManaged && hostSpatialState.active && !SpatialTransform.isIdentityQuad(hostSpatialState.quad)
+    readonly property var hostHomography: hostSpatialShaderActive ? SpatialTransform.computeHomography(hostSpatialState.quad) : null
+
     readonly property string metricsKey: root.instanceId ? ((root.screen?.name ?? "") + ":" + root.instanceId) : ""
     readonly property var liveMetricsSnapshot: (!content.item) ? null : ({
         minWidth: content.contentMinWidth,
@@ -91,8 +102,13 @@ Item {
         forceSquare: content.contentForceSquare,
         aspectRatio: content.contentAspectRatio,
         resizable: content.contentResizable,
+        supports2dSpatial: content.contentSupports2dSpatial,
+        supports3dSpatial: content.contentSupports3dSpatial,
+        spatialCapabilities: content.contentSpatialCapabilities,
+        spatialActiveMode: content.contentSpatialActiveMode,
+        spatialSelfManaged: content.contentSpatialSelfManaged,
         supportsSpatialQuad: content.contentSupportsSpatialQuad,
-        spatialQuadPreview: content.contentSpatialQuadPreview,
+        spatialQuadPreview: root.hostSpatialManaged ? root.hostSpatialState.quad : content.contentSpatialQuadPreview,
         spatialEditMode: content.contentSpatialEditMode,
         spatialCubePreview: content.contentSpatialCubePreview,
         defaultWidth: content.contentDefaultWidth,
@@ -325,21 +341,50 @@ Item {
             onClicked: mouse => PopoutService.desktopMenu()?.openForWidget(root.screen, geometry.widgetX + mouse.x, geometry.widgetY + mouse.y, root.instanceId)
         }
 
-        DesktopWidgetContent {
-            id: content
-            readonly property bool shaderActive: root.useShaderEffect && (overviewAnim.running || (root.overviewProgress > 0.0001 && root.overviewProgress < 0.9999))
+        Item {
+            id: spatialStage
+            readonly property bool overviewShaderActive: root.useShaderEffect && (overviewAnim.running || (root.overviewProgress > 0.0001 && root.overviewProgress < 0.9999))
 
             anchors.fill: parent
-            active: root.widgetEnabled
             visible: root.contentShowing
-            pluginId: root.pluginId
-            instanceId: root.instanceId
-            instanceData: root.instanceData
-            screen: root.screen
-            geometry: geometry
-            editMode: root.editingOnThisScreen
-            layer.enabled: shaderActive
-            layer.effect: shaderActive ? overviewShaderEffect : null
+            layer.enabled: overviewShaderActive
+            layer.effect: overviewShaderActive ? overviewShaderEffect : null
+
+            DesktopWidgetContent {
+                id: content
+
+                anchors.fill: parent
+                active: root.widgetEnabled
+                visible: root.contentShowing
+                pluginId: root.pluginId
+                instanceId: root.instanceId
+                instanceData: root.instanceData
+                screen: root.screen
+                geometry: geometry
+                editMode: root.editingOnThisScreen
+                layer.enabled: root.hostSpatialShaderActive
+                layer.smooth: root.hostSpatialShaderActive
+                layer.effect: root.hostSpatialShaderActive ? spatial2dShaderEffect : null
+            }
+        }
+
+        Component {
+            id: spatial2dShaderEffect
+
+            ShaderEffect {
+                property real depthFade: Math.max(0, Math.min(1, Number(root.instanceData?.config?.spatialDepthFade ?? 22) / 100))
+                property real reflection: Math.max(0, Math.min(1, Number(root.instanceData?.config?.spatialReflection ?? 0) / 100))
+                property vector4d invRow0: root.hostHomography
+                    ? Qt.vector4d(root.hostHomography.invRow0[0], root.hostHomography.invRow0[1], root.hostHomography.invRow0[2], 0)
+                    : Qt.vector4d(1, 0, 0, 0)
+                property vector4d invRow1: root.hostHomography
+                    ? Qt.vector4d(root.hostHomography.invRow1[0], root.hostHomography.invRow1[1], root.hostHomography.invRow1[2], 0)
+                    : Qt.vector4d(0, 1, 0, 0)
+                property vector4d invRow2: root.hostHomography
+                    ? Qt.vector4d(root.hostHomography.invRow2[0], root.hostHomography.invRow2[1], root.hostHomography.invRow2[2], 0)
+                    : Qt.vector4d(0, 0, 1, 0)
+                fragmentShader: Qt.resolvedUrl("../../Shaders/qsb/spatial_quad.frag.qsb")
+            }
         }
 
         Component {
@@ -348,8 +393,8 @@ Item {
             ShaderEffect {
                 property real progress: root.overviewProgress
                 property real forOpening: root._lastEnter ? 1 : 0
-                property real widgetWidth: content.width
-                property real widgetHeight: content.height
+                property real widgetWidth: spatialStage.width
+                property real widgetHeight: spatialStage.height
                 property real seedX: root.shaderSeedX
                 property real seedY: root.shaderSeedY
                 fragmentShader: root.overviewEffect.shader ? Qt.resolvedUrl("../../Shaders/qsb/" + root.overviewEffect.shader) : ""

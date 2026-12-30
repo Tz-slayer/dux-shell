@@ -11,6 +11,7 @@ DClockWidget {
     property string instanceId: ""
     property var instanceData: null
     property var lockHost: null
+    readonly property var spatialCapabilities: lockScreen ? [] : ["2d"]
 
     cfg: instanceData?.config ?? ({})
     enabled: instanceData?.enabled ?? true

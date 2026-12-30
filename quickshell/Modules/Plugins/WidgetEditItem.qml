@@ -2,6 +2,8 @@ import QtQuick
 import qs.Common
 import qs.Services
 import qs.Widgets
+import "../../Common/SpatialTransform.js" as SpatialTransform
+import "../../Common/SpatialFrustum.js" as SpatialFrustum
 
 Item {
     id: root
@@ -27,11 +29,13 @@ Item {
     readonly property bool automaticPlacement: lockScreen && widgetType === "desktopClock" && (instanceData?.config?.autoPosition ?? true)
     readonly property bool dragging: editChrome.item?.dragging ?? false
     readonly property real chromeOutset: editChrome.item?.chromeOutset ?? 0
+    readonly property bool supports2dSpatial: root.liveHosted ? (root.liveMetrics?.supports2dSpatial ?? false) : content.contentSupports2dSpatial
+    readonly property bool supports3dSpatial: root.liveHosted ? (root.liveMetrics?.supports3dSpatial ?? false) : content.contentSupports3dSpatial
     readonly property bool supportsSpatialQuad: root.liveHosted ? (root.liveMetrics?.supportsSpatialQuad ?? false) : content.contentSupportsSpatialQuad
-    readonly property string spatialEditMode: root.liveHosted ? (root.liveMetrics?.spatialEditMode ?? "quad") : content.contentSpatialEditMode
+    readonly property string spatialEditMode: root.liveHosted ? (root.liveMetrics?.spatialEditMode ?? (supports3dSpatial && !supports2dSpatial ? "cube" : "quad")) : content.contentSpatialEditMode
     property bool spatialEditActive: false
-    property var _activeSpatialQuad: [0, 0, 1, 0, 1, 1, 0, 1]
-    property var _activeCubeEnvelope: ({ edge: "bottom", cellSize: 56, cols: 8, rows: 3, backX: 0, backY: -10, backW: 84, backH: 84, distance: 168 })
+    property var _activeSpatialQuad: SpatialTransform.defaultQuad()
+    property var _activeCubeEnvelope: SpatialFrustum.defaultEnvelope()
     readonly property var stock: hostLayer.stockRect(widgetType, root)
     // Stock-placed lock widgets grow around their stock anchor; everything else keeps its top-left corner.
     readonly property bool keepsCornerOnResize: !lockScreen || hasSavedPosition
@@ -67,32 +71,22 @@ Item {
             hostLayer.selectedInstanceId = instanceId;
     }
 
-    function _defaultQuad() {
-        return [0, 0, 1, 0, 1, 1, 0, 1];
-    }
-
-    function _defaultCubeEnvelope() {
-        return { edge: "bottom", cellSize: 56, cols: 8, rows: 3, backX: 0, backY: -10, backW: 84, backH: 84, distance: 168 };
-    }
-
     function _syncInitialSpatial() {
         if (root.spatialEditMode === "cube") {
             const preview = root.liveHosted ? root.liveMetrics?.spatialCubePreview : content.contentSpatialCubePreview;
             if (preview && typeof preview === "object") {
-                _activeCubeEnvelope = Object.assign(_defaultCubeEnvelope(), preview);
+                _activeCubeEnvelope = Object.assign(SpatialFrustum.defaultEnvelope(), preview);
             } else {
                 const cfg = instanceData?.config ?? {};
-                _activeCubeEnvelope = {
-                    edge: String(cfg.edge ?? "bottom"),
-                    cellSize: Number(cfg.cubeCellSize ?? 56),
-                    cols: 8,
-                    rows: 3,
-                    backX: Number(cfg.cubeBackX ?? 0),
-                    backY: Number(cfg.cubeBackY ?? -10),
-                    backW: Number(cfg.cubeBackW ?? 84),
-                    backH: Number(cfg.cubeBackH ?? 84),
-                    distance: Number(cfg.cubeDistance ?? 168)
-                };
+                _activeCubeEnvelope = SpatialFrustum.normalizeEnvelope({
+                    edge: cfg.edge,
+                    cellSize: cfg.cubeCellSize,
+                    backX: cfg.cubeBackX,
+                    backY: cfg.cubeBackY,
+                    backW: cfg.cubeBackW,
+                    backH: cfg.cubeBackH,
+                    distance: cfg.cubeDistance
+                });
             }
             return;
         }
@@ -105,12 +99,12 @@ Item {
             ? preview
             : (Array.isArray(instanceData?.config?.spatialQuad) && instanceData.config.spatialQuad.length === 8
                 ? instanceData.config.spatialQuad
-                : _defaultQuad());
-        _activeSpatialQuad = src.map(v => Math.max(0, Math.min(1, Number(v) || 0)));
+                : SpatialTransform.defaultQuad());
+        _activeSpatialQuad = SpatialTransform.normalizeQuad(src);
     }
 
     function _resetCubeEnvelope() {
-        const def = _defaultCubeEnvelope();
+        const def = SpatialFrustum.defaultEnvelope();
         def.edge = String(_activeCubeEnvelope?.edge ?? "bottom");
         def.cellSize = Number(_activeCubeEnvelope?.cellSize ?? 56);
         _activeCubeEnvelope = def;
@@ -130,7 +124,7 @@ Item {
             _resetCubeEnvelope();
             return;
         }
-        const def = _defaultQuad();
+        const def = SpatialTransform.defaultQuad();
         _activeSpatialQuad = def;
         DesktopWidgetRegistry.clearLiveGeometryOverride(root.instanceId);
         SettingsData.updateDesktopWidgetInstanceConfig(root.instanceId, {

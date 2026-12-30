@@ -45,7 +45,16 @@ Singleton {
         if (!key || !metrics)
             return;
         const cur = liveWidgetMetrics[key];
-        if (cur && cur.minWidth === metrics.minWidth && cur.minHeight === metrics.minHeight && cur.forceSquare === metrics.forceSquare && cur.aspectRatio === metrics.aspectRatio && cur.resizable === metrics.resizable && cur.supportsSpatialQuad === metrics.supportsSpatialQuad && cur.spatialEditMode === metrics.spatialEditMode && cur.defaultWidth === metrics.defaultWidth && cur.defaultHeight === metrics.defaultHeight && JSON.stringify(cur.spatialQuadPreview) === JSON.stringify(metrics.spatialQuadPreview) && JSON.stringify(cur.spatialCubePreview) === JSON.stringify(metrics.spatialCubePreview))
+        if (cur && cur.minWidth === metrics.minWidth && cur.minHeight === metrics.minHeight
+            && cur.forceSquare === metrics.forceSquare && cur.aspectRatio === metrics.aspectRatio
+            && cur.resizable === metrics.resizable && cur.supportsSpatialQuad === metrics.supportsSpatialQuad
+            && cur.supports2dSpatial === metrics.supports2dSpatial && cur.supports3dSpatial === metrics.supports3dSpatial
+            && cur.spatialActiveMode === metrics.spatialActiveMode && cur.spatialSelfManaged === metrics.spatialSelfManaged
+            && cur.spatialEditMode === metrics.spatialEditMode && cur.defaultWidth === metrics.defaultWidth
+            && cur.defaultHeight === metrics.defaultHeight
+            && JSON.stringify(cur.spatialCapabilities) === JSON.stringify(metrics.spatialCapabilities)
+            && JSON.stringify(cur.spatialQuadPreview) === JSON.stringify(metrics.spatialQuadPreview)
+            && JSON.stringify(cur.spatialCubePreview) === JSON.stringify(metrics.spatialCubePreview))
             return;
         const next = Object.assign({}, liveWidgetMetrics);
         next[key] = metrics;

@@ -5,6 +5,7 @@ import QtQuick.Shapes
 import qs.Common
 import qs.Services
 import qs.Widgets
+import "../../Common/SpatialFrustum.js" as SpatialFrustum
 
 // Interactive back-face & longitudinal distance overlay for 3D cube-array desktop widgets.
 // Moving/resizing the widget frame edits Front; this overlay edits Back position/size and depth distance.
@@ -24,73 +25,16 @@ Item {
     readonly property real w: Math.max(1, width)
     readonly property real h: Math.max(1, height)
 
-    readonly property var safeEnv: {
-        const e = envelope;
-        return {
-            edge: String(e?.edge ?? "bottom"),
-            backX: Number(e?.backX ?? 0),
-            backY: Number(e?.backY ?? -10),
-            backW: Number(e?.backW ?? 84),
-            backH: Number(e?.backH ?? 84),
-            distance: _clamp(Number(e?.distance ?? 168), 20, 600),
-            cellSize: _clamp(Number(e?.cellSize ?? 56), 20, 120)
-        };
-    }
-
-    readonly property int liveCols: {
-        const along = (safeEnv.edge === "left" || safeEnv.edge === "right") ? root.h : root.w;
-        return Math.round(_clamp(Math.round(along / safeEnv.cellSize), 2, 24));
-    }
-    readonly property int liveRows: Math.round(_clamp(Math.round(safeEnv.distance / safeEnv.cellSize), 1, 10))
+    readonly property var safeEnv: SpatialFrustum.normalizeEnvelope(envelope)
+    readonly property int liveCols: SpatialFrustum.computeGridDimensions((safeEnv.edge === "left" || safeEnv.edge === "right") ? root.h : root.w, safeEnv.distance, safeEnv.cellSize).cols
+    readonly property int liveRows: SpatialFrustum.computeGridDimensions((safeEnv.edge === "left" || safeEnv.edge === "right") ? root.h : root.w, safeEnv.distance, safeEnv.cellSize).rows
 
     function _clamp(v, lo, hi) {
-        return Math.max(lo, Math.min(hi, v));
-    }
-
-    function _toScreenRect(cxPct, cyPct, wPct, hPct, edgeName) {
-        const cxC = 0.5 + cxPct / 100;
-        const cyC = 0.5 + cyPct / 100;
-        const cw = wPct / 100;
-        const ch = hPct / 100;
-        if (edgeName === "top")
-            return { x: cxC - cw * 0.5, y: (1.0 - cyC) - ch * 0.5, w: cw, h: ch };
-        if (edgeName === "left")
-            return { x: (1.0 - cyC) - ch * 0.5, y: cxC - cw * 0.5, w: ch, h: cw };
-        if (edgeName === "right")
-            return { x: cyC - ch * 0.5, y: (1.0 - cxC) - cw * 0.5, w: ch, h: cw };
-        return { x: cxC - cw * 0.5, y: cyC - ch * 0.5, w: cw, h: ch };
-    }
-
-    function _fromScreenRect(rx, ry, rw, rh, edgeName) {
-        const sx = rx + rw * 0.5;
-        const sy = ry + rh * 0.5;
-        let cxC = sx;
-        let cyC = sy;
-        let cw = rw;
-        let ch = rh;
-        if (edgeName === "top") {
-            cyC = 1.0 - sy;
-        } else if (edgeName === "left") {
-            cxC = sy;
-            cyC = 1.0 - sx;
-            cw = rh;
-            ch = rw;
-        } else if (edgeName === "right") {
-            cxC = 1.0 - sy;
-            cyC = sx;
-            cw = rh;
-            ch = rw;
-        }
-        return {
-            cx: Math.round(_clamp((cxC - 0.5) * 100, -60, 60)),
-            cy: Math.round(_clamp((cyC - 0.5) * 100, -60, 60)),
-            w: Math.round(_clamp(cw * 100, 14, 140)),
-            h: Math.round(_clamp(ch * 100, 14, 140))
-        };
+        return SpatialFrustum.clamp(v, lo, hi);
     }
 
     readonly property var frontRect: ({ x: 0, y: 0, w: 1, h: 1 })
-    readonly property var backRect: _toScreenRect(safeEnv.backX, safeEnv.backY, safeEnv.backW, safeEnv.backH, safeEnv.edge)
+    readonly property var backRect: SpatialFrustum.toScreenRect(safeEnv.backX, safeEnv.backY, safeEnv.backW, safeEnv.backH, safeEnv.edge)
 
     function _pushLive(cand) {
         _lastCand = cand;
@@ -203,7 +147,7 @@ Item {
                 const dy = (cur.y - startPtr.y) / root.h;
                 const nx = root._clamp(startBack.x + dx, -0.35, 1.35 - startBack.w);
                 const ny = root._clamp(startBack.y + dy, -0.35, 1.35 - startBack.h);
-                const mapped = root._fromScreenRect(nx, ny, startBack.w, startBack.h, root.safeEnv.edge);
+                const mapped = SpatialFrustum.fromScreenRect(nx, ny, startBack.w, startBack.h, root.safeEnv.edge);
                 const cand = Object.assign({}, root.safeEnv, {
                     backX: mapped.cx,
                     backY: mapped.cy,
@@ -305,7 +249,7 @@ Item {
                             }
                         }
 
-                        const mapped = root._fromScreenRect(x0, y0, x1 - x0, y1 - y0, root.safeEnv.edge);
+                        const mapped = SpatialFrustum.fromScreenRect(x0, y0, x1 - x0, y1 - y0, root.safeEnv.edge);
                         const cand = Object.assign({}, root.safeEnv, {
                             backX: mapped.cx,
                             backY: mapped.cy,

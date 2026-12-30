@@ -3,6 +3,7 @@ import qs.Common
 import qs.Services
 import qs.Modules.BuiltinDesktopPlugins
 import qs.Modules.Lock.Widgets
+import "../../Common/SpatialTransform.js" as SpatialTransform
 
 Loader {
     id: root
@@ -50,9 +51,21 @@ Loader {
     readonly property bool contentForceSquare: item?.forceSquare ?? false
     readonly property real contentAspectRatio: item?.aspectRatio ?? (contentForceSquare ? 1 : 0)
     readonly property bool contentResizable: item?.resizable ?? true
-    readonly property bool contentSupportsSpatialQuad: item?.supportsSpatialQuad ?? false
+    readonly property var spatialContract: root.lockScreen ? SpatialTransform.resolveSpatialContract({}) : SpatialTransform.resolveSpatialContract({
+        spatialCapabilities: item?.spatialCapabilities,
+        spatialActiveMode: item?.spatialActiveMode,
+        spatialSelfManaged: item?.spatialSelfManaged,
+        supportsSpatialQuad: item?.supportsSpatialQuad ?? false,
+        spatialEditMode: item?.spatialEditMode ?? "quad"
+    })
+    readonly property var contentSpatialCapabilities: spatialContract.capabilities
+    readonly property bool contentSupports2dSpatial: spatialContract.supports2d
+    readonly property bool contentSupports3dSpatial: spatialContract.supports3d
+    readonly property string contentSpatialActiveMode: spatialContract.activeMode
+    readonly property bool contentSpatialSelfManaged: spatialContract.selfManaged
+    readonly property bool contentSupportsSpatialQuad: spatialContract.hasAny
     readonly property var contentSpatialQuadPreview: item?.spatialQuadPreview ?? null
-    readonly property string contentSpatialEditMode: item?.spatialEditMode ?? "quad"
+    readonly property string contentSpatialEditMode: spatialContract.editMode
     readonly property var contentSpatialCubePreview: item?.spatialCubePreview ?? null
     readonly property real contentDefaultWidth: item?.defaultWidth ?? ((item?.implicitWidth ?? 0) > 0 ? item.implicitWidth : 280)
     readonly property real contentDefaultHeight: item?.defaultHeight ?? ((item?.implicitHeight ?? 0) > 0 ? item.implicitHeight : 180)

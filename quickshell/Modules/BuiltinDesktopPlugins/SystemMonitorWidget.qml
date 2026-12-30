@@ -28,6 +28,7 @@ Item {
 
     property string instanceId: ""
     property var instanceData: null
+    readonly property var spatialCapabilities: ["2d"]
 
     readonly property var cfg: instanceData?.config ?? ({})
     readonly property var config: SysmonCatalog.normalizeConfig(cfg, SysmonCatalog.defaultDesktopConfig())

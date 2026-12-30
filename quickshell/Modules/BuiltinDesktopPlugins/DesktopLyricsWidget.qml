@@ -21,6 +21,7 @@ Item {
     property string instanceId: ""
     property var instanceData: null
     property var requestResize: null
+    readonly property var spatialCapabilities: ["2d"]
 
     readonly property LyricsController controller: LyricsService.controller
     readonly property int activeIndex: controller.activeIndex

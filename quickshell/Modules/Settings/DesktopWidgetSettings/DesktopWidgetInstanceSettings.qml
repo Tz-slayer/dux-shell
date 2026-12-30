@@ -30,6 +30,11 @@ Column {
     }
     readonly property var liveMetrics: !lockScreenInstance ? DesktopWidgetRegistry.liveMetricsForInstance(root.instanceId, DesktopWidgetRegistry.optionsScreen) : null
     readonly property bool componentLocksAspectRatio: ((liveMetrics?.aspectRatio ?? 0) > 0) || (liveMetrics?.forceSquare ?? false)
+    readonly property bool hostSpatialAvailable: !lockScreenInstance && (liveMetrics?.supports2dSpatial ?? false) && !(liveMetrics?.spatialSelfManaged ?? false) && (liveMetrics?.spatialActiveMode ?? "") !== "3d"
+    readonly property bool hostSpatialEnabled: root.cfg.spatialEnabled ?? false
+    readonly property string hostSpatialMode: root.cfg.spatialMode ?? "euler"
+    readonly property bool hostSpatialEuler: hostSpatialEnabled && hostSpatialMode === "euler"
+    readonly property bool hostSpatialQuad: hostSpatialEnabled && hostSpatialMode === "quad"
     readonly property var zOrderInfo: {
         void SettingsData.desktopWidgetInstances;
         void SettingsData.desktopBackgroundStackOrder;
@@ -54,6 +59,24 @@ Column {
         const updates = Object.assign({}, configFixups);
         updates[key] = value;
         SettingsData.updateDesktopWidgetInstanceConfig(instanceId, updates);
+    }
+
+    function resetSpatialSettings() {
+        const updates = Object.assign({}, configFixups, {
+            spatialEnabled: undefined,
+            spatialMode: undefined,
+            spatialPitch: undefined,
+            spatialYaw: undefined,
+            spatialRoll: undefined,
+            spatialPerspective: undefined,
+            spatialScale: undefined,
+            spatialAutoFit: undefined,
+            spatialDepthFade: undefined,
+            spatialReflection: undefined,
+            spatialQuad: undefined
+        });
+        DesktopWidgetRegistry.clearLiveGeometryOverride(root.instanceId);
+        SettingsData.updateDesktopWidgetInstanceConfig(root.instanceId, updates);
     }
 
     function currentAspectRatioForLock() {
@@ -152,6 +175,157 @@ Column {
                     root.updateConfig("lockedAspectRatio", undefined);
                 SessionData.resetDesktopWidgetInstanceGeometry(root.instanceId, ["width", "height"]);
             }
+        }
+    }
+
+    SettingsCard {
+        title: I18n.tr("3D perspective", "desktop widget 2D-to-3D transform settings section title")
+        visible: root.hostSpatialAvailable
+
+        SettingsToggleRow {
+            text: I18n.tr("Enable 3D perspective")
+            checked: root.hostSpatialEnabled
+            resetByKeys: false
+            modified: root.cfg.spatialEnabled !== undefined && root.cfg.spatialEnabled !== false
+            onResetRequested: root.updateConfig("spatialEnabled", undefined)
+            onToggled: checked => root.updateConfig("spatialEnabled", checked)
+        }
+
+        SettingsDropdownRow {
+            visible: root.hostSpatialEnabled
+            text: I18n.tr("Transform mode")
+            options: [I18n.tr("Euler angles"), I18n.tr("Corner pins")]
+            optionValues: ["euler", "quad"]
+            currentValue: root.hostSpatialMode
+            resetByKeys: false
+            modified: root.cfg.spatialMode !== undefined && root.cfg.spatialMode !== "euler"
+            onResetRequested: root.updateConfig("spatialMode", undefined)
+            onValueChanged: value => root.updateConfig("spatialMode", value)
+        }
+
+        SettingsSliderRow {
+            visible: root.hostSpatialEuler
+            text: I18n.tr("Pitch")
+            minimum: -75
+            maximum: 75
+            step: 1
+            unit: "°"
+            value: root.cfg.spatialPitch ?? 24
+            resetByKeys: false
+            modified: root.cfg.spatialPitch !== undefined && root.cfg.spatialPitch !== 24
+            onResetRequested: root.updateConfig("spatialPitch", undefined)
+            onSliderValueChanged: newValue => root.updateConfig("spatialPitch", newValue)
+        }
+
+        SettingsSliderRow {
+            visible: root.hostSpatialEuler
+            text: I18n.tr("Yaw")
+            minimum: -75
+            maximum: 75
+            step: 1
+            unit: "°"
+            value: root.cfg.spatialYaw ?? 0
+            resetByKeys: false
+            modified: root.cfg.spatialYaw !== undefined && root.cfg.spatialYaw !== 0
+            onResetRequested: root.updateConfig("spatialYaw", undefined)
+            onSliderValueChanged: newValue => root.updateConfig("spatialYaw", newValue)
+        }
+
+        SettingsSliderRow {
+            visible: root.hostSpatialEuler
+            text: I18n.tr("Roll")
+            minimum: -180
+            maximum: 180
+            step: 1
+            unit: "°"
+            value: root.cfg.spatialRoll ?? 0
+            resetByKeys: false
+            modified: root.cfg.spatialRoll !== undefined && root.cfg.spatialRoll !== 0
+            onResetRequested: root.updateConfig("spatialRoll", undefined)
+            onSliderValueChanged: newValue => root.updateConfig("spatialRoll", newValue)
+        }
+
+        SettingsSliderRow {
+            visible: root.hostSpatialEuler
+            text: I18n.tr("Perspective")
+            minimum: 10
+            maximum: 250
+            step: 5
+            unit: "%"
+            value: root.cfg.spatialPerspective ?? 100
+            resetByKeys: false
+            modified: root.cfg.spatialPerspective !== undefined && root.cfg.spatialPerspective !== 100
+            onResetRequested: root.updateConfig("spatialPerspective", undefined)
+            onSliderValueChanged: newValue => root.updateConfig("spatialPerspective", newValue)
+        }
+
+        SettingsSliderRow {
+            visible: root.hostSpatialEuler
+            text: I18n.tr("Scale")
+            minimum: 40
+            maximum: 150
+            step: 5
+            unit: "%"
+            value: root.cfg.spatialScale ?? 100
+            resetByKeys: false
+            modified: root.cfg.spatialScale !== undefined && root.cfg.spatialScale !== 100
+            onResetRequested: root.updateConfig("spatialScale", undefined)
+            onSliderValueChanged: newValue => root.updateConfig("spatialScale", newValue)
+        }
+
+        SettingsToggleRow {
+            visible: root.hostSpatialEuler
+            text: I18n.tr("Auto-fit bounds")
+            checked: root.cfg.spatialAutoFit ?? true
+            resetByKeys: false
+            modified: root.cfg.spatialAutoFit !== undefined && root.cfg.spatialAutoFit !== true
+            onResetRequested: root.updateConfig("spatialAutoFit", undefined)
+            onToggled: checked => root.updateConfig("spatialAutoFit", checked)
+        }
+
+        SettingsRow {
+            visible: root.hostSpatialQuad
+            iconName: "drag_pan"
+            title: I18n.tr("Reset corner pins")
+            subtitle: I18n.tr("Drag handles directly on the widget in desktop edit mode.")
+            clickable: true
+            onClicked: root.updateConfig("spatialQuad", undefined)
+        }
+
+        SettingsSliderRow {
+            visible: root.hostSpatialEnabled
+            text: I18n.tr("Depth shading")
+            minimum: 0
+            maximum: 100
+            step: 2
+            unit: "%"
+            value: root.cfg.spatialDepthFade ?? 22
+            resetByKeys: false
+            modified: root.cfg.spatialDepthFade !== undefined && root.cfg.spatialDepthFade !== 22
+            onResetRequested: root.updateConfig("spatialDepthFade", undefined)
+            onSliderValueChanged: newValue => root.updateConfig("spatialDepthFade", newValue)
+        }
+
+        SettingsSliderRow {
+            visible: root.hostSpatialEnabled
+            text: I18n.tr("Floor reflection")
+            minimum: 0
+            maximum: 100
+            step: 2
+            unit: "%"
+            value: root.cfg.spatialReflection ?? 0
+            resetByKeys: false
+            modified: root.cfg.spatialReflection !== undefined && root.cfg.spatialReflection !== 0
+            onResetRequested: root.updateConfig("spatialReflection", undefined)
+            onSliderValueChanged: newValue => root.updateConfig("spatialReflection", newValue)
+        }
+
+        SettingsRow {
+            visible: root.hostSpatialEnabled
+            iconName: "restart_alt"
+            title: I18n.tr("Reset 3D perspective")
+            clickable: true
+            onClicked: root.resetSpatialSettings()
         }
     }
 
